@@ -571,6 +571,7 @@ function publishOnAir() {
     clearTimeout(onAirTimer);
   // A burst of → → → sends only where it stops.
   onAirTimer = setTimeout(() => {
+    const shown = liveMessage.value;
     publishNow(share.roomFor(c.id), {
       itemId: showLogo.value
         ? ""
@@ -578,6 +579,23 @@ function publishOnAir() {
       key: onAirKey.value,
       index: live.value?.index ?? 0,
       black: black.value,
+      // The message over the screen reaches the phones too, while shown.
+      ...(shown && !black.value
+        ? {
+            message: {
+              kind: shown.message.kind,
+              title: shown.message.title,
+              text: shown.message.text,
+              position: shown.message.position,
+              size: shown.message.size,
+              font: shown.message.font,
+              animation: shown.message.animation,
+              duration: shown.message.duration,
+              key: shown.key,
+              elapsed: Date.now() - shown.startedAt,
+            },
+          }
+        : {}),
     })
       .then(n => (phones.value = n))
       .catch(() => (phones.value = null));
@@ -586,6 +604,8 @@ function publishOnAir() {
 }
 
 watch([onAirKey, black], publishOnAir);
+// A message shown, taken off or edited while on screen.
+watch(() => JSON.stringify(liveMessage.value?.message ?? null) + (liveMessage.value?.key ?? ""), publishOnAir);
 // The order changed during the service: the phones get it again.
 watchDebounced(() => liveCulto.value?.updatedAt, publishProgramToRoom, { debounce: 1500 });
 // Someone else's changes are seen on the next contact; keep the count fresh.

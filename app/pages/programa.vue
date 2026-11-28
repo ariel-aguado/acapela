@@ -147,6 +147,18 @@ watch(() => program.value?.sala, (sala) => {
 onBeforeUnmount(() => stop?.());
 
 const live = computed(() => !!onAir.value && !onAir.value.black && !!onAir.value.itemId);
+/** The message over the screen (an alert, a notice…), as projected now. */
+const shownMessage = useRelayMessage(onAir, () => program.value?.theme);
+const MESSAGE_ICONS: Record<string, string> = {
+  alert: "i-tabler-alert-triangle",
+  notice: "i-tabler-speakerphone",
+  notification: "i-tabler-bell",
+  congrats: "i-tabler-confetti",
+  welcome: "i-tabler-heart-handshake",
+  prayer: "i-tabler-pray",
+  countdown: "i-tabler-clock",
+  ticker: "i-tabler-news",
+};
 function isOnAir(itemId: string) {
   return live.value && onAir.value!.itemId === itemId;
 }
@@ -692,13 +704,23 @@ onMounted(() => useGuide().autoStart("programa"));
                   <button
                     v-else
                     type="button"
-                    class="block w-full overflow-hidden rounded-xl text-start"
+                    class="relative block w-full overflow-hidden rounded-xl text-start"
                     :class="{ 'program-screen--live': isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) }"
                     :data-on-air-screen="isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) || undefined"
                     :aria-label="`Ver a pantalla completa: ${byId.get(item.id)!.label}, pantalla ${i + 1}`"
                     @click="present(item.id, i)"
                   >
                     <CultoScreen :screen="screen" />
+                    <Transition name="cmsg">
+                      <CultoScreenMessage
+                        v-if="shownMessage && isScreenOnAir(item.id, byId.get(item.id)!.keys[i])"
+                        :key="shownMessage.key"
+                        :message="shownMessage.message"
+                        :started-at="shownMessage.startedAt"
+                        :theme-font="shownMessage.themeFont"
+                        data-program-screen-message
+                      />
+                    </Transition>
                   </button>
                 </template>
               </div>
@@ -732,6 +754,31 @@ onMounted(() => useGuide().autoStart("programa"));
         <p class="px-1 pb-2 text-center text-xs text-muted">
           Los programas se guardan en este teléfono y se borran solos dos semanas después del culto.
         </p>
+        <!-- The message on the screen, where the screen is not in sight. -->
+        <Transition name="program-message">
+          <div
+            v-if="shownMessage && (view === 'text' || !follow)"
+            class="program-message fixed inset-x-3 z-20 mx-auto flex max-w-md items-start gap-3 rounded-2xl bg-[#17142b] px-4 py-3 text-white shadow-lg"
+            role="status"
+            data-program-message
+          >
+            <UIcon :name="MESSAGE_ICONS[shownMessage.message.kind] ?? 'i-tabler-speakerphone'" class="mt-0.5 size-5 shrink-0 text-[#f4b740]" />
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-[#f4b740]">
+                {{ shownMessage.message.title || "En la pantalla" }}
+              </p>
+              <p v-if="shownMessage.message.kind !== 'countdown'" class="text-sm leading-snug">
+                {{ shownMessage.message.text }}
+              </p>
+              <p v-else class="text-sm">
+                <CultoCountdown :seconds="shownMessage.message.duration" :started-at="shownMessage.startedAt" />
+                <template v-if="shownMessage.message.text">
+                  · {{ shownMessage.message.text }}
+                </template>
+              </p>
+            </div>
+          </div>
+        </Transition>
         <button
           v-if="live && !follow"
           type="button"
@@ -803,6 +850,15 @@ onMounted(() => useGuide().autoStart("programa"));
             Diapositiva {{ shownScreen.i + 1 }}: se ve en la pantalla del templo.
           </div>
           <CultoScreen v-else :screen="shownScreen.screen" :black="presentBlack" />
+          <Transition name="cmsg">
+            <CultoScreenMessage
+              v-if="shownMessage && at === onAirIndex"
+              :key="shownMessage.key"
+              :message="shownMessage.message"
+              :started-at="shownMessage.startedAt"
+              :theme-font="shownMessage.themeFont"
+            />
+          </Transition>
         </div>
 
         <p class="program-present__turn pointer-events-none absolute inset-x-0 bottom-28 flex items-center justify-center gap-2 text-sm text-white/60">
@@ -898,6 +954,20 @@ onMounted(() => useGuide().autoStart("programa"));
   outline: 3px solid #f4b740;
   outline-offset: 2px;
 }
+.program-message {
+  top: calc(var(--bar-top) + 0.5rem);
+}
+.program-message-enter-active,
+.program-message-leave-active {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+.program-message-enter-from,
+.program-message-leave-to {
+  opacity: 0;
+  transform: translateY(-0.5rem);
+}
 .program-ended {
   background: #17142b;
   padding-top: env(safe-area-inset-top);
@@ -906,6 +976,9 @@ onMounted(() => useGuide().autoStart("programa"));
 .program-present__screen {
   /* As large as the phone allows, keeping the screen's 16:9. */
   width: min(100vw, calc(100dvh * 16 / 9));
+  /* The message over it, as on the projector. */
+  position: relative;
+  overflow: hidden;
 }
 /* Lying down, the screen already fills it. */
 @media (orientation: landscape) {

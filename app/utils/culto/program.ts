@@ -7,7 +7,8 @@ import type { Background, Culto, CultoItem, CultoSection, ProjectionTheme } from
 // it, nothing is stored anywhere, and it opens on any phone without
 // installing Acapela. Hymns go as songbook and number (the phone has the
 // hymnal); readings go with their text (phones do not download Bibles);
-// presenter notes, messages and images stay on the computer.
+// presenter notes, messages and images stay on the computer (a message
+// reaches the phones only while it is projected, through the room's relay).
 
 const FORMAT = "acapela-programa";
 const PREFIX = "v1.";

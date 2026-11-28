@@ -270,7 +270,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-mensajes",
         title: "Mensajes sobre la pantalla",
-        description: "Avisos que aparecen encima de lo proyectado: una cuenta regresiva, «silencien los teléfonos», un aviso para alguien… Se lanzan en vivo o se cuelgan de un elemento.",
+        description: "Avisos que aparecen encima de lo proyectado: una cuenta regresiva, «silencien los teléfonos», un aviso para alguien… Se lanzan en vivo o se cuelgan de un elemento, y también se ven en los teléfonos que siguen el culto.",
         side: "bottom",
       },
       {
@@ -338,7 +338,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-mensajes",
         title: "Mensajes",
-        description: "Muestra un aviso sobre la pantalla en el momento, o prepara uno nuevo.",
+        description: "Muestra un aviso sobre la pantalla en el momento, o prepara uno nuevo. Llega también a los teléfonos que siguen el culto y al mando.",
         side: "left",
       },
       {
@@ -376,7 +376,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "programa-ahora",
         title: "Sigue la pantalla",
-        description: "Mientras el culto está en vivo, lo que se proyecta se marca como «Ahora» y la página lo acompaña. Si te mueves por tu cuenta, un botón te devuelve.",
+        description: "Mientras el culto está en vivo, lo que se proyecta se marca como «Ahora» y la página lo acompaña; los avisos de la pantalla también aparecen aquí. Si te mueves por tu cuenta, un botón te devuelve.",
         side: "bottom",
       },
       {
@@ -408,7 +408,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "mando-al-aire",
         title: "Lo que se ve ahora",
-        description: "Lo que está en el proyector y, debajo, lo que viene.",
+        description: "Lo que está en el proyector, con el aviso que tenga encima, y debajo, lo que viene.",
         side: "bottom",
       },
       {

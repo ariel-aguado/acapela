@@ -7,7 +7,7 @@
 //
 // API, under /sala:
 //   PUT  /sala/:code          Bearer token  {program, rev}   publish the program
-//   POST /sala/:code/ahora    Bearer token  {itemId, key, index, black}
+//   POST /sala/:code/ahora    Bearer token  {itemId, key, index, black, message?}
 //   POST /sala/:code/fin      Bearer token                    the service ended
 //   GET  /sala/:code                         → {program, rev}
 //   GET  /sala/:code/eventos                 Server-Sent Events: program {rev}, now {...}, fin {at}
@@ -200,11 +200,38 @@ function listen(req, res, code, channel = "clients") {
   });
 }
 
-/** The position: only these fields, short. */
-function nowOf(body) {
-  const str = (v, max) => typeof v === "string"
+function str(v, max) {
+  return typeof v === "string"
     ? v.slice(0, max)
     : "";
+}
+function num(v, max) {
+  return Number.isFinite(v)
+    ? Math.min(Math.max(v, 0), max)
+    : 0;
+}
+
+/** The message over the screen, as projected: only these fields, short. */
+function messageOf(m) {
+  if (!m || typeof m !== "object")
+    return null;
+  return {
+    key: str(m.key, 64),
+    kind: str(m.kind, 24),
+    title: str(m.title, 200),
+    text: str(m.text, 1000),
+    position: str(m.position, 24),
+    size: str(m.size, 8),
+    font: str(m.font, 32),
+    animation: str(m.animation, 16),
+    duration: num(m.duration, 24 * 3600),
+    elapsed: num(m.elapsed, 24 * 3600 * 1000),
+  };
+}
+
+/** The position (and the message over it): only these fields, short. */
+function nowOf(body) {
+  const message = messageOf(body.message);
   return {
     itemId: str(body.itemId, 64),
     key: str(body.key, 128),
@@ -212,6 +239,9 @@ function nowOf(body) {
       ? body.index
       : 0,
     black: body.black === true,
+    ...(message
+      ? { message }
+      : {}),
     at: Date.now(),
   };
 }

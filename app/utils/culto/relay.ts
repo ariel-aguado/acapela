@@ -1,5 +1,7 @@
 import { renderSVG } from "uqr";
 
+import type { ScreenMessage } from "~~/lib/culto";
+
 // The room relay (relay/server.mjs, at acapela.app/sala): the live console
 // publishes the service's program and what is on air; the congregation's
 // phones follow it. A room is a 6-letter code (in the link and the QR) and
@@ -12,6 +14,18 @@ export type Room = {
   control?: string;
 };
 
+/**
+ * The message over the screen while it is projected (an alert, a notice, a
+ * countdown…): the phones show it too. Only its look and words, not where
+ * it is hung or its id.
+ */
+export type RelayMessage = Omit<ScreenMessage, "id" | "trigger"> & {
+  /** A new key: a new showing (its entrance plays again). */
+  key: string;
+  /** Milliseconds since it went on air, when sent (a countdown counts from it). */
+  elapsed: number;
+};
+
 /** What is on air, as the phones receive it. */
 export type RelayNow = {
   itemId: string;
@@ -19,6 +33,7 @@ export type RelayNow = {
   key: string;
   index: number;
   black: boolean;
+  message?: RelayMessage;
   at?: number;
 };
 
