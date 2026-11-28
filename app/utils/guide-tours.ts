@@ -344,7 +344,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
-        description: "Inserta un himno, una lectura o una pantalla en pleno culto (I). Lo que sigue se acomoda solo.",
+        description: "Inserta un himno, una lectura o una pantalla en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Lo que sigue se acomoda solo.",
         side: "bottom",
       },
       {

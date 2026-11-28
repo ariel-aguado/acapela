@@ -86,7 +86,7 @@ const FAQ = [
   },
   {
     label: "¿Puedo insertar algo que no estaba preparado?",
-    content: "Sí, en pleno culto: en la consola en vivo, «Insertar» (o la tecla I) agrega un himno, una lectura o una pantalla, y lo que sigue se acomoda solo.",
+    content: "Sí, en pleno culto: en la consola en vivo, «Insertar» (o la tecla I) agrega un himno, una lectura, una pantalla o diapositivas, y lo que sigue se acomoda solo. Escribe el número o la cita y pulsa Enter, o elige qué agregar (o «Ajustar» una sugerencia) para prepararlo con las mismas herramientas del editor: la cita con libro, capítulo y versículos, la versión, el diseño, el fondo… viendo cómo quedará antes de insertarlo.",
   },
   {
     label: "¿Cómo sigue la congregación el culto en su teléfono?",

@@ -1,0 +1,269 @@
+// Inserting during the service, in a real Chrome: besides the quick field,
+// a hymn, a reading, a screen or slides open in the same editor as the
+// service's right panel (the passage picker, the version, how a reading is
+// split, a screen's design…), with the screens it will give; a quick
+// suggestion can be adjusted there first; and it goes where chosen.
+//
+// Prereqs: pnpm generate, Google Chrome at /usr/bin/google-chrome.
+// SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:insert
+
+import { spawn } from "node:child_process"
+import { createReadStream, rmSync, writeFileSync } from "node:fs"
+import { stat } from "node:fs/promises"
+import { createServer } from "node:http"
+import path from "node:path"
+import process from "node:process"
+import { setTimeout as sleep } from "node:timers/promises"
+
+const PORT = 3270
+// BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
+const ORIGIN = process.env.BIBLE_CHECK_ORIGIN ?? `http://localhost:${PORT}`
+
+function pass(msg) {
+  console.log(`✓ ${msg}`)
+}
+function fail(msg) {
+  console.log(`✗ ${msg}`)
+  process.exitCode = 1
+}
+
+// The static site, as in production (Dockerfile: nuxt generate + nginx):
+// files from .output/public, unknown paths fall back to the SPA shell.
+const PUBLIC = path.resolve(".output/public")
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8" }
+const server = createServer(async (req, res) => {
+  const urlPath = decodeURIComponent(new URL(req.url, ORIGIN).pathname)
+  let file = path.join(PUBLIC, urlPath)
+  if (!file.startsWith(PUBLIC))
+    return res.writeHead(403).end()
+  if (urlPath.endsWith("/"))
+    file = path.join(file, "index.html")
+  const exists = await stat(file).then(s => s.isFile()).catch(() => false)
+  if (!exists) {
+    if (path.extname(urlPath))
+      return res.writeHead(404).end()
+    file = path.join(PUBLIC, "200.html")
+    if (!await stat(file).catch(() => false))
+      file = path.join(PUBLIC, "index.html")
+  }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Content-Length": (await stat(file)).size })
+  createReadStream(file).pipe(res)
+})
+let serverReady = false
+if (process.env.BIBLE_CHECK_ORIGIN)
+  serverReady = true
+else
+  server.listen(PORT, () => {
+    serverReady = true
+  })
+
+const PROFILE = "/tmp/pwa-chrome-validation-insert"
+rmSync(PROFILE, { recursive: true, force: true })
+const chrome = spawn("/usr/bin/google-chrome", [
+  "--headless=new",
+  // Desktop width: Bibles and Culto are only shown on large screens.
+  "--window-size=1280,900",
+  "--disable-gpu",
+  "--no-sandbox",
+  "--disable-dev-shm-usage",
+  `--user-data-dir=${PROFILE}`,
+  `--remote-debugging-port=${PORT + 1}`,
+  "--remote-allow-origins=*",
+  "about:blank",
+], { stdio: ["ignore", "ignore", "ignore"] })
+
+/** Minimal CDP session on one page target. */
+async function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl)
+  let id = 0
+  const pending = new Map()
+  ws.addEventListener("message", (e) => {
+    const msg = JSON.parse(e.data)
+    if (process.env.DEBUG && (msg.method === "Runtime.exceptionThrown" || (msg.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(msg.params.type))))
+      console.log("  [page]", JSON.stringify(msg.params.exceptionDetails?.exception?.description ?? msg.params.args?.map(a => a.value ?? a.description)).slice(0, 400))
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id)
+      pending.delete(msg.id)
+      msg.error
+        ? reject(new Error(msg.error.message))
+        : resolve(msg.result)
+    }
+  })
+  await new Promise(r => ws.addEventListener("open", r, { once: true }))
+  // A page that stops answering fails the check instead of hanging it.
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const msgId = ++id
+    const timer = setTimeout(() => {
+      pending.delete(msgId)
+      reject(new Error(`${method}: la página no respondió en 30 s`))
+    }, 30000)
+    pending.set(msgId, { resolve: (v) => { clearTimeout(timer); resolve(v) }, reject: (e) => { clearTimeout(timer); reject(e) } })
+    ws.send(JSON.stringify({ id: msgId, method, params }))
+  })
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails)
+      throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result.value
+  }
+  const waitFor = async (expression, timeoutMs = 60000) => {
+    const end = Date.now() + timeoutMs
+    while (Date.now() < end) {
+      const value = await evaluate(expression).catch(() => null)
+      if (value)
+        return value
+      await sleep(250)
+    }
+    throw new Error(`timeout esperando: ${expression}`)
+  }
+  const goto = async (url) => {
+    // In front, as for the person using it: a hidden tab gets no animation
+    // frames (dragging, pdf.js, screenshots wait on them).
+    await send("Page.bringToFront")
+    await send("Page.navigate", { url })
+    await sleep(500)
+    await waitFor("document.readyState === 'complete'")
+  }
+  await send("Page.enable")
+  await send("Runtime.enable")
+  await send("Network.enable")
+  await send("DOM.enable")
+  return { send, evaluate, waitFor, goto, close: () => ws.close() }
+}
+
+async function newPage(url) {
+  const res = await fetch(`http://localhost:${PORT + 1}/json/new?about:blank`, { method: "PUT" })
+  const target = await res.json()
+  const page = await connect(target.webSocketDebuggerUrl)
+  await page.goto(url)
+  return page
+}
+
+
+const SHOTS = process.env.SHOTS
+async function shot(page, name) {
+  if (!SHOTS)
+    return
+  const s = await page.send("Page.captureScreenshot", { format: "png" })
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(s.data, "base64"))
+}
+async function key(page, k, code = k, vk = k.toUpperCase().charCodeAt(0)) {
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk, text: k.length === 1 ? k : undefined })
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk })
+  await sleep(400)
+}
+const right = page => key(page, "ArrowRight", "ArrowRight", 39)
+function check(ok, msg) {
+  ok ? pass(msg) : fail(msg)
+}
+
+const cmsg = page => page.evaluate(`document.querySelector('.cmsg')?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`)
+const clickText = (page, text, scope = "") => page.evaluate(`(() => { const b = [...document.querySelectorAll('${scope} button')].find(b => b.innerText.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(text)})); b?.click(); return !!b })()`)
+
+try {
+  for (let i = 0; i < 40 && !serverReady; i++) await sleep(250)
+  for (let i = 0; i < 40; i++) {
+    if (await fetch(`http://localhost:${PORT + 1}/json/version`).then(r => r.ok).catch(() => false))
+      break
+    await sleep(250)
+  }
+  const songs = await fetch(`${ORIGIN}/songs/manifest.json`).then(r => r.json())
+  const books = songs.songbooks ?? songs
+  const sb = books.find(s => s.id.includes("nogales")) ?? books[0]
+  const page = await newPage(`${ORIGIN}/`)
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  const culto = {
+    id: "check",
+    title: "Culto de prueba",
+    date: "2026-11-29",
+    updatedAt: Date.now(),
+    items: [
+      { id: "a", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "" },
+      { id: "b", kind: "hymn", songbookId: sb.id, songId: 12 },
+    ],
+  }
+  await page.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'check')`)
+  const items = () => page.evaluate("JSON.parse(localStorage.getItem('cultos'))[0].items")
+  const live = () => page.evaluate("document.querySelector('#v-live')?.innerText.replace(/\\s+/g, ' ') ?? ''")
+  const type = text => page.send("Input.insertText", { text })
+  const enter = () => key(page, "Enter", "Enter", 13)
+  const openInsert = async () => {
+    await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+    await key(page, "i", "KeyI")
+    await page.waitFor("document.querySelector('[role=dialog] textarea')", 5000)
+  }
+  const insertNow = () => page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === 'Insertar').click()")
+  const pickWhere = label => page.evaluate(`[...document.querySelectorAll('[role=dialog] [role=radio], [role=dialog] label')].find(e => e.innerText.trim().startsWith(${JSON.stringify(label)}))?.click()`)
+
+  await page.goto(`${ORIGIN}/culto/vivo`)
+  await page.waitFor("document.querySelector('#v-live')?.innerText.toUpperCase().includes('NOS ALEGRA')", 20000)
+
+  // A reading with the editor's passage picker, at the end.
+  await openInsert()
+  check(await page.evaluate("!!document.querySelector('[data-insert-kind=reading]')"), "«Insertar» ofrece himno, lectura, pantalla y diapositivas")
+  await page.evaluate("document.querySelector('[data-insert-kind=reading]').click()")
+  await page.waitFor("document.querySelector('[data-insert-editor]')", 5000)
+  check(await page.evaluate("document.querySelector('[role=dialog]').innerText.includes('Cómo repartir') && document.querySelector('[role=dialog]').innerText.includes('Versión')"), "la lectura se prepara con las herramientas del editor: cita, versión y cómo repartir")
+  await sleep(300)
+  await type("sal 23:1-3")
+  await sleep(600)
+  await enter()
+  await sleep(400)
+  await enter()
+  await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length > 0", 20000)
+  check(await page.evaluate("document.querySelector('[data-insert-preview]').innerText.toUpperCase().includes('SALMOS 23')"), "se ve cómo quedará antes de insertarla")
+  await shot(page, "insertar-lectura")
+  await pickWhere("Al final")
+  await insertNow()
+  await page.waitFor("JSON.parse(localStorage.getItem('cultos'))[0].items.length === 3", 5000)
+  const reading = (await items()).at(-1)
+  check(reading.kind === "reading" && /Salmos 23:1-3/.test(reading.reference) && reading.inserted === true, `queda al final del culto: ${reading.kind} «${reading.reference}»`)
+  check((await live()).toUpperCase().includes("NOS ALEGRA"), "«Al final»: la pantalla al aire no cambia")
+
+  // A quick suggestion, adjusted first: hymn 12 becomes 15, shown now.
+  await openInsert()
+  await type("12")
+  await page.waitFor("[...document.querySelectorAll('[role=option]')].some(o => o.innerText.includes('Himno'))", 10000)
+  await page.evaluate("document.querySelector('[data-insert-adjust]').click()")
+  await page.waitFor("document.querySelector('[data-insert-editor] input')", 5000)
+  check(await page.evaluate("document.querySelector('[role=dialog]').innerText.includes('Himnario')"), "«Ajustar» abre la sugerencia en el editor (número e himnario)")
+  await sleep(300)
+  await type("15")
+  await enter()
+  await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length > 0", 10000)
+  await sleep(300)
+  await insertNow()
+  await page.waitFor("document.querySelector('#v-live')?.innerText.includes('15')", 10000)
+  const hymn = (await items()).find(i => i.kind === "hymn" && i.inserted)
+  check(hymn?.songId === 15, `insertado ahora, con el número cambiado: himno ${hymn?.songId}`)
+
+  // A ready-made screen from the menu, after this element.
+  await openInsert()
+  await page.evaluate("document.querySelector('[data-insert-kind=screen]').click()")
+  await page.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.includes('Oración'))", 5000)
+  await page.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(m => m.innerText.includes('Oración')).click()")
+  await page.waitFor("document.querySelector('[data-insert-editor]') && document.querySelector('[role=dialog]').innerText.includes('Diseño')", 5000)
+  pass("una pantalla preparada se abre con su diseño, textos y fondo")
+  await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length > 0", 10000)
+  await pickWhere("Después de este elemento")
+  await insertNow()
+  await page.waitFor("JSON.parse(localStorage.getItem('cultos'))[0].items.length === 5", 5000)
+  const list = await items()
+  const at = list.findIndex(i => i.kind === "hymn" && i.inserted)
+  check(list[at + 1]?.kind === "screen" && list[at + 1]?.moment === "prayer", "«Después de este elemento»: la oración va justo después")
+
+  // Back to the quick way.
+  await openInsert()
+  await page.evaluate("document.querySelector('[data-insert-kind=hymn]').click()")
+  await page.waitFor("document.querySelector('[data-insert-editor]')", 5000)
+  await page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === 'Volver').click()")
+  await page.waitFor("!document.querySelector('[data-insert-editor]') && document.querySelector('[role=dialog] textarea')", 5000)
+  pass("«Volver» regresa a escribir rápido")
+}
+catch (err) {
+  fail(err.stack)
+}
+finally {
+  chrome.kill()
+  server.close()
+}
