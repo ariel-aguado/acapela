@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import type { CultoItem } from "~~/lib/culto";
 
-// Live insertion during the service: type a hymn number, a Bible reference
-// or any text, choose where it goes, Enter. Whatever is typed is understood
-// in every way it can be (12 → hymn 12, or the text "12"), the likeliest
-// first.
+import { SCREEN_TEMPLATES } from "~/stores/culto";
+import { itemLook } from "~/utils/culto/moment";
+
+// Live insertion during the service, in two ways:
+// - quick: type a hymn number, a Bible reference or any text, Enter.
+//   Whatever is typed is understood in every way it can be (12 → hymn 12,
+//   or the text "12"), the likeliest first.
+// - with every tool: a hymn, a reading, a screen (blank or a ready-made
+//   one) or slides, or any quick suggestion («Ajustar»), opened in the same
+//   editor as the service's right panel (the passage picker, the version,
+//   how a reading is split, a screen's design, texts, styles, background…),
+//   with the screens it will give, before it is inserted.
 export type InsertWhere = "now" | "next" | "end";
 
 const emit = defineEmits<{ (e: "insert", item: CultoItem, where: InsertWhere): void }>();
@@ -81,26 +89,141 @@ watch(options, () => {
     choice.value = 0;
 });
 
+// ------------------------------------------------------------ with every tool
+
+/** The quick field, to come back to it. */
+const quickField = ref<{ $el?: HTMLElement } | null>(null);
+/** The element being prepared in the editor; none: the quick way. */
+const draft = ref<CultoItem | null>(null);
+const { entries } = useCultoScreens(() => draft.value
+  ? [draft.value]
+  : []);
+const draftEntry = computed(() => entries.value[0] ?? null);
+const ready = computed(() => draftEntry.value?.status === "ready" && draftEntry.value.screens.length > 0);
+
+const KIND_TITLES: Record<CultoItem["kind"], string> = {
+  hymn: "Insertar un himno",
+  reading: "Insertar una lectura",
+  screen: "Insertar una pantalla",
+  slides: "Insertar diapositivas",
+};
+const dialogTitle = computed(() => draft.value
+  ? KIND_TITLES[draft.value.kind]
+  : "Insertar");
+
+function edit(item: CultoItem) {
+  draft.value = item;
+  focusFirstField();
+}
+function propose(changes: Partial<CultoItem>) {
+  if (draft.value) {
+    draft.value = {
+      ...draft.value,
+      ...changes,
+    } as CultoItem;
+  }
+}
+function back() {
+  draft.value = null;
+  nextTick(() => quickField.value?.$el?.querySelector("textarea")?.focus());
+}
+
+/** A quick suggestion, opened in the editor to adjust it first. */
+function adjust(i = choice.value) {
+  const option = options.value[i];
+  if (option)
+    edit(option.make());
+}
+
+const typedHymn = computed(() => /^\d+$/.test(text.value.trim())
+  ? Number(text.value.trim())
+  : 0);
+const newHymn = () => edit(culto.newHymn(songbook.currentId, typedHymn.value || 1, { inserted: true }));
+const newReading = () => edit(culto.newReading("", bible.currentId, { inserted: true }));
+const newSlides = () => edit(culto.newSlides("", [], { inserted: true }));
+const screenMenu = computed(() => [
+  SCREEN_TEMPLATES.map(t => ({
+    label: t.label,
+    icon: itemLook({ ...t.item, id: "" }).icon,
+    onSelect: () => edit(culto.newScreen(t.item, { inserted: true })),
+  })),
+  [
+    {
+      label: "Pantalla en blanco",
+      icon: "i-tabler-file",
+      onSelect: () => edit(culto.newScreen(undefined, { inserted: true })),
+    },
+  ],
+]);
+
+// Opens in the first field, with what it holds selected: ready to type over.
+const form = useTemplateRef<HTMLElement>("form");
+function focusFirstField() {
+  setTimeout(() => {
+    const fields = form.value?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=file]), textarea");
+    const first = [
+      ...fields ?? [],
+    ].find(el => el.offsetParent !== null);
+    first?.focus();
+    first?.select();
+  }, 80);
+}
+
+// Enter in a field (the passage, the hymn's number…) takes it; the next
+// Enter inserts: the button is focused once its screens are ready.
+const wantCta = ref(false);
+const cta = useTemplateRef<HTMLElement>("cta");
+function onFormKeydown(event: KeyboardEvent) {
+  const target = event.target as HTMLElement;
+  if (event.key === "Enter" && !event.shiftKey && target.tagName === "INPUT")
+    wantCta.value = true;
+  else if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete")
+    wantCta.value = false;
+}
+watch([ready, wantCta], async () => {
+  if (!ready.value || !wantCta.value)
+    return;
+  wantCta.value = false;
+  await nextTick();
+  cta.value?.querySelector<HTMLElement>("[data-cta]")?.focus();
+});
+
+// ------------------------------------------------------------ open, insert
+
 watch(open, (isOpen) => {
   if (isOpen) {
     text.value = "";
     choice.value = 0;
     where.value = "now";
+    draft.value = null;
+    wantCta.value = false;
     if (!bible.loaded)
       bible.refresh();
   }
 });
 
 function submit() {
-  const option = options.value[choice.value];
-  if (!option)
-    return;
-  emit("insert", option.make(), where.value);
+  if (draft.value) {
+    if (!ready.value)
+      return;
+    // A plain copy: the store keeps it, not this dialog's reactive draft.
+    emit("insert", JSON.parse(JSON.stringify(draft.value)) as CultoItem, where.value);
+  }
+  else {
+    const option = options.value[choice.value];
+    if (!option)
+      return;
+    emit("insert", option.make(), where.value);
+  }
   open.value = false;
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    adjust();
+  }
+  else if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     submit();
   }
@@ -124,13 +247,69 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
 <template>
   <UModal
     v-model:open="open"
-    title="Insertar"
-    description="Un número de himno, una cita (Jn 3:16, Sal 46:1-7) o cualquier texto."
-    :ui="{ content: 'sm:max-w-2xl' }"
+    :title="dialogTitle"
+    :description="draft ? 'Las mismas herramientas que en el panel del culto. Así quedará:' : 'Un número de himno, una cita (Jn 3:16, Sal 46:1-7) o cualquier texto; o elige qué agregar.'"
+    :ui="{ content: draft ? 'sm:max-w-3xl' : 'sm:max-w-2xl' }"
   >
     <template #body>
-      <div v-scroll-fade.parent class="flex flex-col gap-4">
+      <!-- With every tool: the screens it will give, then the editor. -->
+      <div
+        v-if="draft && draftEntry"
+        v-scroll-fade.parent
+        class="flex flex-col gap-5"
+        data-insert-editor
+      >
+        <section class="flex flex-col gap-2" aria-label="Cómo quedará">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-muted">
+            Cómo quedará
+            <template v-if="draftEntry.status === 'ready'">
+              · {{ draftEntry.screens.length }} {{ draftEntry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
+            </template>
+          </h3>
+          <p v-if="draftEntry.status === 'error'" class="rounded-xl bg-warning/10 px-3 py-2 text-sm font-medium text-warning" data-insert-problem>
+            {{ draftEntry.error }}
+          </p>
+          <div v-else-if="draftEntry.status === 'loading' && !draftEntry.screens.length" class="grid aspect-video max-h-40 place-items-center rounded-xl bg-muted">
+            <UIcon name="i-tabler-loader-2" class="size-6 animate-spin opacity-60" aria-label="Preparando" />
+          </div>
+          <p v-else-if="!draftEntry.screens.length" class="rounded-xl bg-muted px-3 py-2 text-sm text-muted">
+            Todavía no tiene pantallas.
+          </p>
+          <ol
+            v-else
+            v-scroll-fade
+            class="soft-scrollbar grid max-h-56 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4"
+            data-insert-preview
+          >
+            <li v-for="(s, i) in draftEntry.screens" :key="i" class="relative overflow-hidden rounded-lg ring-1 ring-default">
+              <CultoScreen :screen="s" />
+              <span class="absolute bottom-1 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/70 px-1 text-[0.68rem] font-bold text-white tabular-nums">{{ i + 1 }}</span>
+            </li>
+          </ol>
+        </section>
+
+        <div ref="form" @keydown="onFormKeydown">
+          <CultoItemEditor
+            :entry="draftEntry"
+            live
+            @change="propose"
+            @reference-done="wantCta = true"
+          />
+        </div>
+
+        <URadioGroup
+          v-model="where"
+          :items="whereItems"
+          legend="Dónde"
+          orientation="horizontal"
+          variant="card"
+        />
+      </div>
+
+      <!-- The quick way. -->
+      <div v-else v-scroll-fade.parent class="flex flex-col gap-4">
         <UTextarea
+          ref="quickField"
           v-model="text"
           :rows="1"
           autoresize
@@ -159,7 +338,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
             :key="o.kind + o.label"
             role="option"
             :aria-selected="i === choice"
-            class="flex items-center gap-3 rounded-xl px-3 py-2.5 cursor-pointer"
+            class="flex items-center gap-3 rounded-xl py-2 ps-3 pe-2 cursor-pointer"
             :class="i === choice ? 'bg-primary/10 ring-1 ring-primary' : 'hover:bg-muted'"
             @click="choice = i"
           >
@@ -168,8 +347,58 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
               <span class="font-semibold truncate">{{ o.label }}</span>
               <span v-if="o.detail" class="text-xs opacity-70 truncate">{{ o.detail }}</span>
             </span>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-tabler-adjustments"
+              label="Ajustar"
+              :aria-label="`Ajustar antes de insertar: ${o.label}`"
+              data-insert-adjust
+              @click.stop="adjust(i)"
+            />
           </li>
         </ul>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-xs font-bold text-muted">O elige qué agregar, con todas las herramientas</span>
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-tabler-music"
+              label="Himno"
+              data-insert-kind="hymn"
+              @click="newHymn"
+            />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-tabler-book"
+              label="Lectura"
+              data-insert-kind="reading"
+              @click="newReading"
+            />
+            <UDropdownMenu :items="screenMenu">
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-tabler-presentation"
+                label="Pantalla"
+                trailing-icon="i-tabler-chevron-down"
+                data-insert-kind="screen"
+              />
+            </UDropdownMenu>
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-tabler-slideshow"
+              label="Diapositivas (PDF o imágenes)"
+              data-insert-kind="slides"
+              @click="newSlides"
+            />
+          </div>
+        </div>
 
         <URadioGroup
           v-model="where"
@@ -181,14 +410,24 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
       </div>
     </template>
     <template #footer>
-      <div class="w-full flex items-center justify-between gap-3">
-        <span class="text-xs opacity-70 hidden sm:inline">
-          <UKbd value="↵" /> insertar · <UKbd value="↑" /> <UKbd value="↓" /> elegir · <UKbd value="⇧" /><UKbd value="↵" /> nueva línea
+      <div ref="cta" class="w-full flex items-center justify-between gap-3">
+        <UButton
+          v-if="draft"
+          color="neutral"
+          variant="ghost"
+          icon="i-tabler-arrow-left"
+          label="Volver"
+          @click="back"
+        />
+        <span v-else class="text-xs opacity-70 hidden sm:inline">
+          <UKbd value="↵" /> insertar · <UKbd value="ctrl" /><UKbd value="↵" /> ajustar · <UKbd value="↑" /> <UKbd value="↓" /> elegir · <UKbd value="⇧" /><UKbd value="↵" /> nueva línea
         </span>
         <UButton
+          data-cta
           size="lg"
+          icon="i-tabler-plus"
           label="Insertar"
-          :disabled="!options.length"
+          :disabled="draft ? !ready : !options.length"
           @click="submit"
         />
       </div>
