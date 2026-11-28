@@ -46,6 +46,8 @@ const upcoming = computed(() => flat.value[at.value + 1] ?? null);
 const logo = computed(() => !!secret.value?.logo);
 const black = computed(() => !!onAir.value?.black);
 const qrOn = computed(() => !!secret.value?.qr);
+/** The message over the screen, as projected now. */
+const shownMessage = useRelayMessage(onAir, () => program.value?.theme);
 
 function labelOf(itemId: string | undefined) {
   return entries.value.find(e => e.item.id === itemId)?.label ?? "";
@@ -248,6 +250,16 @@ onBeforeUnmount(() => {
           <div v-else class="grid aspect-video place-items-center bg-black text-sm font-semibold text-white/70">
             {{ black ? "Pantalla en negro" : logo ? "Logo de la iglesia" : "Esperando que empiece el culto" }}
           </div>
+          <Transition name="cmsg">
+            <CultoScreenMessage
+              v-if="shownMessage"
+              :key="shownMessage.key"
+              :message="shownMessage.message"
+              :started-at="shownMessage.startedAt"
+              :theme-font="shownMessage.themeFont"
+              data-mando-message
+            />
+          </Transition>
         </div>
       </section>
 
