@@ -14,7 +14,7 @@ export default defineNuxtConfig({
       link: [
         { rel: "icon", href: "/favicon.ico", sizes: "any" },
         { rel: "icon", type: "image/svg+xml", href: "/logo.svg" },
-        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.v2.png" },
       ],
       meta: [
         // Browser / status bar = page background of each theme (see
@@ -200,18 +200,20 @@ export default defineNuxtConfig({
       theme_color: "#715DE3",
       background_color: "#715DE3",
       categories: ["music", "lifestyle"],
-      // Generated from the mark by scripts/brand-assets.mjs.
+      // Generated from the mark by scripts/brand-assets.mjs, the same colour
+      // as background_color (one tone at launch). Versioned names (ICONS_V
+      // there): a new colour reaches apps already installed.
       icons: [
-        { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
-        { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
+        { src: "pwa-64x64.v2.png", sizes: "64x64", type: "image/png" },
+        { src: "pwa-192x192.v2.png", sizes: "192x192", type: "image/png" },
         {
-          src: "pwa-512x512.png",
+          src: "pwa-512x512.v2.png",
           sizes: "512x512",
           type: "image/png",
           purpose: "any",
         },
         {
-          src: "maskable-icon-512x512.png",
+          src: "maskable-icon-512x512.v2.png",
           sizes: "512x512",
           type: "image/png",
           purpose: "maskable",
@@ -256,7 +258,7 @@ export default defineNuxtConfig({
           description: "Abrir el último himno",
           url: "/cantar?source=shortcut",
           icons: [
-            { src: "shortcut-sing.png", sizes: "96x96", type: "image/png" },
+            { src: "shortcut-sing.v2.png", sizes: "96x96", type: "image/png" },
           ],
         },
         {
@@ -265,7 +267,7 @@ export default defineNuxtConfig({
           description: "Buscar por número, título o una frase de la letra",
           url: "/search?source=shortcut",
           icons: [
-            { src: "shortcut-search.png", sizes: "96x96", type: "image/png" },
+            { src: "shortcut-search.v2.png", sizes: "96x96", type: "image/png" },
           ],
         },
         {
@@ -274,7 +276,7 @@ export default defineNuxtConfig({
           description: "Tus himnos guardados",
           url: "/favorites?source=shortcut",
           icons: [
-            { src: "shortcut-favorites.png", sizes: "96x96", type: "image/png" },
+            { src: "shortcut-favorites.v2.png", sizes: "96x96", type: "image/png" },
           ],
         },
       ],

@@ -1,9 +1,10 @@
 // Generates every brand / install image from Acapela's mark (the A drawn as
 // two beamed eighth notes, same paths as app/components/app/brand-mark.vue):
 //
-//   public/logo.svg, favicon.ico, apple-touch-icon.png
-//   public/pwa-64x64.png, pwa-192x192.png, pwa-512x512.png,
-//          maskable-icon-512x512.png, shortcut-search.png, shortcut-favorites.png
+//   public/logo.svg, favicon.ico, apple-touch-icon.<v>.png
+//   public/pwa-64x64.<v>.png, pwa-192x192.<v>.png, pwa-512x512.<v>.png,
+//          maskable-icon-512x512.<v>.png, shortcut-{sing,search,favorites}.<v>.png
+//          (<v>: ICONS_V below)
 //   public/screenshots/*.png  (install dialog screenshots, from the real app)
 //   public/og-image.png       (link preview, 1200×630)
 //
@@ -17,6 +18,10 @@ import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
 
 const BRAND = "#715DE3"
+// In the install icons' names (nuxt.config.ts too): a colour change gets new
+// URLs, so an installed app fetches them again instead of keeping the old
+// icon over the new launch colour. Raise it whenever BRAND changes.
+const ICONS_V = "v2"
 const ICONS_ONLY = process.argv.includes("--icons")
 const PORT = 4000
 const APP = `http://localhost:${PORT}`
@@ -126,14 +131,14 @@ async function icons(cdp) {
   writeFileSync("public/logo.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${BRAND}"/><g transform="translate(9.6 9.6) scale(.7)" color="#fff">${MARK}</g></svg>\n`)
 
   const out = {
-    "pwa-64x64.png": [64, tile(64)],
-    "pwa-192x192.png": [192, tile(192)],
-    "pwa-512x512.png": [512, tile(512)],
+    [`pwa-64x64.${ICONS_V}.png`]: [64, tile(64)],
+    [`pwa-192x192.${ICONS_V}.png`]: [192, tile(192)],
+    [`pwa-512x512.${ICONS_V}.png`]: [512, tile(512)],
     // Android masks it (circle, squircle…): full bleed, mark inside the
     // safe zone (the centred circle of 80% diameter).
-    "maskable-icon-512x512.png": [512, tile(512, { bleed: true, markScale: 0.56 })],
+    [`maskable-icon-512x512.${ICONS_V}.png`]: [512, tile(512, { bleed: true, markScale: 0.56 })],
     // iOS rounds the corners itself and does not allow transparency.
-    "apple-touch-icon.png": [180, tile(180, { bleed: true, markScale: 0.64 })],
+    [`apple-touch-icon.${ICONS_V}.png`]: [180, tile(180, { bleed: true, markScale: 0.64 })],
   }
   for (const [file, [size, html]] of Object.entries(out)) {
     writeFileSync(`public/${file}`, await render(cdp, html, size, size, { transparent: true }))
@@ -141,7 +146,7 @@ async function icons(cdp) {
   }
   for (const [name, body] of Object.entries(TABLER)) {
     const html = `<div style="width:96px;height:96px;display:grid;place-items:center;background:${BRAND};color:#fff"><svg viewBox="0 0 24 24" width="48" height="48">${body}</svg></div>`
-    const file = `shortcut-${{ heart: "favorites", music: "sing" }[name] ?? name}.png`
+    const file = `shortcut-${{ heart: "favorites", music: "sing" }[name] ?? name}.${ICONS_V}.png`
     writeFileSync(`public/${file}`, await render(cdp, html, 96, 96))
     console.log("✓", file)
   }
