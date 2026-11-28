@@ -6,8 +6,8 @@ import type { Screen } from "~/utils/culto/screens";
 import type { CultoItem } from "~~/lib/culto";
 
 import { cultoWhen } from "~/stores/culto";
-import { decodeProgram, passageKey } from "~/utils/culto/program";
-import { fetchRoomProgram, followRoom } from "~/utils/culto/relay";
+import { decodeProgram, encodeProgram, passageKey, programUrl } from "~/utils/culto/program";
+import { fetchRoomProgram, followRoom, qrSvg, roomUrl } from "~/utils/culto/relay";
 import { blocksOf } from "~/utils/culto/sections";
 import { DEFAULT_THEME } from "~~/lib/culto";
 
@@ -472,6 +472,37 @@ onBeforeUnmount(() => {
     document.exitFullscreen().catch(() => {});
 });
 
+// ------------------------------------------------------------ passing it on
+// The same link the church shared, from this phone: to send it to someone
+// (by WhatsApp…) who opens it without scanning the QR. It carries the
+// program (and its room, to follow the service live).
+const showShare = ref(false);
+const shareUrl = ref("");
+watch([
+  showShare,
+  () => program.value?.id,
+  () => program.value?.rev,
+], async () => {
+  const p = program.value;
+  if (!showShare.value || !p)
+    return;
+  shareUrl.value = "";
+  const { sala, ...data } = JSON.parse(JSON.stringify(p)) as Program;
+  const encoded = await encodeProgram(data as Program);
+  shareUrl.value = sala
+    ? `${roomUrl(sala)}#${encoded}`
+    : programUrl(window.location.origin, encoded);
+});
+const shareShort = computed(() => program.value?.sala
+  ? roomUrl(program.value.sala)
+  : "");
+const shareQr = computed(() => showShare.value && shareShort.value
+  ? qrSvg(shareShort.value)
+  : "");
+const shareMessage = computed(() => program.value
+  ? `Programa del culto: ${program.value.title} · ${cultoWhen(program.value)}.\nÁbrelo en el teléfono para seguir el culto:\n${shareUrl.value}`
+  : shareUrl.value);
+
 function removeProgram(p: Program) {
   const copy = JSON.parse(JSON.stringify(p)) as Program;
   programs.remove(p.id);
@@ -532,7 +563,7 @@ onMounted(() => useGuide().autoStart("programa"));
       </div>
 
       <template v-else>
-        <header class="program-head rounded-3xl px-5 py-5 text-white">
+        <header class="program-head relative rounded-3xl px-5 py-5 pe-32 text-white">
           <p v-if="program.theme.churchName" class="text-sm font-semibold text-[#f4b740]">
             {{ program.theme.churchName }}
           </p>
@@ -542,6 +573,17 @@ onMounted(() => useGuide().autoStart("programa"));
           <p class="text-white/75 first-letter:uppercase">
             {{ cultoWhen(program) }}
           </p>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-tabler-share"
+            label="Compartir"
+            class="absolute end-3 top-3 rounded-full bg-white/12 text-white hover:bg-white/20"
+            aria-label="Compartir el programa con otra persona"
+            data-program-share
+            data-guia="programa-compartir"
+            @click="showShare = true"
+          />
           <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/60">
             <span>{{ items.length }} {{ items.length === 1 ? "elemento" : "elementos" }}</span>
             <span
@@ -790,6 +832,32 @@ onMounted(() => useGuide().autoStart("programa"));
         </button>
       </template>
     </div>
+
+    <UModal
+      v-model:open="showShare"
+      title="Compartir el programa"
+      description="Envíalo a otra persona: lo abre en su teléfono sin escanear el código, y sigue el culto igual que tú."
+    >
+      <template #body>
+        <div v-if="!shareUrl" class="flex justify-center py-6">
+          <UIcon name="i-tabler-loader-2" class="size-6 animate-spin text-primary" aria-label="Preparando el enlace" />
+        </div>
+        <CultoLinkShare
+          v-else-if="program"
+          :url="shareUrl"
+          :message="shareMessage"
+          :title="program.title"
+          :qr="shareQr"
+          :qr-url="shareShort"
+        >
+          <template #qr>
+            <p class="font-semibold">
+              O que lo escanee de tu pantalla
+            </p>
+          </template>
+        </CultoLinkShare>
+      </template>
+    </UModal>
 
     <Teleport to="body">
       <Transition name="present-ui">
