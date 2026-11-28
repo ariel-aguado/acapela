@@ -29,6 +29,8 @@ const onAir = ref<RelayNow | null>(null);
 const secret = ref<RemotePrivate | null>(null);
 const connected = ref(false);
 const loading = ref(true);
+/** The console ended the service (on air again, it goes on). */
+const ended = ref(false);
 
 const items = computed(() => program.value?.items ?? []);
 const { entries, flat } = useCultoScreens(items, {
@@ -100,7 +102,7 @@ async function keepAwake() {
   catch {}
 }
 useEventListener(document, "visibilitychange", () => {
-  if (document.visibilityState === "visible") {
+  if (document.visibilityState === "visible" && !ended.value) {
     keepAwake();
     command("hello");
   }
@@ -139,7 +141,20 @@ onMounted(async () => {
   stops = [
     followRoom(code.value, {
       status: value => (connected.value = value),
-      now: now => (onAir.value = now),
+      now: (now) => {
+        onAir.value = now;
+        if (ended.value) {
+          ended.value = false;
+          keepAwake();
+        }
+      },
+      end: () => {
+        onAir.value = null;
+        ended.value = true;
+        // The phone may sleep again.
+        wakeLock?.release().catch(() => {});
+        wakeLock = null;
+      },
       program: (rev) => {
         if (!program.value || rev > program.value.rev)
           loadProgram();
@@ -176,7 +191,7 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <span
-        v-if="key && !unpaired"
+        v-if="key && !unpaired && !ended"
         class="inline-flex items-center gap-1.5 text-xs font-semibold"
         :class="connected ? 'text-[#7ee2a8]' : 'text-white/50'"
         role="status"
@@ -199,6 +214,23 @@ onBeforeUnmount(() => {
       <p class="max-w-sm text-white/70">
         En la consola en vivo, toca el botón del mando (el teléfono con el engranaje) y escanea el código con este teléfono.
       </p>
+    </div>
+
+    <div v-else-if="ended" class="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center" data-mando-ended>
+      <UIcon name="i-tabler-circle-check" class="size-14 text-[#7ee2a8]" />
+      <p class="text-2xl font-bold">
+        El culto terminó
+      </p>
+      <p class="max-w-sm text-white/70">
+        La consola cerró el culto: este mando ya no pasa pantallas. Si vuelve a empezar, sigue funcionando solo.
+      </p>
+      <UButton
+        size="xl"
+        color="neutral"
+        class="mt-2 rounded-full bg-white text-[#17142b] hover:bg-white/90"
+        label="Ir a Acapela"
+        to="/"
+      />
     </div>
 
     <template v-else>

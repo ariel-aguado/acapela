@@ -388,7 +388,13 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "programa-mapa",
         title: "El orden del culto",
-        description: "Toca un elemento para ir a él.",
+        description: "Toca un elemento para ir a él. La fila acompaña a la página: marca lo que estás leyendo.",
+        side: "bottom",
+      },
+      {
+        target: "programa-presentar",
+        title: "A pantalla completa",
+        description: "Mira las pantallas grandes, como en el templo. Desliza o toca los costados para pasarlas; en vivo, siguen solas a la pantalla.",
         side: "bottom",
       },
     ],

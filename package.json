@@ -28,7 +28,8 @@
     "pwa:check:culto": "node scripts/culto-check.mjs",
     "pwa:check:messages": "node scripts/messages-check.mjs",
     "pwa:check:program": "node scripts/program-check.mjs",
-    "pwa:check:guide": "node scripts/guide-check.mjs"
+    "pwa:check:guide": "node scripts/guide-check.mjs",
+    "pwa:check:program-view": "node scripts/program-view-check.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",

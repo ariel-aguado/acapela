@@ -62,12 +62,26 @@ const KIND_ICONS: Record<MessageKind, string> = {
   ticker: "i-tabler-news",
 };
 
-/** Another kind: its template, keeping the id and where it is hung. */
+/**
+ * Another kind: its template (place, look, motion), keeping the id, where it
+ * is hung and the words already written. Only the example words, untouched,
+ * give way to the new kind's: the same kind tapped again changes nothing.
+ */
 function pickKind(kind: MessageKind) {
-  const { id, trigger } = draft.value;
+  const { id, trigger, kind: was, title, text } = draft.value;
+  if (kind === was)
+    return;
+  const example = MESSAGE_TEMPLATES[was];
+  const next = culto.newMessage(kind);
   draft.value = {
-    ...culto.newMessage(kind),
+    ...next,
     id,
+    ...(title !== example.title
+      ? { title }
+      : {}),
+    ...(text !== example.text
+      ? { text }
+      : {}),
     ...(trigger
       ? { trigger }
       : {}),

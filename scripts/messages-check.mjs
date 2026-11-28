@@ -199,9 +199,14 @@ try {
   await clickText(page, "Mensaje nuevo", "[role=dialog]")
   await page.waitFor(`document.querySelector('[role=dialog]')?.innerText.includes('Mensaje nuevo') && document.querySelector('[role=dialog] .cmsg')`, 5000)
   pass("el editor del mensaje muestra la vista previa sobre la pantalla")
-  await clickText(page, "Alerta", "[role=dialog]")
+  // Words written first stay when the kind is chosen (tapping «Aviso»,
+  // already chosen, or another one).
   await page.evaluate(`(() => { const t = document.querySelector('[role=dialog] textarea'); t.value = 'Auto gris en la entrada'; t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
-  await page.waitFor(`document.querySelector('[role=dialog] .cmsg')?.innerText.includes('Auto gris')`, 5000)
+  await clickText(page, "Aviso", "[role=dialog]")
+  await clickText(page, "Alerta", "[role=dialog]")
+  await page.waitFor(`document.querySelector('[role=dialog] .cmsg--alert')`, 5000)
+  check(await page.evaluate(`document.querySelector('[role=dialog] textarea').value === 'Auto gris en la entrada'`), "el texto escrito se queda al elegir el tipo")
+  await page.waitFor(`[...document.querySelectorAll('[role=dialog] .cmsg')].at(-1)?.innerText.includes('Auto gris')`, 5000)
   check(await page.evaluate(`!!document.querySelector('[role=dialog] .cmsg--band-top .cmsg--alert')`), "la alerta va en una banda arriba, en su color")
   await shot(page, "mensaje-editor")
   await clickText(page, "Guardar", "[role=dialog]")

@@ -101,6 +101,12 @@ const view = useLocalStorage<"text" | "screens">("programView", "text");
 /** What is on air, while connected to this program's room. */
 const onAir = ref<RelayNow | null>(null);
 const connected = ref(false);
+/**
+ * The console ended the service: "shown" while this phone followed it (the
+ * end screen comes up), "quiet" when it had ended before (only the badge
+ * says so). On air again, it goes on.
+ */
+const ended = ref<"shown" | "quiet" | null>(null);
 /** Keep what is on air in view; a scroll by hand stops it until asked again. */
 const follow = ref(true);
 
@@ -110,12 +116,21 @@ watch(() => program.value?.sala, (sala) => {
   stop = null;
   onAir.value = null;
   connected.value = false;
+  ended.value = null;
   if (!sala || !import.meta.client)
     return;
   stop = followRoom(sala, {
     status: value => (connected.value = value),
     now: (now) => {
       onAir.value = now;
+      ended.value = null;
+    },
+    end: (fresh) => {
+      onAir.value = null;
+      if (ended.value !== "shown")
+        ended.value = fresh ? "shown" : "quiet";
+      if (fresh)
+        closePresentation();
     },
     program: async (rev) => {
       const current = program.value;
@@ -164,6 +179,9 @@ watch(() => [onAir.value?.key, onAir.value?.black, view.value], async () => {
   if (!follow.value)
     return;
   await nextTick();
+  // The row marks it at once; the page then scrolls to it.
+  if (live.value)
+    jump(onAir.value!.itemId!, true, false);
   scrollToOnAir();
 });
 function resumeFollow() {
@@ -197,9 +215,250 @@ function passageOf(item: CultoItem) {
     : null;
 }
 
-function jump(id: string) {
-  document.getElementById(`p-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+// ------------------------------------------------------------ the map and the list
+// The row of elements on top and the page under it move together: scrolling
+// the page marks (and brings into the row) the element being read; sliding
+// the row, once it stops, takes the page to the element in its middle.
+
+const scroller = ref<HTMLElement | null>(null);
+const stickyBar = ref<HTMLElement | null>(null);
+const map = ref<HTMLElement | null>(null);
+/** The element being read: the one across a line a third of the way down what is in sight. */
+const reading = ref<string | null>(null);
+/** Until then, a scroll is ours (a jump, centring the row), not a hand's. */
+let listMovedByUs = 0;
+let mapMovedByUs = 0;
+
+function elementInView(): string | null {
+  const root = scroller.value;
+  if (!root)
+    return null;
+  const top = stickyBar.value?.getBoundingClientRect().bottom ?? 0;
+  const line = top + (window.innerHeight - top) / 3;
+  let found: string | null = null;
+  for (const el of root.querySelectorAll<HTMLElement>("[data-program-item]")) {
+    if (el.getBoundingClientRect().top > line)
+      break;
+    found = el.id.slice(2);
+  }
+  return found ?? entries.value[0]?.item.id ?? null;
 }
+
+/** Brings an element's chip to the middle of the row. */
+function centreChip(id: string, smooth = true) {
+  const row = map.value;
+  const chip = row?.querySelector<HTMLElement>(`[data-map-item="${id}"]`);
+  if (!row || !chip)
+    return;
+  const left = row.scrollLeft + chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2;
+  if (Math.abs(left - row.scrollLeft) < 2)
+    return;
+  mapMovedByUs = Date.now() + 700;
+  row.scrollTo({
+    left,
+    behavior: smooth ? "smooth" : "auto",
+  });
+}
+
+let listFrame = 0;
+function onListScroll() {
+  if (listFrame)
+    return;
+  listFrame = requestAnimationFrame(() => {
+    listFrame = 0;
+    // On the way to a chosen element, the row stays where it was.
+    if (Date.now() < listMovedByUs)
+      return;
+    const id = elementInView();
+    if (id && id !== reading.value) {
+      reading.value = id;
+      centreChip(id);
+    }
+  });
+}
+
+const onMapSettled = useDebounceFn(() => {
+  const row = map.value;
+  if (!row || Date.now() < mapMovedByUs)
+    return;
+  const middle = row.getBoundingClientRect().left + row.clientWidth / 2;
+  let nearest: { id: string; distance: number } | null = null;
+  for (const chip of row.querySelectorAll<HTMLElement>("[data-map-item]")) {
+    const rect = chip.getBoundingClientRect();
+    const distance = Math.abs(rect.left + rect.width / 2 - middle);
+    if (!nearest || distance < nearest.distance)
+      nearest = { id: chip.dataset.mapItem!, distance };
+  }
+  if (nearest && nearest.id !== reading.value)
+    jump(nearest.id, false);
+}, 300);
+function onMapScroll() {
+  if (Date.now() >= mapMovedByUs)
+    onMapSettled();
+}
+
+/** Goes to an element (from its chip: the chip comes to the middle too). */
+function jump(id: string, centre = true, scroll = true) {
+  reading.value = id;
+  listMovedByUs = Date.now() + 900;
+  if (centre)
+    centreChip(id);
+  if (scroll)
+    document.getElementById(`p-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ------------------------------------------------------------ full screen
+// The screens one at a time, as large as the phone allows, as in the
+// church: slid or tapped on the sides to pass them, and, live, following
+// the screen by themselves. Over the whole app; the browser's full screen
+// (and landscape) where it can.
+
+/** Every screen of the service in order, each with its element. */
+const allScreens = computed(() => entries.value.flatMap(entry => entry.screens.map((screen, i) => ({
+  entry,
+  screen,
+  i,
+  key: entry.keys[i],
+}))));
+const presenting = ref(false);
+const at = ref(0);
+const presenter = ref<HTMLElement | null>(null);
+const shownScreen = computed(() => allScreens.value[Math.min(at.value, allScreens.value.length - 1)] ?? null);
+/** Where the screen on air is in the list, while live. */
+const onAirIndex = computed(() => live.value
+  ? allScreens.value.findIndex(s => onAir.value!.key === `${s.entry.item.id}:${s.key}`)
+  : -1);
+const controlsShown = ref(true);
+let wentFullscreen = false;
+
+async function present(itemId?: string, i = 0) {
+  let index = -1;
+  if (itemId)
+    index = allScreens.value.findIndex(s => s.entry.item.id === itemId && s.i === i);
+  else if (follow.value && onAirIndex.value >= 0)
+    index = onAirIndex.value;
+  else if (reading.value)
+    index = allScreens.value.findIndex(s => s.entry.item.id === reading.value);
+  // A screen chosen by hand: the screen on air no longer leads.
+  if (itemId && index !== onAirIndex.value && live.value)
+    follow.value = false;
+  at.value = Math.max(0, index);
+  controlsShown.value = true;
+  presenting.value = true;
+  await nextTick();
+  presenter.value?.focus();
+  try {
+    if (presenter.value?.requestFullscreen && !document.fullscreenElement) {
+      await presenter.value.requestFullscreen({ navigationUI: "hide" });
+      wentFullscreen = true;
+      // Only some phones let a page turn itself; the others rotate by hand.
+      await (window.screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape");
+    }
+  }
+  catch {}
+}
+
+function closePresentation() {
+  if (!presenting.value)
+    return;
+  presenting.value = false;
+  if (wentFullscreen && document.fullscreenElement)
+    document.exitFullscreen().catch(() => {});
+  wentFullscreen = false;
+  // Back in the list, where the presentation was.
+  const id = shownScreen.value?.entry.item.id;
+  if (id) {
+    nextTick(() => {
+      if (follow.value && live.value)
+        scrollToOnAir();
+      else
+        jump(id);
+    });
+  }
+}
+
+// Leaving the browser's full screen (the back gesture) closes it too.
+useEventListener(document, "fullscreenchange", () => {
+  if (!document.fullscreenElement && presenting.value && wentFullscreen) {
+    wentFullscreen = false;
+    closePresentation();
+  }
+});
+
+function step(by: number) {
+  const next = Math.min(allScreens.value.length - 1, Math.max(0, at.value + by));
+  if (next === at.value)
+    return;
+  at.value = next;
+  if (live.value)
+    follow.value = next === onAirIndex.value;
+}
+function resumeFollowHere() {
+  follow.value = true;
+  if (onAirIndex.value >= 0)
+    at.value = onAirIndex.value;
+}
+watch(onAirIndex, (index) => {
+  if (presenting.value && follow.value && index >= 0)
+    at.value = index;
+});
+/** The screen on air in black: black here too, while following it. */
+const presentBlack = computed(() => follow.value && connected.value && !!onAir.value?.black);
+
+onKeyStroke((e) => {
+  if (!presenting.value)
+    return;
+  if ([
+    "ArrowRight",
+    "ArrowDown",
+    "PageDown",
+    " ",
+  ].includes(e.key)) {
+    e.preventDefault();
+    step(1);
+  }
+  else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) {
+    e.preventDefault();
+    step(-1);
+  }
+  else if (e.key === "Escape") {
+    closePresentation();
+  }
+});
+
+// A slide to the side passes the screen; a tap on a side, too; in the
+// middle, it shows or hides the controls.
+let pointerStart: { x: number; y: number } | null = null;
+function onPresenterDown(e: PointerEvent) {
+  pointerStart = { x: e.clientX, y: e.clientY };
+}
+function onPresenterUp(e: PointerEvent) {
+  const start = pointerStart;
+  pointerStart = null;
+  if (!start || (e.target as Element).closest("button"))
+    return;
+  const dx = e.clientX - start.x;
+  const dy = e.clientY - start.y;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+    step(dx < 0
+      ? 1
+      : -1);
+    return;
+  }
+  if (Math.abs(dx) > 10 || Math.abs(dy) > 10)
+    return;
+  const third = window.innerWidth / 3;
+  if (e.clientX < third)
+    step(-1);
+  else if (e.clientX > third * 2)
+    step(1);
+  else
+    controlsShown.value = !controlsShown.value;
+}
+onBeforeUnmount(() => {
+  if (wentFullscreen && document.fullscreenElement)
+    document.exitFullscreen().catch(() => {});
+});
 
 function removeProgram(p: Program) {
   const copy = JSON.parse(JSON.stringify(p)) as Program;
@@ -214,6 +473,13 @@ onMounted(() => {
   songStore.getSongs();
   receiveFromLink();
 });
+// The element being read, once the page has its elements (and after a
+// change of program).
+watch(() => entries.value.map(e => e.item.id).join(), async () => {
+  await nextTick();
+  reading.value = null;
+  onListScroll();
+}, { immediate: true });
 
 // The first time a program is opened, how to follow it (see
 // utils/guide-tours.ts).
@@ -221,7 +487,13 @@ onMounted(() => useGuide().autoStart("programa"));
 </script>
 
 <template>
-  <div class="page-scroll" @wheel.passive="scrolledByHand" @touchmove.passive="scrolledByHand">
+  <div
+    ref="scroller"
+    class="page-scroll"
+    @wheel.passive="scrolledByHand"
+    @touchmove.passive="scrolledByHand"
+    @scroll.passive="onListScroll"
+  >
     <div class="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-4">
       <div v-if="receiving" class="flex justify-center py-16">
         <UIcon name="i-tabler-loader-2" class="size-10 animate-spin text-primary" aria-label="Abriendo el programa" />
@@ -269,38 +541,63 @@ onMounted(() => useGuide().autoStart("programa"));
               data-guia="programa-ahora"
             >
               <span class="size-1.5 rounded-full" :class="live ? 'bg-[#17142b] animate-pulse' : connected ? 'bg-white' : 'bg-white/50'" />
-              {{ live ? "En vivo: siguiendo la pantalla" : connected ? (onAir?.black ? "En vivo: pantalla en negro" : "Conectado: esperando que empiece") : "Sin conexión en vivo" }}
+              {{ ended ? "El culto terminó" : live ? "En vivo: siguiendo la pantalla" : connected ? (onAir?.black ? "En vivo: pantalla en negro" : "Conectado: esperando que empiece") : "Sin conexión en vivo" }}
             </span>
           </p>
         </header>
 
-        <div class="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-(--app-canvas)/90 px-4 py-2 backdrop-blur">
-          <div
-            class="flex rounded-full bg-elevated p-1"
-            role="tablist"
-            aria-label="Cómo verlo"
-            data-guia="programa-vista"
-          >
-            <button
-              v-for="v in [{ id: 'text', label: 'Texto', icon: 'i-tabler-align-left' }, { id: 'screens', label: 'Pantallas', icon: 'i-tabler-presentation' }]"
-              :key="v.id"
-              type="button"
-              role="tab"
-              class="flex flex-1 items-center justify-center gap-2 rounded-full py-2 text-sm font-semibold transition-colors"
-              :class="view === v.id ? 'bg-default text-highlighted shadow-sm' : 'text-muted'"
-              :aria-selected="view === v.id"
-              @click="view = v.id as 'text' | 'screens'"
+        <div ref="stickyBar" class="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-(--app-canvas)/90 px-4 py-2 backdrop-blur">
+          <div class="flex items-center gap-2">
+            <div
+              class="flex flex-1 rounded-full bg-elevated p-1"
+              role="tablist"
+              aria-label="Cómo verlo"
+              data-guia="programa-vista"
             >
-              <UIcon :name="v.icon" class="size-4" />
-              {{ v.label }}
-            </button>
+              <button
+                v-for="v in [{ id: 'text', label: 'Texto', icon: 'i-tabler-align-left' }, { id: 'screens', label: 'Pantallas', icon: 'i-tabler-presentation' }]"
+                :key="v.id"
+                type="button"
+                role="tab"
+                class="flex flex-1 items-center justify-center gap-2 rounded-full py-2 text-sm font-semibold transition-colors"
+                :class="view === v.id ? 'bg-default text-highlighted shadow-sm' : 'text-muted'"
+                :aria-selected="view === v.id"
+                @click="view = v.id as 'text' | 'screens'"
+              >
+                <UIcon :name="v.icon" class="size-4" />
+                {{ v.label }}
+              </button>
+            </div>
+            <UButton
+              color="neutral"
+              variant="soft"
+              size="lg"
+              square
+              class="rounded-full"
+              icon="i-tabler-arrows-maximize"
+              aria-label="Ver las pantallas a pantalla completa"
+              title="Pantalla completa"
+              :disabled="!allScreens.length"
+              data-guia="programa-presentar"
+              data-program-present
+              @click="present()"
+            />
           </div>
-          <nav class="program-map flex gap-1.5 overflow-x-auto pb-1" aria-label="Orden del culto" data-guia="programa-mapa">
+          <nav
+            ref="map"
+            class="program-map flex gap-1.5 overflow-x-auto pb-1"
+            aria-label="Orden del culto"
+            data-guia="programa-mapa"
+            @scroll.passive="onMapScroll"
+          >
             <button
               v-for="entry in entries"
               :key="`m-${entry.item.id}`"
               type="button"
-              class="flex shrink-0 items-center gap-1.5 rounded-full bg-elevated py-1 ps-1 pe-3 text-sm font-medium"
+              class="flex shrink-0 items-center gap-1.5 rounded-full py-1 ps-1 pe-3 text-sm font-medium transition-colors"
+              :class="reading === entry.item.id ? 'bg-primary text-inverted' : 'bg-elevated'"
+              :aria-current="reading === entry.item.id ? 'location' : undefined"
+              :data-map-item="entry.item.id"
               @click="jump(entry.item.id)"
             >
               <CultoMomentTile :item="entry.item" size="sm" />
@@ -392,14 +689,17 @@ onMounted(() => useGuide().autoStart("programa"));
                   <div v-if="screen.type === 'image'" class="grid aspect-video place-items-center rounded-xl bg-elevated text-center text-sm text-muted">
                     Diapositiva {{ i + 1 }}: se ve en la pantalla del templo.
                   </div>
-                  <div
+                  <button
                     v-else
-                    class="overflow-hidden rounded-xl"
+                    type="button"
+                    class="block w-full overflow-hidden rounded-xl text-start"
                     :class="{ 'program-screen--live': isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) }"
                     :data-on-air-screen="isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) || undefined"
+                    :aria-label="`Ver a pantalla completa: ${byId.get(item.id)!.label}, pantalla ${i + 1}`"
+                    @click="present(item.id, i)"
                   >
                     <CultoScreen :screen="screen" />
-                  </div>
+                  </button>
                 </template>
               </div>
             </article>
@@ -443,6 +743,137 @@ onMounted(() => useGuide().autoStart("programa"));
         </button>
       </template>
     </div>
+
+    <Teleport to="body">
+      <Transition name="present-ui">
+        <div
+          v-if="ended === 'shown' && program"
+          class="program-ended fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 px-8 text-center text-white"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="program-ended-title"
+          data-program-ended
+        >
+          <AppBrandMark class="size-16 text-[#b9aeff]" />
+          <p v-if="program.theme.churchName" class="text-sm font-semibold text-[#f4b740]">
+            {{ program.theme.churchName }}
+          </p>
+          <h2 id="program-ended-title" class="font-lyric text-3xl leading-tight font-bold">
+            El culto terminó
+          </h2>
+          <p class="max-w-sm text-white/75">
+            Gracias por acompañarnos en «{{ program.title }}». El programa queda guardado en este teléfono para leerlo cuando quieras.
+          </p>
+          <div class="mt-2 flex w-full max-w-xs flex-col gap-2">
+            <UButton
+              block
+              size="xl"
+              color="neutral"
+              class="rounded-full bg-white text-[#17142b] hover:bg-white/90"
+              label="Ver el programa"
+              @click="ended = 'quiet'"
+            />
+            <UButton
+              block
+              size="xl"
+              color="neutral"
+              variant="ghost"
+              class="rounded-full text-white hover:bg-white/15"
+              label="Ir al inicio"
+              to="/"
+            />
+          </div>
+        </div>
+      </Transition>
+
+      <div
+        v-if="presenting && shownScreen"
+        ref="presenter"
+        class="program-present fixed inset-0 z-[70] flex items-center justify-center bg-black text-white outline-none select-none"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pantallas del culto a pantalla completa"
+        tabindex="-1"
+        data-program-presenting
+        @pointerdown="onPresenterDown"
+        @pointerup="onPresenterUp"
+      >
+        <div class="program-present__screen">
+          <div v-if="shownScreen.screen.type === 'image'" class="grid aspect-video place-items-center text-center text-white/60">
+            Diapositiva {{ shownScreen.i + 1 }}: se ve en la pantalla del templo.
+          </div>
+          <CultoScreen v-else :screen="shownScreen.screen" :black="presentBlack" />
+        </div>
+
+        <p class="program-present__turn pointer-events-none absolute inset-x-0 bottom-28 flex items-center justify-center gap-2 text-sm text-white/60">
+          <UIcon name="i-tabler-device-mobile-rotated" class="size-5" />
+          Gira el teléfono para verla más grande
+        </p>
+
+        <Transition name="present-ui">
+          <div v-if="controlsShown" class="pointer-events-none absolute inset-0 flex flex-col justify-between">
+            <div class="program-present__top pointer-events-auto flex items-center gap-3 px-4 pt-3 pb-6">
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-semibold" data-present-label>
+                  {{ shownScreen.entry.label }}
+                </p>
+                <p class="text-xs text-white/70 tabular-nums" data-present-position>
+                  {{ at + 1 }} de {{ allScreens.length }}
+                </p>
+              </div>
+              <span
+                v-if="at === onAirIndex"
+                class="shrink-0 rounded-full bg-[#f4b740] px-2.5 py-0.5 text-xs font-bold text-[#17142b]"
+              >Ahora</span>
+              <UButton
+                color="neutral"
+                variant="ghost"
+                class="text-white hover:bg-white/15"
+                square
+                size="lg"
+                icon="i-tabler-x"
+                aria-label="Salir de la pantalla completa"
+                @click="closePresentation"
+              />
+            </div>
+            <div class="program-present__bottom pointer-events-auto flex items-center justify-center gap-3 px-4 pt-6 pb-4">
+              <UButton
+                color="neutral"
+                variant="ghost"
+                class="rounded-full text-white hover:bg-white/15"
+                square
+                size="xl"
+                icon="i-tabler-chevron-left"
+                aria-label="Pantalla anterior"
+                :disabled="at === 0"
+                @click="step(-1)"
+              />
+              <button
+                v-if="live && !follow"
+                type="button"
+                class="flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold"
+                @click="resumeFollowHere"
+              >
+                <UIcon name="i-tabler-player-play-filled" class="size-4 text-[#f4b740]" />
+                Seguir la pantalla
+              </button>
+              <span v-else-if="live" class="text-sm text-white/70">Siguiendo la pantalla</span>
+              <UButton
+                color="neutral"
+                variant="ghost"
+                class="rounded-full text-white hover:bg-white/15"
+                square
+                size="xl"
+                icon="i-tabler-chevron-right"
+                aria-label="Pantalla siguiente"
+                :disabled="at >= allScreens.length - 1"
+                @click="step(1)"
+              />
+            </div>
+          </div>
+        </Transition>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -466,6 +897,37 @@ onMounted(() => useGuide().autoStart("programa"));
 .program-screen--live {
   outline: 3px solid #f4b740;
   outline-offset: 2px;
+}
+.program-ended {
+  background: #17142b;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.program-present__screen {
+  /* As large as the phone allows, keeping the screen's 16:9. */
+  width: min(100vw, calc(100dvh * 16 / 9));
+}
+/* Lying down, the screen already fills it. */
+@media (orientation: landscape) {
+  .program-present__turn {
+    display: none;
+  }
+}
+.program-present__top {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.65), transparent);
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+.program-present__bottom {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.65), transparent);
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.present-ui-enter-active,
+.present-ui-leave-active {
+  transition: opacity 0.2s ease;
+}
+.present-ui-enter-from,
+.present-ui-leave-to {
+  opacity: 0;
 }
 .program-resume {
   bottom: calc(var(--bar-bottom) + 0.75rem);

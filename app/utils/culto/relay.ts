@@ -78,6 +78,11 @@ export function publishNow(room: Room, now: RelayNow): Promise<number> {
   return call("/ahora", room, "POST", now);
 }
 
+/** The service ended: the phones and the remote show it. */
+export function endRoom(room: Room): Promise<number> {
+  return call("/fin", room, "POST", {});
+}
+
 /** A room's program («v1.…»), or null if the room has none. */
 export async function fetchRoomProgram(code: string): Promise<{ program: string; rev: number } | null> {
   const res = await fetch(`${relayBase()}/${code}`);
@@ -87,15 +92,29 @@ export async function fetchRoomProgram(code: string): Promise<{ program: string;
 }
 
 /**
- * Listens to a room: a newer program, what is on air, and whether it is
- * connected. EventSource reconnects by itself. Returns a stop function.
+ * The «fin» event: the service ended. `fresh` is false when it came with
+ * the connection (it had already ended when this one connected), true when
+ * it happened while connected.
+ */
+function listenEnd(source: EventSource, end: ((fresh: boolean) => void) | undefined) {
+  let openedAt = Date.now();
+  source.addEventListener("open", () => (openedAt = Date.now()));
+  source.addEventListener("fin", () => end?.(Date.now() - openedAt > 1500));
+}
+
+/**
+ * Listens to a room: a newer program, what is on air, the end of the
+ * service, and whether it is connected. EventSource reconnects by itself.
+ * Returns a stop function.
  */
 export function followRoom(code: string, on: {
   program?: (rev: number) => void;
   now?: (now: RelayNow) => void;
+  end?: (fresh: boolean) => void;
   status?: (connected: boolean) => void;
 }): () => void {
   const source = new EventSource(`${relayBase()}/${code}/eventos`);
+  listenEnd(source, on.end);
   source.addEventListener("open", () => on.status?.(true));
   source.addEventListener("error", () => on.status?.(false));
   source.addEventListener("program", (e) => {
@@ -175,9 +194,11 @@ export function followRemote(code: string, on: {
   cmd?: (cmd: RemoteCommand, itemId: string) => void;
   sealed?: (sealed: string) => void;
   reset?: () => void;
+  end?: (fresh: boolean) => void;
   status?: (connected: boolean) => void;
 }): () => void {
   const source = new EventSource(`${relayBase()}/${code}/mando/eventos`);
+  listenEnd(source, on.end);
   source.addEventListener("open", () => on.status?.(true));
   source.addEventListener("error", () => on.status?.(false));
   source.addEventListener("cmd", (e) => {
