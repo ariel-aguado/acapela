@@ -3,7 +3,7 @@ import { cultoWhen } from "~/stores/culto";
 import { qrSvg, roomUrl } from "~/utils/culto/relay";
 
 // «Compartir con la congregación»: the service as a link for the church's
-// group. It opens the program on any phone, read-only, to follow the
+// group (by WhatsApp, the share sheet or copied; see CultoLinkShare). It opens the program on any phone, read-only, to follow the
 // service; the readings travel with their text; notes, messages and images
 // stay here. The link also names the service's room, so the phones follow
 // the screen live once the service starts; the QR (for the screen, or to
@@ -12,7 +12,6 @@ const open = defineModel<boolean>("open", { required: true });
 
 const culto = useCultoStore();
 const { current } = storeToRefs(culto);
-const { show: toast } = useUndoToast();
 const programShare = useProgramShare();
 
 const building = ref(false);
@@ -97,31 +96,6 @@ const counts = computed(() => {
       : 0), 0),
   };
 });
-
-const canShare = ref(false);
-onMounted(() => {
-  canShare.value = typeof navigator.share === "function";
-});
-
-async function copy(text: string, done: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast(done);
-  }
-  catch {
-    toast("No se pudo copiar. Selecciona el enlace y cópialo a mano.");
-  }
-}
-
-async function share() {
-  try {
-    await navigator.share({ title: current.value?.title ?? "Programa del culto", text: message.value });
-  }
-  catch (err) {
-    if (!(err instanceof Error && err.name === "AbortError"))
-      copy(message.value, "Mensaje copiado. Pégalo en el grupo de la iglesia.");
-  }
-}
 </script>
 
 <template>
@@ -140,39 +114,16 @@ async function share() {
         <p v-else-if="error" class="rounded-xl bg-error/10 px-4 py-3 text-sm text-error">
           No se pudo preparar el enlace: {{ error }}
         </p>
-        <template v-else-if="url">
-          <div class="flex items-center gap-2">
-            <UInput
-              :model-value="url"
-              readonly
-              class="min-w-0 flex-1"
-              icon="i-tabler-link"
-              aria-label="Enlace del programa"
-              data-program-link
-              @focus="($event.target as HTMLInputElement).select()"
-            />
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-tabler-copy"
-              label="Copiar"
-              @click="copy(url, 'Enlace copiado.')"
-            />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              v-if="canShare"
-              icon="i-tabler-share"
-              label="Compartir…"
-              @click="share"
-            />
-            <UButton
-              :color="canShare ? 'neutral' : 'primary'"
-              :variant="canShare ? 'outline' : 'solid'"
-              icon="i-tabler-message-share"
-              label="Copiar mensaje para el grupo"
-              @click="copy(message, 'Mensaje copiado. Pégalo en el grupo de la iglesia.')"
-            />
+        <CultoLinkShare
+          v-else-if="url"
+          :url="url"
+          :message="message"
+          :title="current?.title ?? 'Programa del culto'"
+          :qr="qr"
+          :qr-url="shortUrl"
+          :data-relay="relay"
+        >
+          <template #actions>
             <UButton
               color="neutral"
               variant="ghost"
@@ -181,8 +132,19 @@ async function share() {
               :to="url"
               target="_blank"
             />
-          </div>
-        </template>
+          </template>
+          <template #qr>
+            <p class="font-semibold">
+              Código QR para la pantalla
+            </p>
+            <p class="text-muted">
+              Para quien llega sin el enlace. En la consola en vivo, la tecla <kbd class="rounded bg-elevated px-1 font-mono">Q</kbd> lo muestra sobre la pantalla.
+            </p>
+            <p v-if="relay === 'failed'" class="text-xs text-warning">
+              Sin conexión con el servidor de salas: el QR funcionará cuando la consola se conecte.
+            </p>
+          </template>
+        </CultoLinkShare>
 
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="rounded-xl bg-elevated px-4 py-3 text-sm">
@@ -198,32 +160,9 @@ async function share() {
               <UIcon name="i-tabler-lock" class="size-4 text-muted" /> Se queda aquí
             </p>
             <p class="text-muted">
-              Las notas del presentador, los mensajes sobre la pantalla<template v-if="counts.slides">
+              Las notas del presentador, los mensajes preparados (un mensaje llega a los teléfonos solo mientras se proyecta)<template v-if="counts.slides">
                 , las {{ counts.slides }} diapositivas del sermón
               </template> y las imágenes de fondo.
-            </p>
-          </div>
-        </div>
-        <div v-if="url && qr" class="flex items-center gap-4 rounded-xl ring-1 ring-default p-3" :data-relay="relay">
-          <div
-            class="share-qr size-32 shrink-0 overflow-hidden rounded-lg bg-white"
-            role="img"
-            :aria-label="`Código QR: ${shortUrl}`"
-            data-program-qr
-            v-html="qr"
-          />
-          <div class="flex min-w-0 flex-col gap-1 text-sm">
-            <p class="font-semibold">
-              Código QR para la pantalla
-            </p>
-            <p class="text-muted">
-              Para quien llega sin el enlace. En la consola en vivo, la tecla <kbd class="rounded bg-elevated px-1 font-mono">Q</kbd> lo muestra sobre la pantalla.
-            </p>
-            <p class="truncate font-mono text-xs text-muted">
-              {{ shortUrl.replace(/^https?:\/\//, "") }}
-            </p>
-            <p v-if="relay === 'failed'" class="text-xs text-warning">
-              Sin conexión con el servidor de salas: el QR funcionará cuando la consola se conecte.
             </p>
           </div>
         </div>
@@ -240,10 +179,3 @@ async function share() {
     </template>
   </UModal>
 </template>
-
-<style scoped>
-.share-qr :deep(svg) {
-  width: 100%;
-  height: 100%;
-}
-</style>

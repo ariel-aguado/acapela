@@ -536,6 +536,8 @@ const roomCode = ref<string | null>(null);
 /** Phones following, as the relay last said; null: not connected to it. */
 const phones = ref<number | null>(null);
 const showQr = ref(false);
+/** The service's link to pass on (WhatsApp, copied, its QR). */
+const showShare = ref(false);
 
 function syncRoom() {
   const c = liveCulto.value;
@@ -785,7 +787,7 @@ const elapsed = computed(() => {
 function blocked(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-  return typing || showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || e.ctrlKey || e.metaKey || e.altKey;
+  return typing || showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || showShare.value || e.ctrlKey || e.metaKey || e.altKey;
 }
 function keys(list: string[], run: () => void) {
   onKeyStroke(list, (e) => {
@@ -1064,6 +1066,18 @@ function saveAsService() {
       >
         <UKbd value="Q" />
       </UButton>
+      <UButton
+        v-if="!quick"
+        color="neutral"
+        variant="outline"
+        size="lg"
+        icon="i-tabler-share"
+        aria-label="Compartir el enlace del culto"
+        title="Compartir el enlace del culto: WhatsApp, copiar, el código QR"
+        data-guia="vivo-compartir"
+        data-share-button
+        @click="showShare = true"
+      />
       <span
         v-if="roomCode"
         class="inline-flex items-center gap-1.5 text-sm font-semibold"
@@ -1521,6 +1535,7 @@ function saveAsService() {
     </main>
 
     <CultoInsertDialog v-model:open="showInsert" @insert="insert" />
+    <CultoShareDialog v-if="!quick" v-model:open="showShare" />
     <CultoFixReference
       v-model:open="showFix"
       :entry="fixEntry"

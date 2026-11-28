@@ -10,7 +10,7 @@
 // change of the order by itself, and the QR goes on the screen with Q.
 
 import { spawn } from "node:child_process"
-import { createReadStream, rmSync, writeFileSync } from "node:fs"
+import { createReadStream, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer, request } from "node:http"
 import path from "node:path"
@@ -214,6 +214,21 @@ try {
   check(/\/programa\?sala=[A-Z2-9]{6}#v1\./.test(link), `el enlace lleva el programa en el «#» (${Math.round(link.length / 1024)} KB)`)
   check(await pc.evaluate(`document.querySelector('[role=dialog]').innerText.includes('1 lectura con su texto')`), "dice qué va: la lectura con su texto")
   await shot(pc, "programa-compartir")
+  const wa = await pc.evaluate("document.querySelector('[role=dialog] [data-share-whatsapp]')?.getAttribute('href') ?? ''")
+  check(wa.startsWith("https://wa.me/?text=") && decodeURIComponent(wa).includes(link), "«Enviar por WhatsApp» lleva el mensaje con el enlace")
+  check(await pc.evaluate("!!document.querySelector('[role=dialog] [data-share-qr-copy]')"), "el QR se puede copiar como imagen")
+  const downloads = "/tmp/pwa-chrome-validation-program-downloads"
+  rmSync(downloads, { recursive: true, force: true })
+  await pc.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads })
+  await pc.evaluate("document.querySelector('[role=dialog] [data-share-qr-download]').click()")
+  let png = null
+  for (let i = 0; i < 40 && !png; i++) {
+    await sleep(250)
+    const file = existsSync(`${downloads}/programa-del-culto-qr.png`) && readFileSync(`${downloads}/programa-del-culto-qr.png`)
+    if (file && file.length > 1000)
+      png = file
+  }
+  check(!!png && png.subarray(1, 4).toString() === "PNG", `«Descargar» guarda el QR como imagen PNG (${png?.length ?? 0} bytes)`)
 
   // The phone: another browser profile would be truer; a fresh origin
   // storage is the same here (nothing of the computer's culto is read).
@@ -396,6 +411,33 @@ try {
   await pc2.evaluate("document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.get('culto').patch({ title: 'Culto cambiado en vivo' })")
   await phone2.waitFor("document.body.innerText.includes('Culto cambiado en vivo')", 15000)
   pass("un cambio en la consola llega solo al teléfono")
+
+  // The console shares the link too, without leaving the service.
+  await pc2.evaluate("document.querySelector('[data-share-button]').click()")
+  await pc2.waitFor("document.querySelector('[role=dialog] [data-share-whatsapp]') && document.querySelector('[role=dialog] [data-program-qr] svg')", 15000)
+  pass("la consola en vivo comparte el enlace: WhatsApp y el QR")
+  await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+  await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
+
+  // A phone passes it on: another one opens it without scanning.
+  await phone2.send("Page.bringToFront")
+  await phone2.evaluate("document.querySelector('[data-program-share]').click()")
+  const passed = await phone2.waitFor("document.querySelector('[role=dialog] [data-program-link] input')?.value || document.querySelector('[role=dialog] input[data-program-link]')?.value", 10000)
+  check(passed.includes(`sala=${code}`) && passed.includes("#v1."), "el teléfono comparte el mismo enlace, con la sala y el programa")
+  const phoneWa = await phone2.evaluate("document.querySelector('[role=dialog] [data-share-whatsapp]')?.getAttribute('href') ?? ''")
+  check(decodeURIComponent(phoneWa).includes(passed), "y lo envía por WhatsApp")
+  await shot(phone2, "programa-compartir-telefono")
+  await phone2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+  await phone2.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  const friend = await isolatedPage(`${ORIGIN}/`)
+  await friend.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+  await friend.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)})`)
+  await friend.goto(passed)
+  await friend.waitFor("document.querySelectorAll('[data-program-item]').length === 3 && document.body.innerText.includes('Culto cambiado en vivo')", 30000)
+  await friend.waitFor("document.querySelector('[data-program-live]')?.innerText.includes('En vivo')", 15000)
+  pass("quien lo recibe lo abre sin escanear y sigue el culto en vivo")
+  await friend.send("Page.close").catch(() => {})
+  await pc2.send("Page.bringToFront")
 
   await pc2.send("Page.bringToFront")
   await key(pc2, "b")

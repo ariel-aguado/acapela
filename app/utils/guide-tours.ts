@@ -276,7 +276,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-compartir",
         title: "Para la congregación",
-        description: "Un enlace y un código QR para que cada uno siga el culto en su teléfono: el programa, las lecturas y lo que se está proyectando.",
+        description: "Un enlace y un código QR para que cada uno siga el culto en su teléfono: el programa, las lecturas y lo que se está proyectando. Envíalo por WhatsApp, cópialo, o copia o descarga el QR como imagen.",
         side: "bottom",
       },
       {
@@ -354,6 +354,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         side: "bottom",
       },
       {
+        target: "vivo-compartir",
+        title: "El enlace, sin escanear",
+        description: "En pleno culto: envía el enlace por WhatsApp, cópialo, o copia el QR como imagen, para quien no puede escanearlo.",
+        side: "bottom",
+      },
+      {
         target: "vivo-mando",
         title: "El teléfono como mando",
         description: "Empareja el teléfono de quien dirige: pasa las pantallas, pone negro o el logo y lee sus notas desde el púlpito.",
@@ -377,6 +383,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         target: "programa-ahora",
         title: "Sigue la pantalla",
         description: "Mientras el culto está en vivo, lo que se proyecta se marca como «Ahora» y la página lo acompaña; los avisos de la pantalla también aparecen aquí. Si te mueves por tu cuenta, un botón te devuelve.",
+        side: "bottom",
+      },
+      {
+        target: "programa-compartir",
+        title: "Pásalo a otro hermano",
+        description: "Envía este mismo programa por WhatsApp o cópialo: lo abre en su teléfono sin escanear el código, y sigue el culto igual que tú.",
         side: "bottom",
       },
       {

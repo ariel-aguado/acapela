@@ -90,7 +90,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo sigue la congregación el culto en su teléfono?",
-    content: "En Culto, toca «Compartir»: te da un enlace para enviarlo al grupo de la iglesia y un código QR. Durante el culto, el botón del QR en la consola (o la tecla Q) lo muestra sobre la pantalla. En el teléfono se ve el orden del culto, la letra de los himnos y las lecturas, y lo que se está proyectando se marca como «Ahora». Los avisos que salen sobre la pantalla (una alerta, una cuenta regresiva…) también aparecen en el teléfono mientras están proyectados. El programa queda guardado en el teléfono y aparece en el inicio como «Hoy en el culto».",
+    content: "En Culto, toca «Compartir»: te da un enlace para enviarlo al grupo de la iglesia (por WhatsApp, o copiándolo) y un código QR, que puedes copiar o descargar como imagen. En la consola en vivo está el mismo botón. Durante el culto, el botón del QR en la consola (o la tecla Q) lo muestra sobre la pantalla. En el teléfono se ve el orden del culto, la letra de los himnos y las lecturas, y lo que se está proyectando se marca como «Ahora». Los avisos que salen sobre la pantalla (una alerta, una cuenta regresiva…) también aparecen en el teléfono mientras están proyectados. El programa queda guardado en el teléfono y aparece en el inicio como «Hoy en el culto». Desde allí, «Compartir» lo envía a otra persona, que lo abre sin escanear nada.",
   },
   {
     label: "¿Cómo uso mi teléfono como mando?",
