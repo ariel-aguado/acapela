@@ -15,6 +15,9 @@ const isLarge = useMediaQuery("(min-width: 1024px)");
 
 const isIos = import.meta.client && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
+// The first time here, the settings' tour (see utils/guide-tours.ts).
+onMounted(() => useGuide().autoStart("ajustes"));
+
 async function choose(id: string) {
   if (id === currentId.value || status.value === "loading")
     return;
@@ -54,7 +57,7 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
     <div class="w-full max-w-2xl lg:max-w-7xl mx-auto px-4 py-4 flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-start">
       <div class="contents lg:flex lg:flex-col lg:gap-8">
         <!-- Himnario -->
-        <fieldset class="order-1 lg:order-none flex flex-col gap-2">
+        <fieldset class="order-1 lg:order-none flex flex-col gap-2" data-guia="ajustes-himnario">
           <legend class="font-medium mb-2">
             Himnario
           </legend>
@@ -84,10 +87,10 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
           </p>
         </fieldset>
 
-        <AppBibleVersions v-if="isLarge" />
+        <AppBibleVersions v-if="isLarge" data-guia="ajustes-biblias" />
 
         <!-- App -->
-        <section class="order-3 lg:order-none flex flex-col gap-2" aria-labelledby="s-app">
+        <section class="order-3 lg:order-none flex flex-col gap-2" aria-labelledby="s-app" data-guia="ajustes-app">
           <h2 id="s-app" class="font-medium">
             Aplicación
           </h2>
@@ -122,6 +125,24 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
                 <span class="text-sm opacity-70">Envía el enlace a quien quieras.</span>
               </span>
             </button>
+            <NuxtLink to="/guia" class="flex items-center gap-3 px-4 min-h-14 hover:bg-muted" data-guia="ajustes-guia">
+              <Icon
+                name="tabler:help-circle"
+                size="22"
+                class="opacity-70 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="flex-1 flex flex-col">
+                <span class="font-semibold">Guía</span>
+                <span class="text-sm opacity-70">Recorridos por la app y preguntas frecuentes.</span>
+              </span>
+              <Icon
+                name="tabler:chevron-right"
+                size="20"
+                class="opacity-50"
+                aria-hidden="true"
+              />
+            </NuxtLink>
             <NuxtLink to="/about" class="flex items-center gap-3 px-4 min-h-14 hover:bg-muted">
               <Icon
                 name="tabler:info-circle"
@@ -142,7 +163,7 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
       </div>
 
       <!-- Apariencia: the same controls as the reading view's "Aa" sheet -->
-      <section class="order-2 lg:order-none flex flex-col gap-2" aria-labelledby="s-appearance">
+      <section class="order-2 lg:order-none flex flex-col gap-2" aria-labelledby="s-appearance" data-guia="ajustes-apariencia">
         <h2 id="s-appearance" class="font-medium">
           Apariencia
         </h2>

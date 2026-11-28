@@ -566,6 +566,8 @@ onMounted(async () => {
   // Raise the keyboard only where it doesn't cover the list (mouse/trackpad).
   if (window.matchMedia("(pointer: fine)").matches || route.query.focus !== undefined)
     inputRef.value?.focus();
+  // The first time here, the search's tour (see utils/guide-tours.ts).
+  useGuide().autoStart("buscar");
 });
 </script>
 
@@ -574,7 +576,7 @@ onMounted(async () => {
     <!-- ===================== Search band ===================== -->
     <div class="flex flex-col gap-2 px-4 pt-1 pb-3 bg-default border-b border-muted z-10 lg:mt-1 lg:gap-3 lg:px-6 lg:py-5 lg:rounded-2xl lg:border-0 lg:shadow-card">
       <label for="query" class="text-sm font-medium lg:sr-only">Número, título o una frase de la letra</label>
-      <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
+      <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4" data-guia="buscar-campo">
         <UInput
           id="query"
           ref="queryInput"
@@ -895,7 +897,7 @@ onMounted(async () => {
 
         <!-- ===================== Browse ===================== -->
         <template v-else>
-          <section v-if="recentSongs.length" aria-labelledby="g-recent">
+          <section v-if="recentSongs.length" aria-labelledby="g-recent" data-guia="buscar-recientes">
             <h3 id="g-recent" class="group-title lg:px-1! lg:pt-0!">
               Recientes
             </h3>
@@ -965,7 +967,7 @@ onMounted(async () => {
           </section>
 
           <section aria-labelledby="g-all" class="lg:mt-5 lg:rounded-2xl lg:bg-default lg:shadow-card lg:px-2 lg:pb-3">
-            <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-2 lg:sticky lg:top-0 lg:z-10 lg:bg-default lg:rounded-t-2xl lg:gap-4 lg:px-3 lg:pb-3">
+            <div data-guia="buscar-todos" class="flex items-center justify-between gap-2 px-4 pt-4 pb-2 lg:sticky lg:top-0 lg:z-10 lg:bg-default lg:rounded-t-2xl lg:gap-4 lg:px-3 lg:pb-3">
               <h3 id="g-all" class="text-xs font-bold uppercase tracking-wider opacity-70 lg:shrink-0">
                 Todos los himnos
                 <span class="block font-normal normal-case tracking-normal tabular-nums">{{ songs.length }} himnos</span>

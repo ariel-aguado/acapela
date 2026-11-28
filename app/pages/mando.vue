@@ -112,6 +112,9 @@ useIntervalFn(() => {
     command("hello");
 }, 20000);
 
+// The first time it is paired, how to use it (see utils/guide-tours.ts).
+onMounted(() => useGuide().autoStart("mando"));
+
 onMounted(async () => {
   songStore.getSongs();
   const sala = typeof route.query.sala === "string" && /^[A-Z2-9]{6}$/.test(route.query.sala)
@@ -200,7 +203,7 @@ onBeforeUnmount(() => {
 
     <template v-else>
       <!-- On air -->
-      <section aria-label="Al aire" class="flex flex-col gap-2">
+      <section aria-label="Al aire" class="flex flex-col gap-2" data-guia="mando-al-aire">
         <p class="flex min-w-0 items-center gap-2 text-sm">
           <span class="shrink-0 rounded-full bg-[#e5484d] px-2 py-0.5 text-[0.7rem] font-bold">AL AIRE</span>
           <template v-if="current && !black && !logo">
@@ -237,6 +240,7 @@ onBeforeUnmount(() => {
         aria-label="Notas"
         class="rounded-2xl bg-[#f4b740]/12 px-4 py-3 text-sm"
         data-mando-notes
+        data-guia="mando-notas"
       >
         <p class="mb-1 text-xs font-bold text-[#f4b740]">
           Tus notas
@@ -248,7 +252,7 @@ onBeforeUnmount(() => {
 
       <div class="flex-1" />
 
-      <div class="grid grid-cols-4 gap-2">
+      <div class="grid grid-cols-4 gap-2" data-guia="mando-acciones">
         <button
           type="button"
           class="mando-key"
@@ -280,7 +284,7 @@ onBeforeUnmount(() => {
           <UIcon name="i-tabler-list-numbers" class="size-5" />Ir a…
         </button>
       </div>
-      <div class="grid grid-cols-[1fr_2fr] gap-2">
+      <div class="grid grid-cols-[1fr_2fr] gap-2" data-guia="mando-pasar">
         <button
           type="button"
           class="mando-big mando-big--back"

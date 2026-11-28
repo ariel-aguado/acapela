@@ -176,11 +176,19 @@ onMounted(async () => {
     await songStore.getSongs();
   }
 });
+
+// The first time here, the reading's tour (see utils/guide-tours.ts).
+onMounted(() => useGuide().autoStart("cantar"));
 </script>
 
 <template>
   <div class="flex-1 flex min-h-0 w-full lg:max-w-7xl lg:mx-auto lg:px-4 lg:gap-4">
-    <ReaderAside class="hidden lg:flex" :current="current" @go="goToSong" />
+    <ReaderAside
+      class="hidden lg:flex"
+      :current="current"
+      data-guia="lista-himnos"
+      @go="goToSong"
+    />
     <div class="flex-1 flex flex-col justify-center items-center relative min-w-0">
       <div v-if="status === 'loading'">
         <UIcon name="i-tabler-loader-2" class="size-10 animate-spin text-primary" aria-label="Cargando" />
@@ -208,6 +216,7 @@ onMounted(async () => {
             >
               <header
                 class="pt-2"
+                data-guia="himno"
               >
                 <!-- Same width and grid as the stanzas: the title starts where the
                   lyric does, its number where the stanza numbers do. -->
