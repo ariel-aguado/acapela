@@ -31,7 +31,7 @@ const right = [
     to: "/settings",
     label: "Ajustes",
     icon: "tabler:settings",
-    match: ["/settings", "/about"],
+    match: ["/settings", "/about", "/guia"],
   },
 ];
 
@@ -48,6 +48,7 @@ function goTo(id: number) {
   <nav
     class="lg:hidden glass float-bottom fixed left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md h-[60px] rounded-full flex items-stretch px-1.5"
     aria-label="Navegación principal"
+    data-guia="secciones"
   >
     <NuxtLink
       v-for="item in left"
@@ -67,6 +68,7 @@ function goTo(id: number) {
     <button
       type="button"
       class="nav-item nav-item--center"
+      data-guia="ir-al-himno"
       @click="showGoTo"
     >
       <span class="nav-fab" aria-hidden="true">

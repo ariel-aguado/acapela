@@ -249,6 +249,9 @@ onMounted(() => {
   canSend.value = canShareFiles();
 });
 
+// The first time here, how to prepare a service (see utils/guide-tours.ts).
+onMounted(() => useGuide().autoStart("culto"));
+
 async function currentFile() {
   return current.value
     ? exportCulto(toRaw(current.value), toRaw(culto.theme))
@@ -866,7 +869,7 @@ onMounted(() => {
         is (date, time, part of the day) in one button; its main action and
         its menu. -->
       <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="flex min-w-64 flex-1 items-center gap-1">
+        <div class="flex min-w-64 flex-1 items-center gap-1" data-guia="culto-nombre">
           <UInput
             v-model="titleModel"
             variant="ghost"
@@ -897,6 +900,7 @@ onMounted(() => {
             icon="i-tabler-calendar-event"
             :label="current ? whenShort(current) : 'Cuándo'"
             :aria-label="current ? `Cuándo: ${cultoWhen(current)}. Cambiar fecha u hora` : 'Cuándo'"
+            data-guia="culto-fecha"
           />
           <template #content>
             <div class="flex flex-col gap-3 p-3">
@@ -936,6 +940,7 @@ onMounted(() => {
             size="xl"
             icon="i-tabler-message-2"
             :label="current?.messages?.length ? `Mensajes (${current.messages.length})` : 'Mensajes'"
+            data-guia="culto-mensajes"
             @click="showMessages = true"
           />
           <UButton
@@ -945,6 +950,7 @@ onMounted(() => {
             icon="i-tabler-users"
             label="Compartir"
             title="Compartir con la congregación: un enlace para seguir el culto en el teléfono"
+            data-guia="culto-compartir"
             @click="showShare = true"
           />
           <UButton
@@ -952,6 +958,7 @@ onMounted(() => {
             size="xl"
             icon="i-tabler-player-play-filled"
             label="Iniciar culto"
+            data-guia="culto-iniciar"
             :disabled="!totalScreens"
           />
           <UDropdownMenu :items="cultoMenu">
@@ -961,6 +968,7 @@ onMounted(() => {
               size="xl"
               icon="i-tabler-dots"
               aria-label="Más opciones del culto"
+              data-guia="culto-menu"
             />
           </UDropdownMenu>
         </div>
@@ -973,6 +981,7 @@ onMounted(() => {
       <nav
         v-if="items.length > 1"
         aria-label="Mapa del culto"
+        data-guia="culto-mapa"
         class="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-2xl bg-default shadow-card px-3 py-2.5"
       >
         <template v-for="block in dragBlocks" :key="`map-${block.key}`">
@@ -1058,6 +1067,7 @@ onMounted(() => {
           icon="i-tabler-list-numbers"
           body-class="flex flex-col gap-3 p-3"
           class="c-order"
+          data-guia="culto-orden"
         >
           <template v-if="items.length" #meta>
             {{ items.length }} {{ items.length === 1 ? 'elemento' : 'elementos' }} · {{ totalScreens }} {{ totalScreens === 1 ? 'pantalla' : 'pantallas' }}<template v-if="hymnCount">
@@ -1207,7 +1217,7 @@ onMounted(() => {
             {{ announcement }}
           </p>
           <template #footer>
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-2" data-guia="culto-agregar">
               <span class="text-xs font-bold text-muted">Agregar</span>
               <div class="flex flex-wrap gap-2">
                 <UButton
@@ -1275,7 +1285,12 @@ onMounted(() => {
               <p v-if="selected.status === 'error' && selected.all.length" class="rounded-2xl bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
                 {{ selected.error }}
               </p>
-              <CultoPanel title="Pantallas" icon="i-tabler-device-desktop" body-class="p-3">
+              <CultoPanel
+                title="Pantallas"
+                icon="i-tabler-device-desktop"
+                body-class="p-3"
+                data-guia="culto-pantallas"
+              >
                 <template #meta>
                   {{ looks.get(selected.item.id)?.label }}<template v-if="selected.status === 'ready'">
                     · {{ selected.screens.length }} {{ selected.screens.length === 1 ? 'pantalla' : 'pantallas' }}

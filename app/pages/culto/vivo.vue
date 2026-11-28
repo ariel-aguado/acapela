@@ -899,6 +899,11 @@ const shortcutGroups = computed<ShortcutGroup[]>(() => (quick.value
     ]
   : serviceShortcuts));
 
+// The first time here, how to lead the service live (see
+// utils/guide-tours.ts). While it is on, its keys are the only ones: ← →
+// move the tour, not the screens (see use-guide.ts).
+onMounted(() => useGuide().autoStart("vivo"));
+
 onMounted(() => {
   songStore.getSongs();
   if (!bible.loaded)
@@ -1010,6 +1015,7 @@ function saveAsService() {
         :aria-label="remoteConnected ? 'Mando conectado' : 'Mando en el teléfono'"
         :title="remoteConnected ? 'Mando conectado: el teléfono de quien dirige pasa las pantallas' : 'Usar el teléfono como mando'"
         data-remote-button
+        data-guia="vivo-mando"
         @click="openRemote()"
       >
         <span v-if="remoteConnected" class="size-2 rounded-full bg-success" />
@@ -1021,6 +1027,7 @@ function saveAsService() {
         size="lg"
         icon="i-tabler-qrcode"
         :aria-pressed="showQr"
+        data-guia="vivo-qr"
         :aria-label="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar el código QR en la pantalla'"
         :title="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar en la pantalla el código QR para seguir el culto en el teléfono'"
         @click="toggleQr"
@@ -1054,6 +1061,7 @@ function saveAsService() {
         icon="i-tabler-device-desktop-share"
         label="Abrir proyector"
         title="Abrir la ventana del proyector"
+        data-guia="vivo-proyector"
         @click="openProjector"
       />
       <UButton
@@ -1080,6 +1088,7 @@ function saveAsService() {
         icon="i-tabler-plus"
         :color="quick ? 'neutral' : 'primary'"
         :variant="quick ? 'outline' : 'solid'"
+        data-guia="vivo-insertar"
         @click="showInsert = true"
       >
         Insertar <UKbd value="I" />
@@ -1091,6 +1100,7 @@ function saveAsService() {
         icon="i-tabler-keyboard"
         square
         aria-label="Atajos de teclado"
+        data-guia="vivo-atajos"
         @click="showHelp = true"
       />
     </header>
@@ -1201,6 +1211,7 @@ function saveAsService() {
           <div class="live-fit-box lg:flex-1 lg:min-h-0 flex items-center justify-center">
             <div
               ref="liveWrapRef"
+              data-guia="vivo-al-aire"
               class="live-wrap live-fit rounded-2xl overflow-hidden ring-2"
               :class="black ? 'ring-inverted/40' : 'ring-error'"
               @click="isFullscreen && next()"
@@ -1227,6 +1238,7 @@ function saveAsService() {
               v-scroll-fade-x
               class="flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
               aria-label="Pantallas del elemento al aire"
+              data-guia="vivo-pantallas"
             >
               <li v-for="{ s, at } in liveStrip" :key="s.key" class="shrink-0">
                 <button
@@ -1257,7 +1269,7 @@ function saveAsService() {
               tiles with an icon over the label, nothing floating in the middle. -->
             <div class="flex flex-wrap items-stretch gap-3">
               <!-- What the congregation sees: one of three. -->
-              <div class="flex flex-col gap-1.5 rounded-2xl bg-elevated p-1.5 ring-1 ring-default">
+              <div class="flex flex-col gap-1.5 rounded-2xl bg-elevated p-1.5 ring-1 ring-default" data-guia="vivo-congregacion">
                 <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
                 <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
                   <button
@@ -1299,6 +1311,7 @@ function saveAsService() {
                 type="button"
                 class="flex min-w-0 max-w-full items-center gap-4 rounded-2xl bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 :disabled="!upcoming.length"
+                data-guia="vivo-siguiente"
                 :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1}`}` : 'Siguiente'"
                 @click="next"
               >
@@ -1333,6 +1346,7 @@ function saveAsService() {
 
         <CultoPanel
           title="Mensajes"
+          data-guia="vivo-mensajes"
           icon="i-tabler-message-2"
           body-class="flex flex-col gap-1 p-2"
         >
@@ -1402,6 +1416,7 @@ function saveAsService() {
 
         <CultoPanel
           :title="quick ? 'Proyectados' : 'Orden del culto'"
+          data-guia="vivo-orden"
           icon="i-tabler-list-numbers"
           class="lg:flex-1 lg:min-h-0"
           body-class="p-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto soft-scrollbar"

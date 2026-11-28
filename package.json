@@ -27,7 +27,8 @@
     "pwa:check:bible": "node scripts/bible-check.mjs",
     "pwa:check:culto": "node scripts/culto-check.mjs",
     "pwa:check:messages": "node scripts/messages-check.mjs",
-    "pwa:check:program": "node scripts/program-check.mjs"
+    "pwa:check:program": "node scripts/program-check.mjs",
+    "pwa:check:guide": "node scripts/guide-check.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
@@ -41,6 +42,7 @@
     "@vueuse/components": "^15.1.0",
     "@vueuse/nuxt": "15.1.0",
     "comlink": "^4.4.2",
+    "driver.js": "1.9.0",
     "eslint": "^10.15.0",
     "fuse.js": "^7.5.0",
     "mark.js": "^8.11.1",

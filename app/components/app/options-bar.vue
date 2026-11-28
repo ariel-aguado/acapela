@@ -50,6 +50,7 @@ const titles: Record<string, string> = {
   "/favorites": "Favoritos",
   "/settings": "Ajustes",
   "/about": "Acerca de",
+  "/guia": "Guía",
   "/culto": "Culto",
 };
 const title = computed(() => titles[route.path] ?? "Acapela");
@@ -101,7 +102,7 @@ const sections = [
     to: "/settings",
     label: "Ajustes",
     icon: "i-tabler-settings",
-    match: ["/settings", "/about"],
+    match: ["/settings", "/about", "/guia"],
   },
 ];
 function isActive(match: string[]) {
@@ -166,6 +167,7 @@ function isActive(match: string[]) {
         :ui="{ leadingIcon: 'size-6' }"
         :aria-label="currentIsFavorite ? `Quitar «${current.title}» de favoritos` : `Agregar «${current.title}» a favoritos`"
         :aria-pressed="currentIsFavorite"
+        data-guia="favorito"
         @click="toggle(current)"
       />
       <UButton
@@ -178,6 +180,7 @@ function isActive(match: string[]) {
         aria-label="Apariencia: tamaño de letra y tema"
         title="Apariencia"
         aria-haspopup="dialog"
+        data-guia="apariencia"
         @click="emit('update:open')"
       />
     </div>
@@ -216,7 +219,7 @@ function isActive(match: string[]) {
       </div>
 
       <!-- Sections: segmented control -->
-      <nav aria-label="Navegación principal">
+      <nav aria-label="Navegación principal" data-guia="secciones">
         <ul class="flex items-center gap-1 rounded-full bg-(--well-bg) p-1">
           <li v-for="item in sections" :key="item.to">
             <NuxtLink
@@ -248,6 +251,7 @@ function isActive(match: string[]) {
             :ui="{ leadingIcon: 'size-5.5' }"
             :aria-label="currentIsFavorite ? `Quitar «${current.title}» de favoritos` : `Agregar «${current.title}» a favoritos`"
             :aria-pressed="currentIsFavorite"
+            data-guia="favorito"
             @click="toggle(current)"
           />
           <UButton
@@ -259,6 +263,7 @@ function isActive(match: string[]) {
             :ui="{ leadingIcon: 'size-5.5' }"
             aria-label="Ir al himno"
             title="Ir al himno (G)"
+            data-guia="ir-al-himno"
             @click="showGoTo"
           />
           <UButton
@@ -271,6 +276,7 @@ function isActive(match: string[]) {
             aria-label="Apariencia: tamaño de letra y tema"
             title="Apariencia"
             aria-haspopup="dialog"
+            data-guia="apariencia"
             @click="emit('update:open')"
           />
         </div>
@@ -280,6 +286,7 @@ function isActive(match: string[]) {
         <button
           v-if="showProject"
           type="button"
+          data-guia="proyectar-himno"
           class="h-12 pl-1.5 pr-5 inline-flex items-center gap-2.5 rounded-full bg-(--color-iris-500) text-white text-sm font-semibold hover:bg-(--color-iris-600) transition-colors"
           @click="projectHymn()"
         >

@@ -28,7 +28,7 @@ export function useShareApp() {
   }
 
   function shareApp() {
-    return shareLink(window.location.origin, "Himnos y cánticos espirituales, a capela", "Enlace copiado. Pégalo donde quieras compartirlo.");
+    return shareLink(window.location.origin, "En comunión, a capela", "Enlace copiado. Pégalo donde quieras compartirlo.");
   }
 
   /** From the phone: the service console's link, to open on the computer. */

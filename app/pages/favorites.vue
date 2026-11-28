@@ -160,6 +160,14 @@ onMounted(() => {
     songbookStore.loadManifest();
 });
 
+// The first time there are favorites here, their tour (see
+// utils/guide-tours.ts). Without any, the page already says what to do.
+const guide = useGuide();
+onMounted(() => watch(() => all.value.length > 0, (has) => {
+  if (has)
+    guide.autoStart("favoritos");
+}, { immediate: true }));
+
 // ------------------------------------------------------------ several at once
 const selecting = ref(false);
 const chosen = ref(new Set<number>());
@@ -288,6 +296,7 @@ function searchEverywhere() {
               class="flex-1"
               placeholder="Número, título o letra"
               aria-label="Buscar en tus favoritos"
+              data-guia="favoritos-buscar"
               :ui="{ base: 'rounded-full' }"
             >
               <template v-if="query" #trailing>
@@ -309,7 +318,12 @@ function searchEverywhere() {
               <span class="font-normal text-muted"> en {{ currentSongbook?.name }}</span>
             </span>
             <span class="flex-1" />
-            <UFieldGroup role="radiogroup" aria-label="Ordenar favoritos" class="shrink-0">
+            <UFieldGroup
+              role="radiogroup"
+              aria-label="Ordenar favoritos"
+              class="shrink-0"
+              data-guia="favoritos-orden"
+            >
               <UButton
                 v-for="o in sortItems"
                 :key="o.value"
@@ -329,6 +343,7 @@ function searchEverywhere() {
               size="sm"
               icon="i-tabler-checkbox"
               :label="selecting ? 'Listo' : 'Seleccionar'"
+              data-guia="favoritos-seleccionar"
               @click="selecting = !selecting"
             />
           </div>
@@ -337,6 +352,7 @@ function searchEverywhere() {
             v-scroll-fade-x
             class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] lg:mx-0 lg:px-0"
             aria-label="Ir a un grupo"
+            data-guia="favoritos-grupos"
           >
             <UButton
               v-for="g in groups"
@@ -454,7 +470,7 @@ function searchEverywhere() {
         </div>
       </template>
 
-      <div v-else class="flex flex-col items-center text-center gap-3 px-8 py-14">
+      <div v-else class="flex flex-col items-center text-center gap-3 px-8 py-14" data-guia="favoritos-vacio">
         <span class="grid place-items-center h-16 w-16 rounded-full bg-secondary/10 text-secondary">
           <Icon name="tabler:heart" size="32" aria-hidden="true" />
         </span>

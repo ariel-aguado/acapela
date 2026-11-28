@@ -214,6 +214,10 @@ onMounted(() => {
   songStore.getSongs();
   receiveFromLink();
 });
+
+// The first time a program is opened, how to follow it (see
+// utils/guide-tours.ts).
+onMounted(() => useGuide().autoStart("programa"));
 </script>
 
 <template>
@@ -262,6 +266,7 @@ onMounted(() => {
               :class="live ? 'bg-[#f4b740] text-[#17142b]' : connected ? 'bg-white/15 text-white' : 'bg-white/10 text-white/60'"
               role="status"
               data-program-live
+              data-guia="programa-ahora"
             >
               <span class="size-1.5 rounded-full" :class="live ? 'bg-[#17142b] animate-pulse' : connected ? 'bg-white' : 'bg-white/50'" />
               {{ live ? "En vivo: siguiendo la pantalla" : connected ? (onAir?.black ? "En vivo: pantalla en negro" : "Conectado: esperando que empiece") : "Sin conexión en vivo" }}
@@ -270,7 +275,12 @@ onMounted(() => {
         </header>
 
         <div class="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-(--app-canvas)/90 px-4 py-2 backdrop-blur">
-          <div class="flex rounded-full bg-elevated p-1" role="tablist" aria-label="Cómo verlo">
+          <div
+            class="flex rounded-full bg-elevated p-1"
+            role="tablist"
+            aria-label="Cómo verlo"
+            data-guia="programa-vista"
+          >
             <button
               v-for="v in [{ id: 'text', label: 'Texto', icon: 'i-tabler-align-left' }, { id: 'screens', label: 'Pantallas', icon: 'i-tabler-presentation' }]"
               :key="v.id"
@@ -285,7 +295,7 @@ onMounted(() => {
               {{ v.label }}
             </button>
           </div>
-          <nav class="program-map flex gap-1.5 overflow-x-auto pb-1" aria-label="Orden del culto">
+          <nav class="program-map flex gap-1.5 overflow-x-auto pb-1" aria-label="Orden del culto" data-guia="programa-mapa">
             <button
               v-for="entry in entries"
               :key="`m-${entry.item.id}`"
