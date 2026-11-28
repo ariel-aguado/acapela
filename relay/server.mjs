@@ -8,17 +8,20 @@
 // API, under /sala:
 //   PUT  /sala/:code          Bearer token  {program, rev}   publish the program
 //   POST /sala/:code/ahora    Bearer token  {itemId, key, index, black}
+//   POST /sala/:code/fin      Bearer token                    the service ended
 //   GET  /sala/:code                         → {program, rev}
-//   GET  /sala/:code/eventos                 Server-Sent Events: program {rev}, now {...}
+//   GET  /sala/:code/eventos                 Server-Sent Events: program {rev}, now {...}, fin {at}
 //   PUT  /sala/:code/mando          Bearer token  {key}        pairs a remote (a new key unpairs the old)
 //   POST /sala/:code/mando          Bearer key    {cmd, itemId} a command from the presenter's phone
 //   PUT  /sala/:code/mando/estado   Bearer token  {sealed}     the remote's private state, encrypted with its key
-//   GET  /sala/:code/mando/eventos                 Server-Sent Events: cmd {...}, privado {sealed}, reset
+//   GET  /sala/:code/mando/eventos                 Server-Sent Events: cmd {...}, privado {sealed}, reset, fin {at}
 //   GET  /sala/healthz
 // The first PUT to a code claims it with its token; only that token
 // publishes there afterwards. Codes and tokens are made by the console.
 // The remote's key travels to the phone after the «#» of its pairing link:
 // the relay only keeps its hash, and the notes it relays are encrypted.
+// When the console ends the service, the phones and the remote are told
+// («fin»; also to those that connect afterwards) until it goes on air again.
 //
 // Run: node relay/server.mjs   (PORT, default 8090)
 
@@ -37,7 +40,7 @@ const MAX_BODY = 512 * 1024;
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
 const ORIGINS = [/^https:\/\/(?:www\.|staging\.)?acapela\.app$/, /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/];
 
-/** @type {Map<string, {hash: Buffer | null, control: Buffer | null, program: string | null, rev: number, now: object | null, sealed: string | null, clients: Set<import("node:http").ServerResponse>, mando: Set<import("node:http").ServerResponse>, touched: number}>} */
+/** @type {Map<string, {hash: Buffer | null, control: Buffer | null, program: string | null, rev: number, now: object | null, sealed: string | null, ended: number | null, clients: Set<import("node:http").ServerResponse>, mando: Set<import("node:http").ServerResponse>, touched: number}>} */
 const rooms = new Map();
 let clients = 0;
 
@@ -57,6 +60,7 @@ function room(code, create = false) {
       rev: 0,
       now: null,
       sealed: null,
+      ended: null,
       clients: new Set(),
       mando: new Set(),
       touched: Date.now(),
@@ -183,6 +187,8 @@ function listen(req, res, code, channel = "clients") {
     if (r.now)
       res.write(`event: now\ndata: ${JSON.stringify(r.now)}\n\n`);
   }
+  if (r.ended)
+    res.write(`event: fin\ndata: ${JSON.stringify({ at: r.ended })}\n\n`);
   r[channel].add(res);
   clients++;
   const ping = setInterval(() => res.write(": ping\n\n"), 25000);
@@ -303,7 +309,21 @@ const server = createServer(async (req, res) => {
       if (!authorized(r, req))
         return json(res, 403, { error: "taken" });
       r.now = nowOf(body);
+      // On air again: the service goes on.
+      r.ended = null;
       send(r, "now", r.now);
+      return json(res, 200, { listeners: r.clients.size });
+    }
+    if (req.method === "POST" && action === "fin") {
+      const r = room(code);
+      if (!r)
+        return json(res, 404, { error: "not found" });
+      if (!authorized(r, req))
+        return json(res, 403, { error: "taken" });
+      r.ended = Date.now();
+      r.now = null;
+      send(r, "fin", { at: r.ended });
+      send(r, "fin", { at: r.ended }, r.mando);
       return json(res, 200, { listeners: r.clients.size });
     }
     return json(res, 404, { error: "not found" });

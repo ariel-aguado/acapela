@@ -11,7 +11,7 @@ import { cultoWhen } from "~/stores/culto";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP } from "~/stores/presentation";
 import { resolveLook } from "~/utils/culto/look";
 import { momentTone } from "~/utils/culto/moment";
-import { followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
+import { endRoom, followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
 import { blocksOf } from "~/utils/culto/sections";
 import { DEFAULT_TRANSITIONS, MESSAGE_KIND_LABELS, PROJECTION_FONTS } from "~~/lib/culto";
 
@@ -544,9 +544,11 @@ function syncRoom() {
     : null;
 }
 
+/** Once ended, nothing more goes out (a late send would start it again). */
+let serviceEnded = false;
 async function publishProgramToRoom() {
   const c = liveCulto.value;
-  if (!c || !roomCode.value)
+  if (!c || !roomCode.value || serviceEnded)
     return;
   try {
     const { encoded } = await share.build(c);
@@ -563,7 +565,7 @@ async function publishProgramToRoom() {
 let onAirTimer: ReturnType<typeof setTimeout> | null = null;
 function publishOnAir() {
   const c = liveCulto.value;
-  if (!c || !roomCode.value)
+  if (!c || !roomCode.value || serviceEnded)
     return;
   if (onAirTimer)
     clearTimeout(onAirTimer);
@@ -929,6 +931,14 @@ function leave() {
 
 function endService() {
   const wasQuick = quick.value;
+  // The phones following it and the remote are told: they show the end.
+  const c = liveCulto.value;
+  if (c && roomCode.value && !wasQuick) {
+    serviceEnded = true;
+    if (onAirTimer)
+      clearTimeout(onAirTimer);
+    endRoom(share.roomFor(c.id)).catch(() => {});
+  }
   position.value = null;
   startedAt.value = 0;
   returnTo.value = null;
