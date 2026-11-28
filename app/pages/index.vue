@@ -203,7 +203,7 @@ const OWN = [
       <div class="relative mx-auto max-w-5xl lg:max-w-7xl px-5 lg:px-4 pb-10 lg:pb-16 hero__inner grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:items-center">
         <div class="min-w-0 flex flex-col">
           <p class="hero__kicker">
-            Himnos y cánticos espirituales
+            En comunión
           </p>
           <h2 id="home-title" class="hero__title mt-1">
             Cantemos juntos,<br><em>a capela.</em>
@@ -600,7 +600,7 @@ const OWN = [
           <AppBrandMark class="size-14 lg:size-16" />
           <div class="flex flex-col gap-0.5">
             <span class="wordmark text-2xl lg:text-3xl">Acapela</span>
-            <span class="text-sm text-[#a8a3c4]">Himnos y cánticos espirituales</span>
+            <span class="text-sm text-[#a8a3c4]">En comunión</span>
           </div>
         </div>
         <nav aria-label="Pie" class="flex flex-wrap items-center justify-center gap-3">

@@ -10,7 +10,7 @@ const CONTACT_EMAIL = "ariel.841207@gmail.com";
     <div class="about-hero w-full rounded-3xl text-white flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
       <AppBrandMark class="size-24" />
       <span class="wordmark text-5xl leading-none">Acapela</span>
-      <span class="text-lg opacity-85">Himnos y cánticos espirituales</span>
+      <span class="text-lg opacity-85">En comunión</span>
     </div>
     <div>
       <h2 class="text-3xl font-bold text-left md:text-center mt-8">

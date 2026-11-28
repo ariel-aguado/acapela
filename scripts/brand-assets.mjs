@@ -209,13 +209,17 @@ async function screenshots(cdp) {
     console.log(`✓ screenshots/${name}.png`)
   }
   // Wide: the projection console, 1280×720 at 1.5× = 1920×1080.
+  // If the console cannot be captured, keep the current wide.png and go on.
   const consoleShot = await capture(cdp, "/fullscreen", { width: 1280, height: 720, scale: 1.5, mobile: false })
+    .catch((err) => { console.warn(`⚠ screenshots/wide.png skipped: ${err.message}`) })
+  if (consoleShot) {
   const wide = `<div style="width:1280px;height:720px;background:${BRAND};color:#fff;display:flex;flex-direction:column;align-items:center;overflow:hidden">
     <div style="padding:34px 0 26px;font:700 36px/1.2 Literata,Georgia,serif">Proyecta la letra en la pantalla</div>
     <img src="${consoleShot}" style="width:1040px;border-radius:18px;box-shadow:0 30px 60px -30px rgb(0 0 0/.6)">
   </div>`
   writeFileSync("public/screenshots/wide.png", await render(cdp, wide, 1280, 720, { scale: 1.5 }))
   console.log("✓ screenshots/wide.png")
+  }
 
   // Link preview (WhatsApp, social networks): 1200×630, same words as the
   // home hero. WhatsApp often shows it cropped to the centred square
@@ -227,7 +231,7 @@ async function screenshots(cdp) {
         <div style="width:72px;height:72px;border-radius:17px;background:#fff;display:grid;place-items:center">${mark(52, BRAND)}</div>
         <div style="font:700 44px/1 Literata,Georgia,serif;letter-spacing:-.01em">Acapela</div>
       </div>
-      <div style="font:700 17px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-top:14px">Himnos y cánticos espirituales</div>
+      <div style="font:700 17px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-top:14px">En comunión</div>
       <div style="font:700 70px/1.04 Literata,Georgia,serif;letter-spacing:-.01em">Cantemos juntos, <em style="font-style:italic;font-weight:400;color:#ddd6ff">a&nbsp;capela.</em></div>
       <div style="font:400 28px/1.35 Inter,sans-serif;opacity:.9">Sin instrumentos y a una voz.</div>
       <div style="font:600 24px/1 Inter,sans-serif;opacity:.75;margin-top:10px">acapela.app</div>
