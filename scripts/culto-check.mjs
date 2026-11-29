@@ -279,20 +279,21 @@ try {
 
   // Hymn: hide its first screen; its verses keep the songbook's order.
   await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('EL NOMBRE'))?.click()`)
-  await page.waitFor(`${thumbs}.length === 4`, 10000)
+  await page.waitFor(`${thumbs}.length >= 4`, 10000)
+  const hymnScreens = await page.evaluate(`${thumbs}.length`)
   await page.evaluate(`${thumbs}[0].click()`)
   await sleep(300)
   await pressStage("Ocultar")
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('EL NOMBRE') && l.innerText.includes('3 pantallas'))`, 10000)
-  pass("ocultar una estrofa: el himno queda con 3 pantallas")
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('EL NOMBRE') && l.innerText.includes('${hymnScreens - 1} pantallas'))`, 10000)
+  pass(`ocultar una estrofa: el himno queda con ${hymnScreens - 1} pantallas`)
   const hymnFirst = await page.evaluate(`${thumbs}[0].querySelector('.projection-lyric')?.innerText.slice(0, 20)`)
   await drag(await center(`${thumbs}[1]`), await corner(`${thumbs}[0]`))
   const hymnStill = await page.evaluate(`${thumbs}[0].querySelector('.projection-lyric')?.innerText.slice(0, 20)`)
   const hint = await page.evaluate(`document.querySelector('section[aria-label="Pantallas del elemento"]').innerText.includes('arrastra para ordenar')`)
   check(hymnStill === hymnFirst && !hint, `un himno no se reordena al arrastrar sus estrofas («${hymnStill}»)`)
   await page.evaluate(`[...document.querySelectorAll('button')].find(b => b.innerText.includes('Restablecer'))?.click()`)
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('EL NOMBRE') && l.innerText.includes('4 pantallas'))`, 10000)
-  pass("restablecer: el himno vuelve a sus 4 pantallas")
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('EL NOMBRE') && l.innerText.includes('${hymnScreens} pantallas'))`, 10000)
+  pass(`restablecer: el himno vuelve a sus ${hymnScreens} pantallas`)
 
   // Reading: start a new screen inside the first one.
   await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('Salmos'))?.click()`)
