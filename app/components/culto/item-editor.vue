@@ -346,25 +346,23 @@ onMounted(() => {
 
     <!-- Hymn -->
     <CultoEditorBlock v-if="item.kind === 'hymn'" icon="i-tabler-music" title="Himno">
-      <div class="flex flex-wrap gap-3">
-        <UFormField label="Número de himno">
-          <UInputNumber
-            v-model="songId"
-            :min="1"
-            size="lg"
-            class="w-40"
-          />
-        </UFormField>
-        <UFormField label="Himnario" help="Puede ser otro que el elegido en Ajustes.">
-          <USelect
-            :model-value="item.songbookId"
-            :items="songbookItems"
-            size="lg"
-            class="w-56"
-            @update:model-value="v => set({ songbookId: String(v) })"
-          />
-        </UFormField>
-      </div>
+      <!-- Found as in the hymnal's search: number, title or lyric. -->
+      <UFormField label="Himno" help="Escribe el número, una palabra del título o una frase de la letra.">
+        <CultoHymnSearch
+          v-model="songId"
+          :songbook-id="item.songbookId"
+          @done="emit('referenceDone')"
+        />
+      </UFormField>
+      <UFormField label="Himnario" help="Puede ser otro que el elegido en Ajustes.">
+        <USelect
+          :model-value="item.songbookId"
+          :items="songbookItems"
+          size="lg"
+          class="w-full sm:w-56"
+          @update:model-value="v => set({ songbookId: String(v) })"
+        />
+      </UFormField>
       <!-- Its number and title: the theme's corner, or one of its own. -->
       <UFormField label="Título del himno" :help="hymnCornerHelp">
         <div class="flex flex-wrap items-end gap-3">

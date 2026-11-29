@@ -138,7 +138,10 @@ function adjust(i = choice.value) {
 const typedHymn = computed(() => /^\d+$/.test(text.value.trim())
   ? Number(text.value.trim())
   : 0);
-const newHymn = () => edit(culto.newHymn(songbook.currentId, typedHymn.value || 1, { inserted: true }));
+// None yet (0): it is found by number, title or lyric in the editor.
+const newHymn = () => edit(culto.newHymn(songbook.currentId, typedHymn.value || 0, { inserted: true }));
+/** A hymn not chosen yet: no screens to show, nor a problem. */
+const choosingHymn = computed(() => draft.value?.kind === "hymn" && !draft.value.songId);
 const newReading = () => edit(culto.newReading("", bible.currentId, { inserted: true }));
 const newSlides = () => edit(culto.newSlides("", [], { inserted: true }));
 const screenMenu = computed(() => [
@@ -266,7 +269,10 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
               · {{ draftEntry.screens.length }} {{ draftEntry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
             </template>
           </h3>
-          <p v-if="draftEntry.status === 'error'" class="rounded-xl bg-warning/10 px-3 py-2 text-sm font-medium text-warning" data-insert-problem>
+          <p v-if="choosingHymn" class="rounded-xl bg-muted px-3 py-2 text-sm text-muted">
+            Busca el himno abajo: por número, título o una frase de la letra.
+          </p>
+          <p v-else-if="draftEntry.status === 'error'" class="rounded-xl bg-warning/10 px-3 py-2 text-sm font-medium text-warning" data-insert-problem>
             {{ draftEntry.error }}
           </p>
           <div v-else-if="draftEntry.status === 'loading' && !draftEntry.screens.length" class="grid aspect-video max-h-40 place-items-center rounded-xl bg-muted">

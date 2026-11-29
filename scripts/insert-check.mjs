@@ -252,6 +252,28 @@ try {
   const at = list.findIndex(i => i.kind === "hymn" && i.inserted)
   check(list[at + 1]?.kind === "screen" && list[at + 1]?.moment === "prayer", "«Después de este elemento»: la oración va justo después")
 
+  // A hymn found by a phrase of its lyric, or a word of its title.
+  await openInsert()
+  await page.evaluate("document.querySelector('[data-insert-kind=hymn]').click()")
+  await page.waitFor("document.querySelector('[data-insert-editor] [data-hymn-search-input] input, [data-insert-editor] input[data-hymn-search-input]')", 5000)
+  check(!(await page.evaluate("!!document.querySelector('[data-insert-editor] input[type=number], [data-insert-editor] [role=spinbutton]')")), "el himno se busca con un campo de texto, no con un número")
+  await sleep(300)
+  await type("abre al sol")
+  await page.waitFor("document.querySelector('[data-hymn-hit]')", 10000)
+  const byLyric = await page.evaluate("document.querySelector('[data-hymn-hit]').innerText.replace(/\\s+/g, ' ')")
+  check(/^\d+ /.test(byLyric) && /Estrofa \d+ · .*abre al sol/i.test(byLyric), `por una frase de la letra, con su estrofa: «${byLyric}»`)
+  await page.evaluate("(() => { const i = document.querySelector('[data-hymn-search-input] input') ?? document.querySelector('input[data-hymn-search-input]'); i.select() })()")
+  await type("jubilosos")
+  await page.waitFor("document.querySelector('[data-hymn-hit]')?.innerText.includes('JUBILOSOS')", 10000)
+  pass("por una palabra del título")
+  await shot(page, "insertar-himno-buscar")
+  await enter()
+  await page.waitFor("document.querySelector('[data-hymn-chosen]')?.innerText.includes('JUBILOSOS') && document.querySelectorAll('[data-insert-preview] li').length > 0", 10000)
+  pass("Enter lo elige y se ven sus pantallas")
+  await page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === 'Volver').click()")
+  await page.waitFor("!document.querySelector('[data-insert-editor]')", 5000)
+  await page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+
   // Back to the quick way.
   await openInsert()
   await page.evaluate("document.querySelector('[data-insert-kind=hymn]').click()")
