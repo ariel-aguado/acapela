@@ -125,6 +125,31 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
                 <span class="text-sm opacity-70">Envía el enlace a quien quieras.</span>
               </span>
             </button>
+            <!-- The service from the phone, for a church without a computer
+              (on a computer it is in the header). -->
+            <NuxtLink
+              v-if="!isLarge"
+              to="/culto"
+              class="flex items-center gap-3 px-4 min-h-14 hover:bg-muted"
+              data-settings-culto
+            >
+              <Icon
+                name="tabler:presentation"
+                size="22"
+                class="opacity-70 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="flex-1 flex flex-col">
+                <span class="font-semibold">Preparar y proyectar el culto</span>
+                <span class="text-sm opacity-70">Desde este teléfono, si no hay computadora: también en un televisor.</span>
+              </span>
+              <Icon
+                name="tabler:chevron-right"
+                size="20"
+                class="opacity-50"
+                aria-hidden="true"
+              />
+            </NuxtLink>
             <NuxtLink to="/guia" class="flex items-center gap-3 px-4 min-h-14 hover:bg-muted" data-guia="ajustes-guia">
               <Icon
                 name="tabler:help-circle"

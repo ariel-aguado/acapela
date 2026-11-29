@@ -7,7 +7,7 @@
 //
 // API, under /sala:
 //   PUT  /sala/:code          Bearer token  {program, rev}   publish the program
-//   POST /sala/:code/ahora    Bearer token  {itemId, key, index, black, message?}
+//   POST /sala/:code/ahora    Bearer token  {itemId, key, index, black, qr, message?}
 //   POST /sala/:code/fin      Bearer token                    the service ended
 //   GET  /sala/:code                         → {program, rev}
 //   GET  /sala/:code/eventos                 Server-Sent Events: program {rev}, now {...}, fin {at}
@@ -239,6 +239,7 @@ function nowOf(body) {
       ? body.index
       : 0,
     black: body.black === true,
+    qr: body.qr === true,
     ...(message
       ? { message }
       : {}),

@@ -354,6 +354,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         side: "bottom",
       },
       {
+        target: "vivo-tv",
+        title: "En un televisor",
+        description: "Un televisor inteligente hace de proyector: en su navegador, acapela.app/tv y el código de la sala. Este dispositivo sigue siendo la consola.",
+        side: "bottom",
+      },
+      {
         target: "vivo-compartir",
         title: "El enlace, sin escanear",
         description: "En pleno culto: envía el enlace por WhatsApp, cópialo, o copia el QR como imagen, para quien no puede escanearlo.",

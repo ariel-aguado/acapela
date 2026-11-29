@@ -18,6 +18,10 @@ const { canInstall, install, isInstalled } = usePwaInstall();
 const { shareApp, shareCulto } = useShareApp();
 // A service program received from the church's group: today's, or the next one.
 const { featured: program } = storeToRefs(useProgramsStore());
+// A service prepared on this phone (for a church without a computer): it
+// is offered here, so it is found again without looking for it.
+const { current: ownCulto } = storeToRefs(useCultoStore());
+const ownCultoReady = computed(() => !!ownCulto.value?.items.length);
 const favoritesBySongbook = useLocalStorage<Record<string, number[]>>("favoritesBySongbook", {});
 
 const hasSongbook = computed(() => !!currentId.value);
@@ -342,6 +346,30 @@ const OWN = [
             <UIcon name="i-tabler-chevron-right" class="size-5 shrink-0 text-white/70" />
           </NuxtLink>
         </section>
+        <section v-if="ownCultoReady && ownCulto" class="pt-4" aria-labelledby="home-own-culto">
+          <div class="flex items-center gap-3 rounded-3xl bg-default px-4 py-3.5 shadow-card" data-home-own-culto>
+            <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <UIcon name="i-tabler-presentation" class="size-5.5" />
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span id="home-own-culto" class="text-xs font-semibold text-primary">Tu culto</span>
+              <span class="truncate font-bold">{{ ownCulto.title }}</span>
+              <span class="truncate text-xs text-muted first-letter:uppercase">{{ cultoWhen(ownCulto) }}</span>
+            </span>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              icon="i-tabler-pencil"
+              aria-label="Editar el culto"
+              to="/culto"
+            />
+            <UButton
+              icon="i-tabler-player-play-filled"
+              label="Iniciar"
+              to="/culto/vivo"
+            />
+          </div>
+        </section>
         <section v-if="recents.length" class="pt-7" aria-labelledby="home-recent">
           <h3 id="home-recent" class="home__heading">
             Recientes
@@ -413,6 +441,14 @@ const OWN = [
             <UIcon name="i-tabler-send" class="size-5" />
             Enviarme el enlace a la computadora
           </button>
+          <!-- For a church without a computer: on this phone (and on a TV). -->
+          <NuxtLink
+            to="/culto"
+            class="flex min-h-11 items-center justify-center gap-1.5 text-center text-sm font-semibold text-[#d6d2ea] underline decoration-[#d6d2ea]/40 underline-offset-4 hover:text-white"
+            data-home-culto-phone
+          >
+            ¿No hay computadora? Prepáralo y proyéctalo desde este teléfono
+          </NuxtLink>
         </section>
       </div>
 

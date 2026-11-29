@@ -205,6 +205,27 @@ try {
   await page.evaluate("[...document.querySelectorAll('[data-program-presenting] button')].find(b => b.getAttribute('aria-label') === 'Salir de la pantalla completa').click()")
   await sleep(1500)
   check(await cur() === "s3", `al salir, la página y la fila quedan en ese elemento (${await cur()})`)
+
+  // A church without a computer: the service from the phone, found in
+  // context (home), in Ajustes, and then as «Tu culto».
+  await page.goto(`${ORIGIN}/`)
+  await page.waitFor("document.querySelector('[data-home-culto-phone]')", 15000)
+  check(!(await page.evaluate("!!document.querySelector('[data-home-own-culto]')")), "sin un culto en el teléfono, el inicio no muestra «Tu culto»")
+  pass("el inicio ofrece, discreto, preparar el culto en este teléfono")
+  await page.goto(`${ORIGIN}/settings`)
+  await page.waitFor("document.querySelector('[data-settings-culto]')", 15000)
+  pass("Ajustes tiene «Preparar y proyectar el culto»")
+  await page.evaluate("document.querySelector('[data-settings-culto]').click()")
+  await page.waitFor("location.pathname === '/culto' && document.querySelector('[data-culto-actions]')", 15000)
+  await page.evaluate(`(() => { const c = { id: "phone", title: "Culto del domingo", date: "2026-11-29", updatedAt: Date.now(), items: [{ id: "a", kind: "screen", layout: "title", eyebrow: "", title: "Bienvenidos", body: "", reference: "" }] }; localStorage.setItem('cultos', JSON.stringify([c])); localStorage.setItem('cultoId', 'phone') })()`)
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-culto-actions]')", 15000)
+  await sleep(1500)
+  const fits = await page.evaluate("(() => { const s = document.querySelector('.page-scroll'); return s.scrollWidth <= s.clientWidth })()")
+  check(fits, "el editor del culto cabe en el teléfono: sin desplazamiento lateral")
+  await page.goto(`${ORIGIN}/`)
+  await page.waitFor("document.querySelector('[data-home-own-culto]')", 15000)
+  check((await page.evaluate("document.querySelector('[data-home-own-culto]').innerText")).includes("Culto del domingo"), "después, el inicio muestra «Tu culto» para editarlo o iniciarlo")
 }
 catch (err) {
   fail(err.stack)

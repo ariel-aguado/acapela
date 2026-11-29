@@ -33,6 +33,8 @@ export type RelayNow = {
   key: string;
   index: number;
   black: boolean;
+  /** The room's QR is on the screen (a TV following the room shows it too). */
+  qr?: boolean;
   message?: RelayMessage;
   at?: number;
 };
