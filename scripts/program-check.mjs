@@ -402,9 +402,35 @@ try {
   await phone2.waitFor("!document.querySelector('[data-program-message]')", 10000)
   await clickText(phone2, "Pantallas")
 
+  // A smart TV as the projector, following the room.
+  await pc2.send("Page.bringToFront")
+  await pc2.evaluate("document.querySelector('[data-tv-button]').click()")
+  const tvCode = await pc2.waitFor("document.querySelector('[data-tv-room]')?.innerText.trim()", 10000)
+  check(tvCode === code, `«En un televisor» muestra el código de la sala (${tvCode})`)
+  await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+  await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  const tv = await isolatedPage(`${ORIGIN}/tv`)
+  await tv.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false })
+  await tv.waitFor("document.querySelector('[data-tv-code]')", 15000)
+  await tv.evaluate(`(() => { const i = document.querySelector('[data-tv-code]'); i.value = ${JSON.stringify(code.toLowerCase())}; i.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await tv.evaluate("document.querySelector('[data-tv-connect]').click()")
+  await tv.waitFor("document.querySelector('[data-tv] .culto-screen') && document.querySelector('[data-tv]').innerText.length > 20", 30000)
+  check(!(await tv.evaluate("!!document.getElementById('songbook-overlay-title') || !!document.querySelector('.boot-loader')")), "el televisor abre /tv, escribe el código y muestra lo que está al aire, sin pedir himnario")
+  await shot(tv, "televisor")
+  const tvBefore = await tv.evaluate("document.querySelector('[data-tv]').innerText")
+  await pc2.send("Page.bringToFront")
+  await right(pc2)
+  await tv.waitFor(`document.querySelector('[data-tv]').innerText !== ${JSON.stringify(tvBefore)}`, 10000)
+  pass("→ en la consola: el televisor pasa a la siguiente pantalla")
+  // Back where the rest expects it.
+  await key(pc2, "ArrowLeft", "ArrowLeft", 37)
+  await tv.waitFor(`document.querySelector('[data-tv]').innerText === ${JSON.stringify(tvBefore)}`, 10000)
+
   await key(pc2, "q")
   await pc2.waitFor("document.querySelector('[data-live-qr] svg')", 5000)
   pass("Q: el QR sale sobre la pantalla")
+  await tv.waitFor("document.querySelector('[data-tv] [data-live-qr] svg')", 10000)
+  pass("y también en el televisor")
   await shot(pc2, "consola-qr")
   await key(pc2, "q")
 
@@ -443,6 +469,11 @@ try {
   await key(pc2, "b")
   await phone2.waitFor("document.querySelector('[data-program-live]')?.innerText.includes('negro') && !document.querySelector('[data-on-air]')", 10000)
   pass("B: el teléfono dice «pantalla en negro» y no marca nada")
+  // In front: a background tab gets no animation frames to end the fade.
+  await tv.send("Page.bringToFront")
+  await tv.waitFor("!document.querySelector('[data-tv] .live-screen')?.innerText.trim()", 10000)
+  pass("y el televisor queda en negro")
+  await pc2.send("Page.bringToFront")
   await key(pc2, "b")
 
   // ------------------------------------------------------------ the remote

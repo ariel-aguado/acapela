@@ -538,6 +538,19 @@ const phones = ref<number | null>(null);
 const showQr = ref(false);
 /** The service's link to pass on (WhatsApp, copied, its QR). */
 const showShare = ref(false);
+/** A smart TV as the projector, following the room (/tv). */
+const showTv = ref(false);
+function openTv() {
+  const c = liveCulto.value;
+  if (!c || quick.value)
+    return;
+  if (!roomCode.value) {
+    share.roomFor(c.id);
+    syncRoom();
+    publishProgramToRoom();
+  }
+  showTv.value = true;
+}
 
 function syncRoom() {
   const c = liveCulto.value;
@@ -581,6 +594,7 @@ function publishOnAir() {
       key: onAirKey.value,
       index: live.value?.index ?? 0,
       black: black.value,
+      qr: showQr.value,
       // The message over the screen reaches the phones too, while shown.
       ...(shown && !black.value
         ? {
@@ -605,7 +619,7 @@ function publishOnAir() {
   }, 150);
 }
 
-watch([onAirKey, black], publishOnAir);
+watch([onAirKey, black, showQr], publishOnAir);
 // A message shown, taken off or edited while on screen.
 watch(() => JSON.stringify(liveMessage.value?.message ?? null) + (liveMessage.value?.key ?? ""), publishOnAir);
 // The order changed during the service: the phones get it again.
@@ -787,7 +801,7 @@ const elapsed = computed(() => {
 function blocked(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-  return typing || showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || showShare.value || e.ctrlKey || e.metaKey || e.altKey;
+  return typing || showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || showShare.value || showTv.value || e.ctrlKey || e.metaKey || e.altKey;
 }
 function keys(list: string[], run: () => void) {
   onKeyStroke(list, (e) => {
@@ -1109,6 +1123,18 @@ function saveAsService() {
         @click="openProjector"
       />
       <UButton
+        v-if="!quick"
+        color="neutral"
+        variant="outline"
+        size="lg"
+        icon="i-tabler-device-tv"
+        label="En un televisor"
+        title="Proyectar en un televisor inteligente: abre acapela.app/tv y escribe el código de la sala"
+        data-guia="vivo-tv"
+        data-tv-button
+        @click="openTv"
+      />
+      <UButton
         color="neutral"
         variant="outline"
         size="lg"
@@ -1313,7 +1339,7 @@ function saveAsService() {
               tiles with an icon over the label, nothing floating in the middle. -->
             <div class="flex flex-wrap items-stretch gap-3">
               <!-- What the congregation sees: one of three. -->
-              <div class="flex flex-col gap-1.5 rounded-2xl bg-elevated p-1.5 ring-1 ring-default" data-guia="vivo-congregacion">
+              <div class="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-elevated p-1.5 ring-1 ring-default max-sm:w-full" data-guia="vivo-congregacion">
                 <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
                 <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
                   <button
@@ -1322,7 +1348,7 @@ function saveAsService() {
                     type="button"
                     role="radio"
                     :aria-checked="projectorMode === m.value"
-                    class="relative flex min-h-20 w-24 flex-col items-center justify-center gap-1.5 rounded-xl text-sm transition-colors"
+                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-xl text-sm transition-colors sm:w-24 sm:flex-none"
                     :class="projectorMode === m.value
                       ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
                       : 'text-toned hover:bg-default/70'"
@@ -1536,6 +1562,7 @@ function saveAsService() {
 
     <CultoInsertDialog v-model:open="showInsert" @insert="insert" />
     <CultoShareDialog v-if="!quick" v-model:open="showShare" />
+    <CultoTvDialog v-if="!quick" v-model:open="showTv" :code="roomCode" />
     <CultoFixReference
       v-model:open="showFix"
       :entry="fixEntry"

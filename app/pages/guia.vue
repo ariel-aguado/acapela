@@ -21,14 +21,16 @@ const tours = computed(() => [
   { id: "buscar", path: "/search" },
   { id: "favoritos", path: "/favorites" },
   { id: "ajustes", path: "/settings" },
-  ...(isLarge.value
+  // On a phone too: a church without a computer prepares and leads the
+  // service there (see Ajustes and the home page).
+  ...(isLarge.value || culto.current?.items.length
     ? [
         { id: "culto", path: "/culto" },
-        ...(culto.current?.items.length
-          ? [
-              { id: "vivo", path: "/culto/vivo" },
-            ]
-          : []),
+      ]
+    : []),
+  ...(culto.current?.items.length
+    ? [
+        { id: "vivo", path: "/culto/vivo" },
       ]
     : []),
   ...(programs.sorted.length
@@ -83,6 +85,14 @@ const FAQ = [
   {
     label: "¿Cómo preparo un culto?",
     content: "En la computadora, en la sección Culto. Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón en PDF o imágenes. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
+  },
+  {
+    label: "¿Y si en la iglesia no hay computadora?",
+    content: "Prepáralo y proyéctalo desde el teléfono: en Ajustes, «Preparar y proyectar el culto» (o en el inicio, debajo de «¿Proyectan en tu iglesia?»). Tiene lo mismo que en la computadora. Después, el inicio te muestra «Tu culto» para editarlo o iniciarlo.",
+  },
+  {
+    label: "¿Cómo proyecto en un televisor?",
+    content: "En la consola en vivo, toca «En un televisor». En el navegador del televisor entra a acapela.app/tv y escribe con el control el código de seis letras que te muestra la consola; luego, «Pantalla completa». El televisor muestra lo que pongas al aire, con los mensajes y el QR, y tu teléfono o computadora sigue siendo la consola. Las diapositivas en PDF o imágenes no llegan al televisor: para ellas, conéctalo por cable o duplica la pantalla.",
   },
   {
     label: "¿Puedo insertar algo que no estaba preparado?",
@@ -148,8 +158,8 @@ const FAQ = [
             </button>
           </li>
         </ul>
-        <p v-if="!isLarge" class="text-sm text-muted">
-          Preparar y proyectar el culto se hace en la computadora: allí aparecen sus recorridos.
+        <p v-if="!isLarge && !culto.current?.items.length" class="text-sm text-muted">
+          Preparar y proyectar el culto se hace sobre todo en la computadora. Si no hay una, empieza en Ajustes, «Preparar y proyectar el culto»: después sus recorridos aparecen aquí.
         </p>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <UButton

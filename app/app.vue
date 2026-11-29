@@ -20,7 +20,8 @@ const { status, error } = useSongbookWorker();
 const songbookStore = useSongbookStore();
 // The projector window shows only slides: no loader, pickers or dialogs.
 const route = useRoute();
-const isProjector = computed(() => route.name === "projector");
+// The TV following a room (/tv) is a projector too.
+const isProjector = computed(() => route.name === "projector" || route.name === "tv");
 
 // Show the first-run picker only after the manifest is loaded (so we know
 // what songbooks to offer) AND while no songbook is currently selected.
