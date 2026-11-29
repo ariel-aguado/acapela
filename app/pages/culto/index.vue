@@ -867,16 +867,19 @@ onMounted(() => {
       <!-- The service, in one line (NN/g: visual hierarchy, proximity): its
         name, edited in place, with the list of services beside it; when it
         is (date, time, part of the day) in one button; its main action and
-        its menu. -->
+        its menu. On a phone, in rows that fit its width (no sideways
+        scrolling): the name; when, with the menu; messages and sharing side
+        by side; and the main action across, the largest target. Every
+        action keeps its label (icons alone are guessed). -->
       <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="flex min-w-64 flex-1 items-center gap-1" data-guia="culto-nombre">
+        <div class="flex w-full min-w-0 items-center gap-1 lg:w-auto lg:min-w-64 lg:flex-1" data-guia="culto-nombre">
           <UInput
             v-model="titleModel"
             variant="ghost"
             size="xl"
             class="title-edit min-w-0 max-w-full"
             trailing-icon="i-tabler-pencil"
-            :ui="{ base: 'text-2xl font-bold text-highlighted px-2 [field-sizing:content] min-w-40 max-w-full', trailingIcon: 'title-edit__pencil' }"
+            :ui="{ base: 'text-xl lg:text-2xl font-bold text-highlighted px-2 [field-sizing:content] min-w-40 max-w-full', trailingIcon: 'title-edit__pencil' }"
             aria-label="Nombre del culto"
             title="Cambiar el nombre"
           />
@@ -892,52 +895,67 @@ onMounted(() => {
             />
           </UDropdownMenu>
         </div>
-        <UPopover v-model:open="dateOpen">
-          <UButton
-            color="neutral"
-            variant="outline"
-            size="xl"
-            icon="i-tabler-calendar-event"
-            :label="current ? whenShort(current) : 'Cuándo'"
-            :aria-label="current ? `Cuándo: ${cultoWhen(current)}. Cambiar fecha u hora` : 'Cuándo'"
-            data-guia="culto-fecha"
-          />
-          <template #content>
-            <div class="flex flex-col gap-3 p-3">
-              <UCalendar v-model="calendarDate" />
-              <div class="flex flex-wrap items-center gap-2 border-t border-muted pt-3">
-                <span class="text-sm font-medium">Hora</span>
-                <UInputTime
-                  v-model="timeModel"
-                  :hour-cycle="24"
-                  aria-label="Hora del culto (opcional)"
-                />
-                <UBadge
-                  v-if="partOfDay(current?.time)"
-                  color="neutral"
-                  variant="soft"
-                  :label="partOfDay(current?.time)!"
-                />
-                <UButton
-                  v-if="current?.time"
-                  color="neutral"
-                  variant="link"
-                  size="sm"
-                  label="Quitar hora"
-                  @click="culto.patch({ time: undefined })"
-                />
+        <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
+          <UPopover v-model:open="dateOpen">
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="xl"
+              class="min-w-0 max-lg:flex-1 lg:order-2"
+              icon="i-tabler-calendar-event"
+              :label="current ? whenShort(current) : 'Cuándo'"
+              :aria-label="current ? `Cuándo: ${cultoWhen(current)}. Cambiar fecha u hora` : 'Cuándo'"
+              data-guia="culto-fecha"
+            />
+            <template #content>
+              <div class="flex flex-col gap-3 p-3">
+                <UCalendar v-model="calendarDate" />
+                <div class="flex flex-wrap items-center gap-2 border-t border-muted pt-3">
+                  <span class="text-sm font-medium">Hora</span>
+                  <UInputTime
+                    v-model="timeModel"
+                    :hour-cycle="24"
+                    aria-label="Hora del culto (opcional)"
+                  />
+                  <UBadge
+                    v-if="partOfDay(current?.time)"
+                    color="neutral"
+                    variant="soft"
+                    :label="partOfDay(current?.time)!"
+                  />
+                  <UButton
+                    v-if="current?.time"
+                    color="neutral"
+                    variant="link"
+                    size="sm"
+                    label="Quitar hora"
+                    @click="culto.patch({ time: undefined })"
+                  />
+                </div>
+                <p class="max-w-64 text-xs text-muted">
+                  La hora es opcional: distingue varios cultos del mismo día.
+                </p>
               </div>
-              <p class="max-w-64 text-xs text-muted">
-                La hora es opcional: distingue varios cultos del mismo día.
-              </p>
-            </div>
-          </template>
-        </UPopover>
-        <div class="flex items-center gap-2">
+            </template>
+          </UPopover>
+          <UDropdownMenu :items="cultoMenu">
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="xl"
+              class="lg:order-4"
+              icon="i-tabler-dots"
+              aria-label="Más opciones del culto"
+              data-guia="culto-menu"
+            />
+          </UDropdownMenu>
+        </div>
+        <div class="grid w-full grid-cols-2 gap-2 lg:order-3 lg:flex lg:w-auto lg:items-center" data-culto-actions>
           <UButton
             color="neutral"
             variant="outline"
             size="xl"
+            class="justify-center"
             icon="i-tabler-message-2"
             :label="current?.messages?.length ? `Mensajes (${current.messages.length})` : 'Mensajes'"
             data-guia="culto-mensajes"
@@ -947,6 +965,7 @@ onMounted(() => {
             color="neutral"
             variant="outline"
             size="xl"
+            class="justify-center"
             icon="i-tabler-users"
             label="Compartir"
             title="Compartir con la congregación: un enlace para seguir el culto en el teléfono"
@@ -958,19 +977,10 @@ onMounted(() => {
             size="xl"
             icon="i-tabler-player-play-filled"
             label="Iniciar culto"
+            class="col-span-2 justify-center"
             data-guia="culto-iniciar"
             :disabled="!totalScreens"
           />
-          <UDropdownMenu :items="cultoMenu">
-            <UButton
-              color="neutral"
-              variant="outline"
-              size="xl"
-              icon="i-tabler-dots"
-              aria-label="Más opciones del culto"
-              data-guia="culto-menu"
-            />
-          </UDropdownMenu>
         </div>
       </header>
 
@@ -1060,7 +1070,7 @@ onMounted(() => {
         </template>
       </nav>
 
-      <div class="grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] items-start">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] items-start">
         <!-- Order -->
         <CultoPanel
           title="Orden del culto"
@@ -1277,7 +1287,7 @@ onMounted(() => {
           class="flex flex-col gap-5 min-w-0 scroll-mt-20"
           aria-label="Elemento elegido"
         >
-          <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] items-start">
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] items-start">
             <!-- The screens stay at the top while the panel beside them scrolls. -->
             <!-- Sticky 1rem from the window's top: the page box has the bar's
               height as top padding, but the bar goes up with the page. -->
