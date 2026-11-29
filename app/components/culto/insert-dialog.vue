@@ -93,6 +93,13 @@ watch(options, () => {
 
 /** The quick field, to come back to it. */
 const quickField = ref<{ $el?: HTMLElement } | null>(null);
+// Its ✕ centred while it is one line; by the first line once it grows.
+const quickMultiline = ref(false);
+watch(text, async () => {
+  await nextTick();
+  const area = quickField.value?.$el?.querySelector("textarea");
+  quickMultiline.value = !!area && area.offsetHeight > 52;
+});
 /** The element being prepared in the editor; none: the quick way. */
 const draft = ref<CultoItem | null>(null);
 const { entries } = useCultoScreens(() => draft.value
@@ -325,7 +332,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
           placeholder="12, jn 3:16, Oremos por…"
           class="w-full"
           aria-label="Qué insertar"
-          :ui="{ base: 'pe-10', trailing: 'items-start pt-2' }"
+          :ui="{ base: 'pe-10', trailing: quickMultiline ? 'items-start pt-0' : 'items-center' }"
           @keydown="onKeydown"
         >
           <template v-if="text" #trailing>
