@@ -30,6 +30,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ (e: "overflow", value: boolean): void }>();
 const titleOnTop = computed(() => props.titleCorner.startsWith("top"));
 const titleAtEnd = computed(() => props.titleCorner.endsWith("end"));
+const titleCentered = computed(() => props.titleCorner.endsWith("center"));
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -129,7 +130,7 @@ onMounted(async () => {
         <p
           v-if="number && title"
           class="projection-footer"
-          :class="{ 'projection-footer--top': titleOnTop, 'projection-footer--end': titleAtEnd }"
+          :class="{ 'projection-footer--top': titleOnTop, 'projection-footer--end': titleAtEnd, 'projection-footer--center': titleCentered }"
         >
           {{ number }}. {{ title }}
         </p>
@@ -241,6 +242,9 @@ onMounted(async () => {
 }
 .projection-footer--end {
   text-align: right;
+}
+.projection-footer--center {
+  text-align: center;
 }
 .projection-badge {
   position: absolute;

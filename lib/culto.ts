@@ -65,11 +65,14 @@ export const DEFAULT_TRANSITIONS = {
 };
 
 /** Where a hymn's number and title go on its screens. */
-export type TitleCorner = "bottom-start" | "bottom-end" | "top-start" | "top-end";
+/** Where a hymn's number and title go: a corner, or the middle of the top or the bottom. */
+export type TitleCorner = "bottom-start" | "bottom-center" | "bottom-end" | "top-start" | "top-center" | "top-end";
 export const TITLE_CORNER_LABELS: Record<TitleCorner, string> = {
   "top-start": "Arriba a la izquierda",
+  "top-center": "Arriba al centro",
   "top-end": "Arriba a la derecha",
   "bottom-start": "Abajo a la izquierda",
+  "bottom-center": "Abajo al centro",
   "bottom-end": "Abajo a la derecha",
 };
 
