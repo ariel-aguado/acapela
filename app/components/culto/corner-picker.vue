@@ -4,15 +4,18 @@ import type { TitleCorner } from "~~/lib/culto";
 import { TITLE_CORNER_LABELS } from "~~/lib/culto";
 
 // Where a hymn's number and title go, picked on a small screen with its four
-// corners (recognition over recall: the place is seen, not named). Used by
-// the church's theme and by each hymn.
+// corners and the middle of the top and the bottom (recognition over
+// recall: the place is seen, not named). Used by the church's theme and by
+// each hymn.
 defineProps<{ label?: string }>();
 const model = defineModel<TitleCorner>({ required: true });
 
 const PLACES: Record<TitleCorner, string> = {
   "top-start": "top-1.5 start-1.5",
+  "top-center": "top-1.5 left-1/2 -translate-x-1/2",
   "top-end": "top-1.5 end-1.5",
   "bottom-start": "bottom-1.5 start-1.5",
+  "bottom-center": "bottom-1.5 left-1/2 -translate-x-1/2",
   "bottom-end": "bottom-1.5 end-1.5",
 };
 const corners = (Object.keys(PLACES) as TitleCorner[]).map(value => ({ value, label: TITLE_CORNER_LABELS[value], place: PLACES[value] }));
@@ -22,7 +25,7 @@ const corners = (Object.keys(PLACES) as TitleCorner[]).map(value => ({ value, la
   <div
     role="radiogroup"
     :aria-label="label ?? 'Dónde va el título del himno'"
-    class="relative aspect-video w-48 rounded-xl bg-elevated ring-1 ring-default"
+    class="relative aspect-video w-60 max-w-full rounded-xl bg-elevated ring-1 ring-default"
   >
     <button
       v-for="c in corners"

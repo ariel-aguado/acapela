@@ -10,6 +10,7 @@ yo te doy esta vida Señor.
 De Tú mano yo quiero seguir.
 Controlado por Ti al vivir.
 
+2.CUANDO MIRO LOS CLAROS CIELOS
 Cuando miro los claros cielos
 y lo que es obra de tus dedos.
 Digo:
@@ -22,7 +23,7 @@ todo lo que pasa por las sendas del mar.
 cuan grande es tu nombre,
 //en toda la tierra y en mi corazón!//
 
-2.CUANDO MIRO LOS CLAROS CIELOS
+3.LOS CIELOS CUENTAN
 Los cielos cuentan la gloria de Dios,
 la gloria de Dios, y el firmamento anuncia
 la obra, de sus manos.
@@ -33,7 +34,7 @@ voz.
 Por toda la tierra salió su voz
 y hasta el extremo del mundo su palabra.
 
-3.LOS CIELOS CUENTAN
+4.SU PRESENCIA
 Su presencia da consuelo.
 Su presencia trae paz.
 Seguridad bendita hallarás,
@@ -41,7 +42,7 @@ en el corazón del Padre,
 //en la presencia del Señor//
 ¡Cubreme Dios, con tu presecia!
 
-4.SU PRESENCIA
+5.TE ALABARÉ JEHOVÁ
 Te alabaré, Jehová,
 //con todo mi corazón,//
 //te alabaré Jehová,//
@@ -49,7 +50,6 @@ Contaré,
 //todas tus maravillas,//
 //te alabaré, Jehová.//
 
-5.TE ALABARÉ JEHOVÁ
 Me alegraré en Ti
 //y me regocijaré,//
 //te alabaré Jehová.//
@@ -57,12 +57,13 @@ Cantaré a tu nombre.
 //¡Oh Altisimo!//
 ///Te alabaré, Jehová.///
 
+6.A DIOS EL PADRE CELESTIAL
 Al Dios, el Padre Celestial,
 al Hijo, nuestro Redentor
 y al Eternal Consolador,
 /unidos, todos alabad./
 
-6.A DIOS EL PADRE CELESTIAL
+7.BENDICE, ALMA MÍA
 Bendice, alma mía,
 bendice al Señor,
 bendiga mi ser
@@ -72,7 +73,7 @@ bendice al Señor,
 no olvides jamás
 sus beneficios.
 
-7.BENDICE, ALMA MÍA
+8.ERES MI DIOS
 Eres mi Dios,
 eres mi Rey.
 Eres Señor
@@ -81,7 +82,7 @@ Eres mi Amo,
 por eso canto a Ti,
 /Aleluya./
 
-8.ERES MI DIOS
+9.JEHOVÁ REINA
 Jehová reina, Jehová reina.
 Bendito sea el nombre del Señor.
 Jehová reina, Jehová reina.
@@ -91,7 +92,7 @@ y digan a las naciones:
 Jehová reina, Jehová reina.
 /Bendito sea el nombre del Señor./
 
-9.JEHOVÁ REINA
+10.TODA LA TIERRA
 Toda la tierra adorará,
 a su nombre cantará,
 cantará a Ti, Señor.
@@ -105,7 +106,6 @@ declaramos que tu eres Dios.
 Para gloria del Padre
 declaramos que tu eres Dios.
 
-10.TODA LA TIERRA
 Tú eres Dios (Mujer Soprano)
 Tú eres Dios (Mujer Contralto)
 Tú eres Dios (Hombre Tenor)
@@ -118,6 +118,7 @@ En tu nombre, oh Señor,
 todos se postrarán,
 confesarán que Tú eres el Señor.
 
+11.TU FIDELIDAD
 Tu fidelidad es grande.
 Tu fidelidad incomparable es.
 Nadie como Tú, bendito Dios,
@@ -127,7 +128,7 @@ Tu amor por mí incomparable es.
 Nadie como Tú, bendito Dios,
 Grande es tu amor por mí.
 
-11.TU FIDELIDAD
+12.EL NOMBRE DE DIOS
 El nombre de Dios es una torre fuerte.
 /Los justos entran en Él, y salvos son./
 
@@ -137,7 +138,6 @@ bendito es el nombre de Dios,
 bendito es el nombre de Dios
 /¡Oh Señor!/
 
-12.EL NOMBRE DE DIOS
 El nombre de Dios es una torre fuerte.
 /Los justos entran en Él, y salvos son./
 
@@ -355,6 +355,7 @@ Damas y al Eternal Consolador
 Todos ¡Alabadle! ¡Alabadle!
 ¡Aleluya! ¡Aleluya! ¡Aleluya!
 
+19.FUENTE DE LA VIDA ETERNA
 Fuente de la vida eterna
 y de toda bendición,
 Ensalzar Tu gracia tierna
@@ -364,7 +365,6 @@ Abundante en perdonar!
 Único Ser Adorable,
 gloria a Ti debemos dar.
 
-19.FUENTE DE LA VIDA ETERNA
 De los cánticos celestes
 te quisiéramos cantar,
 Entonados por las huestes
@@ -604,6 +604,7 @@ cuando pienso que Dios me ama a mí.
 Maravilloso es, maravilloso es,
 cuando pienso que Dios me ama a mí.
 
+32.MI SER ESTÁ EN TI, DIOS
 Mi ser está en ti, Dios.
 Mi amor está en ti, Dios.
 Mi fe está en ti, Dios,
@@ -613,7 +614,6 @@ Mi amor, está en ti, Dios.
 Mi fe está en ti, Dios,
 en ti, sólo en ti.
 
-32.MI SER ESTÁ EN TI, DIOS
 Te alabo con todo mí ser.
 Te alabo con todo mi amor.
 Con todo mi ser,
@@ -755,13 +755,13 @@ infunde en mi tu gran poder,
 quiero de tu amor hablar,
 y por tu senda andar.
 
+40.CREO
 Creo, aunque todo te oculte a mi fe.
 Creo, aunque todo me grite que no.
 Porque he basado mi fe en un Dios inmutable,
 en un Dios que no cambia,
 en un Dios que es amor.
 
-40.CREO
 Creo, aunque todo subleve mi ser.
 Creo, aunque sienta muy cerca el dolor.
 Porque un cristiano que tiene al Señor por amigo,
@@ -940,6 +940,7 @@ Mi espíritu se rinde a Ti.
 Mi corazón te desea y anhela adorarte,
 mi Señor.
 
+51.SENDAS DIOS HARÁ
 Sendas Dios hará
 Donde piensas que no hay.
 Él obra en maneras que
@@ -949,7 +950,6 @@ Amor y fuerza me dará,
 Un camino hará.
 Donde no lo hay.
 
-51.SENDAS DIOS HARÁ
 Señor yo quiero, ser un santuario.
 Santo y puro, verdadero.
 Con alabanzas te adoramos,
@@ -988,16 +988,16 @@ santuario
 para ti
 Oh, Santuario, para Ti.
 
-Señor, ¿Quién entrará
-en Tu santuario para adorar?
-Señor, ¿Quién entrará
-en Tu santuario para adorar?
-Él de manos limpias y un corazón puro
-Y sin vanidades, que sepa amar.
-Él de manos limpias y un corazón puro
-Y sin vanidades, que sepa amar.
-
 53.SEÑOR, ¿QUIÉN ENTRERÁ?
+Señor, ¿Quién entrará
+en Tu santuario para adorar?
+Señor, ¿Quién entrará
+en Tu santuario para adorar?
+Él de manos limpias y un corazón puro
+Y sin vanidades, que sepa amar.
+Él de manos limpias y un corazón puro
+Y sin vanidades, que sepa amar.
+
 Señor, yo quiero entrar
 en tu santuario para adorar.
 Señor, yo quiero entrar
@@ -1007,6 +1007,7 @@ Y sin vanidades; enséñame a amar.
 Dame manos limpias y un corazón puro
 Y sin vanidades; enséñame a amar.
 
+54.DIOS ESTÁ AQUÍ
 Dios está aquí,
 tan cierto como el aire que respiro,
 tan cierto como la mañana se levanta,
@@ -1017,7 +1018,7 @@ Dios está aquí,
 Él quiere darte vida eterna para siempre.
 Jamás se apartará de ti, mi salvador.
 
-54.DIOS ESTÁ AQUÍ
+55.PUEBLO DE DIOS
 Pueblo de Dios,
 pueblo elegido y consagrado,
 para cantar
@@ -1027,7 +1028,6 @@ Glorifiquemos a nuestro Dios,
 y celebremos su gran amor.
 ¡Aleluya! ¡Aleluya!
 
-55.PUEBLO DE DIOS
 Es el Señor
 quien nos anuncia su palabra;
 es el Señor
@@ -1046,6 +1046,7 @@ Glorifiquemos a nuestro Dios,
 y celebremos su gran amor.
 ¡Aleluya! ¡Aleluya!
 
+56.SOMOS UNO EN EL PADRE
 Somos uno en el Padre;
 somos uno en el Señor;
 Somos uno en el Padre;
@@ -1054,7 +1055,6 @@ Y queremos colmarnos del Espíritu y amor,
 Y que somos cristianos lo verán, lo verán,
 porque unidos estamos en su amor.
 
-56.SOMOS UNO EN EL PADRE
 Trabajemos por Cristo;
 trabajemos con tesón,
 Trabajemos por Cristo;
@@ -1072,6 +1072,7 @@ Demos gloria al Espíritu con gozo y fervor,
 Y que somos cristianos lo verán, lo verán,
 porque unidos estamos en su amor.
 
+57.PADRE AMADO
 Padre amado, Padre amado,
 te adoramos por ser tus hijos, Padre amado.
 Y alzamos nuestras voces
@@ -1083,13 +1084,13 @@ Y alzamos nuestras voces
 como simbolo de amor,
 Jesucristo, Jesucristo.
 
-57.PADRE AMADO
 Santo Espíritu, Santo Espíritu,
 te alabamos por animarnos, Santo Espíritu.
 Y alzamos nuestras voces
 como simbolo de amor,
 Santo Espíritu, Santo Espíritu.
 
+58.A NUESTRO PADRE DIOS
 A nuestro Padre Dios,
 alcemos nuestra voz
 ¡Gloria a Él!
@@ -1105,7 +1106,6 @@ con ella me lavó
 y el cielo me abrió
 ¡Gloria a Él!
 
-58.A NUESTRO PADRE DIOS
 Espíritu de Dios,
 elevo a ti mi voz
 ¡Gloria a Ti!
@@ -1121,6 +1121,7 @@ mora la trinidad
 ¡Por siempre alabad,
 a nuestro Dios!
 
+59.VENID, FIELES TODOS
 Venid, fieles todos a belén marchemos,
 de gozo triunfantes henchidos de amor
 y al rey de los cielos contemplad podremos.
@@ -1128,7 +1129,6 @@ Coro:
 Venid, adoremos; venid, adoremos;
 Venid, adoremos a Cristo, el Señor.
 
-59.VENID, FIELES TODOS
 En pobre pesebre yace reclinado,
 Al hombre ofreciendo eternal salvación,
 El santo Mesías, verbo encarnado.
@@ -1150,6 +1150,7 @@ Coro:
 Venid, adoremos; venid, adoremos;
 Venid, adoremos a Cristo, el Señor.
 
+60.A TÚ PEDIDO, MI SEÑOR
 A Tú pedido, Mi Señor,
 humilde vengo aquí,
 Y en esta fiesta con amor
@@ -1163,7 +1164,6 @@ y copa como hiel!
 ¡La cruz con todo su dolor
 y Tú agonía cruel!
 
-60.A TÚ PEDIDO, MI SEÑOR
 ¡Tu muerte allí, Señor Jesús,
 y la escondida faz,
 Del Santo Dios cuando en la cruz
@@ -1174,6 +1174,7 @@ Y con los tuyos cantaré
 mis cantos de loor.
 Amén.
 
+61.ROSTRO DIVINO
 ¡Rostro divino, ensangrentado!
 ¡Cuerpo llagado por nuestro bien!
 Calma benigno justos enojos.
@@ -1183,7 +1184,6 @@ por mi clavadas en una cruz!
 En este valle sean mi guía
 y mi alegría, mi norte y luz.
 
-61.ROSTRO DIVINO
 ¡Bello costado, en cuya herida
 halla su vida la humanidad!
 ¡Fuente amorosa de un Dios clemente,
@@ -1193,6 +1193,7 @@ manso cordero, mueres por mí.
 Por eso el alma triste y llorosa,
 suspira ansiosa, Señor, por ti.
 
+62.OH ROSTRO ENSANGRENTADO
 ¡Oh rostro ensangrentado,
 imagen del dolor,
 que sufres resignado
@@ -1202,7 +1203,6 @@ la saña, la maldad;
 en tan cruel amargura
 ¡Qué grande es tu bondad!
 
-62.OH ROSTRO ENSANGRENTADO
 Cubrió tu noble frente
 la palidez mortal,
 cual velo transparente,
@@ -1230,6 +1230,7 @@ paciente cual pastor;
 me amaste tiernamente
 con infinito amor.
 
+63.HUBO QUIEN POR MIS CULPAS
 Hubo quien por mis culpas muriera en la cruz,
 aún indigno(a) y vil como soy.
 Soy feliz, pues su sangre vertió mi Jesús,
@@ -1241,7 +1242,6 @@ el sublime el tierno Jesús.
 Los desprecios sufrió y mi alma salvó;
 él cambio mis tinieblas en luz.
 
-63.HUBO QUIEN POR MIS CULPAS
 Él es tierno y amante cual nadie lo fue,
 pues convierte al infiel corazón,
 y por esa paciencia y ternura yo sé
@@ -1264,6 +1264,7 @@ el sublime el tierno Jesús.
 Los desprecios sufrió y mi alma salvó;
 él cambio mis tinieblas en luz.
 
+64.CRISTO ES MI DULCE SALVADOR
 Cristo es mi dulce Salvador,
 mi bien, mi paz, mi luz.
 Mostrome su infinito amor,
@@ -1272,7 +1273,6 @@ Cuando estoy triste, encuentro en Él
 Consolador y amigo fiel,
 Consolador, amigo fiel, es Jesús.
 
-64.CRISTO ES MI DULCE SALVADOR
 Cristo es mi dulce Salvador;
 su sangre me compró.
 Con sus heridas y dolor
@@ -1297,6 +1297,7 @@ Gloria inmortal allá tendré;
 Con Cristo siempre reinaré
 Gloria inmortal allá tendré, con Jesús.
 
+65.EN JESUCRISTO, MARTIR DE PAZ
 En Jesucristo, mártir de paz,
 En horas negras de tempestad,
 Hallan las almas dulce solaz,
@@ -1307,7 +1308,6 @@ Que por nosotros quiso morir,
 Y que la gracia del Salvador
 Siempre dirija nuestro vivir.
 
-65.EN JESUCRISTO, MARTIR DE PAZ
 En nuestras luchas, en el dolor,
 en tristes horas de tentación,
 Calma le infunde, santo vigor,
@@ -1328,6 +1328,7 @@ Que por nosotros quiso morir,
 Y que la gracia del Salvador
 Siempre dirija nuestro vivir.
 
+66.CANTARÉ LA BELLA HISTORIA
 Cantaré la bella historia,
 Que Jesús murió por mí,
 Cómo allá en el Calvario
@@ -1338,7 +1339,6 @@ de Jesús, mi Salvador;
 Con los santos en la gloria
 a Jesús daré loor.
 
-66.CANTARÉ LA BELLA HISTORIA
 Cristo vino a rescatarme;
 Vil, perdido(a) me encontró;
 Con su mano fiel y tierna
@@ -1369,6 +1369,7 @@ de Jesús, mi Salvador;
 Con los santos en la gloria
 a Jesús daré loor.
 
+67.TOMA MI MANO, HERMANO
 Toma mi mano, hermano; ¡Cristo resucitó!
 Ven conmigo a la mesa que nos ofrece Dios.
 Toma mi mano, hermano, ¡Cristo resucitó!
@@ -1376,7 +1377,6 @@ Ven, hermano, ven; toma mi mano y ven.
 Ven a la mesa de nuestro Redentor,
 unidos en la iglesia por la fe y el amor.
 
-67.TOMA MI MANO, HERMANO
 Al ver nuestra tristeza, Cristo al mundo llegó,
 y en la cruz de sus brazos la vida derramó.
 Toma mi mano, hermano; Cristo en la cruz
@@ -1386,6 +1386,7 @@ Ven a la mesa de nuestro Redentor, unidos
 en la iglesia por la fe y el amor.
 Toma mi mano, hermano.
 
+68.LA TUMBA LE ENCERRO
 La tumba le encerró,
 Cristo, mi Cristo.
 El alba allí esperó,
@@ -1398,7 +1399,6 @@ vive para siempre nuestro Salvador.
 ¡Gloria a Dios! ¡Gloria a Dios!
 El Señor resucitó.
 
-68.LA TUMBA LE ENCERRO
 De guardas escapó,
 Cristo, mi Cristo.
 El sello destruyó,
@@ -1423,6 +1423,7 @@ vive para siempre nuestro Salvador.
 ¡Gloria a Dios! ¡Gloria a Dios!
 El Señor resucitó.
 
+69.PORQUE ÉL VIVE
 Dios nos envió a su Hijo Cristo;
 él es amor, paz y perdón.
 Por mí murió en el Calvario,
@@ -1433,7 +1434,6 @@ porque él vive, seguro estoy,
 porque yo sé, yo sé que el futuro es suyo,
 y que la vida vale, porque él vive hoy.
 
-69.PORQUE ÉL VIVE
 Grato es tener a un tierno niño,
 precioso don que Dios nos da.
 Cuanto mejor cuando él recibe
@@ -1454,6 +1454,7 @@ porque él vive, seguro estoy,
 porque yo sé, yo sé que el futuro es suyo,
 y que la vida vale, porque él vive hoy.
 
+70.CANTA ALABANZAS AL SEÑOR
 Canta alabanzas al Señor,
 Canta alabanzas al Señor,
 Canta alabanzas, ¡Aleluya!
@@ -1463,7 +1464,6 @@ Vino a salvarnos el Señor
 Vino a salvarnos, ¡Aleluya!
 Vino a salvarnos el Señor.
 
-70.CANTA ALABANZAS AL SEÑOR
 Crucificado fue el Señor
 Crucificado fue el Señor.
 Crucificado, ¡Aleluya!
@@ -1482,6 +1482,7 @@ Viene a llevarnos el Señor,
 Viene a llevarnos, ¡Aleluya!
 Viene a llevarnos el Señor.
 
+71.UN DIA
 Un día que el cielo sus glorias cantaba,
 un día que el mal imperaba mas cruel,
 Jesús descendió y, al nacer de una virgen,
@@ -1492,7 +1493,6 @@ y en el sepulcro mí mal enterró.
 Resucitado, Él es mi justicia;
 un día Él viene, pues lo prometió.
 
-71.UN DIA
 Un día lleváronle al Monte Calvario,
 un día claváronle sobre una cruz.
 Sufriendo dolores y penas de muerte,
@@ -1574,6 +1574,7 @@ y las manchas de mi alma yo lavé,
 fue allí por fe que vi a Jesús,
 y por siempre feliz con Él seré.
 
+73.¿QUIERES SER SALVO?
 ¿Quieres ser salvo de toda maldad?
 Tan sólo hay poder en mi Jesús.
 ¿Quieres vivir y gozar santidad?
@@ -1584,7 +1585,6 @@ en Jesús quien murió.
 Hay poder, poder, sin igual poder
 en la sangre que Él vertió.
 
-73.¿QUIERES SER SALVO?
 ¿Quieres ser libre de orgullo y pasión?
 Tan sólo hay poder en mi Jesús.
 ¿Quieres vencer toda cruel tentación?
@@ -1605,6 +1605,7 @@ en Jesús quien murió.
 Hay poder, poder, sin igual poder
 en la sangre que Él vertió.
 
+74.A JESUCRISTO VEN SIN TARDAR
 A Jesucristo ven sin tardar,
 que entre nosotros hoy él está,
 y te convida con dulce afán,
@@ -1615,7 +1616,6 @@ cuando allá, Señor en tu mansión,
 contigo estemos en comunión
 gozando eterno bien!
 
-74.A JESUCRISTO VEN SIN TARDAR
 Piensa que el solo puede colmar
 tu triste pecho de gozo y paz,
 y porque anhela tu bienestar
@@ -1636,6 +1636,7 @@ cuando allá, Señor en tu mansión,
 contigo estemos en comunión
 gozando eterno bien!
 
+75.COMPRADO CON SANGRE POR CRISTO
 Comprado(a) con sangre por Cristo,
 con gozo al cielo yo voy.
 Librado por gracia infinita,
@@ -1646,7 +1647,6 @@ Comprado con sangre yo soy.
 ¡Lo sé! ¡Lo sé!
 Con Cristo al cielo yo voy.
 
-75.COMPRADO CON SANGRE POR CRISTO
 Soy libre de pena y culpa;
 su gozo Él me hace sentir.
 Él llena de gracia mi alma;
@@ -1667,14 +1667,14 @@ Comprado con sangre yo soy.
 ¡Lo sé! ¡Lo sé!
 Con Cristo al cielo yo voy.
 
-Si no hubiera sido por el Señor,
-Si no hubiera sido por el Señor,
-Mi alma se hubiera perdido,
-Si no hubiera sido por el Señor;
-Mi alma se hubiera perdido,
-Si no hubiera sido por el Señor;
-
 76.SI NO HUBIERA SIDO POR EL SEÑOR
+Si no hubiera sido por el Señor,
+Si no hubiera sido por el Señor,
+Mi alma se hubiera perdido,
+Si no hubiera sido por el Señor;
+Mi alma se hubiera perdido,
+Si no hubiera sido por el Señor;
+
 ¡Muchísimas gracias, oh buen Señor!
 ¡Muchísimas gracias, oh buen Señor!
 Tu sangre en la cruz derramaste;
@@ -1688,17 +1688,18 @@ Mi alma te ensalza y alaba;
 Con gozo te canta por tu amor.
 Mi alma te ensalza y alaba;
 Con gozo te canta por tu amor.
-
-Señor, te alabo; Señor, te alabo;
-Señor, te alabo con todo mi ser.
-Señor, te alabo; Señor, te alabo;
-Señor, te alabo con todo mi ser.
-Esclavo(a) fui, mas Tú me libraste.
-Esclavo(a) fui, mas Tú me libraste.
-Esclavo(a) fui, mas Tú me libraste.
-Señor, te alabo con todo mi ser.
 
 77.SEÑOR, TE ALABO
+Señor, te alabo; Señor, te alabo;
+Señor, te alabo con todo mi ser.
+Señor, te alabo; Señor, te alabo;
+Señor, te alabo con todo mi ser.
+Esclavo(a) fui, mas Tú me libraste.
+Esclavo(a) fui, mas Tú me libraste.
+Esclavo(a) fui, mas Tú me libraste.
+Señor, te alabo con todo mi ser.
+
+78.OH BONDAD TAN INFINITA
 ¡Oh bondad tan infinita,
 hacia el mundo pecador!
 ¡Dios en Cristo revelando
@@ -1709,7 +1710,6 @@ la esperanza de salud,
 soló en Él hallaré
 la divina plenitud.
 
-78.OH BONDAD TAN INFINITA
 Como el vasto firmamento,
 como el insondable mar
 es la gracia salvadora,
@@ -1730,6 +1730,7 @@ la esperanza de salud,
 soló en Él hallaré
 la divina plenitud.
 
+79.HAY VIDA, HAY VIDA EN JESÚS
 Hay vida, hay vida en Jesús.
 Hay vida, hay vida en Jesús.
 Yo voy a morar a la patria celestial,
@@ -1739,7 +1740,6 @@ Hay gozo, hay gozo en Jesús.
 Yo voy a morar a la patria celestial,
 porque hay gozo, hay gozo en Jesús.
 
-79.HAY VIDA, HAY VIDA EN JESÚS
 Hay triunfo, hay triunfo en Jesús.
 Hay triunfo, hay triunfo en Jesús.
 Yo voy a morar a la patria celestial,
@@ -1749,6 +1749,7 @@ Hay vida, gozo y triunfo en Jesús.
 Yo voy a morar a la patria celestial,
 porque hay vida, gozo y triunfo en Jesús.
 
+80.YO QUIERO MÁS Y MÁS DE CRISTO
 Yo quiero más y más de Cristo,
 yo quiero más de su poder.
 Yo quiero más de su presencia,
@@ -1758,7 +1759,7 @@ yo quiero más y más de él.
 Él quiere más de mi servicio,
 Él quiere más y más de mí.
 
-80.YO QUIERO MÁS Y MÁS DE CRISTO
+81.DÍA TAN GRANDE
 Día tan grande no puedo olvidar,
 día de gloria sin par,
 cuando, en tinieblas al verme andar,
@@ -1773,7 +1774,6 @@ cuando Jesús por gracia me salvó.
 Fui ciego(a) me hizo ver y en él renacer.
 Dios descendió y de gloria me llenó.
 
-81.DÍA TAN GRANDE
 Nací de nuevo en virtud de Jesús
 a la familia de Dios;
 justificado(a) por Cristo el Señor,
@@ -1802,6 +1802,7 @@ cuando Jesús por gracia me salvó.
 Fui ciego(a) me hizo ver y en él renacer.
 Dios descendió y de gloria me llenó.
 
+82.CUANDO CRISTO VINO A MI CORAZÓN
 Cuando Cristo vino a mi corazón,
 mi vida entera cambió.
 Su paz y su amor alejaron de mí
@@ -1812,7 +1813,6 @@ y hoy puedo cantar de su amor.
 Mi vida comenzó cuando el Señor llegó,
 y hoy puedo cantar de su amor.
 
-82.CUANDO CRISTO VINO A MI CORAZÓN
 Hoy quiero que Cristo te transforme a ti,
 que cambie tu vida también.
 Piensa en la cruz donde murió por ti,
@@ -1823,6 +1823,7 @@ y hoy puedo cantar de su amor.
 Mi vida comenzó cuando el Señor llegó,
 y hoy puedo cantar de su amor.
 
+83.SALVADOR A TI ME RINDO
 Salvador, a Ti me rindo
 y obedezco sólo a Ti.
 Mi guiador, mi fortaleza,
@@ -1833,7 +1834,6 @@ yo me rindo a Ti.
 Mis flaquezas y pecados,
 todo traigo a Ti.
 
-83.SALVADOR A TI ME RINDO
 Te confiesa sus delitos
 mi contrito corazón.
 ¡Oye, oh Cristo, mi plegaria!
@@ -1874,6 +1874,7 @@ yo me rindo a Ti.
 Mis flaquezas y pecados,
 todo traigo a Ti.
 
+84.VIVIR POR CRISTO
 ¡Vivir por Cristo y ser como Él es!
 ¡Oh, cuánto anhelo serle siempre fiel!
 Quiero rendirle leal devoción,
@@ -1884,7 +1885,6 @@ Pues para redimirla moriste Tú por mí.
 Mi corazón es tuyo; tu trono en él tendrás,
 Y soberano de mí ser, oh Cristo, Tú serás.
 
-84.VIVIR POR CRISTO
 Amar a Cristo será mi pasión,
 Ya que en su muerte me da salvación,
 Y constreñido(a) por ese su amor,
@@ -1905,6 +1905,7 @@ Pues para redimirla moriste Tú por mí.
 Mi corazón es tuyo; tu trono en él tendrás,
 Y soberano de mí ser, oh Cristo, Tú serás.
 
+85.DE PAZ INUNDADA MI SENDA
 De paz inundada mi senda ya esté,
 Oh cubrala un mar de aflicción,
 Mi suerte cualquiera que sea, diré:
@@ -1913,7 +1914,6 @@ Coro:
 Estoy bien con mi Dios.
 Estoy bien, estoy bien con mi Dios.
 
-85.DE PAZ INUNDADA MI SENDA
 Ya venga la prueba o me tiente Satán,
 No amengua mi Fé ni mi amor,
 Pues Cristo comprende mis luchas, mi afán,
@@ -1938,22 +1938,22 @@ Coro:
 Estoy bien con mi Dios.
 Estoy bien, estoy bien con mi Dios.
 
-Hombres.
-¡Alegrense en cristo! ¡Alegrense siempre!
-¡Alegrense en cristo! ¡Alegrense siempre!
-Mujeres.
-¡Alégrense en cristo!
-¡Alégrense siempre!
-¡Alégrense en cristo!
-¡Alégrense siempre!
-Hombres.
-¡Alégrense!
-¡Alégrense siempre!
-¡Alégrense!
-¡Alégrense siempre!
-
 86.¡ALÉGRENSE EN CRISTO!
 Hombres.
+¡Alegrense en cristo! ¡Alegrense siempre!
+¡Alegrense en cristo! ¡Alegrense siempre!
+Mujeres.
+¡Alégrense en cristo!
+¡Alégrense siempre!
+¡Alégrense en cristo!
+¡Alégrense siempre!
+Hombres.
+¡Alégrense!
+¡Alégrense siempre!
+¡Alégrense!
+¡Alégrense siempre!
+
+Hombres.
 ¡Alégrense en cristo!
 ¡Alégrense siempre!
 ¡Alégrense en cristo!
@@ -1974,6 +1974,7 @@ Hombres.
 ¡Alégrense!
 ¡Alégrense siempre!
 
+87.SUBLIME GRACIA
 ¡Sublime gracia del Señor,
 que a mí me redimió!
 En perdición, su amor me halló;
@@ -1983,12 +1984,12 @@ que yo he tenido aquí,
 Su gracia siempre me libró
 y me guiará feliz.
 
-87.SUBLIME GRACIA
 Y cuando en Sion al fin esté,
 brillando como el sol,
 A Dios por siempre alabaré:
 ¡Su gracia me salvó!
 
+88.QUIERO CANTAR
 Quiero cantar una linda canción,
 De un hombre que me transformó,
 Quiero cantar una linda canción,
@@ -1998,7 +1999,6 @@ Es mi amigo Jesús, Es mi amigo Jesús,
 Sólo en Él encontré, esa paz que busqué,
 Sólo en Él encontré la felicidad.
 
-88.QUIERO CANTAR
 Dile que venga a tu corazón,
 Tu amigo también El será,
 Canta conmigo esta linda canción,
@@ -2017,6 +2017,7 @@ Cristo tiene poder, nada hay que temer;
 Sólo en Él hallarás el perdón y la paz,
 sólo en el hallarás la felicidad .
 
+89.HAZME TU SIERVO
 Hazme Tú siervo, Tú siervo Señor,
 Ejemplo perfecto de Tú amor.
 Haz lo que debes, soy tuyo Señor,
@@ -2026,7 +2027,7 @@ Ejemplo perfecto de Tú amor.
 Haz lo que debes, soy tuyo Señor,
 Te entrego mi vida, mi Salvador.
 
-89.HAZME TU SIERVO
+90.FELIZ MOMENTO
 Feliz momento en que escogí,
 Servirte, mi Señor y Dios;
 Preciso es que mi gozo en ti,
@@ -2039,7 +2040,6 @@ cuando triunfó en mí la fe,
 Y el raudal carmesí,
 Salud de mi alma enferma fue.
 
-90.FELIZ MOMENTO
 Pasó, mi gran deber cumplí,
 de Cristo soy, y mío es El;
 Me atrajo, con placer seguí,
@@ -2076,6 +2076,7 @@ cuando triunfó en mí la fe,
 Y el raudal carmesí,
 Salud de mi alma enferma fue.
 
+91.ALABANZAS DAD A CRISTO
 Alabanzas dad a Cristo;
 Ensalzad al Redentor;
 Tributadle, Santos todos,
@@ -2086,7 +2087,6 @@ En presencia de nuestro Redentor,
 A una voz la historia,
 Diremos del gran Vencedor.
 
-91.ALABANZAS DAD A CRISTO
 La victoria es segura
 a las huestes del Señor,
 ¡Oh, pelead con la mirada
@@ -2107,6 +2107,7 @@ En presencia de nuestro Redentor,
 A una voz la historia,
 Diremos del gran Vencedor.
 
+92.NOMBRE SOBRE TODO NOMBRE
 Nombre sobre todo nombre,
 es el nombre de mi Cristo,
 Ante tan glorioso nombre,
@@ -2117,7 +2118,6 @@ De todo el mundo la humanidad,
 Todos los cielos y Su potestad,
 todos se postrarán.
 
-92.NOMBRE SOBRE TODO NOMBRE
 Nuestros ojos le contemplan;
 nuestro corazón le adora,
 Nuestra lengua hoy proclama;
@@ -2133,6 +2133,7 @@ nuestro corazón le adora,
 Nuestra lengua hoy proclama;
 “¡Jesucristo es Señor!”
 
+93.GLORIOSO CRISTO
 Glorioso Cristo, Rey de lo creado,
 Hombre y Dios, te doy loor.
 Quiero amarte, mi dulce amigo,
@@ -2142,7 +2143,6 @@ En la estación primaveral.
 Cristo es mas bello, Cristo es más puro,
 Que al alma triste gozo da.
 
-93.GLORIOSO CRISTO
 Bella es la luna; es el sol más bello,
 Y las estrellas sin igual,
 Pero el Cristo es quien más brilla
@@ -2152,6 +2152,7 @@ Se muestra en Cristo, mi Señor.
 Nadie merece, cual Jesucristo,
 Nuestra alabanza y nuestro amor.
 
+94.JESÚS ES MI REY SOBERANO
 Jesús es mi Rey soberano;
 Mi gozo es cantar su loor.
 Es Rey y me ve cual hermano;
@@ -2160,7 +2161,6 @@ Dejando su trono de gloria,
 Me vino a sacar de la escoria;
 Y yo soy feliz, y yo soy feliz por Él.
 
-94.JESÚS ES MI REY SOBERANO
 Jesús es mi amigo anhelado,
 Que en sombras o en luz siempre va
 Paciente y humilde a mi lado,
@@ -2177,6 +2177,7 @@ Entonces, acepta mi vida,
 Que a Ti sólo queda rendida,
 Pues yo soy feliz, pues yo soy feliz por Ti.
 
+95.JUSUCRISTO CONMIGO VA
 Mujeres.
 Jesucristo,
 Conmigo va.
@@ -2196,7 +2197,6 @@ de peregrino
 Jesucristo,
 conmigo va.
 
-95.JUSUCRISTO CONMIGO VA
 Mujeres.
 En mis pruebas,
 Conmigo va.
@@ -2245,6 +2245,7 @@ Toda la verdad,
 Te quiero, Señor; Te amo, Señor,
 con el corazón.
 
+97.MIRARTE SOLO A TI, SEÑOR
 Mirarte sólo a Ti, Señor,
 Mirarte sólo a Ti, Señor,
 Mirarte sólo a Ti, Señor,
@@ -2254,7 +2255,6 @@ Seguir sin desmayar Señor,
 Postrarme ante tu altar Señor,
 y no mirar atrás.
 
-97.MIRARTE SOLO A TI, SEÑOR
 Seguirte sólo a Ti Señor,
 Seguirte sólo a Ti Señor,
 Seguirte sólo a Ti Señor,
@@ -2273,6 +2273,7 @@ seguir sin desmayar Señor,
 Postrarme ante tu altar Señor,
 y no mirar atrás.
 
+98.EN MOMENTOS ASÍ
 (En momentos así levanto mi voz,
 Levanto mi canto a Cristo;
 En momentos así levanto mi ser,
@@ -2284,7 +2285,7 @@ Cuánto te amo Dios;
 cuánto te amo Dios;
 Cuánto te amo, Dios te a...mo.
 
-98.EN MOMENTOS ASÍ
+99.QUIERO LEVANTAR MIS MANOS
 Quiero levantar mis manos,
 quiero levantar mi voz,
 Ofreciendo a ti mi vida,
@@ -2294,11 +2295,11 @@ mi vida y mi corazón,
 Y me postro a tu presencia
 en adoración.
 
-99.QUIERO LEVANTAR MIS MANOS
 Hijo de Dios, recibe hoy,
 toda la gloria, la honra y honor.(x2)
 Toda la Gloria, la honra y honor.
 
+100.Y SI VIVIMOS
 Y si vivimos, para él vivimos
 y si morimos, para él morimos.
 Sea que vivamos o que muramos
@@ -2307,7 +2308,7 @@ Sea que vivamos o que muramos
 somos del Señor, somos del Señor,
 somos del Señor ,somos del Señor.
 
-100.Y SI VIVIMOS
+101.QUIERO SEGUIR LAS PISADAS
 Quiero seguir las pisadas del Maestro,
 Quiero ir en pos de mi Rey y Señor;
 Y modelando por el mi carácter,
@@ -2318,7 +2319,6 @@ Siempre en la luz, cerca de Jesús
 Que hermoso es seguir las pisadas del Maestro
 En su santa luz.
 
-101.QUIERO SEGUIR LAS PISADAS
 Ando más cerca de Él que me guía,
 Cuando el maligno me quiere tentar;
 Siempre confiando en Cristo, mi fuerte,
@@ -2349,6 +2349,7 @@ Siempre en la luz, cerca de Jesús
 Que hermoso es seguir las pisadas del Maestro
 En su santa luz.
 
+102.A TI, EL ALFA Y LA OMEGA
 A Ti, el Alfa y la Omega,
 el Principio y el Fin,
 y el gran Yo Soy, me rindo.
@@ -2362,7 +2363,6 @@ Yo quiero que ordenes mi caminar.
 Y que siempre viva en tu voluntad,
 Y que siempre viva en tu voluntad.
 
-102.A TI, EL ALFA Y LA OMEGA
 Eres mi fuerza, mi poder,
 Y mi tesoro quieres ser;
 Eres todo para mí.
@@ -2390,12 +2390,12 @@ Digno es Tu nombre.
 Digno es Tu no...mbre,
 Dig...no es Tu nom...bre.
 
+104.CRISTO, NOMBRE GLORIOSO
 Cristo, nombre glorioso,
 precioso salvador, bello Señor.
 Emanuel, Dios con nosotros,
 palabra viva, mi Jesús. (x2)
 
-104.CRISTO, NOMBRE GLORIOSO
 ¡Majestad, excelsa majestad!
 Tributadle la gloria y el honor
 ¡Majestad! Por siempre ensalzad
@@ -2427,6 +2427,7 @@ Adorad, magnificad al gran Redentor.
 ¡Majestad! Su triunfo proclamad;
 pronto vendrá, nos llevará y reinará.
 
+106.TÚ HAZ VENIDO A LA ORILLA
 Tú has venido a la orilla,
 no has buscado ni a sabios ni a ricos.
 Tan sólo quieres que yo te siga.
@@ -2436,7 +2437,6 @@ Y sonriendo has dicho mi nombre.
 En la arena he dejado mi barca;
 Junto a ti, buscaré otro mar.
 
-106.TÚ HAZ VENIDO A LA ORILLA
 Tú sabes bien lo que tengo.
 En mis manos no hay oro ni espada,
 Tan sólo redes y mi trabajo.
@@ -2455,6 +2455,7 @@ Y sonriendo has dicho mi nombre.
 En la arena he dejado mi barca;
 Junto a ti, buscaré otro mar.
 
+107.¡A COMBATIR!
 ¡A combatir!
 Resuena la guerrera voz
 del buen Jesús,
@@ -2463,7 +2464,6 @@ Sin desmayar
 seguidle siempre con valor
 y la victoria plena os dará.
 
-107.¡A COMBATIR!
 Coro:
 ¡A la batalla, oh cristiano!
 Con el escudo de la cruz;
@@ -2510,6 +2510,7 @@ y con potencia sin igual
 Su brazo extiende y te defiende
 en esta lucha contra el mal.
 
+108.LA BATALLA ES DE NUESTRO SEÑOR
 Con celestial armadura en la tierra entraré.
 La batalla es de nuestro Señor.
 Y no hay armamento que nos pueda herir.
@@ -2520,7 +2521,6 @@ fuerza y honor al Señor”
 Y cantamos con poder,
 fuerza y honor al Señor.
 
-108.LA BATALLA ES DE NUESTRO SEÑOR
 Y al venir la corriente de tanta maldad.
 La batalla es de nuestro Señor.
 El poder de su sangre es modelo de amor.
@@ -2541,6 +2541,7 @@ fuerza y honor al Señor”
 Y cantamos con poder,
 fuerza y honor al Señor.
 
+109.DEMOS GRACIAS AL SEÑOR
 Demos gracias al Señor, demos gracias,
 Demos gracias por su amor.
 Demos gracias al Señor, demos gracias,
@@ -2550,7 +2551,7 @@ las alabanzas de Cristo El Salvador.
 Y tú hermano, ¿Por qué no cantas
 las alabanzas de Cristo El Salvador?
 
-109.DEMOS GRACIAS AL SEÑOR
+110.FIJA TUS OJOS
 Fija tus ojos en Cristo,
 tan lleno de gracia y amor,
 y lo terrenal sin valor será,
@@ -2560,7 +2561,7 @@ tan lleno de gracia y amor,
 y lo terrenal sin valor será,
 a la luz del glorioso Señor.
 
-110.FIJA TUS OJOS
+111.PUEDO CONFIAR EN EL SEÑOR
 Puedo confiar en el Señor;
 no me va a fallar,
 Puedo confiar en el Señor;
@@ -2570,7 +2571,6 @@ y a no brillar ya nunca más,
 Yo igual confío en el Señor
 no me va a fallar.
 
-111.PUEDO CONFIAR EN EL SEÑOR
 Puedo descansar,
 puedo descansar;
 Que a su mansión,
@@ -2580,13 +2580,13 @@ y a no brillar ya nunca más,
 Yo igual confío en el Señor
 no me va a fallar.
 
+112.YO SE QUE CRISTO
 Yo se que Cristo siempre me ayudará,
 Yo se que Cristo siempre me ayudará,
 Si consagro todo a él,
 Con amor siguiendo fiel,
 Yo se que Cristo, siempre me ayudará. (x2)
 
-112.YO SE QUE CRISTO
 Cerca de Ti, Señor, quiero morar,
 tu grande, tierno amor quiero gozar.
 Llena mi pobre ser; limpia mi corazón;
@@ -2602,6 +2602,7 @@ en que yo habitaré cerca de Ti.
 Mi voz alabará tu dulce nombre allí,
 y mi alma gozará cerca de Ti.
 
+114.¿COMO PODRÉ ESTAR TRISTE?
 ¿Cómo podré estar triste,
 cómo entre sombras ir,
 Cómo sentirme solo(a),
@@ -2613,7 +2614,6 @@ seguro asilo en Él,
 Si aún las aves tienen
 seguro asilo en Él.
 
-114.¿COMO PODRÉ ESTAR TRISTE?
 Coro:
 ¡ Feliz cantando alegre,
 yo vivo siempre aqui !
@@ -2654,6 +2654,7 @@ yo vivo siempre aqui !
 Si Él cuida de las aves
 cuidará también de mí.
 
+115.OH CRISTO MÍO
 Oh, Cristo mío, yo anhelo agradarte.
 Tú que has hecho tanto para mí.
 Haz que mi vida sea rendida.
@@ -2661,7 +2662,6 @@ Limpia y santa, Consagrada a ti.
 Te necesito, Yo soy tan débil.
 Mas con tu ayuda puedo vencer.
 
-115.OH CRISTO MÍO
 Oh, Cristo mío, yo anhelo agradarte.
 Tú que has hecho tanto para mí.
 Haz que mi vida sea rendida.
@@ -2728,6 +2728,7 @@ en paz en medio de la tormenta. (x2)
 En paz en medio de la tormenta,
 si en paz en medio de la tormenta.
 
+118.DULCES PROMESAS
 Dulces promesas son las del Señor,
 Un mensaje bello de sublime amor,
 El sin pecado fue, puro en verdad;
@@ -2738,7 +2739,6 @@ fiel le seguiré
 Donde él me guíe,
 en sus huellas andaré.
 
-118.DULCES PROMESAS
 Grande es el tierno amor que El nos mostró;
 Por su muerte en la cruz la vida nos dio,
 Al que errado va, perdonará,
@@ -2759,19 +2759,20 @@ fiel le seguiré
 Donde él me guíe,
 en sus huellas andaré.
 
+119.QUIERO VER
 Quiero ver… Quiero ver,
 a Cristo allá… a Cristo allá.
 Quiero ver a Cristo allá. ¡Gloria a Dios!
 En el cielo habitaré; dicha eterna gozaré.
 Quiero ver a Cristo allá. ¡Gloria a Dios!
 
-119.QUIERO VER
 Quiero ver… Quiero ver,
 a todos allá… a todos allá.
 Quiero ver a todos allá. ¡Gloria a Dios!
 En el cielo habitaré; dicha eterna gozaré.
 Quiero ver a todos allá. ¡Gloria a Dios!
 
+120.HAY UN MUNDO FELIZ MÁS ALLA
 Hay un mundo feliz más allá,
 donde moran los santos en luz,
 Tributando eterno loor
@@ -2782,7 +2783,6 @@ reinaremos con nuestro Señor.
 En el mundo feliz
 reinaremos con nuestro Señor.
 
-120.HAY UN MUNDO FELIZ MÁS ALLA
 Cantaremos con gozo a Jesús,
 al Cordero que nos rescató
 Y con sangre vertida en la cruz,
@@ -2803,6 +2803,7 @@ reinaremos con nuestro Señor.
 En el mundo feliz
 reinaremos con nuestro Señor.
 
+121.EN PRESENCIA ESTAR DE CRISTO
 En presencia estar de Cristo,
 ver su rostro, ¿Qué será,
 Cuando al fin en pleno gozo
@@ -2813,7 +2814,6 @@ más allá del cielo azul.
 Cara a cara en plena gloria
 he de ver a mi Jesús.
 
-121.EN PRESENCIA ESTAR DE CRISTO
 Sólo tras oscuro velo
 hoy lo puedo aquí mirar,
 Más ya pronto viene el día
@@ -2844,6 +2844,7 @@ más allá del cielo azul.
 Cara a cara en plena gloria
 he de ver a mi Jesús.
 
+122.CAMINANDO VOY PARA CANAAN
 Caminando voy para Canaán,
 caminando voy para Canaán,
 caminando voy para Canaán,
@@ -2853,12 +2854,12 @@ si usted no va, yo le invito a ir,
 si usted no va, yo le invito a ir,
 gloria a Dios caminando voy para Canaán.
 
-122.CAMINANDO VOY PARA CANAAN
 Al venir Jesús yo me voy con Él,
 Al venir Jesús yo me voy con Él,
 Al venir Jesús yo me voy con Él,
 Gloria a Dios caminado voy para Canaán.
 
+123.UN PALACIO TENGO ALLÁ
 Un palacio tengo allá más lindo que el sol,
 Un palacio tengo allá más lindo que el sol,
 Un palacio tengo allá más lindo que el sol,
@@ -2869,7 +2870,6 @@ Bendito Cristo, contigo estaré.
 Bendito Cristo, contigo estaré.
 En el más allá.
 
-123.UN PALACIO TENGO ALLÁ
 Si tú quieres ir al cielo, ven al Señor.
 Si tú quieres ir al cielo, ven al Señor.
 Si tú quieres ir al cielo, ven al Señor.
@@ -2880,6 +2880,7 @@ Bendito Cristo, contigo estaré.
 Bendito Cristo, contigo estaré.
 En el más allá.
 
+124.CUANDO LA TROMPETA SUENE
 Cuando la trompeta suene en aquel día final,
 y que el alba eterna rompa en claridad,
 cuando las naciones salvas a su patria lleguen ya,
@@ -2893,7 +2894,6 @@ Mujeres cuando allá se pase lista
 Hombres Cuando allá se pase lista
 Todos a mi nombre yo feliz responderé.
 
-124.CUANDO LA TROMPETA SUENE
 En aquel día sin nieblas en que muerte ya no habrá,
 y su gloria el Salvador impartirá,
 cuando los llamados entren a su celestial hogar
@@ -2920,6 +2920,7 @@ Mujeres cuando allá se pase lista
 Hombres Cuando allá se pase lista
 Todos a mi nombre yo feliz responderé.
 
+125.LAS PROMESAS DEL SEÑOR
 Todas las promesas del Señor Jesús,
 son apoyo poderoso de mi fe;
 mientras luche aquí buscando yo su luz,
@@ -2930,7 +2931,6 @@ las promesas que el Señor Jesús ha dado,
 Grandes fieles,
 en ellas para siempre confiaré.
 
-125.LAS PROMESAS DEL SEÑOR
 Todas sus promesas para el hombre fiel,
 el Señor en sus bondades cumplirá,
 y confiado sé que para siempre en él,
@@ -2951,6 +2951,7 @@ las promesas que el Señor Jesús ha dado,
 Grandes fieles,
 en ellas para siempre confiaré.
 
+126.TODAVIA, SEÑOR
 Todavía Señor, no soy lo que debo ser.
 Tú mereces de mi vida lo mejor.
 Pero gracias a Ti, que por tu poder y amor
@@ -2960,7 +2961,7 @@ Entre lados opuestos de mi ser,
 Hay un yo egoísta que no se rinde a Ti,
 Y otro yo que te quiere obedecer.
 
-126.TODAVIA, SEÑOR
+127.RENUEVAME SEÑOR JESÚS
 Renuévame Señor Jesús,
 ya no quiero ser igual,
 Renuévame Señor Jesús,
@@ -2971,7 +2972,6 @@ Porque todo lo que hay dentro de mí corazón,
 Necesita más de ti
 necesita más de ti.
 
-127.RENUEVAME SEÑOR JESÚS
 (Cambia el corazón
 como aguas de ríos
 Con tus manos Dios,
@@ -2992,6 +2992,7 @@ en el río de tu sangre,
 Y mi nombre honre a Jesús.
 Y mi nombre honre a Jesús.
 
+129.ESPÍRITU DE DIOS
 Espíritu de Dios, Llena mi vida,
 Llena mi alma, Llena mi ser. (x2)
 Y Lléname, lléname, lléname,
@@ -3000,7 +3001,7 @@ Con Tu poder, Lléname, lléname,
 con Tu amor. (x2)
 Espíritu de Dios.
 
-129.ESPÍRITU DE DIOS
+130.CRISTO ESTA BUSCANDO OBREROS
 Cristo está buscando obreros hoy,
 que quieran ir con El,
 ¿Quién dirá: “Señor, contigo voy,
@@ -3011,7 +3012,6 @@ y obreros faltan ya;
 Danos luz ardiente, fe y valor,
 y obreros siempre habrá.
 
-130.CRISTO ESTA BUSCANDO OBREROS
 Cristo quiere mensajeros hoy,
 que anuncien su verdad
 ¿Quién dirá: “Señor, yo listo estoy,
@@ -3042,6 +3042,7 @@ y obreros faltan ya;
 Danos luz ardiente, fe y valor,
 y obreros siempre habrá.
 
+131.DA LA LUZ
 La llamada suena sobre el mal traidor:
 ¡Da la luz! ¡Da la luz!
 Muchos aún no han encontrado al salvador:
@@ -3052,7 +3053,6 @@ que la des, sin vacilar.
 Da la luz, la del Señor Jesús,
 que la des, sin terminar.
 
-131.DA LA LUZ
 Los de Macedonia hoy nos llaman, Si:
 ¡Da la luz! ¡Da la luz!
 Pues, alcemos la bandera carmesí:
@@ -3083,12 +3083,12 @@ que la des, sin vacilar.
 Da la luz, la del Señor Jesús,
 que la des, sin terminar.
 
+132.UNIDOS
 Unidos, unidos, en su nombre unidos.
 Unidos, unidos, en su nombre unidos.
 Por este mundo, paz y amor tendremos.
 Por este mundo, paz y amor tendremos.
 
-132.UNIDOS
 Unidos, siempre unidos,
 tomados de la mano,
 Iremos por este mundo, cantando el amor.
@@ -3097,6 +3097,7 @@ en ti resplandecerá,
 Y el mundo se llenará, de amor y de paz,
 Sí de paz.
 
+133.SI YO NO TENGO AMOR
 Coro:
 Si yo no tengo amor, yo nada soy Señor.
 Si yo no tengo amor, yo nada soy Señor.
@@ -3105,7 +3106,6 @@ el amor es servicial,
 el amor no tiene envidia,
 el amor no busca el mal.
 
-133.SI YO NO TENGO AMOR
 Coro:
 Si yo no tengo amor, yo nada soy Señor.
 Si yo no tengo amor, yo nada soy Señor.
@@ -3141,6 +3141,7 @@ Coro:
 Si yo no tengo amor, yo nada soy señor.
 Si yo no tengo amor, yo nada soy señor.
 
+134.AMA SI QUIERES SER FELIZ
 Ama si quieres ser feliz;
 ama y todo cambiará.
 Ama y así comprenderás
@@ -3150,13 +3151,13 @@ te amo mi hermano,
 Te amo mi hermano,
 porque tengo al Señor.(x2)
 
-134.AMA SI QUIERES SER FELIZ
+135.AMOR, AMOR
 ¡Amor, amor, amor, amor!
 El evangelio es amor,
 Ama a tu prójimo como a ti mismo,
 Dios es amor.(x2)
 
-135.AMOR, AMOR
+136.GLORIFICAD A JEHOVÁ
 Todos
 Glorificad a Jehová porque Su misericordia.
 Glorificad a Jehová porque Su misericordia.
@@ -3167,7 +3168,6 @@ Damas
 Glorificad a Jehová porque Su misericordia.
 Glorificad a Jehová porque Su misericordia.
 
-136.GLORIFICAD A JEHOVÁ
 Hombres
 Coro:
 Damas
@@ -3191,6 +3191,7 @@ Es para siempre.
 Todos
 Glorificad a Jehová.
 
+137.HEME AQUÍ
 Heme aqui, yo iré, Señor;
 Heme aqui, yo iré, Señor.
 Enviame a mi, que dispuesto estoy;
@@ -3200,7 +3201,6 @@ Heme aqui, yo iré, Señor.
 Enviame a mi, que dispuesto estoy;
 Llevaré Tu gloria a las naciones.
 
-137.HEME AQUÍ
 Cuán glorioso será ese día
 Cuando venga Jesús el Salvador
 Las naciones reunidas como hermanas
@@ -3244,6 +3244,7 @@ ni tristeza ni dolor,
 Porque entonces Jesús el Rey del cielo
 Para siempre será Consolador.
 
+139.HEMOS VENIDO
 Hemos venido a este lugar
 reunidos en su nombre para adorarle.
 Hemos venido a este lugar
@@ -3252,7 +3253,6 @@ Hemos venido a este lugar
 reunidos en su nombre para adorarle,
 adórale, Cristo es el Señor.
 
-139.HEMOS VENIDO
 Ahora olvídate de ti
 concéntrate en su nombre y adórale.
 Ahora olvídate de ti
@@ -3261,6 +3261,7 @@ Ahora olvídate de ti
 concéntrate en su nombre y adórale,
 adórale, Cristo es el Señor.
 
+140.CON MIS LABIOS Y MI VIDA
 Con mis labios y mi vida
 Te alabo, Señor
 Te alabo, Señor
@@ -3272,7 +3273,7 @@ Precioso para mí
 Porque Tú has sido precioso para mí
 Te alabo, bendito Señor.
 
-140.CON MIS LABIOS Y MI VIDA
+141.YO VIVO, SEÑOR PORQUE TÚ VIVES
 Yo vivo, Señor porque Tú vives.
 Porque Tú vives, Señor es que yo vivo.
 Me das consuelo, me das abrigo
@@ -3282,7 +3283,6 @@ Tú me salvaste, Señor eternamente.
 Yo voy al cielo, voy a la gloria.
 Porque, Señor Tú me diste la victoria.
 
-141.YO VIVO, SEÑOR PORQUE TÚ VIVES
 En cada amanecer. Tú reinaras,
 Y al anochecer en Tú trono estás,
 Lo que quiero yo es entregarme a Ti.
@@ -3303,6 +3303,7 @@ Eres mi Dios yo te seguiré,
 Para que reines en mi otra vez )X2
 Para que reines en mi otra vez.
 
+143.FERVIENTES RESUENEN LAS VOCES
 Fervientes resuenen las voces de amor,
 con gran regocijo tributen loor
 al Rey soberano, el buen salvador,
@@ -3315,7 +3316,6 @@ Por su amor eternal.
 Es nuestro escudo, baluarte y sostén,
 el omnipotente por siglos amén.
 
-143.FERVIENTES RESUENEN LAS VOCES
 Su amor infinito, ¿Qué lengua dirá?
 ¿y quién sus bondades jamás sondeará?
 Su misericordia no puede faltar,
@@ -3340,6 +3340,7 @@ Por su amor eternal.
 Es nuestro escudo, baluarte y sostén,
 el omnipotente por siglos amén.
 
+144.EL SEÑOR RESUCITÓ
 El Señor resucitó ¡Aleluya!
 Muerte y tumba ya venció ¡Aleluya!
 Su poder y gran virtud,
@@ -3352,7 +3353,6 @@ Su poder y gran virtud.
 Conquistó la esclavitud,
 Redimido soy por Él ¡Aleluya!
 
-144.EL SEÑOR RESUCITÓ
 Cristo en la cruz sufrió ¡Aleluya!
 Vencedor se levantó ¡Aleluya!
 Hoy en gloria celestial,
@@ -3365,6 +3365,7 @@ Su poder y gran virtud.
 Conquistó la esclavitud,
 Redimido soy por Él ¡Aleluya!
 
+145.LOS QUE ESPERAN EN JEHOVÁ
 Los que esperan, los que esperan en Jehová
 Los que esperan, los que esperan en Jehová.
 Como las aguilas, como las aguilas,
@@ -3378,7 +3379,7 @@ Nuevas fuerzas tendrán.
 Los que esperan, los que esperan en Jehová.
 x2)
 
-145.LOS QUE ESPERAN EN JEHOVÁ
+146.UNETE
 Unete más, unete más y alabaremos
 Al Dios del cielo a Jehová de los Ejercitos (x2)
 Mi alma se goza cuando está
@@ -3388,7 +3389,7 @@ Estoy alegre, porque Cristo me salvo (x2)
 Por esto canto alegre muy alegre, muy alegre.
 Por esto canto, aleluya, gloria a Dios (x2).
 
-146.UNETE
+147.CRISTO TE EXALTO
 Cristo te exalto, Cristo te adoró
 Porque Tú eres mi Señor
 Sólo a Ti dare la gloria y honor.(x2)
@@ -3398,7 +3399,7 @@ Mi ser siempre proclamará
 Que sólo Tú eres digno de adorar.(x2)
 Que solo Tú eres digno de adorar.
 
-147.CRISTO TE EXALTO
+148.YO ESTOY CONTENTO
 Yo estoy contento porqué soy de Cristo
 Yo estoy contento porqué soy de Cristo
 Yo estoy contento porqué soy de Cristo
@@ -3408,7 +3409,7 @@ Yo he nacido para alabar al Cordero
 Yo he nacido para alabar al Cordero
 Aquí y en la eternidad.
 
-148.YO ESTOY CONTENTO
+149.CELEBRAD A CRISTO
 Celebrad a Cristo, celebrad.
 Celebrad a Cristo, celebrad.
 Celebrad a Cristo, celebrad.
@@ -3420,7 +3421,7 @@ Resucitó, resucitó
 Vamos a celebrar, Vamos a celebrar
 Vamos a celebrar, Resucito el Señor.
 
-149.CELEBRAD A CRISTO
+150.TAL COMO SOY SEÑOR
 Tal como soy Señor,
 Sin nada que ofrecer, Más que mi canción
 No tengo más que darte, Pues todo es tuyo
@@ -3430,13 +3431,13 @@ Sin nada que entregar, Más que el corazón
 Me rindo todo a Ti, Tomamé Señor
 Tal como soy.
 
-150.TAL COMO SOY SEÑOR
 Coro:
 Aceptamé como ofrenda de amor,
 Como un sacrificio agradable en Tú honor
 Grato perfume, Yo quiero ser Señor. (x2)
 Grato perfume, Yo quiero ser Señor.
 
+151.DE GLORIA EN GLORIA
 De gloria en gloria Te veó,
 Cuanto más Te conozco
 Quiero saber más de Ti.
@@ -3448,7 +3449,7 @@ Quiero ser más como Tú, Ver la vida como Tú.
 Saturarmé de Tú espíritu,
 Y reflejar al mundo Tú amor. (x2)
 
-151.DE GLORIA EN GLORIA
+152.TE ADORO A TI
 Al estar en la presencia de Tú divinidad,
 Y contemplar la hermosura de Tú santidad,
 Mi espíritu se alegra en Tú majestad,
@@ -3458,7 +3459,6 @@ Y compruebo la pureza de Tú corazón,
 Mi espíritu se alegra en Tú majestad,
 Te adoro a Ti, te adoro a Ti.
 
-152.TE ADORO A TI
 CORO:
 Y al estar aquí delante de Ti, te adoraré
 Postrado ante Ti, mi corazón te adora, Oh Dios
@@ -3471,23 +3471,7 @@ Y siempre quiero estar para adorar
 y contemplar Tu santidad.
 Te adoro a Ti, Señor, te adoro a Ti (x3)
 
-Gracias, gracias te doy,
-Llegaste a mi vida, Y el mismo no soy.
-Canto, canto solo a Ti,
-Tú das la salvación y me la das a mí.
-
 153.GRACIAS TE DOY
-Mujeres.
-Hombres.
-En las tinieblas,
-Cuando me enfermo
-Eres mi luz,
-Te canto Cristo
-Me das salud
-Y si me pierdo
-Veo Tú faz
-(todos) Se bien que Tú me guiaras.
-
 Gracias, gracias te doy,
 Llegaste a mi vida, Y el mismo no soy.
 Canto, canto solo a Ti,
@@ -3508,8 +3492,25 @@ Gracias, gracias te doy,
 Llegaste a mi vida, Y el mismo no soy.
 Canto, canto solo a Ti,
 Tú das la salvación y me la das a mí.
+
+Mujeres.
+Hombres.
+En las tinieblas,
+Cuando me enfermo
+Eres mi luz,
+Te canto Cristo
+Me das salud
+Y si me pierdo
+Veo Tú faz
+(todos) Se bien que Tú me guiaras.
+
+Gracias, gracias te doy,
+Llegaste a mi vida, Y el mismo no soy.
+Canto, canto solo a Ti,
+Tú das la salvación y me la das a mí.
 Llegaste a mi vida, Y el mismo no soy.
 
+154.FUI ENCONTRADO
 Fui encontrado por Cristo en el error,
 Llegó a mi vida cansada de pecar.
 Fue la tristeza, el dolor y la amargura
@@ -3520,7 +3521,6 @@ Oí su voz y a sus plantas me rendí.
 Llegó a mi vida algo dulce de los cielos,
 Fue tu voz, bendito Salvador.
 
-154.FUI ENCONTRADO
 Como podré pagarte mi señor,
 lo que hiciste por mi vil pecador.
 Solo con llanto y canto eh de expresarte,
@@ -3531,6 +3531,7 @@ Oí su voz y a sus plantas me rendí.
 Llegó a mi vida algo dulce de los cielos,
 Fue tu voz, bendito Salvador.
 
+155.SÉ QUE EL ESPÍRITU
 (Sé que el espíritu de Dios se encuentra aquí;
 su poder y gracia puedo yo sentir.
 Puedo oír la voz de ángeles
@@ -3538,7 +3539,6 @@ y radiantes rostros ver.
 Sé que el espíritu de Dios se encuentra aquí)x2
 Sé que el espíritu de Dios se encuentra aquí.
 
-155.SÉ QUE EL ESPÍRITU
 Día de victoria, gozo sin igual,
 cuando cristo volverá.
 Qué glorioso encuentro con mi salvador,
@@ -3704,6 +3704,7 @@ Santo espíritu te adoro Santo espíritu te adoro
 aleluya, aleluya.
 aleluya, aleluya.
 
+163.JESÚS ME PASTOREA
 Hombres.
 Jesús me pastorea yo voy con él hasta el fin.
 Jesús me pastorea yo voy con él hasta el fin.
@@ -3718,7 +3719,6 @@ yo voy con él hasta el fin.
 Yo voy con él,
 yo voy con él hasta el fin.
 
-163.JESÚS ME PASTOREA
 Hombres.
 Mujeres.
 Yo voy con él,
@@ -3736,6 +3736,7 @@ Jesús me pastorea
 Yo voy con él,
 yo voy con él hasta el fin. yo voy con él hasta el fin.
 
+164.LA ROCA DE MI SER
 Es la roca de mi ser,
 es el que da paz a mi corazón.
 Es el sol que ilumina
@@ -3750,7 +3751,6 @@ Yo cantaré que tengo un amigo
 cuyo nombre es Jesucristo,
 hoy le doy mi corazón.
 
-164.LA ROCA DE MI SER
 Hombres.
 Siempre mejorando, siempre mejorando,
 siempre mejorando en el señor,
@@ -3802,6 +3802,7 @@ cristo es mi vida real,
 siempre mejorando
 en el señor.
 
+166.TE AMO JEHOVÁ
 Te amo, Jehová, fortaleza mía.
 Jehová, roca mía y castillo mío,
 y mi libertador; Dios mío,
@@ -3813,7 +3814,6 @@ y seré salvo de mis enemigos.
 Aleluya, aleluya
 gloria a Dios, aleluya gloria a Dios. (x2)
 
-166.TE AMO JEHOVÁ
 ¡Noche de paz! ¡Noche de amor!
 Todo duerme en derredor,
 entre los astros que esparcen la luz,
@@ -3832,6 +3832,7 @@ luce en el rostro del niño Jesús,
 en el pesebre, del mundo la luz,
 (astro de eterno fulgor)x2
 
+168.AL MUNDO GOZO PROCLAMAD
 Al mundo gozo proclamad;
 ya vino su señor.
 Loor sin par y sin cesar
@@ -3845,7 +3846,6 @@ y paz al corazón,
 y paz al corazón,
 y paz, y paz al corazón.
 
-168.AL MUNDO GOZO PROCLAMAD
 Al mundo libra de maldad;
 bondad nos da y amor.
 Reciba el rey su santa grey,
@@ -3859,6 +3859,7 @@ a Dios por su gran don,
 a Dios por su gran don,
 a Dios, a Dios, por su gran don.
 
+169.ALELUYA, TE ADORAMOS SEÑOR
 (Aleluya, aleluya
 te adoramos señor nuestro rey)x2
 Aleluya.
@@ -3871,7 +3872,7 @@ tu eres santo mi salvador,
 digno eres tu, digno eres tu,
 amén.
 
-169.ALELUYA, TE ADORAMOS SEÑOR
+170.OCÉANOS
 Tu voz me llama a las aguas,
 donde mis pies pueden fallar.
 Ahí te encuentro en lo incierto,
@@ -3883,7 +3884,6 @@ descansare en tu poder,
 pues tuyo(a) soy,
 hasta el final.
 
-170.OCÉANOS
 Tu gracia abunda en la tormenta,
 tu mano Dios, me guiará.
 Cuando hay temor en mi camino,
@@ -3908,6 +3908,7 @@ descansare en tu poder,
 pues tuyo(a) soy,
 hasta el final.
 
+171.CRISTO ERES MI ROCA FUERTE
 Cristo eres mi roca fuerte,
 yo se que en ti seguro estoy,
 cristo eres mi roca fuerte,
@@ -3924,7 +3925,6 @@ Tiene algo para mi,
 Seguro estoy
 Seguro estoy
 
-171.CRISTO ERES MI ROCA FUERTE
 Cristo eres mi roca fuerte,
 yo se que en ti seguro estoy,
 cristo eres mi roca fuerte,
@@ -3966,6 +3966,7 @@ Canto con gozo al mirar tu poder
 por siempre yo te amaré y diré:
 Incomparables promesas me das señor.
 
+173.GRANDE ES EL SEÑOR
 (Grande es el señor creador del universo,
 canta con gozo al rey que viene pronto,
 de felicidad el corazón nos llena.
@@ -3980,7 +3981,7 @@ con gozo al rey que viene pronto,
 de felicidad el corazón nos llena.
 Grande es el señor.
 
-173.GRANDE ES EL SEÑOR
+174.HIMNO DE BIENVENIDA
 Con gran gozo y placer
 nos volvemos hoy a ver;
 Nuestras manos otra vez estrechamos.
@@ -3993,7 +3994,6 @@ los hermanos de aquí nos gozamos en decir.
 Bienvenido, bienvenido,
 al volvernos a reunir, bienvenido.
 
-174.HIMNO DE BIENVENIDA
 Hasta aquí Dios te ayudó,
 ni un momento te dejo;
 Y a nosotros te volvió, bienvenido.
@@ -4030,6 +4030,7 @@ los hermanos de aquí nos gozamos en decir.
 Bienvenido, bienvenido,
 al volvernos a reunir, bienvenido.
 
+175.DA UNA SONRISA
 Da una sonrisa más, sonrisa abierta,
 sonrisa cierta llena de amor.
 Da una sonrisa más, sonrisa abierta,
@@ -4040,7 +4041,6 @@ Tropieza aquí, ¡huy! Se cae allá,
 se levanta de nuevo y se pone a cantar,
 se levanta de nuevo y se pone a cantar.
 
-175.DA UNA SONRISA
 Los cielos celestes y el bello arco iris
 son lo que yo veo cuando cristo vive en mi.
 Coro:
@@ -4066,6 +4066,7 @@ habita siempre en mí.
 Nunca más estaré sin Jesús, porque
 el entró en mi corazón.
 
+177.DULCE COMUNIÓN
 Dulce comunión la que gozo ya
 en los brazos de mi salvador;
 que gran bendición en su paz me da.
@@ -4076,7 +4077,6 @@ del pecado y del temor.
 Libre, salvo,
 en los brazos de mi salvador.
 
-177.DULCE COMUNIÓN
 Cuán dulce es vivir, cuán dulce es gozar,
 en los brazos de mi salvador;
 allí quiero ir y con él morar,
@@ -4183,6 +4183,7 @@ gran yo soy
 Alza tu voz en Gloria a Él,
 canta y alegrate hoy.
 
+179.EN PECADOS Y TEMOR
 En pecados y temor el salvador me vio,
 aunque indigno pecador sin merecer amor;
 en calvario al morir mi vida rescató,
@@ -4193,7 +4194,6 @@ Ven al señor, ¡oh pecador!;
 ven al señor, Dios es amor,
 escucha su tierna voz, ven pecador.
 
-179.EN PECADOS Y TEMOR
 De la tumba ya surgió, mi Redentor Jesús;
 a la muerte derrotó dándonos plena luz;
 vida eterna el pecador goza por fe en Él,
@@ -4214,6 +4214,7 @@ Ven al señor, ¡oh pecador!;
 ven al señor, Dios es amor,
 escucha su tierna voz, ven pecador.
 
+180.SEÑOR TÚ ME LLAMAS
 Señor, tú me llamas por mi nombre
 desde lejos;
 por mi nombre cada día Tú me llamas.
@@ -4228,7 +4229,6 @@ Señor, hazme hoy un siervo útil
 que anuncie el mensaje,
 el mensaje de la cruz.
 
-180.SEÑOR TÚ ME LLAMAS
 Señor, tú me llamas por mi nombre
 desde lejos;
 por mi nombre cada día Tú me llamas.
@@ -4247,6 +4247,7 @@ Señor, tú me llamas por mi nombre
 desde lejos;
 por mi nombre cada día Tú me llamas.
 
+181.SIEMPRE SOY FELIZ
 Por dentro, afuera, arriba, abajo
 siempre soy feliz.
 Por dentro, afuera, arriba, abajo
@@ -4255,7 +4256,7 @@ Aquí Jesús entró y mi corazón limpió
 Por dentro, afuera, arriba, abajo
 siempre soy feliz.
 
-181.SIEMPRE SOY FELIZ
+182.GRANDE GOZO
 Grande Gozo hay en mi alma hoy,
 pues Jesús conmigo está,
 y su paz que ya gozando estoy
@@ -4266,7 +4267,6 @@ paso todo el tiempo bien feliz.
 Porque veo de Cristo la sonriente faz
 grande gozo siento en mi.
 
-182.GRANDE GOZO
 Hay un canto en mi alma hoy,
 melodías a mi rey.
 En su amor feliz y libre soy
@@ -4287,6 +4287,7 @@ paso todo el tiempo bien feliz.
 Porque veo de Cristo la sonriente faz
 grande gozo siento en mi.
 
+183.YO TENGO GOZO
 Yo tengo gozo, gozo en mi corazón,
 en mi corazón, en mi corazón.
 Yo tengo gozo, gozo en mi corazón,
@@ -4297,7 +4298,6 @@ pues Cristo vive en mi corazón.
 Yo tengo gozo, mucho gozo,
 pues Cristo vive en mi corazón.
 
-183.YO TENGO GOZO
 Yo tengo paz , paz, paz, paz en mi corazón,
 en mi corazón, en mi corazón.
 Yo tengo paz, paz, paz, paz en mi corazón,
@@ -4328,6 +4328,7 @@ pues Cristo vive en mi corazón.
 Yo tengo gozo, mucho gozo,
 pues Cristo vive en mi corazón.
 
+184.MI CORAZÓN CONTENTO ESTÁ
 (Mi corazón contento está,
 mi corazón contento está,
 porque el señor ya me salvó.)X2
@@ -4335,7 +4336,7 @@ porque el señor ya me salvó.)X2
 se siente el alma con Jesús
 por la paz que ningún otro puede dar)X2
 
-184.MI CORAZÓN CONTENTO ESTÁ
+185.TU SANTO NOMBRE ALABARÉ
 Tu santo nombre alabaré,
 bendito redentor;
 ni lenguas mil cantar podrán
@@ -4349,7 +4350,7 @@ pues quita mi temor;
 en Él hay salvación y paz
 para el hombre pecador.
 
-185.TU SANTO NOMBRE ALABARÉ
+186.MIENTRAS TENGA VOZ
 Mientras tenga yo voz para cantar,
 al señor elevo mi canción,
 al amanecer, al anochecer,
@@ -4360,7 +4361,6 @@ hace maravillas en el mundo hoy.
 Santo es el señor aleluya,
 quiero a su reino ir a morar.
 
-186.MIENTRAS TENGA VOZ
 Quieres tú también alabar a nuestro
 Dios, ven acude pronto hermano aquí.
 Todos juntos hoy entonemos a una voz,
@@ -4371,6 +4371,7 @@ hace maravillas en el mundo hoy.
 Santo es el señor aleluya,
 quiero a su reino ir a morar.
 
+187.TE OFRECEMOS SEÑOR
 Coro:
 Te ofrecemos Señor,
 todo nuestro ser.
@@ -4379,7 +4380,6 @@ entre cantos y alegrías,
 este día en que sentimos
 tu presencia en nuestras vidas.
 
-187.TE OFRECEMOS SEÑOR
 Coro:
 Te ofrecemos Señor,
 todo nuestro ser.
@@ -4399,6 +4399,7 @@ Coro:
 Te ofrecemos Señor,
 todo nuestro ser.
 
+188.SOLAMENTE EL AMOR DE JESÚS
 Solamente el amor de Jesús,
 solamente el amor de Jesús,
 solamente el amor de Jesús,
@@ -4410,7 +4411,6 @@ muchas veces fingiste amar,
 y no podías,
 y no podías perdonar.
 
-188.SOLAMENTE EL AMOR DE JESÚS
 Estad por Cristo firmes,
 soldados de la cruz.
 Alzad hoy la bandera
@@ -4439,6 +4439,7 @@ velad en oración.
 Deberes y peligros
 demandan gran tesón.
 
+190.CRISTO QUIERE A LOS NIÑITOS
 Cristo quiere a los niñitos,
 no importa el color.
 Blancos, negros, morochitos,
@@ -4450,7 +4451,6 @@ Ruso, ingles, francés o chino
 y por supuesto a los chilenos.
 Cristo quiere a los niñitos, son de él.
 
-190.CRISTO QUIERE A LOS NIÑITOS
 Cristo me ama bien lo sé,
 su palabra me hace ver,
 que los niños son de aquel,
@@ -4476,6 +4476,7 @@ Coro:
 Cristo me ama, Cristo me ama,
 Cristo me ama, La Biblia dice así.
 
+192.YO SOLO QUIERO ESTAR DONDE TÚ ESTAS
 Yo solo quiero estar donde tú estas
 Viviendo a diario en tu presencia
 No quiero darte solo adoración
@@ -4485,7 +4486,6 @@ En tu habitación por siempre
 Llévame al lugar donde tú estas
 Yo quiero estar donde tú estas.
 
-192.YO SOLO QUIERO ESTAR DONDE TÚ ESTAS
 Coro:
 Yo quiero estar contigo
 Morando en tu presencia
@@ -4506,6 +4506,7 @@ En tu habitación por siempre
 Llévame al lugar donde tú estas
 Yo quiero estar donde tú estas.
 
+193.RODÉENOS SEÑOR
 Como los montes rodean Jerusalén, así el
 Señor rodea su pueblo.
 Como los montes rodean Jerusalén, así el
@@ -4516,7 +4517,7 @@ escúdenos con tu presencia, rodéenos
 señor) X2
 Rodéenos Señor.
 
-193.RODÉENOS SEÑOR
+194.YO SOLO ESPERO ESE DÍA
 Yo sólo espero ese día cuando
 Cristo volverá,
 yo sólo espero ese día cuando
@@ -4525,7 +4526,6 @@ Afán y todo trabajo para mi terminarán;
 (Cuando Cristo venga
 y a su reino me llevará.) X2
 
-194.YO SOLO ESPERO ESE DÍA
 Ya no me importa que el mundo
 me desprecie por doquier,
 yo ya no soy de este mundo,
@@ -4542,6 +4542,7 @@ Allí no habrá más pesares ni tristezas para mí;
 (Con los redimidos
 al cordero alabaré.) X2
 
+195.AL QUE ESTÁ SENTADO EN EL TRONO
 Quiero conocerte
 cada día más a ti
 entrar en tu presencia y adorar.
@@ -4555,7 +4556,7 @@ sea la gloria, sea la honra y el poder
 sea la gloria, sea la honra y el poder) X2
 Amén
 
-195.AL QUE ESTÁ SENTADO EN EL TRONO
+196.TE DOY GRACIAS SEÑOR POR TU AMOR
 Coro:
 Te doy gracias señor por tu amor.
 ¡No abandones la obra de tus manos!
@@ -4565,7 +4566,6 @@ porque escuchaste las palabras de mi boca.
 En presencia de tus ángeles te canto
 y me postro ante tu santo templo.
 
-196.TE DOY GRACIAS SEÑOR POR TU AMOR
 Coro:
 Te doy gracias señor por tu amor.
 ¡No abandones la obra de tus manos!
@@ -4607,6 +4607,7 @@ Te doy gracias señor por tu amor.
 ¡No abandones la obra de tus manos!
 ¡Aleluya! ¡aleluya!
 
+197.AL DIOS DE ABRAHAM LOOR
 ¡Al Dios de Abraham loor!
 Su nombre celebrad.
 ¡Al que era, es y aun será magnificad!
@@ -4617,12 +4618,12 @@ Su voz por el profeta aún nos quiere hablar.
 En todo corazón su ley escrita está.
 Es inmutable y siempre fiel en tierra y mar.
 
-197.AL DIOS DE ABRAHAM LOOR
 Benigno, Él infundió la vida en cada ser.
 Su amor amparo nos será sin fenecer.
 ¡Al vivo Dios loor! Su nombre celebrad.
 ¡Al que era, es y aún será magnificad!
 
+198.¡GLORIA A DIOS PADRE!
 ¡Gloria a Dios padre!
 ¡Gloria al señor Jesús!
 ¡Gloria al Espíritu,
@@ -4630,7 +4631,6 @@ fuente de vida y luz!
 Te alabamos, creador del cielo y tierra.
 ¡Gloria! ¡Gloria! ¡Gloria! ¡Gloria! ¡Gloria!
 
-198.¡GLORIA A DIOS PADRE!
 Coro:
 Vamos cantando al señor,
 Él es nuestra alegría.
@@ -4667,6 +4667,7 @@ Coro:
 Vamos cantando al señor,
 Él es nuestra alegría.
 
+200.VAMOS A CANTAR
 Hombres.
 Vamos a cantar,
 Vamos a cantar,
@@ -4683,7 +4684,6 @@ Todos.
 Vamos a cantar sin cesar
 a nuestro eterno Dios.
 
-200.VAMOS A CANTAR
 Hombres.
 Vamos a orar,
 Vamos a orar,
@@ -4716,6 +4716,7 @@ Todos.
 Vamos a confiar sin cesar
 a nuestro eterno Dios.
 
+201.GRACIAS POR TODAS LAS MAÑANAS
 Gracias por todas las mañanas,
 gracias por nuevo amanecer.
 Gracias que puedo echar mi carga
@@ -4729,7 +4730,6 @@ gracias por la consolación.
 Gracias me guía tu palabra
 donde quiera voy.
 
-201.GRACIAS POR TODAS LAS MAÑANAS
 Gracias que hay un evangelio,
 gracias por tu Espíritu.
 Gracias porque nunca nos falta
@@ -4739,6 +4739,7 @@ gracias porque me guardas bien.
 Gracias que puedo agradecerte
 con gran libertad.
 
+202.EN TUS AFANES Y EN TU DOLOR
 En tus afanes y en tu dolor,
 Dios cuidará de ti.
 Vive amparado en su inmenso amor,
@@ -4749,7 +4750,6 @@ y por doquier contigo irá.
 Dios cuidará de ti,
 nada te faltará.
 
-202.EN TUS AFANES Y EN TU DOLOR
 Si desfalleces en tu labor,
 Dios cuidará de ti.
 Si ves peligros en derredor,
@@ -4770,6 +4770,7 @@ y por doquier contigo irá.
 Dios cuidará de ti,
 nada te faltará.
 
+203.QUE LOS DICHOS DE MI BOCA
 Que los dichos de mi boca
 y la meditación de mi corazón,
 sea gratos delante de ti, oh señor.(x2)
@@ -4779,7 +4780,7 @@ Que los dichos de mi boca
 y la meditación de mi corazón,
 sean gratos delante de ti, Oh señor.
 
-203.QUE LOS DICHOS DE MI BOCA
+204.PADRE NUESTRO
 Padre nuestro que estás en el cielo,
 santificado sea tu nombre, que venga tu
 reino, que se haga tu voluntad en la
@@ -4790,7 +4791,7 @@ perdonamos a los que nos han ofendido.
 No nos dejes caer en tentación, y líbranos
 del mal.
 
-204.PADRE NUESTRO
+205.PADRE, TU PALABRA ES
 Padre, tu palabra es
 mi delicia y mi solaz.
 Guíe siempre aquí mis pies,
@@ -4801,7 +4802,6 @@ faro celestial
 que en perenne resplandor
 norte y guía da al mortal.
 
-205.PADRE, TU PALABRA ES
 Tu verdad es mi sostén
 contra duda y tentación,
 y destila calma y bien
@@ -4822,6 +4822,7 @@ faro celestial
 que en perenne resplandor
 norte y guía da al mortal.
 
+206.OÍD UN SON EN ALTA ESFERA
 Oíd un son en alta esfera: ¡En los cielos
 gloria a Dios y al mortal paz en la
 tierra! Canta la celeste voz.
@@ -4831,7 +4832,6 @@ con el coro de Belén.
 Canta la celeste voz: ¡En los cielos
 gloria a Dios!
 
-206.OÍD UN SON EN ALTA ESFERA
 El señor de los señores, el Ungido
 celestial, a salvar a pecadores vino al
 seno virginal. ¡Gloria al Verbo
@@ -4850,6 +4850,7 @@ muerte quieres ir.
 Canta la celeste voz: ¡En los cielos
 gloria a Dios!
 
+207.EN LOS CAMPOS SE HA ESCUCHADO
 En los campos se ha escuchado la
 canción angelical, la montaña ha
 replicado el mensaje celestial.
@@ -4857,7 +4858,6 @@ Coro:
 ¡Gloria! ¡En los cielos gloria!
 ¡Gloria! ¡En los cielos gloria a Dios!
 
-207.EN LOS CAMPOS SE HA ESCUCHADO
 Ya se anuncia con gran gozo que ha
 nacido el Salvador, y se extiende el
 alborozo por el mundo en derredor.
@@ -4872,6 +4872,7 @@ Coro:
 ¡Gloria! ¡En los cielos gloria!
 ¡Gloria! ¡En los cielos gloria a Dios!
 
+208.ROCA DE LA ETERNIDAD
 Roca de la eternidad,
 fuiste abierta para mi.
 Sé mi escondedero fiel,
@@ -4885,7 +4886,6 @@ justificación lograr,
 sólo en Ti teniendo fe,
 deuda tal podré pagar.
 
-208.ROCA DE LA ETERNIDAD
 Mientras tenga que vivir
 mi último suspiro al dar,
 cuando vaya a responder
@@ -4893,6 +4893,7 @@ en tu augusto tribunal,
 sé mi escondedero fiel,
 roca de la eternidad.
 
+209.IGLESIA DE CRISTO, TU SANTA MISIÓN
 Iglesia de Cristo, tu santa misión es dar
 el mensaje de paz y de perdón. No
 calles, derrama torrentes de luz,
@@ -4902,13 +4903,13 @@ puedas gloriosa victoria traer, serás
 invencible si, al ir contra el mal, tan
 solo obedeces al Rey celestial.
 
-209.IGLESIA DE CRISTO, TU SANTA MISIÓN
 Iglesia de Cristo, no temas que el mal
 tus puertas derrumbe con odio mortal,
 Jesús es tu jefe, tu amparo será.
 Y en él tu victoria segura será.
 Amén.
 
+210.TE LOAMOS, OH DIOS
 Te loamos, oh Dios,
 con unánime voz,
 pues en Cristo, tu hijo, nos diste perdón.
@@ -4918,7 +4919,6 @@ cuan grande es tu amor.
 Aleluya te adoramos,
 bendito señor.
 
-210.TE LOAMOS, OH DIOS
 Te loamos Jesús,
 quien tu trono de luz
 has dejado por darnos salud en la cruz.
@@ -4937,6 +4937,7 @@ cuan grande es tu amor.
 Aleluya te adoramos,
 bendito señor.
 
+211.DE LOS CIELOS DESCENDIÓ
 De los cielos descendió Jesús
 el salvador,
 aleluya, gloria al Dios de amor.
@@ -4947,7 +4948,6 @@ aleluya, gloria a Dios.
 ¡Aleluya! ¡Aleluya!
 ¡Aleluya! ¡Gloria a Dios!
 
-211.DE LOS CIELOS DESCENDIÓ
 Hombres
 Mujeres.
 Aleluya, aleluya,
@@ -4966,6 +4966,7 @@ Dios.
 Hombres.
 Aleluya Gloria a Dios.
 
+212.¡QUE ALEGRÍA!
 ¡Que alegría, estoy en Cristo!
 ¡Ya puedo sonreír,
 pues tengo vida eterna
@@ -4975,7 +4976,7 @@ la palabra del señor,
 y en todo el nos dice
 que nos tiene mucho amor!
 
-212.¡QUE ALEGRÍA!
+213.¡OH, CANTÁDMELAS OTRA VEZ!
 ¡Oh cantádmelas otra vez!
 ¡Bellas palabras de vida!
 Hallo en ellas mi gozo y luz.
@@ -4987,7 +4988,6 @@ son sostén y guía.
 ¡Que bellas son! ¡Que bellas son!
 ¡Bellas palabras de vida!
 
-213.¡OH, CANTÁDMELAS OTRA VEZ!
 Jesucristo a todos da
 bellas palabras de vida.
 Hoy escúchalas pecador.
@@ -5010,6 +5010,7 @@ son sostén y guía.
 ¡Que bellas son! ¡Que bellas son!
 ¡Bellas palabras de vida!
 
+214.¿QUÉ ME PUEDE DAR PERDÓN?
 ¿Qué me puede dar perdón?
 Sólo de Jesús la sangre.
 ¿Y un nuevo corazón?
@@ -5020,7 +5021,6 @@ que limpia todo mal.
 No hay otro manantial,
 solo de Jesús la sangre.
 
-214.¿QUÉ ME PUEDE DAR PERDÓN?
 Fue el rescate eficaz
 Sólo de Jesús la sangre.
 Trajo santidad y paz
@@ -5051,6 +5051,7 @@ que limpia todo mal.
 No hay otro manantial,
 solo de Jesús la sangre.
 
+215.JUNTO A LA CRUZ
 Junto a la cruz do Jesús murió,
 junto a la cruz do salud pedí,
 ya mis maldades el perdonó.
@@ -5061,7 +5062,6 @@ Coro:
 Ya mis maldades el perdonó.
 ¡A su nombre gloria!
 
-215.JUNTO A LA CRUZ
 Junto a la cruz donde le busqué,
 cuan admirable perdón me dio,
 ya con Jesús siempre viviré.
@@ -5082,6 +5082,7 @@ Coro:
 Ya mis maldades el perdonó.
 ¡A su nombre gloria!
 
+216.HE DECIDIDO SEGUIR A CRISTO
 He decidido seguir a Cristo,
 he decidido seguir a Cristo,
 he decidido seguir a Cristo.
@@ -5091,7 +5092,6 @@ la vida vieja ya he dejado,
 la vida vieja ya he dejado.
 No vuelvo atrás, no vuelvo atrás.
 
-216.HE DECIDIDO SEGUIR A CRISTO
 El rey de gloria me ha transformado,
 el rey de gloria me ha transformado,
 el rey de gloria me ha transformado.
@@ -5101,6 +5101,7 @@ si otros vuelven, yo siempre sigo,
 si otros vuelven, yo siempre sigo.
 No vuelvo atrás, no vuelvo atrás.
 
+217.TOMADO DE LA MANO
 Tomado de la mano con él,
 tomado de la mano con él,
 tomado de la mano con él yo voy
@@ -5112,7 +5113,7 @@ Yo te llevo, dice mi amigo,
 a un lugar, a un reino conmigo,
 donde todo es más alegre y más feliz.
 
-217.TOMADO DE LA MANO
+218.TENGO PAZ COMO UN RIO
 Tengo paz como un rio, Tengo paz
 como un rio, Tengo paz como un rio en
 mi ser.(x2)
@@ -5120,7 +5121,6 @@ Tengo gozo como fuente, Tengo gozo
 como fuente, Tengo gozo como fuente
 en mi ser.(x2)
 
-218.TENGO PAZ COMO UN RIO
 Tengo amor abundante, tengo amor
 abundante, tengo amor abundante en
 mi ser.(x2)
@@ -5128,6 +5128,7 @@ Tengo paz como un rio, tengo gozo
 como fuente, tengo amor abundante
 en mi ser.(x2)
 
+219.¡OH CUAN DULCE ES FIAR EN CRISTO!
 ¡Oh cuan dulce es fiar en Cristo
 y entregarse todo a él,
 esperar en sus promesas
@@ -5138,7 +5139,6 @@ ya tu amor probaste en mi.
 Jesucristo, Jesucristo,
 siempre quiero fiar en ti.
 
-219.¡OH CUAN DULCE ES FIAR EN CRISTO!
 Es muy dulce fiar en Cristo
 y cumplir su voluntad,
 sin dudar de su palabra,
@@ -5159,6 +5159,7 @@ ya tu amor probaste en mi.
 Jesucristo, Jesucristo,
 siempre quiero fiar en ti.
 
+220.EL PUEDE
 El puede, el puede, yo se que el puede,
 yo se que todo puede mi Jesús.(x2)
 Salvó a los quebrantados, cautivos del pecar,
@@ -5166,7 +5167,6 @@ a los ciegos la vista dio y a cojos hizo andar.
 El puede, el puede, yo se que el puede,
 yo se que todo puede mi Jesús.
 
-220.EL PUEDE
 Yo tengo un amigo que me ama,
 me ama, me ama.
 Yo tengo un amigo que me ama,
@@ -5200,6 +5200,7 @@ Coro:
 Jesús, Jesús, su nombre es Jesús.
 Jesús, Jesús, su nombre es Jesús.
 
+222.¡MIREN QUE BUENO!
 Coro:
 ¡Miren que bueno, que bueno es!
 ¡Miren que bueno que bueno es!
@@ -5208,7 +5209,6 @@ los hermanos están unidos,
 es como aceite bueno
 derramado sobre Aarón.
 
-222.¡MIREN QUE BUENO!
 Coro:
 ¡Miren que bueno, que bueno es!
 ¡Miren que bueno que bueno es!
@@ -5229,6 +5229,7 @@ Coro:
 ¡Miren que bueno, que bueno es!
 ¡Miren que bueno que bueno es!
 
+223.VEN, SUBE A LA MONTAÑA
 Coro:
 Ven, sube a la montaña,
 a recibir la ley del reino.
@@ -5239,7 +5240,6 @@ su herencia es el señor.
 Felices los que lloran,
 tendrán consolación.
 
-223.VEN, SUBE A LA MONTAÑA
 Coro:
 Ven, sube a la montaña,
 a recibir la ley del reino.
@@ -5275,6 +5275,7 @@ a recibir la ley del reino.
 Jesús quiere grabarla
 sobre tu corazón.
 
+224.A CUALQUIER PARTE SIN TEMOR
 A cualquier parte sin temor iré, si Jesús
 dirige mi inseguro pie.
 Sin su compañía todo es pavor, más si
@@ -5283,7 +5284,6 @@ Coro:
 Con Jesús por doquier, sin temor iré.
 Si Jesús me guía nada temeré.
 
-224.A CUALQUIER PARTE SIN TEMOR
 Con Jesús por guía donde quiera voy,
 caminando en pos de él seguro estoy.
 Y aunque padre y madre me puedan
@@ -5308,6 +5308,7 @@ Coro:
 Con Jesús por doquier, sin temor iré.
 Si Jesús me guía nada temeré.
 
+225.¡OH QUE AMIGO NOS ES CRISTO!
 ¡Oh que amigo nos es Cristo!
 Él llevo nuestro dolor,
 y nos manda a que llevemos
@@ -5317,7 +5318,6 @@ de consuelo y protección,
 esto es porque no llevamos
 todo a Dios en oración.
 
-225.¡OH QUE AMIGO NOS ES CRISTO!
 ¿Vives débil y cargado
 de cuidados y temor?
 A Jesús refugio eterno,
@@ -5336,6 +5336,7 @@ hallará seguridad
 fiando en este amigo eterno
 y esperando en su bondad.
 
+226.SEMBRARÉ LA SIMIENTE PRECIOSA
 Sembraré la simiente preciosa
 del glorioso evangelio de amor.
 Sembraré, sembraré mientras viva,
@@ -5346,7 +5347,6 @@ mientras viva simiente de amor.
 Segaré, segaré,
 al hallarme en la casa de Dios.
 
-226.SEMBRARÉ LA SIMIENTE PRECIOSA
 Sembraré en corazones sensibles
 la doctrina de Dios de perdón.
 Sembraré, sembraré mientras viva,
@@ -5357,6 +5357,7 @@ mientras viva simiente de amor.
 Segaré, segaré,
 al hallarme en la casa de Dios.
 
+227.YO QUIERO TRABAJAR
 Yo quiero trabajar por el señor,
 confiando en su palabra y en su amor.
 Quiero yo cantar y orar
@@ -5369,7 +5370,6 @@ si mi anhelo es orar
 y ocupado siempre estar
 en la viña del señor.
 
-227.YO QUIERO TRABAJAR
 Yo quiero cada día trabajar,
 y esclavos del pecado libertar,
 conducirlos a Jesús,
@@ -5382,6 +5382,7 @@ si mi anhelo es orar
 y ocupado siempre estar
 en la viña del señor.
 
+228.NO TE DE TEMOR
 No te de temor hablar por Cristo,
 haz que brille en ti su luz.
 Al que te salvo confiesa siempre,
@@ -5392,7 +5393,6 @@ nunca, nunca, nunca.
 Es tu amante salvador,
 nunca pues te de temor.
 
-228.NO TE DE TEMOR
 No te de temor hacer por Cristo
 cuando de tu parte está.
 Obra con amor, con fe y constancia,
@@ -5433,6 +5433,7 @@ nunca, nunca, nunca.
 Es tu amante salvador,
 nunca pues te de temor.
 
+229.SANTO, SANTO, SANTO
 Santo, santo, santo,
 señor omnipotente,
 siempre el labio mío
@@ -5442,7 +5443,6 @@ te adoro reverente,
 Dios en tres personas
 bendita trinidad.
 
-229.SANTO, SANTO, SANTO
 Santo, santo, santo,
 el numeroso coro
 de tus redimidos
@@ -5479,18 +5479,18 @@ te adore todo hombre,
 Dios en tres personas,
 bendita trinidad.
 
-Cristo es amigo, es tu amigo,
-Cristo es amigo, canta así.
-Cristo es amigo, es tu amigo,
-Cristo es amigo, canta así.
-Coro:
-Canta a la la la la la la aleluya.
-A la la la la aleluya.
-A la la la la la la aleluya.
-A la la la la aleluya.
-Aleluya.
-
 230.CRISTO ES AMIGO
+Cristo es amigo, es tu amigo,
+Cristo es amigo, canta así.
+Cristo es amigo, es tu amigo,
+Cristo es amigo, canta así.
+Coro:
+Canta a la la la la la la aleluya.
+A la la la la aleluya.
+A la la la la la la aleluya.
+A la la la la aleluya.
+Aleluya.
+
 Dale la mano a tu amigo,
 dale la mano y canta así.
 Dale la mano a tu amigo,
@@ -5524,6 +5524,7 @@ A la la la la la la aleluya.
 A la la la la aleluya.
 Aleluya.
 
+231.ESTE ES EL DÍA
 Este es el día, este es el día,
 que el señor nos dio, que el señor nos dio.
 Seré feliz, seré feliz
@@ -5533,7 +5534,6 @@ seré feliz y le adorare.
 Este es el día, este es el día
 que el señor nos dio.
 
-231.ESTE ES EL DÍA
 Este es el día, este es el día,
 de obedecer, de obedecer.
 Sólo en Jesús, sólo en Jesús
@@ -5552,6 +5552,7 @@ no tardes más van al salvador.
 Este es el día, este es el día
 de encontrar la paz.
 
+232.LOS LIBROS DEL NUEVO TESTAMENTO
 Los libros del nuevo testamento.
 Mateo, Marcos, Lucas, Juan, los Hechos
 y Romanos.
@@ -5560,7 +5561,6 @@ Todos debemos estudiar las escrituras
 sin cesar, en ellas se hallan gozo y paz,
 victoria en la lucha.
 
-232.LOS LIBROS DEL NUEVO TESTAMENTO
 Corintios dos, y Gálatas, Efesios,
 Filipenses, y Colosenses y dos a los
 Tesalonicenses.
@@ -5585,6 +5585,7 @@ Todos debemos estudiar las escrituras
 sin cesar, en ellas se hallan gozo y paz,
 victoria en la lucha.
 
+233.EL QUE SIEMBRA ESCASAMENTE
 El que siembra escasamente,
 también segará escasamente.
 El que siembra generosamente,
@@ -5594,7 +5595,7 @@ no con tristeza ni por necesidad,
 porque Dios ama al dador alegre.
 (Porque Dios es amor.)x2
 
-233.EL QUE SIEMBRA ESCASAMENTE
+234.EL MUNDO ENTERO ES
 El mundo entero es del padre celestial, su
 alabanza en la creación escucho resonar.
 ¡De Dios el mundo es! Que grato es
@@ -5606,7 +5607,6 @@ pájaro, la luz, la flor proclaman su bondad.
 se muestra con esplendidez en toda la
 expansión.
 
-234.EL MUNDO ENTERO ES
 Hombres.
 Rey de reyes mi señor; ¡Gloria, aleluya!
 Rey de reyes mi señor; ¡Gloria, aleluya!
@@ -5643,6 +5643,7 @@ paz, ¡Aleluya!
 Cristo, principe de
 paz, ¡Aleluya!
 
+236.TODAS LAS PROMESAS DEL SEÑOR
 Todas las promesas del Señor Jesús,
 son apoyo poderoso de mi fe,
 mientras viva aquí cercado de su luz,
@@ -5653,7 +5654,6 @@ las promesas que el señor Jesús a dado.
 Grandes fieles,
 en ellas para siempre confiaré.
 
-236.TODAS LAS PROMESAS DEL SEÑOR
 Todas sus promesas para el hombre fiel,
 el señor en sus bondades cumplirá,
 y confiado se que para siempre en el,
@@ -5674,6 +5674,7 @@ las promesas que el señor Jesús a dado.
 Grandes fieles,
 en ellas para siempre confiaré.
 
+237.CON VOZ BENIGNA
 Con voz benigna te llama Jesús,
 invitación de puro amor.
 ¿Por qué le dejas en vano llamar?
@@ -5684,7 +5685,6 @@ hoy te convida,
 voz bendecida,
 benigna convídate hoy.
 
-237.CON VOZ BENIGNA
 A los cansados convida Jesús,
 con compasión mira el dolor,
 tráele tu carga, te bendecirá,
@@ -5705,6 +5705,7 @@ hoy te convida,
 voz bendecida,
 benigna convídate hoy.
 
+238.PRONTO LA NOCHE VIENE
 Pronto la noche viene,
 tiempo es de trabajar;
 Los que lucháis por Cristo,
@@ -5714,7 +5715,6 @@ gozo, vigor, salud,
 y es la mañana hermosa
 de la juventud.
 
-238.PRONTO LA NOCHE VIENE
 Pronto la noche viene,
 tiempo es de trabajar;
 Para salvar al mundo
@@ -5742,6 +5742,7 @@ puede desperdiciar?
 Viene la noche cuando
 nadie puede obrar.
 
+239.TRABAJAD, TRABAJAD
 ¡Trabajad, trabajad!
 Somos siervos de Dios,
 seguiremos la senda que el maestro trazó.
@@ -5753,7 +5754,6 @@ Coro:
 ¡Confiad, siempre orad!
 Que el maestro pronto volverá.
 
-239.TRABAJAD, TRABAJAD
 ¡Trabajad, trabajad!
 Hay que dar de comer
 al que pan de la vida quisiere tener;
@@ -5776,6 +5776,7 @@ Coro:
 ¡Confiad, siempre orad!
 Que el maestro pronto volverá.
 
+240.SOPLO EN EL CIELO
 Soplo en el cielo
 mantenme entero,
 que estés por siempre cerca,
@@ -5786,7 +5787,6 @@ derrama en mi tu santidad
 porque eres santo.
 Hombres: Tu y solo tu eres santo.
 
-240.SOPLO EN EL CIELO
 Soplo en el cielo
 mantenme entero,
 que estés por siempre cerca,
@@ -5798,6 +5798,7 @@ porque eres santo.
 (Mujeres: Soplo en el cielo
 Hombres: De el cielo)x3
 
+241.SEAS EXALTADO
 Te alabaré, Señor,
 oh Dios entre los pueblos.
 Cantaré de ti entre las naciones.
@@ -5809,7 +5810,7 @@ tu fidelidad hasta las nubes.
 sobre los cielos.
 Y tu gloria sea sobre toda la tierra)x2
 
-241.SEAS EXALTADO
+242.AL REY ETERNO
 (Al rey eterno,
 inmortal,
 infinito, sólo Dios,
@@ -5821,7 +5822,7 @@ honra y gloria por siempre,
 honra y gloria por siempre
 amén)x2
 
-242.AL REY ETERNO
+243.TIERRA SANTA
 (Estamos parados
 sobre tierra santa
 y yo se que los ángeles nos rodean.
@@ -5830,7 +5831,7 @@ a Cristo ahora,
 estamos parados en la presencia
 del señor)x2
 
-243.TIERRA SANTA
+244.OH QUE AMOR, QUE INMENSO AMOR
 Oh que amor, que inmenso amor
 el de mi salvador.
 Oh que amor, que inmenso amor
@@ -5842,7 +5843,7 @@ dio sangre carmesí.
 Oh que amor, que inmenso amor
 el de mi salvador.
 
-244.OH QUE AMOR, QUE INMENSO AMOR
+245.TE AMO REY
 (Te amo rey,
 y levanto mi voz
 para adorar y gozarme en ti.
@@ -5850,7 +5851,7 @@ Regocíjate
 y escucha mi rey;
 que sea un dulce son para ti)x2
 
-245.TE AMO REY
+246.ES DULCE EL NOMBRE DE JESÚS
 Es dulce el nombre de Jesús,
 raudal de paz virtud y luz,
 pues Él por mi murió en la cruz,
@@ -5861,7 +5862,6 @@ fuente de gran bendición,
 tema de feliz canción.
 Jesús sagrado nombre.
 
-246.ES DULCE EL NOMBRE DE JESÚS
 Adoro el nombre de quien ve
 mis penas y su paz provee,
 es fiel amigo bien lo se,
@@ -5882,6 +5882,7 @@ fuente de gran bendición,
 tema de feliz canción.
 Jesús sagrado nombre.
 
+247.ENTRA JESÚS
 Cuando escuches la voz del señor,
 que está llamando a tu corazón,
 no te molestes ni quieras seguir
@@ -5894,12 +5895,11 @@ y entre tus brazos recordaré
 cuanto te amo.(x2)
 cuanto me amas.
 
-247.ENTRA JESÚS
+248.MIRAD CUAN AMOR
 Mirad cuan amor nos ha dado el Padre
 al hacernos hijos de Dios. (x2)
 Para ser llamados hijos de Dios. (x2)
 
-248.MIRAD CUAN AMOR
 Oye Jehová, mi voz con que a ti clamo.
 Ten misericordia de mí y respóndeme;
 mi corazón habla mucho de ti
@@ -5921,6 +5921,7 @@ Te necesito,
 tu eres el principio y el fin.
 ¡Mírame!
 
+250.HAY UN LUGAR
 (Hay un lugar preparado en el cielo.
 Hay un lugar para los salvados.x2)
 Coro:
@@ -5928,7 +5929,7 @@ Coro:
 gloria, ese lugar lo fue a preparar el
 señor para mi.x2)
 
-250.HAY UN LUGAR
+251.BUENO ES ALABARTE SEÑOR
 (Bueno es alabarte Señor, tu nombre.
 Darte gloria, honra y honor, por siempre.
 Bueno es alabarte Jesús,
@@ -5941,7 +5942,6 @@ grande es tu amor,
 grande es tu gloria.x2)
 Bueno es alabarte Señor.
 
-251.BUENO ES ALABARTE SEÑOR
 Dios no rechaza oración,
 tú oración es alimento,
 nunca vi un justo sin respuesta
@@ -5999,6 +5999,7 @@ alaba a Dios,
 alaba a Dios,
 alaba a Dios)x2.
 
+253.GLORIA A TI SEÑOR
 Padre te amamos y siempre te adoramos.
 Gloria en la tierra a ti Señor.
 Gloria a ti Señor, gloria a ti Señor,
@@ -6008,7 +6009,6 @@ Gloria en la tierra a ti Señor.
 Gloria a ti Señor, gloria a ti Señor,
 gloria en la tierra a ti Señor.
 
-253.GLORIA A TI SEÑOR
 Espíritu te amamos y siempre te adoramos.
 Gloria en la tierra a ti Señor.
 Gloria a ti Señor, gloria a ti Señor,
@@ -6051,6 +6051,7 @@ odio y desprecio sufriste, Señor
 te abandonaron, que inmenso dolor
 que soportaste por mí, Jesús.
 
+255.TÚ ERES SANTO
 Hombres.
 Tú eres Santo,
 poderoso
@@ -6072,7 +6073,6 @@ a escucharte
 voy a amarte
 para siempre.
 
-255.TÚ ERES SANTO
 Hombres.
 Mujeres.
 Voy a cantarle
@@ -6178,6 +6178,7 @@ Solo ante Él
 Todos
 (Principe de paz, para ti yo viviré.)x2
 
+256.EL QUE NO ESCATIMÓ
 Hombres El que no escatimó
 Mujeres El que no escatimó
 Hombres ni a su propio hijo
@@ -6192,7 +6193,7 @@ Hombres también con él todas las cosas
 Mujeres cada cosa nos dará, ciertamente las dará
 Todos Ciertamente las dará(x3)
 
-256.EL QUE NO ESCATIMÓ
+257.SATISFACCIÓN
 Satisfacción yo tengo en Cristo,
 nada mejor jamás yo he visto.
 Soy de Jesús por Él yo tengo
@@ -6202,7 +6203,6 @@ porque Jesús me ampara luego
 y allá en la gloria yo he de verlo
 satisfacción sin fin.
 
-257.SATISFACCIÓN
 Si estás sin paz, sin gozo y en aflicción
 toma el secreto, que es Cristo en tu corazón.
 Satisfacción yo tengo en Cristo,
@@ -6210,6 +6210,7 @@ nada mejor jamás yo he visto.
 Soy de Jesús por Él yo tengo
 (satisfacción sin fin.)x3
 
+258.LA SANGRE DE JESÚS
 La sangre de Jesús
 que por mí Él derramó
 allá en el cruel calvario
@@ -6223,7 +6224,6 @@ la sangre de Jesús
 que cubre y limpia
 nunca, nunca perderá su poder
 
-258.LA SANGRE DE JESÚS
 Aclara mis dudas
 y calma mi temor
 y también seca mis lagrimas
@@ -6237,6 +6237,7 @@ la sangre de Jesús
 que cubre y limpia
 nunca, nunca perderá su poder
 
+259.GRANDE ES TU FIDELIDAD
 Oh Dios eterno, tu misericordia
 ni una sombra de duda tendrá;
 Tu compasión y bondad nunca fallan
@@ -6247,7 +6248,6 @@ Cada momento la veo en mí.
 Nada me falta, pues todo provees.
 ¡Grande Señor, es tu fidelidad!
 
-259.GRANDE ES TU FIDELIDAD
 La noche oscura, el sol y la luna,
 las estaciones del año también,
 unen su canto cual fieles criaturas,
@@ -6268,6 +6268,7 @@ Cada momento la veo en mí.
 Nada me falta, pues todo provees.
 ¡Grande Señor, es tu fidelidad!
 
+260.HOSANNA
 (Hosanna, hosanna,
 hosanna en las alturas)x2
 Coro:
@@ -6279,7 +6280,6 @@ Hombres: Te glorifico Señor mi Dios
 Mujeres: Te glorifico Señor mi Dios
 Todos: Hosanna en las alturas
 
-260.HOSANNA
 (Gloria, gloria,
 gloria al Rey de Reyes)x2
 Coro:
@@ -6291,6 +6291,7 @@ Hombres: Te glorifico Señor mi Dios
 Mujeres: Te glorifico Señor mi Dios
 Todos: Hosanna en las alturas)x2
 
+261.CANTA ALELUYA
 (Canta aleluya,
 canta aleluya
 canta aleluya ante al Señor)x2
@@ -6299,7 +6300,6 @@ Que la gente alabe ante su trono aleluya
 Canta alto a Dios
 Haz un canto alegre al Señor
 
-261.CANTA ALELUYA
 (Canta aleluya,
 canta aleluya
 canta aleluya ante al Señor)x2
@@ -6317,6 +6317,7 @@ Canta aleluya
 Canta aleluya
 Canta aleluya ante al Señor
 
+262.ROPAJE ESPLENDIDO
 Ropaje esplendido divinal
 es el de mi Señor;
 su mirra célica sin igual
@@ -6327,7 +6328,6 @@ para buscarme a mí;
 sólo su incomparable amor
 le hizo venir aquí.
 
-262.ROPAJE ESPLENDIDO
 Con ropa hermosa vendrá otra vez
 y todos le verán
 postrándose ante sus santos pies
@@ -6338,6 +6338,7 @@ para buscarme a mí;
 sólo su incomparable amor
 le hizo venir aquí.)x2
 
+263.LA IGLESIA SIGUE TRABAJANDO
 En medio de la prueba,
 la iglesia sigue trabajando.
 En medio de la prueba,
@@ -6349,7 +6350,6 @@ En huracanes y pandemias,
 la iglesia sigue trabajando.
 Nada la detiene para predicar.
 
-263.LA IGLESIA SIGUE TRABAJANDO
 Oh gloria, aleluya,
 la iglesia sigue trabajando.
 Oh gloria, aleluya
@@ -6395,6 +6395,7 @@ Cristo es el Señor.
 Precioso cordero salvador.
 (Digno es el Señor) X5
 
+265.PEREGRINO SOY
 Peregrino soy,
 y no quiero acostumbrarme a esta tierra.
 Tengo un lugar,
@@ -6404,7 +6405,6 @@ allá donde los años no se cuentan.
 Y disfrutar,
 de una plena y larga juventud
 
-265.PEREGRINO SOY
 Coro:
 Quiero llegar al cielo,
 ahí voy a descansar.
@@ -6427,6 +6427,7 @@ Quiero mirar su rostro,
 oh Señor yo quiero llegar.)x2
 Oh Señor yo quiero llegar x2
 
+266.LA BODA
 He estado pensando
 y viendo alrededor de mí.
 Que las cosas que ahora hay,
@@ -6436,7 +6437,6 @@ para llevarnos con Él,
 puede ser mañana,
 más ruego que hoy pueda ser.
 
-266.LA BODA
 Coro:
 Y nos iremos con Él
 a la tierra celestial,
@@ -6466,6 +6466,7 @@ al oír a Dios hablar
 (Cristo busca tu iglesia,
 de la boda es tiempo ya.)X2
 
+267.SEÑOR MI CORAZÓN ES TUYO
 (Señor mi corazón te pertenece a ti.
 Te doy toda la gloria, sí, te amo.
 Adoro y adoro. Yo, voy a decirte más,
@@ -6474,7 +6475,6 @@ Coro:
 (Te amo, oh Señor cuanto te amo)X3
 Señor vengo a decir te amo a ti.
 
-267.SEÑOR MI CORAZÓN ES TUYO
 Señor mi corazón te pertenece a ti.
 Te doy toda la gloria, sí, te amo.
 Adoro y adoro. Yo, voy a decirte más,
@@ -6501,6 +6501,7 @@ Eres Digno Señor
 Todos
 Eres digno Señor
 
+268.BRILLA JESÚS
 Dios, la luz de tu amor ya brilla.
 Entre la oscuridad, ya brilla.
 Cristo, la luz del mundo ha venido,
@@ -6513,7 +6514,6 @@ Fluya tu amor como un rio
 que cubra el mundo.
 Con tu poder haz que brille la luz.
 
-268.BRILLA JESÚS
 Dios, hoy vengo ante tu presencia.
 De la sombra a tu luz excelsa.
 Por tu sangre a la luz he venido.
@@ -6526,6 +6526,7 @@ Fluya tu amor como un rio
 que cubra el mundo.
 Con tu poder haz que brille la luz.)X2
 
+269.GLORIA POR SIEMPRE AL CORDERO DE DIOS
 (Gloria por siempre al cordero de Dios,
 a Jesús el Señor,
 al León de Judá,
@@ -6536,7 +6537,6 @@ y todo lo que en ellos hay,
 Le adorarán y proclamarán:
 “Jesucristo es el Señor”)X2
 
-269.GLORIA POR SIEMPRE AL CORDERO DE DIOS
 Ven a cantar conmigo,
 somos un pueblo unido
 Alza tú voz y canta para el Señor,
@@ -6576,6 +6576,7 @@ que da alegría a tu corazón
 Ven a cantar une tu voz
 dame tu mano ven a cantar.)X2
 
+271.CRISTO GUARDA SIEMPRE
 Cristo guarda siempre
 puedo en él confiar,
 todo me ha provisto
@@ -6588,7 +6589,6 @@ Nada no nada me ha de mover,
 Pues con la roca eterna de los siglos,
 firme estaré.
 
-271.CRISTO GUARDA SIEMPRE
 En la noche oscura
 puedo en él confiar,
 mi alma está segura
@@ -6613,13 +6613,13 @@ Nada no nada me ha de mover,
 Pues con la roca eterna de los siglos,
 firme estaré.
 
+272.SU GLORIA CUBRE LOS CIELOS
 Su gloria cubre los cielos,
 y la tierra se llena de su alabanza.(x2)
 Y el resplandor es como la luz,
 Rayos brillantes salen de sus manos.(x2)
 Y ahí está escondido su poder.(x2)
 
-272.SU GLORIA CUBRE LOS CIELOS
 Gozándome yo voy al hogar celestial;
 Caminando, caminando.
 Pues no me importa ya el placer terrenal;
@@ -6651,19 +6651,20 @@ Para aquel hogar, donde está Jesús.
 Caminando, Caminando
 De la mano del Señor Jesús.
 
+274.DAD GRACIA
 DAD GRACIAS DE TODO CORAZON
 DAD GRACIAS AL DIOS ALTISIMO
 DAD GRACIAS PORQUE A SU HIJO
 JESUCRISTO NOS DIO
 (se repite)
 
-274.DAD GRACIA
 Y AHORA DIGA EL DEBIL FUERTE SOY
 DIGA EL POBRE RICO SOY
 POR LO QUE HIZO EL SEÑOR POR MI
 (se repite)
 DAD GRACIAS
 
+275.SUMO SACERDOTE
 Coro:
 Sumo sacerdote, justo, defensor, Rey de
 mi vida y perfecto Sacrificio.
@@ -6671,7 +6672,6 @@ Grabaste tu amor en mi mente y corazón,
 Mis pecados borraste ya
 (bajos) Pues ahora dile. (x2)
 
-275.SUMO SACERDOTE
 Tu cuerpo es el velo al lugar Santísimo,
 Me Has purificado, tu gracia me cubrió́
 (bajos) Pues ahora dile.
