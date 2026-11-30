@@ -5,9 +5,9 @@
 // Android app, the service itself; in a browser on Android, the app; on an
 // iPhone or elsewhere, the service in the browser and the link for a
 // computer (the app is Android only).
-const { native, android } = usePlatform();
+const { native, android, ios } = usePlatform();
 const { shareCulto } = useShareApp();
-const { release, sizeLabel } = useAndroidRelease();
+const { release, sizeLabel } = useAndroidRelease(android);
 </script>
 
 <template>
@@ -81,7 +81,8 @@ const { release, sizeLabel } = useAndroidRelease();
             <UIcon name="i-tabler-send" class="size-5" />
             Enviarme el enlace a la computadora
           </button>
-          <NuxtLink to="/android" class="home-lead__secondary">
+          <!-- Never on an iPhone: there is no app for it. -->
+          <NuxtLink v-if="!ios" to="/android" class="home-lead__secondary">
             <UIcon name="i-tabler-brand-android" class="size-5" />
             La app para Android
           </NuxtLink>
