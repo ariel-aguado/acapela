@@ -10,6 +10,12 @@ if (keystorePropsFile.exists())
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 def releaseStoreFile = keystoreProps.getProperty('storeFile')
 
+// Version: android/version.properties.
+def versionProps = new Properties()
+def versionFile = rootProject.file('version.properties')
+if (versionFile.exists())
+    versionFile.withInputStream { versionProps.load(it) }
+
 android {
     namespace = "app.acapela"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -17,8 +23,8 @@ android {
         applicationId "app.acapela"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode versionProps.getProperty('versionCode', '1') as Integer
+        versionName versionProps.getProperty('versionName', '1.0.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -293,7 +293,7 @@ export default defineNuxtConfig({
       globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],
       // Install-time images (store screenshots, link preview) are not
       // needed offline.
-      globIgnores: ["**/screenshots/**", "**/og-image.png"],
+      globIgnores: ["**/screenshots/**", "**/og-image.png", "**/img/android-og.png"],
     },
     devOptions: {
       enabled: false,

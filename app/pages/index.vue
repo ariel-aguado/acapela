@@ -15,11 +15,12 @@ const { manifest, currentId, currentSongbook } = storeToRefs(songbookStore);
 const { status } = useSongbookWorker();
 const { show: showGoTo } = useGoToHymn();
 const { canInstall, install, isInstalled } = usePwaInstall();
-const { shareApp, shareCulto } = useShareApp();
+const { shareApp } = useShareApp();
+const platform = usePlatform();
 // A service program received from the church's group: today's, or the next one.
 const { featured: program } = storeToRefs(useProgramsStore());
-// A service prepared on this phone (for a church without a computer): it
-// is offered here, so it is found again without looking for it.
+// A service prepared on this phone: it is offered here, so it is found
+// again without looking for it.
 const { current: ownCulto } = storeToRefs(useCultoStore());
 const ownCultoReady = computed(() => !!ownCulto.value?.items.length);
 const favoritesBySongbook = useLocalStorage<Record<string, number[]>>("favoritesBySongbook", {});
@@ -229,6 +230,11 @@ const OWN = [
               Abrir el himnario
             </button>
           </div>
+          <NuxtLink to="/android" class="mt-5 hidden lg:inline-flex items-center gap-2 self-start font-semibold text-[#b9aeff] hover:text-white">
+            <UIcon name="i-tabler-brand-android" class="size-5" />
+            Sin computadora, o desde el púlpito: la app para Android
+            <UIcon name="i-tabler-arrow-right" class="size-4" />
+          </NuxtLink>
 
           <!-- Phone: back to singing, the main action. -->
           <div class="lg:hidden">
@@ -370,6 +376,8 @@ const OWN = [
             />
           </div>
         </section>
+        <!-- The service, for whoever leads it: from the phone too. -->
+        <HomeLeadCard />
         <section v-if="recents.length" class="pt-7" aria-labelledby="home-recent">
           <h3 id="home-recent" class="home__heading">
             Recientes
@@ -418,37 +426,6 @@ const OWN = [
               <span class="text-xs/snug text-muted">{{ f.text }}</span>
             </component>
           </div>
-        </section>
-
-        <!-- The service is a computer task: say so, and send the link there. -->
-        <section class="mt-7 flex flex-col gap-3 rounded-3xl bg-[#17142b] p-5 text-white" aria-labelledby="home-pc">
-          <div class="flex gap-1.5" aria-hidden="true">
-            <span class="aspect-video flex-1 rounded-md bg-[#2a2548]" />
-            <span class="aspect-video flex-1 rounded-md bg-[#2a2548] ring-2 ring-[#f4b740]" />
-            <span class="aspect-video flex-1 rounded-md bg-[#2a2548]" />
-          </div>
-          <h3 id="home-pc" class="font-[Literata,Georgia,serif] text-2xl/tight font-bold">
-            ¿Proyectan en tu iglesia?
-          </h3>
-          <p class="text-[0.95rem]/relaxed text-[#d6d2ea]">
-            En la computadora, Acapela prepara y proyecta todo el culto: himnos, lecturas, Santa Cena, ofrenda y avisos.
-          </p>
-          <button
-            type="button"
-            class="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#b9aeff] px-4 py-2.5 text-center font-bold leading-tight text-[#17142b]"
-            @click="shareCulto"
-          >
-            <UIcon name="i-tabler-send" class="size-5" />
-            Enviarme el enlace a la computadora
-          </button>
-          <!-- For a church without a computer: on this phone (and on a TV). -->
-          <NuxtLink
-            to="/culto"
-            class="flex min-h-11 items-center justify-center gap-1.5 text-center text-sm font-semibold text-[#d6d2ea] underline decoration-[#d6d2ea]/40 underline-offset-4 hover:text-white"
-            data-home-culto-phone
-          >
-            ¿No hay computadora? Prepáralo y proyéctalo desde este teléfono
-          </NuxtLink>
         </section>
       </div>
 
@@ -545,8 +522,11 @@ const OWN = [
               El himnario sigue en tu bolsillo
             </h3>
             <p class="text-lg/relaxed text-[#e4e0fa]">
-              Desde el teléfono accedes al himnario.
+              Desde el teléfono accedes al himnario. Y con la app para Android, el teléfono también dirige el culto y proyecta en el televisor.
             </p>
+            <NuxtLink to="/android" class="self-start font-semibold text-[#f4d58a] hover:text-white">
+              Conocer la app para Android →
+            </NuxtLink>
             <template v-if="recents.length">
               <ul class="flex flex-wrap gap-2">
                 <li v-for="song in recents.slice(0, 4)" :key="song.songId">
@@ -609,7 +589,8 @@ const OWN = [
       </div>
 
       <!-- ===================== Install ===================== -->
-      <section v-if="canInstall && !isInstalled" class="pt-10 lg:pt-16" aria-label="Instalar Acapela">
+      <!-- On Android the app is offered instead («Para quien dirige»): one install, not two. -->
+      <section v-if="canInstall && !isInstalled && !platform.android" class="pt-10 lg:pt-16" aria-label="Instalar Acapela">
         <div class="flex items-center gap-3 rounded-3xl bg-[#4b36c4] text-white p-4">
           <span class="grid place-items-center size-12 shrink-0 rounded-xl bg-white text-[#4b36c4]">
             <AppBrandMark class="size-8" />

@@ -27,9 +27,11 @@ const isProjector = computed(() => route.name === "projector" || route.name === 
 // what songbooks to offer) AND while no songbook is currently selected.
 // Not on the home page: it explains Acapela and offers the songbooks itself.
 // Not on the remote either: the presenter scans it in the middle of the
-// service, and the hymns it shows come with the program.
+// service, and the hymns it shows come with the program. Nor on the Android
+// app's page, which is read before having Acapela at all.
+const NO_PICKER = new Set(["/", "/mando", "/android"]);
 const showFirstRunOverlay = computed(
-  () => songbookStore.manifest.length > 0 && !songbookStore.currentId && !isProjector.value && route.path !== "/" && route.path !== "/mando",
+  () => songbookStore.manifest.length > 0 && !songbookStore.currentId && !isProjector.value && !NO_PICKER.has(route.path),
 );
 </script>
 

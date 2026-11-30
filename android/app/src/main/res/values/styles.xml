@@ -16,7 +16,13 @@
     </style>
 
 
+    <!-- Launch screen: the icon on the dark brand colour. Android 12+ draws
+         it from these (windowSplashScreen*); before 12, @drawable/splash
+         (scripts/build-android-icons.mjs). -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

@@ -15,10 +15,8 @@ const config: CapacitorConfig = {
   appId: "app.acapela",
   appName: "Acapela",
   webDir: ".output/public",
-  android: {
-    // Debug the WebViews from chrome://inspect (debug builds only).
-    webContentsDebuggingEnabled: true,
-  },
+  // WebViews can be inspected from chrome://inspect only in debug builds
+  // (Capacitor's default): never in the APK we publish.
   server: {
     androidScheme: "https",
   },
