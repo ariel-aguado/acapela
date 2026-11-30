@@ -8,6 +8,9 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "android:web": "CAPACITOR=1 nuxt generate && cap sync android",
+    "android:open": "cap open android",
+    "android:debug": "pnpm android:web && cd android && ./gradlew assembleDebug",
     "postinstall": "nuxt prepare",
     "prebuild": "node scripts/generate-songbook-manifest.mjs && node scripts/build-bibles.mjs",
     "predev": "node scripts/generate-songbook-manifest.mjs && node scripts/build-bibles.mjs",
@@ -33,6 +36,9 @@
     "pwa:check:insert": "node scripts/insert-check.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
     "@internationalized/date": "^3.12.4",
     "@nuxt/eslint": "1.17.0",
     "@nuxt/fonts": "1.2.0",
@@ -66,6 +72,7 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
+    "@capacitor/cli": "^8.6.3",
     "@iconify-json/tabler": "^1.2.46",
     "@vite-pwa/nuxt": "^2.0.4",
     "dotenv": "18.0.10",

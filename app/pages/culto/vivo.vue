@@ -750,7 +750,28 @@ const liveState = computed<ProjectorState>(() => ({
 }));
 const { connected } = useProjectorSender(liveState);
 
-function openProjector() {
+// In the Android app: the TV linked to the phone (Miracast, Smart View, HDMI)
+// is a second screen with its own content; the projector goes there.
+const secondScreen = useSecondScreen();
+
+async function openProjector() {
+  if (secondScreen.native) {
+    if (secondScreen.status.value.showing) {
+      await secondScreen.hide();
+      return;
+    }
+    if (!secondScreen.status.value.available) {
+      toast("No hay un televisor conectado. Conecta el teléfono al televisor con «Smart View», «Transmitir» o un cable HDMI y vuelve a intentarlo.", undefined, 8000);
+      return;
+    }
+    try {
+      await secondScreen.show();
+    }
+    catch {
+      toast("No se pudo abrir el proyector en el televisor.", undefined, 6000);
+    }
+    return;
+  }
   const win = window.open("/projector", PROJECTOR_WINDOW_NAME, "popup,width=1280,height=720");
   if (!win)
     toast("El navegador bloqueó la ventana. Permite las ventanas emergentes para este sitio y vuelve a intentarlo.", undefined, 8000);
@@ -1116,9 +1137,13 @@ function saveAsService() {
         color="neutral"
         variant="outline"
         size="lg"
-        icon="i-tabler-device-desktop-share"
-        label="Abrir proyector"
-        title="Abrir la ventana del proyector"
+        :icon="secondScreen.native ? 'i-tabler-cast' : 'i-tabler-device-desktop-share'"
+        :label="secondScreen.native
+          ? (secondScreen.status.value.showing ? 'Quitar del televisor' : 'Al televisor')
+          : 'Abrir proyector'"
+        :title="secondScreen.native
+          ? (secondScreen.status.value.available ? `Proyectar en ${secondScreen.status.value.name}` : 'Conecta el teléfono a un televisor')
+          : 'Abrir la ventana del proyector'"
         data-guia="vivo-proyector"
         @click="openProjector"
       />
