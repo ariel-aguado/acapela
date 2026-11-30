@@ -120,15 +120,16 @@ try {
     `localStorage.setItem('songbookId', 'songbook-montevideo'); location.assign('/cantar');`)
   await sleep(7000)
 
-  // Check that the homepage renders song content (Swiper slides)
+  // Check that the reader renders song content (one slide per hymn; only the
+  // open hymn and its neighbours carry their lyrics)
   const uiCheck = await cdpEval(page.webSocketDebuggerUrl, `(() => {
-    const swiper = document.querySelector(".swiper");
-    const slides = document.querySelectorAll(".swiper-slide");
+    const carousel = document.querySelector(".reader-viewport");
+    const slides = document.querySelectorAll(".reader-slide");
     const firstSlideText = slides[0]?.textContent?.slice(0, 200) ?? null;
     const firstSlideHtml = slides[0]?.innerHTML?.slice(0, 300) ?? null;
     const hasTitle = !!document.querySelector("h2");
     return JSON.stringify({
-      hasSwiper: !!swiper,
+      hasCarousel: !!carousel,
       slideCount: slides.length,
       firstSlideText,
       firstSlideHtml,
@@ -136,13 +137,13 @@ try {
     });
   })()`)
   const ui = JSON.parse(uiCheck.result.value)
-  log("Swiper rendered:", ui.hasSwiper)
+  log("Carousel rendered:", ui.hasCarousel)
   log("Slide count:", ui.slideCount)
   log("First slide preview:", ui.firstSlideText)
   log("Has h2 title:", ui.hasTitle)
 
-  if (ui.hasSwiper && ui.slideCount > 0) pass(`Homepage renders ${ui.slideCount} song slides`)
-  else fail("Homepage did not render swiper/slides")
+  if (ui.hasCarousel && ui.slideCount > 0) pass(`Homepage renders ${ui.slideCount} song slides`)
+  else fail("Homepage did not render the carousel/slides")
 
   if (ui.firstSlideText && ui.firstSlideText.toLowerCase().includes("abba")) pass("First slide shows ABBA PADRE")
   else fail(`First slide text unexpected: ${ui.firstSlideText}`)
@@ -157,7 +158,7 @@ try {
     const store = pinia._s.get("useSongStore");
     await store.navigateToSong(5);
     await new Promise(r => setTimeout(r, 800));
-    const slideText = document.querySelectorAll(".swiper-slide")[document.querySelector(".swiper")?.swiper?.activeIndex ?? 0]?.textContent?.slice(0, 200);
+    const slideText = document.querySelector('article[data-song="' + store.songId + '"]')?.textContent?.slice(0, 200);
     return JSON.stringify({
       songId: store.songId,
       currentSongTitle: store.currentSong?.title,
@@ -226,7 +227,7 @@ try {
   else fail(`Home page issue: ${JSON.stringify(home)}`)
   await cdpEval(page.webSocketDebuggerUrl, `(() => { document.querySelector(".cta")?.click(); })()`)
   await sleep(2000)
-  const back = await cdpEval(page.webSocketDebuggerUrl, `(() => JSON.stringify({ path: location.pathname, slides: document.querySelectorAll(".swiper-slide").length }))()`)
+  const back = await cdpEval(page.webSocketDebuggerUrl, `(() => JSON.stringify({ path: location.pathname, slides: document.querySelectorAll(".reader-slide").length }))()`)
   const b = JSON.parse(back.result.value)
   if (b.path === "/cantar" && b.slides > 0) pass("Home's main button opens the hymn at /cantar")
   else fail(`Home → hymn issue: ${JSON.stringify(b)}`)
