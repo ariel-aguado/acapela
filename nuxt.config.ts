@@ -96,6 +96,17 @@ export default defineNuxtConfig({
       }
     },
   },
+  nitro: {
+    prerender: {
+      // A client-only app prerenders the home twice, as "/" and as
+      // "/index.html", and both write index.html at the same time: when the
+      // shorter one lands over the longer, the tail of the longer stays after
+      // </html> and shows as text on the home (production, 2026-11-30). Only
+      // "/" writes it (it also preloads the home's code); 200.html and
+      // 404.html are the plain shell.
+      ignore: [/^\/index\.html$/],
+    },
+  },
   routeRules: {
     // The service list was removed; links shared before open the app.
     "/list": { redirect: "/" },

@@ -52,6 +52,9 @@ RUN --mount=type=secret,id=BIBLES_DEPLOY_KEY \
 # las Biblias con las bases que haya en data/biblias/.
 ENV NODE_ENV=production
 RUN node scripts/generate-songbook-manifest.mjs && node scripts/build-bibles.mjs && pnpm exec nuxt generate
+# Ninguna página con texto después de </html> (pasó con la portada, escrita
+# dos veces a la vez por el prerender: ver nitro.prerender en nuxt.config.ts).
+RUN node -e 'const fs=require("fs"),p=require("path");const bad=[];(function w(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){const x=p.join(d,f.name);if(f.isDirectory())w(x);else if(f.name.endsWith(".html")){const s=fs.readFileSync(x,"utf8"),i=s.indexOf("</html>");if(i>=0&&s.slice(i+7).trim())bad.push(x)}}})(".output/public");if(bad.length){console.error("HTML con texto después de </html>:",bad);process.exit(1)}'
 # Las Biblias (7-25 MB cada una) van también comprimidas: nginx sirve el .gz
 # a quien lo acepta (gzip_static) y se descarga menos de la mitad.
 RUN find .output/public/bibles -name '*.sqlite' -exec gzip -k -9 {} \;
