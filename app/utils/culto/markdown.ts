@@ -2,10 +2,11 @@ import type { Token, Tokens } from "marked";
 
 import { Marked } from "marked";
 
-import type { ScreenLayout, TextAlign } from "~~/lib/culto";
+import type { Background, ScreenLayout, TextAlign } from "~~/lib/culto";
 
 import type { PageItem } from "./paginate";
 
+import { GALLERY } from "./backgrounds";
 import { escapeHtml } from "./screens";
 
 // Slides written in Markdown, as in Slidev (sli.dev): the whole talk in one
@@ -165,6 +166,61 @@ export function parseDeck(source: string): Deck {
   return { head, slides };
 }
 
+// ------------------------------------------------------------ pictures
+// A picture kept on this device is written «media:<id>» (![](media:…),
+// `image: media:…`, `background: media:…`): chosen with «Agregar imagen» or
+// brought with the .md (matched by its file name).
+
+/** The pictures of this device a talk uses. */
+export function markdownMediaIds(source: string): string[] {
+  return [
+    ...new Set([
+      ...source.matchAll(/media:([\w-]+)/g),
+    ].map(m => m[1]!)),
+  ];
+}
+
+/** Without the pictures of this device: they do not travel with the program. */
+export function withoutLocalMedia(source: string): string {
+  return source
+    .replace(/!\[[^\]\n]*\]\(\s*media:[\w-][^)\n]*\)/g, "")
+    .replace(/^(?:image|background)[ \t]*:[ \t]*media:[\w-]+[ \t]*$/gim, "");
+}
+
+/** A picture's address in the text: the file it names, or null if it is on the web or already here. */
+export function localPicture(ref: string): string | null {
+  const clean = ref.trim().replace(/^<|>$/g, "").replace(/^["']|["']$/g, "");
+  // A file has an extension: «cena-copa-pan» is the gallery's, «#1b1a22» a colour.
+  if (!clean || /^(?:https?|media|data):/i.test(clean) || !/\.\w{2,5}(?:[?#].*)?$/.test(clean))
+    return null;
+  try {
+    return decodeURIComponent(clean.split(/[\\/]/).pop()!.split(/[?#]/)[0]!);
+  }
+  catch {
+    return clean.split(/[\\/]/).pop()!;
+  }
+}
+
+/**
+ * Every address of a picture in the text, with a function to write another
+ * one in its place: ![alt](address) and the frontmatter's image/background.
+ */
+export function replacePictures(source: string, replace: (ref: string) => string | null): string {
+  return source
+    .replace(/(!\[[^\]\n]*\]\(\s*)([^)\s]+)((?:\s[^)\n]*)?\))/g, (all, open: string, ref: string, close: string) => {
+      const next = replace(ref.replace(/^<|>$/g, ""));
+      return next === null
+        ? all
+        : `${open}${next}${close}`;
+    })
+    .replace(/^((?:image|background)[ \t]*:[ \t]*)(\S+)[ \t]*$/gim, (all, key: string, ref: string) => {
+      const next = replace(ref.replace(/^["']|["']$/g, ""));
+      return next === null
+        ? all
+        : `${key}${next}`;
+    });
+}
+
 /** The talk without its notes: what the congregation's phones receive. */
 export function withoutNotes(source: string): string {
   return source.replace(/<!--[\s\S]*?-->/g, "");
@@ -211,6 +267,9 @@ const md = new Marked({
       return this.parser.parseInline(tokens);
     },
     image({ href, text }) {
+      const media = /^media:([\w-]+)$/.exec(href);
+      if (media)
+        return `<img class="md-img" data-media="${media[1]}" alt="${escapeHtml(text)}">`;
       return /^https:\/\//i.test(href)
         ? `<img class="md-img" src="${escapeHtml(href)}" alt="${escapeHtml(text)}">`
         : "";
@@ -259,7 +318,11 @@ const ALIGNS = new Set(["start", "center", "end"]);
 const ATTRIBUTION = /^\s*(?:[—–]|--|-)\s*/;
 
 export type SlidePage = {
-  layout: Extract<ScreenLayout, "title" | "quote" | "text">;
+  layout: Extract<ScreenLayout, "title" | "quote" | "text" | "image">;
+  /** The picture of an image slide (`layout: image`, `image: media:…`). */
+  mediaId?: string;
+  /** Its own background (`background:` a colour, a picture of this device or of the gallery). */
+  background?: Background;
   eyebrow: string;
   title: string;
   reference: string;
@@ -303,8 +366,70 @@ function asQuote(tokens: Token[]): { title: string; reference: string } | null {
   };
 }
 
+/** `background:` as Acapela understands it; none: the element's. */
+function slideBackground(value: DeckMeta[string] | undefined): Background | undefined {
+  if (typeof value !== "string")
+    return undefined;
+  const v = value.trim();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+  if (hex) {
+    const h = hex[1]!;
+    return {
+      kind: "color",
+      color: `#${h.length === 3
+        ? [...h].map(c => c + c).join("")
+        : h}`.toLowerCase(),
+    };
+  }
+  const media = /^media:([\w-]+)$/.exec(v);
+  if (media)
+    return { kind: "image", mediaId: media[1]! };
+  if (GALLERY.some(g => g.id === v))
+    return { kind: "gallery", id: v };
+  return undefined;
+}
+
+const IMAGE_LAYOUTS = new Set(["image", "image-left", "image-right"]);
+
 /** One slide as a designed page. `idPrefix` keeps its pieces apart from the other slides'. */
 export function slidePage(slide: DeckSlide, idPrefix: string): SlidePage {
+  const page = slideText(slide, idPrefix);
+  const background = slideBackground(slide.meta.background);
+  if (background)
+    page.background = background;
+  // Slidev's image layouts: the picture in `image:`.
+  const asked = String(slide.meta.layout ?? "").toLowerCase();
+  const image = typeof slide.meta.image === "string"
+    ? slide.meta.image.trim()
+    : "";
+  if (!IMAGE_LAYOUTS.has(asked) || !image)
+    return page;
+  const media = /^media:([\w-]+)$/.exec(image)?.[1];
+  // The picture alone, under its title: Acapela's image screen.
+  if (asked === "image" && media && !page.pieces.length && !page.reference) {
+    return {
+      ...page,
+      layout: "image",
+      mediaId: media,
+    };
+  }
+  // With more on it: the picture before the text (image-left) or after it.
+  const html = md.parseInline(`![](${image})`, { async: false }).trim();
+  if (!html)
+    return page;
+  const picture = piece(`${idPrefix}img`, `<p>${html}</p>`);
+  return {
+    ...page,
+    layout: "text",
+    reference: "",
+    pieces: asked === "image-right"
+      ? [...page.pieces, picture]
+      : [picture, ...page.pieces],
+  };
+}
+
+/** The slide's text as a page: a title, a quote or a body. */
+function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
   const tokens = md.lexer(slide.content.replace(/^::\w+::\s*$/gm, ""))
     .filter(t => t.type !== "space" && t.type !== "def" && t.type !== "hr");
   const meta = slide.meta;

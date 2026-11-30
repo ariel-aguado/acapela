@@ -368,6 +368,57 @@ try {
   await sleep(700)
   await shot(page, "markdown-lista")
 
+  // A .md chosen with its pictures: they are matched by name and kept here.
+  const { root: ri } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
+  const { nodeId: ni } = await page.send("DOM.querySelector", { nodeId: ri.nodeId, selector: "input[type=file][multiple]" })
+  await page.send("DOM.setFileInputFiles", { nodeId: ni, files: [path.resolve("scripts/fixtures/con-imagen.md"), path.resolve("scripts/fixtures/cruz.png")] })
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La cruz') && l.innerText.includes('2 pantallas'))`, 20000)
+  pass("un .md con su imagen: «La cruz» con 2 pantallas, sin quedar la imagen suelta como diapositiva")
+  await page.waitFor(`[...document.querySelectorAll('[data-screen] img[data-media]')].filter(i => i.complete && i.naturalWidth > 0).length === 2`, 15000)
+    .catch(async (err) => {
+      console.log("  imágenes:", JSON.stringify(await page.evaluate(`[...document.querySelectorAll('[data-screen] img')].map(i => [i.className, i.dataset.media, i.src.slice(0, 30)])`)))
+      throw err
+    })
+  pass("la imagen se ve en la diapositiva de imagen y dentro del texto")
+  const imageSlide = await page.evaluate(`(() => { const t = document.querySelector('[data-screen]'); return { layout: !!t.querySelector('.page--image .page-media'), bg: getComputedStyle(t.querySelector('.culto-screen')).getPropertyValue('--proj-bg').trim() } })()`)
+  check(imageSlide.layout && imageSlide.bg === "#1b1a22", `layout: image la deja sola con su imagen, sobre su propio fondo (${imageSlide.bg})`)
+  const mdText = await page.evaluate(`document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea').value`)
+  check(!mdText.includes("cruz.png") && (mdText.match(/media:/g) ?? []).length === 2, "el texto nombra la imagen guardada (media:…), no el archivo")
+  // «Agregar imagen» writes one more where the cursor was (here, at the end).
+  const { root: ra } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
+  const { nodeId: na } = await page.send("DOM.querySelector", { nodeId: ra.nodeId, selector: "input[data-markdown-image]" })
+  await page.send("DOM.setFileInputFiles", { nodeId: na, files: [path.resolve("scripts/fixtures/cruz.png")] })
+  await page.waitFor(`(document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea').value.match(/media:/g) ?? []).length === 3`, 15000)
+  pass("«Agregar imagen» la escribe en el texto")
+  await shot(page, "markdown-imagen")
+
+  // «Descargar»: a .zip with the .md and its pictures, under their names;
+  // opened again, it is the same talk with its pictures.
+  const TALK_DOWNLOADS = "/tmp/pwa-chrome-validation-culto-talk"
+  rmSync(TALK_DOWNLOADS, { recursive: true, force: true })
+  await page.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: TALK_DOWNLOADS }).catch(() => page.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: TALK_DOWNLOADS }))
+  await page.evaluate(`[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Descargar').click()`)
+  let talkZip = null
+  for (let i = 0; i < 40 && !talkZip; i++) {
+    await sleep(250)
+    talkZip = (await import("node:fs")).readdirSync(TALK_DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".zip"))?.name ?? null
+  }
+  check(talkZip === "La cruz.zip", `descargar: «${talkZip}»`)
+  if (talkZip) {
+    const { execFileSync } = await import("node:child_process")
+    const listing = execFileSync("unzip", ["-Z1", path.join(TALK_DOWNLOADS, talkZip)], { encoding: "utf8" }).trim().split("\n")
+    const talkMd = execFileSync("unzip", ["-p", path.join(TALK_DOWNLOADS, talkZip), "La cruz.md"], { encoding: "utf8" })
+    const pictures = listing.filter(n => /\.(?:png|webp|jpe?g)$/.test(n))
+    check(listing.includes("La cruz.md") && pictures.length === 2, `el .zip lleva el .md y sus 2 imágenes (${listing.join(", ")})`)
+    check(!talkMd.includes("media:") && pictures.every(n => talkMd.includes(n)), "y el .md las nombra por su archivo, no por media:")
+    const { root: rz } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
+    const { nodeId: nz } = await page.send("DOM.querySelector", { nodeId: rz.nodeId, selector: "input[type=file][multiple]" })
+    await page.send("DOM.setFileInputFiles", { nodeId: nz, files: [path.join(TALK_DOWNLOADS, talkZip)] })
+    await page.waitFor(`[...document.querySelectorAll('ol li')].filter(l => l.innerText.includes('La cruz')).length === 2`, 20000)
+    await page.waitFor(`[...document.querySelectorAll('[data-screen] img[data-media]')].filter(i => i.complete && i.naturalWidth > 0).length === 3`, 15000)
+    pass("abrir ese .zip trae la misma presentación con sus imágenes")
+  }
+
   // Live: L shows the church's logo screen.
   await page.goto(`${ORIGIN}/culto/vivo`)
   await page.waitFor("document.querySelector('#v-live')", 20000)
@@ -402,6 +453,8 @@ try {
   if (exported) {
     const data = JSON.parse((await import("node:fs")).readFileSync(path.join(DOWNLOADS, exported), "utf8"))
     check(Object.keys(data.media).length >= 2, `el archivo lleva sus imágenes (${Object.keys(data.media).length})`)
+    const talkMedia = data.culto.items.filter(i => i.kind === "markdown").flatMap(i => [...i.markdown.matchAll(/media:([\w-]+)/g)].map(m => m[1]))
+    check(talkMedia.length >= 2 && talkMedia.every(id => id in data.media), `y las de las diapositivas en Markdown (${talkMedia.length})`)
     // A fresh device: nothing saved, then open the file.
     await page.evaluate(`localStorage.removeItem('cultos'); localStorage.removeItem('cultoId'); localStorage.removeItem('cultoTheme'); indexedDB.deleteDatabase('acapela-media')`)
     await page.goto(`${ORIGIN}/culto`)

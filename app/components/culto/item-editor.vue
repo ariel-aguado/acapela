@@ -4,7 +4,8 @@ import type { ImportProgress } from "~/utils/culto/import-slides";
 import type { Background, CultoItem, FieldStyle, ReadingMode, ScreenLayout, ScreenMoment, ScreenTransition, TextAlign, TextField, TitleCorner } from "~~/lib/culto";
 
 import { GALLERY } from "~/utils/culto/backgrounds";
-import { importSlides } from "~/utils/culto/import-slides";
+import { importSlides, markdownDownload, talksFromFiles } from "~/utils/culto/import-slides";
+import { deckTitle } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
 import { itemLook, rowTitle, screenMoment } from "~/utils/culto/moment";
 import { DEFAULT_TRANSITIONS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
@@ -198,24 +199,105 @@ function addMarkdownSlide() {
     }
   });
 }
-function downloadMarkdown() {
+async function downloadMarkdown() {
   const it = item.value;
   if (it.kind !== "markdown")
     return;
-  const name = (it.title.trim() || "diapositivas").replace(/[\\/:*?"<>|]+/g, "-");
-  const url = URL.createObjectURL(new Blob([it.markdown], { type: "text/markdown;charset=utf-8" }));
+  // With pictures of this device: a .zip with them.
+  const { blob, name } = await markdownDownload(it.title || deckTitle(it.markdown), it.markdown);
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${name}.md`;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// The cursor when the field was left (a button takes the focus).
+let lastCursor: number | null = null;
+function rememberCursor(e: Event) {
+  lastCursor = (e.target as HTMLTextAreaElement).selectionEnd;
+}
+
+/** Text at the cursor (or at the end), on lines of its own. */
+function insertMarkdown(text: string) {
+  const el = markdownArea.value?.textareaRef;
+  const value = markdown.value;
+  const at = el && document.activeElement === el
+    ? el.selectionEnd
+    : lastCursor ?? value.length;
+  const before = value.slice(0, at).replace(/[ \t]*$/, "");
+  const after = value.slice(at);
+  const lead = !before || before.endsWith("\n\n")
+    ? ""
+    : before.endsWith("\n")
+      ? "\n"
+      : "\n\n";
+  const tail = after.startsWith("\n")
+    ? ""
+    : "\n";
+  markdown.value = `${before}${lead}${text}${tail}${after}`;
+  const caret = before.length + lead.length + text.length;
+  nextTick(() => {
+    const area = markdownArea.value?.textareaRef;
+    area?.focus();
+    area?.setSelectionRange(caret, caret);
+  });
+}
+
 const markdownInput = useTemplateRef<HTMLInputElement>("markdownFile");
+const markdownMessage = ref("");
+/** A .md (alone, with its pictures, or in a .zip): it replaces the text. */
 async function onMarkdownFile(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0];
+  const files = [
+    ...(e.target as HTMLInputElement).files ?? [],
+  ];
   (e.target as HTMLInputElement).value = "";
-  if (file)
-    set({ markdown: await file.text() } as Partial<CultoItem>);
+  markdownMessage.value = "";
+  try {
+    const { talks } = await talksFromFiles(files);
+    const talk = talks[0];
+    if (!talk) {
+      markdownMessage.value = "No vino ningún archivo .md.";
+      return;
+    }
+    set({ markdown: talk.markdown } as Partial<CultoItem>);
+    if (talk.missing.length)
+      markdownMessage.value = `Faltan imágenes: ${talk.missing.join(", ")}. Elígelas junto con el .md, o en un .zip con él.`;
+  }
+  catch (err) {
+    markdownMessage.value = `No se pudo leer: ${err instanceof Error
+      ? err.message
+      : String(err)}`;
+  }
+}
+
+const markdownImageInput = useTemplateRef<HTMLInputElement>("markdownImage");
+const addingImage = ref(false);
+/** Pictures of this device, written where the cursor was. */
+async function onMarkdownImage(e: Event) {
+  const files = [
+    ...(e.target as HTMLInputElement).files ?? [],
+  ];
+  (e.target as HTMLInputElement).value = "";
+  if (!files.length)
+    return;
+  addingImage.value = true;
+  markdownMessage.value = "";
+  try {
+    const refs: string[] = [];
+    for (const file of files)
+      refs.push(`![${file.name.replace(/\.\w+$/, "").replace(/[[\]]/g, "")}](media:${await importImage(file, file.name)})`);
+    insertMarkdown(refs.join("\n\n"));
+  }
+  catch (err) {
+    markdownMessage.value = `No se pudo leer la imagen: ${err instanceof Error
+      ? err.message
+      : String(err)}`;
+  }
+  finally {
+    addingImage.value = false;
+  }
 }
 const MARKDOWN_HELP: [string, string][] = [
   ["---", "en una línea sola: diapositiva nueva"],
@@ -224,7 +306,10 @@ const MARKDOWN_HELP: [string, string][] = [
   ["**negrita**  *cursiva*", "énfasis"],
   ["> cita\n> — Salmos 91:1", "una cita con su referencia"],
   ["<!-- nota -->", "al final: nota para quien dirige"],
+  ["![](media:…)", "una imagen: con «Agregar imagen», o elegida junto con el .md"],
   ["layout: cover", "entre dos ---, arriba: portada; también quote, center"],
+  ["layout: image\nimage: media:…", "la imagen sola, grande; image-left o image-right, con texto"],
+  ["background: #1b1a22", "el fondo de esa diapositiva: un color, una imagen o uno de la galería"],
   ["hide: true", "entre dos ---, arriba: no se proyecta"],
 ];
 
@@ -511,6 +596,7 @@ onMounted(() => {
           spellcheck="true"
           :ui="{ base: 'font-mono text-sm leading-relaxed' }"
           data-markdown-text
+          @blur="rememberCursor"
         />
       </UFormField>
       <div class="flex flex-wrap gap-2">
@@ -523,26 +609,47 @@ onMounted(() => {
         />
         <UButton
           color="neutral"
+          variant="outline"
+          icon="i-tabler-photo-plus"
+          label="Agregar imagen"
+          :loading="addingImage"
+          @click="markdownImageInput?.click()"
+        />
+        <UButton
+          color="neutral"
           variant="ghost"
           icon="i-tabler-file-upload"
-          label="Abrir .md"
+          label="Abrir .md o .zip"
           @click="markdownInput?.click()"
         />
         <UButton
           color="neutral"
           variant="ghost"
           icon="i-tabler-download"
-          label="Descargar .md"
+          label="Descargar"
           @click="downloadMarkdown"
         />
         <input
           ref="markdownFile"
           type="file"
-          accept=".md,.markdown,text/markdown,text/plain"
+          accept=".md,.markdown,text/markdown,text/plain,.zip,application/zip,image/*"
+          multiple
           class="hidden"
           @change="onMarkdownFile"
         >
+        <input
+          ref="markdownImage"
+          type="file"
+          accept="image/*"
+          multiple
+          class="hidden"
+          data-markdown-image
+          @change="onMarkdownImage"
+        >
       </div>
+      <p v-if="markdownMessage" class="text-xs text-warning">
+        {{ markdownMessage }}
+      </p>
       <details class="rounded-xl bg-elevated/60 px-3 py-2 text-sm">
         <summary class="cursor-pointer font-medium">
           Cómo se escribe

@@ -290,6 +290,12 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       counter: "",
       scale: item.scale ?? 1,
       align: page.align,
+      ...(page.mediaId
+        ? { mediaId: page.mediaId }
+        : {}),
+      ...(page.background
+        ? { background: page.background }
+        : {}),
       ...(slide.notes
         ? { notes: slide.notes }
         : {}),
@@ -476,7 +482,13 @@ function arrange(item: CultoItem, natural: Natural["screens"], theme: Projection
     ? s
     : {
         ...s,
-        screen: { ...s.screen, look },
+        // A screen with a background of its own (a Markdown slide's) is looked at with it.
+        screen: {
+          ...s.screen,
+          look: s.screen.type === "page" && s.screen.background
+            ? resolveLook(theme, { ...item, background: s.screen.background })
+            : look,
+        },
       });
   const byKey = new Map(natural.map(s => [s.key, s]));
   const hidden = new Set(item.hidden ?? []);

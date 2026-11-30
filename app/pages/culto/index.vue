@@ -11,7 +11,7 @@ import type { Culto, CultoItem, CultoSection, ScreenItem } from "~~/lib/culto";
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
-import { importSlides, titleFromFiles } from "~/utils/culto/import-slides";
+import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
 import { deckTitle, MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
 import { itemLook, momentTone, spokenLabel } from "~/utils/culto/moment";
 import { blocksOf } from "~/utils/culto/sections";
@@ -545,21 +545,35 @@ const importing = ref<string | null>(null);
 async function onSlidesFiles(e: Event) {
   const target = pendingTarget.value;
   pendingTarget.value = null;
-  const files = [
+  const chosen = [
     ...(e.target as HTMLInputElement).files ?? [],
   ];
   (e.target as HTMLInputElement).value = "";
-  // A Markdown file is a talk of its own, written as in Slidev.
-  const isMarkdown = (f: File) => /\.(?:md|markdown)$/i.test(f.name) || f.type === "text/markdown";
-  for (const file of files.filter(isMarkdown)) {
-    const text = await file.text();
-    place(culto.newMarkdown(deckTitle(text) || titleFromFiles([file]), text), target);
-  }
-  files.splice(0, files.length, ...files.filter(f => !isMarkdown(f)));
-  if (!files.length)
+  if (!chosen.length)
     return;
-  importing.value = `Preparando ${files[0]!.name}…`;
+  importing.value = `Preparando ${chosen[0]!.name}…`;
   try {
+    // A Markdown talk (a .md, or a .zip with it) is an element of its own,
+    // with the pictures chosen with it; the pictures it does not name stay
+    // out, a PDF still becomes slides.
+    const { talks, rest } = await talksFromFiles(chosen);
+    for (const talk of talks) {
+      place(culto.newMarkdown(deckTitle(talk.markdown) || titleFromFiles([
+        new File([], talk.name),
+      ]), talk.markdown), target);
+      if (talk.missing.length) {
+        toast(`Faltan ${talk.missing.length === 1
+          ? "una imagen"
+          : `${talk.missing.length} imágenes`} de «${talk.name}»: ${talk.missing.slice(0, 3).join(", ")}${talk.missing.length > 3
+          ? "…"
+          : ""}. Elígelas junto con el .md, o súbelo en un .zip con ellas.`, undefined, 10000);
+      }
+    }
+    const files = talks.length
+      ? rest.filter(f => !f.type.startsWith("image/"))
+      : rest;
+    if (!files.length)
+      return;
     const ids = await importSlides(files, (p) => {
       importing.value = `Preparando ${p.name}: ${p.done} de ${p.total}…`;
     });
@@ -621,7 +635,7 @@ const slidesMenu = [
       onSelect: () => writeSlidesFor(null),
     },
     {
-      label: "Desde PDF, imágenes o .md",
+      label: "Desde un archivo (PDF, imágenes, .md o .zip)",
       icon: "i-tabler-file-upload",
       onSelect: () => pickSlidesFor(null),
     },
@@ -659,7 +673,7 @@ function addMenu(target: Target) {
         onSelect: () => writeSlidesFor(target),
       },
       {
-        label: "Diapositivas (PDF, imágenes o .md)",
+        label: "Diapositivas (PDF, imágenes, .md o .zip)",
         icon: "i-tabler-slideshow",
         onSelect: () => pickSlidesFor(target),
       },
@@ -885,7 +899,7 @@ function sectionMenu(section: CultoSection) {
         onSelect: () => writeSlidesFor(target),
       },
       {
-        label: "Diapositivas (PDF, imágenes o .md)",
+        label: "Diapositivas (PDF, imágenes, .md o .zip)",
         icon: "i-tabler-slideshow",
         onSelect: () => pickSlidesFor(target),
       },
@@ -1333,7 +1347,7 @@ onMounted(() => {
                 <input
                   ref="slidesFile"
                   type="file"
-                  accept="application/pdf,image/*,.md,.markdown,text/markdown"
+                  accept="application/pdf,image/*,.md,.markdown,text/markdown,.zip,application/zip"
                   multiple
                   class="hidden"
                   @change="onSlidesFiles"

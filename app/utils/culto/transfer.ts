@@ -4,6 +4,7 @@ import type { Culto, CultoItem, ProjectionTheme } from "~~/lib/culto";
 
 import { partOfDay } from "~/stores/culto";
 
+import { markdownMediaIds } from "./markdown";
 import { getMedia, putMediaWithId } from "./media";
 
 // A service as a file, to take it to another device (prepared on the phone,
@@ -32,6 +33,8 @@ function mediaIdsOf(culto: Culto, theme?: ProjectionTheme): string[] {
       add(item.mediaId);
     if (item.kind === "slides")
       item.pages.forEach(add);
+    if (item.kind === "markdown")
+      markdownMediaIds(item.markdown).forEach(add);
   }
   if (theme) {
     add(theme.logoId);
