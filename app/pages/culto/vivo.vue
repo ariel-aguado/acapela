@@ -1573,6 +1573,7 @@ function saveAsService() {
       v-model:open="showGoTo"
       :heading="quick ? 'Proyectar un himno' : 'Proyectar un himno ahora'"
       action-label="Proyectar"
+      short-action-label="Proyectar"
       @go="insertHymn"
     />
     <AppShortcutsHelp v-model:open="showHelp" :groups="shortcutGroups" />
