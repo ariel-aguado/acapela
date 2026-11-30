@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { Navigation } from "swiper/modules";
-import { Swiper, SwiperSlide } from "swiper/vue";
-// Swiper styles
-import "swiper/css";
-import "swiper/css/navigation";
+import type { EmblaCarouselType } from "embla-carousel";
 
-// Swiper navigation module
-const swiperModules = [Navigation];
+import EmblaCarousel from "embla-carousel";
 
 // Song store
 const songStore = useSongStore();
@@ -24,52 +19,69 @@ const { fontSize } = storeToRefs(fontStore);
 const { open: goToOpen, show: showGoTo } = useGoToHymn();
 const showHelp = ref(false);
 
-// Swiper reference
-const swiper = shallowRef<any>(null);
-let _ignoreNextActiveChange = false;
-
 const total = computed(() => songs.value.length);
 const current = computed(() => Number(songId.value) || 1);
 const hasPrev = computed(() => current.value > 1);
 const hasNext = computed(() => current.value < total.value);
 
-// Init swiper instance
-function onSwiper(instance: any) {
-  swiper.value = instance;
-  // Prevent the initial active-index-change event from overwriting the persisted songId
-  _ignoreNextActiveChange = true;
-  instance.slideTo(current.value - 1, 0);
-};
+// The hymns side by side, passed with the finger (Embla). The finger drags
+// the next one in and can take it back before letting go; a flick passes
+// one hymn. Every hymn has its slide, but only the open one, its two
+// neighbours and whatever the finger brings into view carry their lyrics:
+// a songbook has up to 380 hymns, and drawing them all made the reader slow
+// to open and to resize.
+const viewport = useTemplateRef<HTMLElement>("viewport");
+const embla = shallowRef<EmblaCarouselType>();
+const inView = shallowRef(new Set<number>());
 
-function getSwiper() {
-  if (!swiper.value) {
-    const el = document.querySelector(".swiper") as any;
-    if (el && el.swiper)
-      swiper.value = el.swiper;
-  }
-  return swiper.value;
+function drawn(index: number) {
+  return Math.abs(index - (current.value - 1)) <= 1 || inView.value.has(index);
+}
+
+watch(viewport, (el) => {
+  embla.value?.destroy();
+  embla.value = undefined;
+  if (!el)
+    return;
+  const api = EmblaCarousel(el, {
+    startIndex: current.value - 1,
+    duration: 20,
+    dragThreshold: 12,
+  });
+  api.on("select", () => {
+    songId.value = api.selectedScrollSnap() + 1;
+  });
+  api.on("slidesInView", () => {
+    inView.value = new Set(api.slidesInView());
+  });
+  embla.value = api;
+}, { flush: "post" });
+onBeforeUnmount(() => embla.value?.destroy());
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function goToSong(id: number) {
-  getSwiper()?.slideTo(id - 1, 0);
+  embla.value?.scrollTo(id - 1, true);
 }
 
 // The hymn capsule (‹ ›), "Ir al himno" and the side list change songId;
 // keep the carousel on that hymn.
 watch(current, (id) => {
-  const sw = getSwiper();
-  if (sw && sw.activeIndex !== id - 1)
-    sw.slideTo(id - 1, 0);
+  const api = embla.value;
+  if (api && api.selectedScrollSnap() !== id - 1)
+    api.scrollTo(id - 1, true);
 });
 
 function goPrev() {
   if (hasPrev.value)
-    getSwiper()?.slidePrev();
+    embla.value?.scrollPrev(reducedMotion());
 }
 
 function goNext() {
   if (hasNext.value)
-    getSwiper()?.slideNext();
+    embla.value?.scrollNext(reducedMotion());
 }
 
 // Remember opened hymns (Buscar shows them as "Recientes").
@@ -145,19 +157,6 @@ const shortcutGroups = [
   },
 ];
 
-async function onActiveIndexChange(instance: any) {
-  setTimeout(() => {
-    // If we set the slide programmatically during init, ignore the first event
-    if (_ignoreNextActiveChange) {
-      _ignoreNextActiveChange = false;
-      return;
-    }
-
-    // Update the current song index (coerce to number)
-    songId.value = Number(instance.activeIndex) + 1;
-  }, 50);
-}
-
 onMounted(async () => {
   // Only fetch songs if:
   // 1. Songs are not yet loaded (empty array)
@@ -194,72 +193,66 @@ onMounted(() => useGuide().autoStart("cantar"));
         <UIcon name="i-tabler-loader-2" class="size-10 animate-spin text-primary" aria-label="Cargando" />
       </div>
       <div v-else class="w-full">
-        <Swiper
-          class="swiper"
-          :modules="swiperModules"
-          :slides-per-view="1"
-          :space-between="0"
-          :navigation="true"
-          :threshold="24"
-          @active-index-change="onActiveIndexChange"
-          @swiper="onSwiper"
-        >
-          <SwiperSlide
-            v-for="song in songs"
-            :key="song.id"
-          >
-            <article
-              v-if="song"
-              class="hymn reader-scroll pad-reading-bottom flex flex-col w-full overflow-y-auto"
-              :data-song="song.songId"
-              :aria-labelledby="`hymn-title-${song.songId}`"
+        <div ref="viewport" class="reader-viewport">
+          <div class="reader-track">
+            <div
+              v-for="(song, si) in songs"
+              :key="song.id"
+              class="reader-slide"
             >
-              <header
-                class="pt-2"
-                data-guia="himno"
+              <article
+                v-if="song && drawn(si)"
+                class="hymn reader-scroll pad-reading-bottom flex flex-col w-full overflow-y-auto"
+                :data-song="song.songId"
+                :aria-labelledby="`hymn-title-${song.songId}`"
               >
-                <!-- Same width and grid as the stanzas: the title starts where the
+                <header
+                  class="pt-2"
+                  data-guia="himno"
+                >
+                  <!-- Same width and grid as the stanzas: the title starts where the
                   lyric does, its number where the stanza numbers do. -->
-                <div class="hymn-head mx-auto w-full max-w-[40rem]" :style="{ '--lyric-size': `${fontSize}px`, 'paddingInline': 'var(--reading-margin)' }">
-                  <h2
-                    :id="`hymn-title-${song.songId}`"
-                    class="hymn-title font-lyric font-semibold"
-                    :style="{ fontSize: `${Math.round(fontSize * 1.25)}px`, lineHeight: 1.25 }"
-                  >
-                    <span class="hymn-title__no text-primary tabular-nums">{{ song.songId }}.</span>
-                    <span class="min-w-0 text-balance">{{ song.title }}</span>
-                  </h2>
-                  <p
-                    v-for="(cite, ci) in song.blocks.filter(b => b.kind === 'citation')"
-                    :key="`cite-${ci}`"
-                    class="hymn-head__sub text-sm opacity-70 mt-0.5"
-                  >
-                    {{ cite.text.join(" ") }}
-                  </p>
+                  <div class="hymn-head mx-auto w-full max-w-[40rem]" :style="{ '--lyric-size': `${fontSize}px`, 'paddingInline': 'var(--reading-margin)' }">
+                    <h2
+                      :id="`hymn-title-${song.songId}`"
+                      class="hymn-title font-lyric font-semibold"
+                      :style="{ fontSize: `${Math.round(fontSize * 1.25)}px`, lineHeight: 1.25 }"
+                    >
+                      <span class="hymn-title__no text-primary tabular-nums">{{ song.songId }}.</span>
+                      <span class="min-w-0 text-balance">{{ song.title }}</span>
+                    </h2>
+                    <p
+                      v-for="(cite, ci) in song.blocks.filter(b => b.kind === 'citation')"
+                      :key="`cite-${ci}`"
+                      class="hymn-head__sub text-sm opacity-70 mt-0.5"
+                    >
+                      {{ cite.text.join(" ") }}
+                    </p>
+                  </div>
+                </header>
+                <div
+                  class="mx-auto w-full max-w-[40rem] font-lyric pt-4 flex flex-col gap-5"
+                  :style="{ fontSize: `${fontSize}px`, lineHeight: 'var(--reading-line-height)', paddingInline: 'var(--reading-margin)' }"
+                >
+                  <template v-for="(block, bi) in song.blocks" :key="`b-${song.songId}-${bi}`">
+                    <section
+                      v-if="block.kind !== 'citation'"
+                      class="hymn-block"
+                      :class="block.kind === 'chorus' ? 'hymn-block--chorus' : 'hymn-block--stanza'"
+                      :data-block="bi"
+                      :aria-label="blockLabel(block) || undefined"
+                    >
+                      <span class="hymn-block__label" aria-hidden="true">
+                        {{ block.kind === 'chorus' ? 'Coro' : block.number }}
+                      </span>
+                      <div class="hymn-block__text min-w-0" v-html="block.html" />
+                    </section>
+                  </template>
                 </div>
-              </header>
-              <div
-                class="mx-auto w-full max-w-[40rem] font-lyric pt-4 flex flex-col gap-5"
-                :style="{ fontSize: `${fontSize}px`, lineHeight: 'var(--reading-line-height)', paddingInline: 'var(--reading-margin)' }"
-              >
-                <template v-for="(block, bi) in song.blocks" :key="`b-${song.songId}-${bi}`">
-                  <section
-                    v-if="block.kind !== 'citation'"
-                    class="hymn-block"
-                    :class="block.kind === 'chorus' ? 'hymn-block--chorus' : 'hymn-block--stanza'"
-                    :data-block="bi"
-                    :aria-label="blockLabel(block) || undefined"
-                  >
-                    <span class="hymn-block__label" aria-hidden="true">
-                      {{ block.kind === 'chorus' ? 'Coro' : block.number }}
-                    </span>
-                    <div class="hymn-block__text min-w-0" v-html="block.html" />
-                  </section>
-                </template>
-              </div>
-            </article>
-          </SwiperSlide>
-        </Swiper>
+              </article>
+            </div>
+          </div>
+        </div>
       </div>
 
       <AppShortcutsHelp v-model:open="showHelp" :groups="shortcutGroups" />
@@ -274,16 +267,21 @@ onMounted(() => useGuide().autoStart("cantar"));
   padding-top: var(--bar-top);
 }
 
-.swiper {
+.reader-viewport {
   width: 100%;
-  height: 100%;
-  flex: 1 1 0%;
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
 }
 
-.swiper-button-prev,
-.swiper-button-next {
-  display: none;
+/* Sideways the finger belongs to Embla; up and down, to the hymn's own
+   scroll, and a pinch still zooms. */
+.reader-track {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+}
+
+.reader-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100dvh;
 }
 </style>
