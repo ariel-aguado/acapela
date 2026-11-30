@@ -89,7 +89,7 @@ const ADDS = [
             </div>
 
             <!-- A computer: open this page on the phone. -->
-            <div v-else-if="isLarge" class="mt-3 flex items-center gap-5 rounded-[1.75rem] bg-[#221e3d] p-4">
+            <div v-else-if="isLarge && !ios" class="mt-3 flex items-center gap-5 rounded-[1.75rem] bg-[#221e3d] p-4">
               <!-- eslint-disable-next-line vue/no-v-html -- our own QR (uqr) -->
               <div
                 class="size-32 shrink-0 overflow-hidden rounded-2xl bg-white p-1.5 [&>svg]:size-full"
@@ -107,6 +107,25 @@ const ADDS = [
                   class="mt-1 text-sm font-semibold text-[#f4b740] hover:underline"
                 >O descarga el .apk aquí · {{ sizeLabel }}</a>
               </div>
+            </div>
+
+            <!-- An iPhone or iPad: never the APK. Acapela there is the web app. -->
+            <div v-else-if="ios" class="mt-2 flex w-full max-w-md flex-col gap-3 rounded-[1.5rem] bg-white/10 p-4 text-start" data-android-ios>
+              <b class="text-lg">Estás en un iPhone</b>
+              <span class="text-[0.95rem]/relaxed text-[#d6d2ea]">La app es solo para Android. En tu iPhone, Acapela funciona completa en el navegador, y puedes tenerla en la pantalla de inicio:</span>
+              <ol class="flex flex-col gap-2 text-[0.95rem]/snug">
+                <li class="flex items-center gap-2.5">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-bold">1</span>
+                  <span>En Safari, toca <b>Compartir</b> <UIcon name="i-tabler-square-arrow-up" class="inline size-4 align-[-2px]" aria-hidden="true" /></span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-bold">2</span>
+                  <span>Elige <b>Agregar a pantalla de inicio</b></span>
+                </li>
+              </ol>
+              <NuxtLink to="/" class="mt-1 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#f4b740] font-bold text-[#17142b]">
+                Ir a Acapela
+              </NuxtLink>
             </div>
 
             <!-- A phone: the download. -->
@@ -131,10 +150,7 @@ const ADDS = [
                   <span class="text-sm font-semibold opacity-80">La primera versión está por publicarse</span>
                 </span>
               </span>
-              <p v-if="ios" class="text-sm text-[#f4d58a]">
-                Estás en un iPhone: la app es solo para Android. Aquí, Acapela funciona completa en el navegador.
-              </p>
-              <p v-else class="text-sm text-[#d6d2ea]">
+              <p class="text-sm text-[#d6d2ea]">
                 Gratis, sin cuentas y sin anuncios. Android {{ release?.minAndroid ?? '7' }} o superior.
               </p>
             </template>
@@ -166,7 +182,7 @@ const ADDS = [
 
       <div class="grid gap-10 lg:grid-cols-2 lg:gap-5">
         <!-- ===================== Install ===================== -->
-        <section v-if="!native" aria-labelledby="android-install" class="flex flex-col gap-4 lg:rounded-3xl lg:bg-default lg:p-7 lg:shadow-card">
+        <section v-if="!native && !ios" aria-labelledby="android-install" class="flex flex-col gap-4 lg:rounded-3xl lg:bg-default lg:p-7 lg:shadow-card">
           <h2 id="android-install" class="android-h2">
             Cómo instalarla
           </h2>
@@ -253,9 +269,22 @@ const ADDS = [
             </dd>
           </template>
         </dl>
-        <p class="text-sm/relaxed text-muted">
-          ¿Tienes iPhone? La app es solo para Android por ahora; Acapela sigue funcionando completa en el navegador.
-        </p>
+        <div class="flex flex-col gap-1.5 rounded-3xl bg-default p-4 shadow-card">
+          <h3 class="font-bold">
+            ¿Y la versión del navegador?
+          </h3>
+          <p class="text-[0.95rem]/relaxed text-muted">
+            Las dos son Acapela y tienen el mismo himnario. La app de Android suma el televisor como segunda pantalla y que el teléfono no se apague mientras proyectas. No comparten lo guardado: si preparaste cultos en el navegador, expórtalos desde Culto e impórtalos en la app.
+          </p>
+        </div>
+        <div class="flex flex-col gap-1.5 rounded-3xl bg-default p-4 shadow-card">
+          <h3 class="font-bold">
+            ¿Y en iPhone?
+          </h3>
+          <p class="text-[0.95rem]/relaxed text-muted">
+            La app es solo para Android. En iPhone, Acapela funciona completa en el navegador y se agrega a la pantalla de inicio desde Safari: Compartir › Agregar a pantalla de inicio.
+          </p>
+        </div>
         <p class="text-sm font-bold text-primary">
           Próximamente en Google Play.
         </p>

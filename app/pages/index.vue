@@ -230,7 +230,7 @@ const OWN = [
               Abrir el himnario
             </button>
           </div>
-          <NuxtLink to="/android" class="mt-5 hidden lg:inline-flex items-center gap-2 self-start font-semibold text-[#b9aeff] hover:text-white">
+          <NuxtLink v-if="!platform.ios" to="/android" class="mt-5 hidden lg:inline-flex items-center gap-2 self-start font-semibold text-[#b9aeff] hover:text-white">
             <UIcon name="i-tabler-brand-android" class="size-5" />
             Sin computadora, o desde el púlpito: la app para Android
             <UIcon name="i-tabler-arrow-right" class="size-4" />
@@ -522,9 +522,11 @@ const OWN = [
               El himnario sigue en tu bolsillo
             </h3>
             <p class="text-lg/relaxed text-[#e4e0fa]">
-              Desde el teléfono accedes al himnario. Y con la app para Android, el teléfono también dirige el culto y proyecta en el televisor.
+              Desde el teléfono accedes al himnario<template v-if="!platform.ios">
+                . Y con la app para Android, el teléfono también dirige el culto y proyecta en el televisor
+              </template>.
             </p>
-            <NuxtLink to="/android" class="self-start font-semibold text-[#f4d58a] hover:text-white">
+            <NuxtLink v-if="!platform.ios" to="/android" class="self-start font-semibold text-[#f4d58a] hover:text-white">
               Conocer la app para Android →
             </NuxtLink>
             <template v-if="recents.length">
@@ -589,8 +591,11 @@ const OWN = [
       </div>
 
       <!-- ===================== Install ===================== -->
-      <!-- On Android the app is offered instead («Para quien dirige»): one install, not two. -->
-      <section v-if="canInstall && !isInstalled && !platform.android" class="pt-10 lg:pt-16" aria-label="Instalar Acapela">
+      <!-- One install per device (use-platform.ts): on Android the app is
+        offered instead («Para quien dirige»); on an iPhone or iPad, Safari
+        has no install button, so the two steps are shown; elsewhere, the
+        browser's own install. -->
+      <section v-if="canInstall && !isInstalled && !platform.android && !platform.ios" class="pt-10 lg:pt-16" aria-label="Instalar Acapela">
         <div class="flex items-center gap-3 rounded-3xl bg-[#4b36c4] text-white p-4">
           <span class="grid place-items-center size-12 shrink-0 rounded-xl bg-white text-[#4b36c4]">
             <AppBrandMark class="size-8" />
@@ -606,6 +611,34 @@ const OWN = [
             label="Instalar"
             @click="install"
           />
+        </div>
+      </section>
+      <section
+        v-else-if="platform.ios && !platform.standalone"
+        class="pt-10"
+        aria-labelledby="home-ios-install"
+        data-home-ios-install
+      >
+        <div class="flex flex-col gap-3 rounded-3xl bg-[#4b36c4] p-5 text-white">
+          <div class="flex items-center gap-3">
+            <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white text-[#4b36c4]">
+              <AppBrandMark class="size-8" />
+            </span>
+            <span class="flex-1 min-w-0">
+              <b id="home-ios-install" class="block">Instala Acapela en tu iPhone</b>
+              <span class="text-sm opacity-85">Ábrela desde tu pantalla de inicio, también sin conexión</span>
+            </span>
+          </div>
+          <ol class="flex flex-col gap-2 text-[0.95rem]/snug">
+            <li class="flex items-center gap-2.5">
+              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-bold">1</span>
+              <span>En Safari, toca <b>Compartir</b> <UIcon name="i-tabler-square-arrow-up" class="inline size-4 align-[-2px]" aria-hidden="true" /></span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-bold">2</span>
+              <span>Elige <b>Agregar a pantalla de inicio</b></span>
+            </li>
+          </ol>
         </div>
       </section>
     </div>

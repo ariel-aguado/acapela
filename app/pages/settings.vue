@@ -13,7 +13,8 @@ const favoritesBySongbook = useLocalStorage<Record<string, number[]>>("favorites
 // about the hymnal (same breakpoint as the Culto button in the header).
 const isLarge = useMediaQuery("(min-width: 1024px)");
 
-const isIos = import.meta.client && /iphone|ipad|ipod/i.test(navigator.userAgent);
+const platform = usePlatform();
+const isIos = platform.ios;
 
 // The first time here, the settings' tour (see utils/guide-tours.ts).
 onMounted(() => useGuide().autoStart("ajustes"));
@@ -95,7 +96,24 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
             Aplicación
           </h2>
           <div class="rounded-2xl bg-default shadow-card divide-y divide-default overflow-hidden">
-            <div class="flex items-center gap-3 px-4 min-h-16 py-3">
+            <!-- One install per device (use-platform.ts). In a browser on
+              Android: the app, which also projects on the TV. -->
+            <NuxtLink
+              v-if="platform.android"
+              to="/android"
+              class="flex items-center gap-3 px-4 min-h-16 py-3 hover:bg-muted"
+              data-settings-android
+            >
+              <AppIcon class="size-10" />
+              <span class="flex-1 flex flex-col">
+                <span class="font-semibold">Instalar la app de Acapela</span>
+                <span class="text-sm opacity-70">El himnario sin conexión, y proyecta en el televisor mientras diriges.</span>
+              </span>
+              <UIcon name="i-tabler-chevron-right" class="size-5 opacity-60" />
+            </NuxtLink>
+            <!-- On iPhone, iPad and computers: the web app. In the Android app,
+              nothing to install. -->
+            <div v-else-if="!platform.native" class="flex items-center gap-3 px-4 min-h-16 py-3">
               <AppIcon class="size-10" />
               <div class="flex-1 flex flex-col">
                 <span class="font-semibold">Instalar en este dispositivo</span>

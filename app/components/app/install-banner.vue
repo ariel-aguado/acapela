@@ -1,5 +1,13 @@
 <script setup lang="ts">
 const { showBanner, install, dismiss } = usePwaInstall();
+// One install per device (use-platform.ts): in a browser on Android the
+// invitation is the app, which also projects on the TV; elsewhere, the web
+// app as before. An iPhone never sees the app (there is none for it).
+const { android } = usePlatform();
+const { release } = useAndroidRelease(android);
+// Saying no to the app is remembered (it is not the browser's own prompt,
+// which asks again by itself).
+const appDismissed = useLocalStorage("androidAppBannerDismissed", false);
 // One notice at a time: the update notice wins because it affects the
 // content the user is reading right now.
 const { show: updatePending } = useUpdateNotification();
@@ -11,10 +19,19 @@ const route = useRoute();
 // is always available in Ajustes.
 const songStore = useSongStore();
 const engaged = computed(() => songStore.recentSongIds.length >= 3);
-// Not on the home page either: it has its own install invitation.
+const offerApp = computed(() => android && !!release.value && !appDismissed.value);
+// Not on the home page either: it has its own invitation. Nor on the app's
+// own page.
 const visible = computed(() =>
-  showBanner.value && engaged.value && !updatePending.value && route.meta.bare !== true && route.path !== "/",
+  (android ? offerApp.value : showBanner.value)
+  && engaged.value && !updatePending.value && route.meta.bare !== true && route.path !== "/",
 );
+function close() {
+  if (android)
+    appDismissed.value = true;
+  else
+    dismiss();
+}
 const bottomOffset = computed(() => {
   if (route.meta.bare === true)
     return "0.75rem";
@@ -36,20 +53,21 @@ const bottomOffset = computed(() => {
       <AppIcon class="size-11" />
       <div class="install-banner__text">
         <p class="install-banner__title">
-          Instala Acapela
+          {{ android ? 'Instala la app de Acapela' : 'Instala Acapela' }}
         </p>
         <p class="install-banner__subtitle">
-          Ábrela desde tu pantalla de inicio, también sin conexión
+          {{ android ? 'El himnario sin conexión, y proyecta en el televisor mientras diriges' : 'Ábrela desde tu pantalla de inicio, también sin conexión' }}
         </p>
       </div>
       <div class="install-banner__actions">
-        <UButton label="Instalar" @click="install" />
+        <UButton v-if="android" label="Ver" to="/android" />
+        <UButton v-else label="Instalar" @click="install" />
         <UButton
           color="neutral"
           variant="ghost"
           icon="i-tabler-x"
           aria-label="Más tarde"
-          @click="dismiss"
+          @click="close"
         />
       </div>
     </div>
