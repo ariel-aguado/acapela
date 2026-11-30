@@ -116,6 +116,42 @@ const isPhone = useMediaQuery("(max-width: 639px)");
 const UDrawer = resolveComponent("UDrawer");
 const UModal = resolveComponent("UModal");
 
+// The keyboard covers the bottom of the page without moving it (Chrome on
+// Android, Safari on iOS); the browser only keeps the focused field in sight.
+// The sheet would stay under the keyboard and the autofill strip above it,
+// hiding the hymn's preview. So, while it's open on a phone, the sheet stands
+// on the top edge of whatever the keyboard takes up: the bottom of the
+// visual viewport, which counts the strip too. The sheet is teleported to
+// <body>, so the measure goes on the root as --keyboard-inset.
+function setKeyboardInset(px: number) {
+  document.documentElement.style.setProperty("--keyboard-inset", `${px}px`);
+}
+function measureKeyboard() {
+  const vv = window.visualViewport;
+  if (vv)
+    setKeyboardInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+}
+watch(() => props.open && isPhone.value, (on, _, onCleanup) => {
+  setKeyboardInset(0);
+  const vv = window.visualViewport;
+  if (!on || !vv)
+    return;
+  measureKeyboard();
+  vv.addEventListener("resize", measureKeyboard);
+  vv.addEventListener("scroll", measureKeyboard);
+  onCleanup(() => {
+    vv.removeEventListener("resize", measureKeyboard);
+    vv.removeEventListener("scroll", measureKeyboard);
+  });
+}, { immediate: true });
+
+const ui = computed(() => isPhone.value
+  ? {
+      description: "sr-only",
+      content: "bottom-(--keyboard-inset) transition-[bottom] duration-150",
+    }
+  : { description: "sr-only" });
+
 function close() {
   open.value = false;
 }
@@ -143,7 +179,7 @@ watch(
     :title="heading"
     description="Escribe el número del himno"
     :content="content"
-    :ui="{ description: 'sr-only' }"
+    :ui="ui"
   >
     <template #body>
       <!-- Not a <form>, and the field has no name, so Chrome on Android has
