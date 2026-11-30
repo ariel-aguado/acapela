@@ -38,7 +38,7 @@ const MAX_CLIENTS = 10000;
 const MAX_ROOM_CLIENTS = 1500;
 const MAX_BODY = 512 * 1024;
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
-const ORIGINS = [/^https:\/\/(?:www\.|staging\.)?acapela\.app$/, /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/];
+const ORIGINS = [/^https:\/\/(?:www\.|staging\.)?acapela\.app$/, /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/, /^https:\/\/localhost$/];
 
 /** @type {Map<string, {hash: Buffer | null, control: Buffer | null, program: string | null, rev: number, now: object | null, sealed: string | null, ended: number | null, clients: Set<import("node:http").ServerResponse>, mando: Set<import("node:http").ServerResponse>, touched: number}>} */
 const rooms = new Map();

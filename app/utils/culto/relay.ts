@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { renderSVG } from "uqr";
 
 import type { ScreenMessage } from "~~/lib/culto";
@@ -54,16 +55,27 @@ export function newRoom(): Room {
   };
 }
 
-/** The relay of this site; staging (only on the private network) uses production's. */
+/**
+ * The site's address for links other people open (the QR, the program, the
+ * remote). The Android app runs at https://localhost, which is nobody else's
+ * Acapela: its links and its rooms are acapela.app's.
+ */
+export function siteOrigin(): string {
+  return Capacitor.isNativePlatform()
+    ? "https://acapela.app"
+    : window.location.origin;
+}
+
+/** The relay of this site; staging (only on the private network) and the Android app use production's. */
 export function relayBase(): string {
   return window.location.hostname === "staging.acapela.app"
     ? "https://acapela.app/sala"
-    : `${window.location.origin}/sala`;
+    : `${siteOrigin()}/sala`;
 }
 
 /** The short link of a room's program (the QR's). */
 export function roomUrl(code: string): string {
-  return `${window.location.origin}/programa?sala=${code}`;
+  return `${siteOrigin()}/programa?sala=${code}`;
 }
 
 export class RoomTakenError extends Error {}
@@ -176,7 +188,7 @@ export function newKey(): string {
 
 /** The pairing link: the phone opens /mando with the room and, after «#», the key. */
 export function remoteUrl(code: string, key: string): string {
-  return `${window.location.origin}/mando?sala=${code}#k=${key}`;
+  return `${siteOrigin()}/mando?sala=${code}#k=${key}`;
 }
 
 /** Pairs a remote with the room (a new key unpairs the previous phone). */

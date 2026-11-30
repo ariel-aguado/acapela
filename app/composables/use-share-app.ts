@@ -1,3 +1,5 @@
+import { siteOrigin } from "~/utils/culto/relay";
+
 // "Compartir Acapela", as in Superbiblia (shareApp in HeaderMenu.vue): the
 // app's link through the phone's native share sheet, or copied to the
 // clipboard where there is none (desktop browsers).
@@ -28,12 +30,12 @@ export function useShareApp() {
   }
 
   function shareApp() {
-    return shareLink(window.location.origin, "En comunión, a capela", "Enlace copiado. Pégalo donde quieras compartirlo.");
+    return shareLink(siteOrigin(), "En comunión, a capela", "Enlace copiado. Pégalo donde quieras compartirlo.");
   }
 
   /** From the phone: the service console's link, to open on the computer. */
   function shareCulto() {
-    return shareLink(`${window.location.origin}/culto`, "Prepara y proyecta el culto con Acapela", "Enlace copiado. Ábrelo en la computadora para preparar el culto.");
+    return shareLink(`${siteOrigin()}/culto`, "Prepara y proyecta el culto con Acapela", "Enlace copiado. Ábrelo en la computadora para preparar el culto.");
   }
 
   return { shareApp, shareCulto };

@@ -20,6 +20,9 @@ export default withNuxt(antfu({
     "**/migrations/*",
     "scripts/**",
     "legacy-vercel/**",
+    // The Android app (capacitor.config.ts): generated builds and the copied web bundle.
+    "android/**",
+    ".nuxt-android/**",
   ],
 }, {
   rules: {
