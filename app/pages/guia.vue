@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { useMediaQuery } from "@vueuse/core";
-
 import { GUIDE_TOURS } from "~/utils/guide-tours";
 
 // The help centre (as in Superbiblia's Guía): repeat the guided tours and
@@ -10,8 +8,9 @@ useHead({ title: "Guía" });
 const guide = useGuide();
 const culto = useCultoStore();
 const programs = useProgramsStore();
-// Culto is a computer task (same breakpoint as its button in the header).
-const isLarge = useMediaQuery("(min-width: 1024px)");
+// On an iPhone or an iPad the answers never offer the Android app
+// (use-platform.ts: one install per device).
+const { ios } = usePlatform();
 
 // Where each tour is taken. The live console needs a service with
 // something in it; the program, one received on this phone. The remote's
@@ -21,13 +20,9 @@ const tours = computed(() => [
   { id: "buscar", path: "/search" },
   { id: "favoritos", path: "/favorites" },
   { id: "ajustes", path: "/settings" },
-  // On a phone too: a church without a computer prepares and leads the
-  // service there (see Ajustes and the home page).
-  ...(isLarge.value || culto.current?.items.length
-    ? [
-        { id: "culto", path: "/culto" },
-      ]
-    : []),
+  // Everywhere: the service is prepared on the computer or the phone, and
+  // led from either (the home's «Para quien dirige», Ajustes).
+  { id: "culto", path: "/culto" },
   ...(culto.current?.items.length
     ? [
         { id: "vivo", path: "/culto/vivo" },
@@ -60,11 +55,11 @@ function showAgain() {
 const FAQ = [
   {
     label: "¿Funciona sin conexión?",
-    content: "Sí. El himnario se guarda en tu dispositivo la primera vez que lo abres, y después puedes cantar sin internet. Las Biblias de las lecturas del culto también se descargan una sola vez. Lo único que necesita conexión es seguir el culto en vivo desde el teléfono y el mando.",
+    content: `Sí. El himnario se guarda en tu dispositivo la primera vez que lo abres, y después puedes cantar sin internet. Las Biblias de las lecturas del culto también se descargan una sola vez. Proyectar tampoco la necesita${ios ? "" : ", ni en la ventana del proyector ni en el televisor conectado a la app de Android"}. Lo único que necesita conexión es que la congregación siga el culto en su teléfono, el mando y el televisor inteligente con acapela.app/tv.`,
   },
   {
     label: "¿Dónde se guardan mis favoritos y mis cultos?",
-    content: "En este dispositivo, dentro del navegador: no hace falta crear una cuenta y no se envían a ningún servidor. Si borras los datos del navegador, se borran también. Para llevar un culto a otra computadora, descárgalo como archivo desde el menú del culto (…) y ábrelo allí con «Abrir archivo…» o arrastrándolo a la página.",
+    content: "En este dispositivo: no hace falta crear una cuenta y no se envían a ningún servidor. Si borras los datos del navegador, o desinstalas la app, se borran también. Para llevar un culto a otro dispositivo, por ejemplo de la computadora donde lo preparaste al teléfono desde donde lo diriges, descárgalo como archivo desde el menú del culto (…), envíatelo por correo o un chat y ábrelo allí con «Abrir archivo…» o arrastrándolo a la página.",
   },
   {
     label: "¿Cómo cambio de himnario?",
@@ -84,15 +79,19 @@ const FAQ = [
   },
   {
     label: "¿Cómo preparo un culto?",
-    content: "En la computadora, en la sección Culto. Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón en PDF o imágenes. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
+    content: "En la computadora, en la sección Culto, o en el teléfono, desde «Para quien dirige» en el inicio (o en Ajustes, «Preparar y proyectar el culto»). Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón en PDF o imágenes. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
   },
   {
-    label: "¿Y si en la iglesia no hay computadora?",
-    content: "Prepáralo y proyéctalo desde el teléfono: en Ajustes, «Preparar y proyectar el culto» (o en el inicio, debajo de «¿Proyectan en tu iglesia?»). Tiene lo mismo que en la computadora. Después, el inicio te muestra «Tu culto» para editarlo o iniciarlo.",
+    label: "¿Puedo dirigir el culto desde el teléfono?",
+    content: `Sí, haya o no computadora en la iglesia. Prepáralo en la computadora (y pásalo al teléfono como archivo) o en el mismo teléfono: tiene lo mismo. ${ios
+      ? "La consola funciona en Safari, y un televisor inteligente proyecta con acapela.app/tv."
+      : "En Android, con la app de Acapela, el televisor muestra solo lo proyectado y el teléfono sigue siendo la consola. En el iPhone, la consola funciona en Safari, y un televisor inteligente proyecta con acapela.app/tv."} En el inicio, «Para quien dirige» te lleva a todo esto.`,
   },
   {
     label: "¿Cómo proyecto en un televisor?",
-    content: "En la consola en vivo, toca «En un televisor». En el navegador del televisor entra a acapela.app/tv y escribe con el control el código de seis letras que te muestra la consola; luego, «Pantalla completa». El televisor muestra lo que pongas al aire, con los mensajes y el QR, y tu teléfono o computadora sigue siendo la consola. Las diapositivas en PDF o imágenes no llegan al televisor: para ellas, conéctalo por cable o duplica la pantalla.",
+    content: `${ios
+      ? ""
+      : "Con la app de Android: conecta el teléfono al televisor (Smart View, Transmitir pantalla o un cable HDMI con adaptador USB-C) y en la consola en vivo toca «Al televisor». El televisor muestra solo lo que pongas al aire, también las diapositivas, y en el teléfono sigues con la consola: el orden, las notas, insertar. Sin la app, con un televisor inteligente: "}en la consola en vivo, toca «En un televisor». En el navegador del televisor entra a acapela.app/tv y escribe con el control el código de seis letras que te muestra la consola; luego, «Pantalla completa». El televisor muestra lo que pongas al aire, con los mensajes y el QR, y tu teléfono o computadora sigue siendo la consola. Las diapositivas en PDF o imágenes no llegan así al televisor: para ellas, ${ios ? "conéctalo por cable a una computadora" : "usa la app de Android o conéctalo por cable a una computadora"}.`,
   },
   {
     label: "¿Puedo insertar algo que no estaba preparado?",
@@ -108,11 +107,21 @@ const FAQ = [
   },
   {
     label: "¿Cómo la instalo?",
-    content: "En Ajustes, «Instalar en este dispositivo». Si no aparece el botón, desde el menú del navegador elige «Instalar app» o «Agregar a la pantalla de inicio»; en el iPhone, en Safari, «Compartir» y luego «Agregar a pantalla de inicio». Se abre como una app más.",
+    content: ios
+      ? "En Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». Se abre como una app más y funciona sin conexión."
+      : "Depende del dispositivo. En un teléfono Android, descarga la app de Acapela desde acapela.app/android (en Ajustes, «Instalar la app de Acapela»): es gratis y, además del himnario, proyecta en el televisor. En el iPhone o el iPad, en Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». En la computadora, en Ajustes, «Instalar en este dispositivo», o desde el menú del navegador, «Instalar app». Se abre como una app más y funciona sin conexión.",
   },
+  ...(ios
+    ? []
+    : [
+        {
+          label: "¿Es segura la app de Android?",
+          content: "Sí. Mientras llega a Google Play se descarga solo desde acapela.app, firmada por Acapela: en acapela.app/android está la huella de la firma para comprobarla. Android pide permiso una vez para instalar apps descargadas por el navegador. La app no pide acceso a tus contactos, fotos ni ubicación.",
+        },
+      ]),
   {
     label: "¿Cómo se actualiza?",
-    content: "Sola. Cuando hay una versión nueva aparece el aviso «Nueva versión disponible»: toca «Recargar» para verla.",
+    content: `Sola: cuando hay una versión nueva aparece el aviso «Nueva versión disponible»; toca «Recargar» para verla.${ios ? "" : " La app de Android se actualiza descargando la versión nueva desde acapela.app/android: se instala encima y conservas tus cultos y favoritos."}`,
   },
 ];
 </script>
@@ -158,8 +167,8 @@ const FAQ = [
             </button>
           </li>
         </ul>
-        <p v-if="!isLarge && !culto.current?.items.length" class="text-sm text-muted">
-          Preparar y proyectar el culto se hace sobre todo en la computadora. Si no hay una, empieza en Ajustes, «Preparar y proyectar el culto»: después sus recorridos aparecen aquí.
+        <p v-if="!culto.current?.items.length" class="text-sm text-muted">
+          El recorrido «Cómo dirigir en vivo» aparece cuando tu culto tenga algo.
         </p>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <UButton

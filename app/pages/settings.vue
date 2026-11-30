@@ -143,8 +143,8 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
                 <span class="text-sm opacity-70">Envía el enlace a quien quieras.</span>
               </span>
             </button>
-            <!-- The service from the phone, for a church without a computer
-              (on a computer it is in the header). -->
+            <!-- The service from the phone (on a computer it is in the
+              header): prepared here or on the computer, led from here. -->
             <NuxtLink
               v-if="!isLarge"
               to="/culto"
@@ -159,7 +159,7 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
               />
               <span class="flex-1 flex flex-col">
                 <span class="font-semibold">Preparar y proyectar el culto</span>
-                <span class="text-sm opacity-70">Desde este teléfono, si no hay computadora: también en un televisor.</span>
+                <span class="text-sm opacity-70">Prepáralo aquí o en la computadora, y dirígelo desde el teléfono.</span>
               </span>
               <Icon
                 name="tabler:chevron-right"

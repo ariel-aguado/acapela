@@ -9,6 +9,9 @@ type GuideSide = "top" | "bottom" | "left" | "right";
 /** From the computer up: one top bar, the reader's list, Culto. Same as `lg`. */
 export const DESKTOP_UP = "(min-width: 64rem)";
 
+/** With a keyboard and a mouse: the console's key hints show (vivo.vue's .kbd-hint). */
+export const KEYBOARD = "(hover: hover) and (pointer: fine)";
+
 export type GuideStep = {
   target: string;
   title: string;
@@ -208,7 +211,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "ajustes-app",
         title: "La aplicación",
-        description: "Instálala para abrirla más rápido y sin conexión, o comparte el enlace con quien quieras.",
+        description: "Instálala para abrirla más rápido y sin conexión (en Android, la app, que además proyecta en el televisor), comparte el enlace con quien quieras o prepara el culto desde aquí.",
         side: "top",
         variants: [
           { media: DESKTOP_UP, side: "right" },
@@ -282,13 +285,13 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-iniciar",
         title: "Iniciar culto",
-        description: "Abre la consola en vivo, desde donde abres el proyector y pasas las pantallas.",
+        description: "Abre la consola en vivo, desde donde proyectas y pasas las pantallas: en la computadora, con la ventana del proyector; en la app de Android, en el televisor conectado al teléfono.",
         side: "bottom",
       },
       {
         target: "culto-menu",
         title: "Más opciones",
-        description: "El tema de la iglesia (nombre, logo, colores y letra), duplicar el culto y descargarlo como archivo para pasarlo a otra computadora.",
+        description: "El tema de la iglesia (nombre, logo, colores y letra), duplicar el culto y descargarlo como archivo para pasarlo a otro dispositivo: prepáralo en la computadora y dirígelo desde el teléfono.",
         side: "left",
       },
     ],
@@ -296,14 +299,20 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
   vivo: {
     id: "vivo",
     title: "Cómo dirigir en vivo",
-    summary: "El proyector, pasar pantallas, negro y logo, mensajes y el mando en el teléfono.",
+    summary: "El proyector o el televisor, pasar pantallas, negro y logo, insertar, mensajes y la congregación.",
     icon: "i-tabler-broadcast",
     steps: [
       {
         target: "vivo-proyector",
         title: "Abre el proyector",
-        description: "Abre el proyector: en la computadora, una ventana que llevas a la pantalla de la iglesia; en la app del teléfono, el televisor conectado. El punto se pone verde cuando proyecta. Con «Presentar aquí» se proyecta en esta misma pantalla.",
+        description: "En la app de Android, «Al televisor» lleva la proyección al televisor conectado al teléfono (Smart View o un cable HDMI) y el teléfono sigue siendo la consola; para quitarla, toca «En el televisor». El punto se pone verde cuando proyecta. «Presentar aquí» proyecta en esta misma pantalla.",
         side: "bottom",
+        variants: [
+          {
+            media: DESKTOP_UP,
+            description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. El punto se pone verde cuando proyecta. Con «Presentar aquí» (F) se proyecta en esta misma pantalla.",
+          },
+        ],
       },
       {
         target: "vivo-al-aire",
@@ -320,14 +329,26 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-siguiente",
         title: "Siguiente",
-        description: "Pasa a la pantalla siguiente y te muestra cuál es. También con → o la barra espaciadora; ← vuelve.",
+        description: "Pasa a la pantalla siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve.",
         side: "top",
+        variants: [
+          {
+            media: KEYBOARD,
+            description: "Pasa a la pantalla siguiente y te muestra cuál es. También con → o la barra espaciadora; ← vuelve.",
+          },
+        ],
       },
       {
         target: "vivo-congregacion",
         title: "Lo que ve la congregación",
-        description: "El contenido, la pantalla en negro (B) o el logo de la iglesia (L), sin perder dónde ibas.",
+        description: "El contenido, la pantalla en negro o el logo de la iglesia, sin perder dónde ibas.",
         side: "top",
+        variants: [
+          {
+            media: KEYBOARD,
+            description: "El contenido, la pantalla en negro (B) o el logo de la iglesia (L), sin perder dónde ibas.",
+          },
+        ],
       },
       {
         target: "vivo-orden",
@@ -344,19 +365,31 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
-        description: "Inserta un himno, una lectura o una pantalla en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Lo que sigue se acomoda solo.",
+        description: "Inserta un himno, una lectura o una pantalla en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
         side: "bottom",
+        variants: [
+          {
+            media: KEYBOARD,
+            description: "Inserta un himno, una lectura o una pantalla en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
+          },
+        ],
       },
       {
         target: "vivo-qr",
         title: "El QR en la pantalla",
-        description: "Muestra el código QR sobre lo proyectado (Q): la congregación lo escanea y sigue el culto en su teléfono.",
+        description: "Muestra el código QR sobre lo proyectado: la congregación lo escanea y sigue el culto en su teléfono. Al lado ves cuántos teléfonos lo siguen.",
         side: "bottom",
+        variants: [
+          {
+            media: KEYBOARD,
+            description: "Muestra el código QR sobre lo proyectado (Q): la congregación lo escanea y sigue el culto en su teléfono. Al lado ves cuántos teléfonos lo siguen.",
+          },
+        ],
       },
       {
         target: "vivo-tv",
-        title: "En un televisor",
-        description: "Un televisor inteligente hace de proyector: en su navegador, acapela.app/tv y el código de la sala. Este dispositivo sigue siendo la consola.",
+        title: "En un televisor inteligente",
+        description: "Sin cables ni la app: en el navegador del televisor, acapela.app/tv y el código de la sala. El televisor hace de proyector y este dispositivo sigue siendo la consola.",
         side: "bottom",
       },
       {
