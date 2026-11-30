@@ -217,13 +217,13 @@ try {
   await page.goto(`${ORIGIN}/guia`)
   await page.waitFor("document.querySelectorAll('[data-guide-tour]').length > 0", 15000)
   const phoneTours = await page.evaluate(`[...document.querySelectorAll('[data-guide-tour]')].map(b => b.dataset.guideTour).join(',')`)
-  check(phoneTours === "cantar,buscar,favoritos,ajustes", `la Guía en el teléfono: los recorridos del himnario (${phoneTours})`)
+  check(phoneTours === "cantar,buscar,favoritos,ajustes,culto", `la Guía en el teléfono: el himnario y preparar el culto, que también se dirige desde el teléfono (${phoneTours})`)
 
   // ---------------------------------------------------------------- computer
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await page.goto(`${ORIGIN}/guia`)
   await page.waitFor("document.querySelector('[data-guide-tour=culto]')", 15000)
-  pass("la Guía en la computadora suma el del culto")
+  pass("la Guía en la computadora tiene el del culto")
   // Repeat the reading's tour from the Guía.
   await page.evaluate(`document.querySelector('[data-guide-tour=cantar]').click()`)
   await waitPopover(page, "El himno")
