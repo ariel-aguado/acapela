@@ -9,9 +9,12 @@ const props = withDefaults(defineProps<{
   heading?: string;
   /** Submit button label. */
   actionLabel?: string;
+  /** The same, beside the number field on a phone. */
+  shortActionLabel?: string;
 }>(), {
   heading: "Ir al himno",
   actionLabel: "Ir al himno",
+  shortActionLabel: "Ir",
 });
 const emit = defineEmits<{
   (e: "update:open", value: boolean): void;
@@ -67,8 +70,14 @@ function onInput(e: Event) {
 // touch screens. Skip that when the dialog was used with a finger or mouse;
 // keep it for keyboard users, who need to see where they are.
 let lastInput: "pointer" | "keyboard" = "pointer";
-function onPointer() {
+function onPointer(e: PointerEvent) {
   lastInput = "pointer";
+  // A touch anywhere else in the sheet (its title, the preview, the empty
+  // space) lowers the keyboard, and Android's autofill strip with it.
+  const field = inputComp.value?.inputRef;
+  const target = e.target as Element;
+  if (field && field === document.activeElement && field.closest("[role=dialog]")?.contains(target) && !target.closest("input, button, a"))
+    field.blur();
 }
 function onKey(e: KeyboardEvent) {
   // Only Tab: phones send Enter from the on-screen "Ir" key.
@@ -137,36 +146,50 @@ watch(
     :ui="{ description: 'sr-only' }"
   >
     <template #body>
-      <!-- Not a <form>, and the field has no name: Chrome on Android shows
-        its autofill strip (passwords, cards, addresses) above the keyboard
-        for form fields, covering the "Ir" button. Enter is handled here. -->
+      <!-- Not a <form>, and the field has no name, so Chrome on Android has
+        less reason to show its autofill strip (passwords, cards, addresses)
+        above the keyboard; it still may, and the web can't turn it off. So on
+        a phone the action sits beside the number, at the top of the sheet,
+        where nothing that rises from below covers it; the keyboard's own
+        "Ir" key (Enter, handled here) does the same. -->
       <div class="flex flex-col gap-3">
         <label for="go-to-hymn-input" class="text-sm">
           Número del himno
         </label>
-        <UInput
-          id="go-to-hymn-input"
-          ref="inputComp"
-          :model-value="value"
-          type="text"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          enterkeyhint="go"
-          autocomplete="off"
-          autocorrect="off"
-          spellcheck="false"
-          data-1p-ignore
-          data-lpignore="true"
-          size="xl"
-          class="w-full"
-          :color="error ? 'error' : 'primary'"
-          :highlight="!!error"
-          :ui="{ base: 'h-14 text-2xl font-bold tabular-nums' }"
-          :aria-invalid="!!error"
-          aria-describedby="go-to-hymn-hint"
-          @input="onInput"
-          @keydown.enter.prevent="submit"
-        />
+        <div class="flex gap-2">
+          <UInput
+            id="go-to-hymn-input"
+            ref="inputComp"
+            :model-value="value"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            enterkeyhint="go"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            data-1p-ignore
+            data-lpignore="true"
+            size="xl"
+            class="min-w-0 flex-1"
+            :color="error ? 'error' : 'primary'"
+            :highlight="!!error"
+            :ui="{ base: 'h-14 text-2xl font-bold tabular-nums' }"
+            :aria-invalid="!!error"
+            aria-describedby="go-to-hymn-hint"
+            @input="onInput"
+            @keydown.enter.prevent="submit"
+          />
+          <UButton
+            v-if="isPhone"
+            size="xl"
+            class="h-14 shrink-0 px-5 text-lg"
+            :label="shortActionLabel"
+            trailing-icon="i-tabler-arrow-right"
+            :disabled="!canGo"
+            @click="submit"
+          />
+        </div>
         <p
           id="go-to-hymn-hint"
           class="text-sm -mt-1"
@@ -193,7 +216,9 @@ watch(
         </div>
       </div>
     </template>
-    <template #footer>
+    <!-- On a phone the sheet closes by sliding it down or tapping outside,
+      and its action is beside the field. -->
+    <template v-if="!isPhone" #footer>
       <div class="flex justify-end gap-2 w-full">
         <UButton
           color="neutral"
