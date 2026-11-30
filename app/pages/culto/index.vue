@@ -67,6 +67,33 @@ async function choose(id: string) {
 // the next one from the screens («Siguiente») scrolls the list only when
 // the element was out of view.
 const isWide = useMediaQuery("(min-width: 1280px)");
+
+// One under the other, the chosen element's screens and its settings, with
+// a bar to go between them; lit, the one in view: the settings once their
+// top passes the middle of the window.
+type SelectedPart = "screens" | "settings";
+const selectedParts: { id: SelectedPart; label: string; icon: string }[] = [
+  { id: "screens", label: "Pantallas", icon: "i-tabler-device-desktop" },
+  { id: "settings", label: "Ajustes", icon: "i-tabler-adjustments" },
+];
+const selectedScreens = useTemplateRef<HTMLElement>("selectedScreens");
+const selectedSettings = useTemplateRef<HTMLElement>("selectedSettings");
+const selectedPart = ref<SelectedPart>("screens");
+function updateSelectedPart() {
+  const top = selectedSettings.value?.getBoundingClientRect().top;
+  if (top !== undefined) {
+    selectedPart.value = top < window.innerHeight / 2
+      ? "settings"
+      : "screens";
+  }
+}
+function goToPart(part: SelectedPart) {
+  const el = part === "screens"
+    ? selectedScreens.value
+    : selectedSettings.value;
+  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+watch(selectedId, () => nextTick(updateSelectedPart));
 watch(selectedId, async (id) => {
   if (!isLarge.value || !id)
     return;
@@ -849,6 +876,7 @@ onMounted(() => {
 <template>
   <div
     class="page-scroll relative"
+    @scroll.passive="updateSelectedPart"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
     @drop="onDrop"
@@ -1287,11 +1315,38 @@ onMounted(() => {
           class="flex flex-col gap-5 min-w-0 scroll-mt-20"
           aria-label="Elemento elegido"
         >
+          <!-- One under the other (phone, tablet): a small bar, held under the
+            top bar while this element is in sight, to go between its screens
+            and its settings; it lights the one in view (NN/g: sticky in-page
+            links show where you are, and stay small). Both stay on the page,
+            in one scroll: no tabs hiding one of them. -->
+          <nav
+            v-if="!isWide"
+            class="glass sticky top-1 z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
+            aria-label="Ir a las pantallas o a los ajustes"
+            data-selected-switch
+          >
+            <UButton
+              v-for="part in selectedParts"
+              :key="part.id"
+              :icon="part.icon"
+              :label="part.label"
+              :color="selectedPart === part.id ? 'primary' : 'neutral'"
+              :variant="selectedPart === part.id ? 'soft' : 'ghost'"
+              :aria-current="selectedPart === part.id ? 'location' : undefined"
+              class="justify-center rounded-full px-4"
+              @click="goToPart(part.id)"
+            />
+          </nav>
           <div class="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] items-start">
             <!-- The screens stay at the top while the panel beside them scrolls. -->
             <!-- Sticky 1rem from the window's top: the page box has the bar's
               height as top padding, but the bar goes up with the page. -->
-            <div class="flex flex-col gap-3 min-w-0" :class="{ 'sticky top-[calc(1rem-var(--bar-top))] z-10': isWide }">
+            <div
+              ref="selectedScreens"
+              class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
+              :class="{ 'sticky top-[calc(1rem-var(--bar-top))] z-10': isWide }"
+            >
               <p v-if="selected.status === 'error' && selected.all.length" class="rounded-2xl bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
                 {{ selected.error }}
               </p>
@@ -1315,7 +1370,7 @@ onMounted(() => {
                 />
               </CultoPanel>
             </div>
-            <div class="rounded-2xl p-4 bg-default shadow-card">
+            <div ref="selectedSettings" class="rounded-2xl p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
               <CultoSectionEditor
                 v-if="selectedSection"
                 :key="selectedSection.id"
@@ -1346,12 +1401,7 @@ onMounted(() => {
       class="hidden"
       @change="onImportFile"
     >
-    <AppGoToHymn
-      v-model:open="pickHymn"
-      heading="Agregar un himno"
-      action-label="Agregar"
-      @go="addHymn"
-    />
+    <CultoAddHymnDialog v-model:open="pickHymn" @go="addHymn" />
   </div>
 </template>
 
