@@ -68,23 +68,23 @@ async function choose(id: string) {
 // the element was out of view.
 const isWide = useMediaQuery("(min-width: 1280px)");
 
-// One under the other, the chosen element's screens and its settings, with
-// a bar to go between them; lit, the one in view: the settings once their
-// top passes the middle of the window.
+// One under the other, the chosen element's settings and then its screens
+// (the preview), with a bar to go between them; lit, the one in view: the
+// preview once its top passes the middle of the window.
 type SelectedPart = "screens" | "settings";
 const selectedParts: { id: SelectedPart; label: string; icon: string }[] = [
-  { id: "screens", label: "Vista previa", icon: "i-tabler-device-desktop" },
   { id: "settings", label: "Ajustes", icon: "i-tabler-adjustments" },
+  { id: "screens", label: "Vista previa", icon: "i-tabler-device-desktop" },
 ];
 const selectedScreens = useTemplateRef<HTMLElement>("selectedScreens");
 const selectedSettings = useTemplateRef<HTMLElement>("selectedSettings");
-const selectedPart = ref<SelectedPart>("screens");
+const selectedPart = ref<SelectedPart>("settings");
 function updateSelectedPart() {
-  const top = selectedSettings.value?.getBoundingClientRect().top;
+  const top = selectedScreens.value?.getBoundingClientRect().top;
   if (top !== undefined) {
     selectedPart.value = top < window.innerHeight / 2
-      ? "settings"
-      : "screens";
+      ? "screens"
+      : "settings";
   }
 }
 function goToPart(part: SelectedPart) {
@@ -1323,7 +1323,7 @@ onMounted(() => {
           <nav
             v-if="!isWide"
             class="glass sticky top-1 z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
-            aria-label="Ir a la vista previa o a los ajustes"
+            aria-label="Ir a los ajustes o a la vista previa"
             data-selected-switch
           >
             <UButton
@@ -1338,8 +1338,23 @@ onMounted(() => {
               @click="goToPart(part.id)"
             />
           </nav>
-          <div class="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] items-start">
-            <!-- The screens stay at the top while the panel beside them scrolls. -->
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] items-start">
+            <div ref="selectedSettings" class="min-w-0 rounded-2xl p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
+              <CultoSectionEditor
+                v-if="selectedSection"
+                :key="selectedSection.id"
+                :section="selectedSection"
+                @remove="removeSection(selectedSection)"
+              />
+              <CultoItemEditor
+                v-else
+                :key="selected.item.id"
+                :entry="selected"
+                @remove="removeItem(selected.item.id)"
+              />
+            </div>
+            <!-- The screens (the preview), on the right, stay at the top while
+              the settings beside them scroll. -->
             <!-- Sticky 1rem from the window's top: the page box has the bar's
               height as top padding, but the bar goes up with the page. -->
             <div
@@ -1369,20 +1384,6 @@ onMounted(() => {
                   @complete="focusEditorField"
                 />
               </CultoPanel>
-            </div>
-            <div ref="selectedSettings" class="rounded-2xl p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
-              <CultoSectionEditor
-                v-if="selectedSection"
-                :key="selectedSection.id"
-                :section="selectedSection"
-                @remove="removeSection(selectedSection)"
-              />
-              <CultoItemEditor
-                v-else
-                :key="selected.item.id"
-                :entry="selected"
-                @remove="removeItem(selected.item.id)"
-              />
             </div>
           </div>
         </section>
