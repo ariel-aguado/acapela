@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { roomUrl } from "~/utils/culto/relay";
+import { roomUrl, siteOrigin } from "~/utils/culto/relay";
 
 // Projecting on a smart TV (or any screen with a browser) from the device
 // that leads the service, a phone included: the TV opens acapela.app/tv and
@@ -9,10 +9,10 @@ const props = defineProps<{ code: string | null }>();
 const open = defineModel<boolean>("open", { required: true });
 
 const tvHost = computed(() => import.meta.client
-  ? `${window.location.host}/tv`
+  ? `${new URL(siteOrigin()).host}/tv`
   : "acapela.app/tv");
 const directLink = computed(() => props.code && import.meta.client
-  ? `${window.location.origin}/tv?sala=${props.code}`
+  ? `${siteOrigin()}/tv?sala=${props.code}`
   : "");
 const { show: toast } = useUndoToast();
 async function copy() {

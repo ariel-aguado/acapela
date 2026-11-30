@@ -32,3 +32,6 @@ local.db*
 # repository and never in this public one (see data/biblias/README.md).
 public/bibles/
 data/biblias/*.sqlite
+
+# Android app build (see capacitor.config.ts)
+.nuxt-android

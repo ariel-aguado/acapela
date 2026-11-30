@@ -302,7 +302,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-proyector",
         title: "Abre el proyector",
-        description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. Con «Presentar aquí» (F) se proyecta en esta misma pantalla.",
+        description: "Abre el proyector: en la computadora, una ventana que llevas a la pantalla de la iglesia; en la app del teléfono, el televisor conectado. El punto se pone verde cuando proyecta. Con «Presentar aquí» se proyecta en esta misma pantalla.",
         side: "bottom",
       },
       {

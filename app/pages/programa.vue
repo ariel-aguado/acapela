@@ -7,7 +7,7 @@ import type { CultoItem } from "~~/lib/culto";
 
 import { cultoWhen } from "~/stores/culto";
 import { decodeProgram, encodeProgram, passageKey, programUrl } from "~/utils/culto/program";
-import { fetchRoomProgram, followRoom, qrSvg, roomUrl } from "~/utils/culto/relay";
+import { fetchRoomProgram, followRoom, qrSvg, roomUrl, siteOrigin } from "~/utils/culto/relay";
 import { blocksOf } from "~/utils/culto/sections";
 import { DEFAULT_THEME } from "~~/lib/culto";
 
@@ -491,7 +491,7 @@ watch([
   const encoded = await encodeProgram(data as Program);
   shareUrl.value = sala
     ? `${roomUrl(sala)}#${encoded}`
-    : programUrl(window.location.origin, encoded);
+    : programUrl(siteOrigin(), encoded);
 });
 const shareShort = computed(() => program.value?.sala
   ? roomUrl(program.value.sala)

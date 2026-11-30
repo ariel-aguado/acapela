@@ -1,12 +1,17 @@
 import tailwindcss from "@tailwindcss/vite";
 import { isDevelopment } from "std-env";
 
-import "./lib/env";
+import env from "./lib/env";
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2024-11-01",
   ssr: false,
+  // The Android build (CAPACITOR=1, see capacitor.config.ts) has its own work
+  // folder so it does not clash with a running `nuxt dev`.
+  buildDir: env.CAPACITOR
+    ? ".nuxt-android"
+    : undefined,
   devtools: { enabled: true },
   app: {
     head: {
@@ -178,6 +183,8 @@ export default defineNuxtConfig({
   sourcemap: isDevelopment,
 
   pwa: {
+    // The Android app carries its files inside the APK: no service worker.
+    disable: env.CAPACITOR === "1",
     registerType: "autoUpdate",
     injectRegister: "auto",
     // @vite-pwa/nuxt 2: our own TypeScript worker is built with "buildSW"
@@ -286,7 +293,7 @@ export default defineNuxtConfig({
       globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],
       // Install-time images (store screenshots, link preview) are not
       // needed offline.
-      globIgnores: ["**/screenshots/**", "**/og-image.png"],
+      globIgnores: ["**/screenshots/**", "**/og-image.png", "**/img/android-og.png"],
     },
     devOptions: {
       enabled: false,
