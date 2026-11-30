@@ -73,7 +73,7 @@ const isWide = useMediaQuery("(min-width: 1280px)");
 // top passes the middle of the window.
 type SelectedPart = "screens" | "settings";
 const selectedParts: { id: SelectedPart; label: string; icon: string }[] = [
-  { id: "screens", label: "Pantallas", icon: "i-tabler-device-desktop" },
+  { id: "screens", label: "Vista previa", icon: "i-tabler-device-desktop" },
   { id: "settings", label: "Ajustes", icon: "i-tabler-adjustments" },
 ];
 const selectedScreens = useTemplateRef<HTMLElement>("selectedScreens");
@@ -1323,7 +1323,7 @@ onMounted(() => {
           <nav
             v-if="!isWide"
             class="glass sticky top-1 z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
-            aria-label="Ir a las pantallas o a los ajustes"
+            aria-label="Ir a la vista previa o a los ajustes"
             data-selected-switch
           >
             <UButton
