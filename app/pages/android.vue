@@ -19,6 +19,13 @@ useHead({
 });
 
 const { native, ios } = usePlatform();
+const router = useRouter();
+function back() {
+  if (window.history.state?.back)
+    router.back();
+  else
+    navigateTo("/");
+}
 const { release, loaded, sizeLabel, dateLabel } = useAndroidRelease();
 const isLarge = useMediaQuery("(min-width: 1024px)");
 const pageQr = computed(() => import.meta.client
@@ -43,7 +50,19 @@ const ADDS = [
     <!-- ===================== Hero ===================== -->
     <section class="bg-[#17142b] text-white">
       <div class="mx-auto max-w-6xl px-5 lg:px-10 pt-3 lg:pt-6 pb-0 lg:pb-16">
-        <nav class="flex items-center gap-3" aria-label="Acapela">
+        <nav class="flex items-center gap-2" aria-label="Acapela">
+          <!-- Back where the person came from (the home, Ajustes…); opened
+            straight from a link or the QR, to the home. -->
+          <button
+            type="button"
+            class="-ms-2 grid size-11 shrink-0 place-items-center rounded-full text-[#d6d2ea] hover:bg-white/10 hover:text-white"
+            aria-label="Volver"
+            title="Volver"
+            data-android-back
+            @click="back"
+          >
+            <UIcon name="i-tabler-arrow-left" class="size-6" />
+          </button>
           <NuxtLink to="/" class="flex min-h-11 items-center gap-2.5 font-extrabold text-lg">
             <img src="/logo.svg" alt="" class="size-9">
             Acapela
