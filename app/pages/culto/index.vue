@@ -12,6 +12,7 @@ import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/store
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, titleFromFiles } from "~/utils/culto/import-slides";
+import { deckTitle, MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
 import { itemLook, momentTone, spokenLabel } from "~/utils/culto/moment";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
@@ -548,6 +549,13 @@ async function onSlidesFiles(e: Event) {
     ...(e.target as HTMLInputElement).files ?? [],
   ];
   (e.target as HTMLInputElement).value = "";
+  // A Markdown file is a talk of its own, written as in Slidev.
+  const isMarkdown = (f: File) => /\.(?:md|markdown)$/i.test(f.name) || f.type === "text/markdown";
+  for (const file of files.filter(isMarkdown)) {
+    const text = await file.text();
+    place(culto.newMarkdown(deckTitle(text) || titleFromFiles([file]), text), target);
+  }
+  files.splice(0, files.length, ...files.filter(f => !isMarkdown(f)));
   if (!files.length)
     return;
   importing.value = `Preparando ${files[0]!.name}…`;
@@ -600,6 +608,26 @@ function pickSlidesFor(target: Target) {
   slidesInput.value?.click();
 }
 
+/** Slides written here, in Markdown: a new talk with an example of each kind of slide. */
+function writeSlidesFor(target: Target) {
+  place(culto.newMarkdown("", MARKDOWN_TEMPLATE), target);
+}
+
+const slidesMenu = [
+  [
+    {
+      label: "Escribirlas en Markdown",
+      icon: "i-tabler-markdown",
+      onSelect: () => writeSlidesFor(null),
+    },
+    {
+      label: "Desde PDF, imágenes o .md",
+      icon: "i-tabler-file-upload",
+      onSelect: () => pickSlidesFor(null),
+    },
+  ],
+];
+
 function templateItems(target: Target) {
   return SCREEN_TEMPLATES.map(t => ({
     label: t.label,
@@ -626,7 +654,12 @@ function addMenu(target: Target) {
         onSelect: () => place(culto.newReading("", bible.currentId), target),
       },
       {
-        label: "Diapositivas (PDF o imágenes)",
+        label: "Diapositivas en Markdown",
+        icon: "i-tabler-markdown",
+        onSelect: () => writeSlidesFor(target),
+      },
+      {
+        label: "Diapositivas (PDF, imágenes o .md)",
         icon: "i-tabler-slideshow",
         onSelect: () => pickSlidesFor(target),
       },
@@ -847,7 +880,12 @@ function sectionMenu(section: CultoSection) {
         onSelect: () => pickHymnFor(target),
       },
       {
-        label: "Diapositivas (PDF o imágenes)",
+        label: "Diapositivas en Markdown",
+        icon: "i-tabler-markdown",
+        onSelect: () => writeSlidesFor(target),
+      },
+      {
+        label: "Diapositivas (PDF, imágenes o .md)",
         icon: "i-tabler-slideshow",
         onSelect: () => pickSlidesFor(target),
       },
@@ -1281,18 +1319,21 @@ onMounted(() => {
                     trailing-icon="i-tabler-chevron-down"
                   />
                 </UDropdownMenu>
-                <UButton
-                  color="neutral"
-                  variant="outline"
-                  icon="i-tabler-slideshow"
-                  label="Diapositivas (PDF o imágenes)"
-                  :loading="!!importing"
-                  @click="pickSlidesFor(null)"
-                />
+                <UDropdownMenu :items="slidesMenu">
+                  <UButton
+                    color="neutral"
+                    variant="outline"
+                    icon="i-tabler-slideshow"
+                    label="Diapositivas"
+                    trailing-icon="i-tabler-chevron-down"
+                    :loading="!!importing"
+                    data-add-slides
+                  />
+                </UDropdownMenu>
                 <input
                   ref="slidesFile"
                   type="file"
-                  accept="application/pdf,image/*"
+                  accept="application/pdf,image/*,.md,.markdown,text/markdown"
                   multiple
                   class="hidden"
                   @change="onSlidesFiles"

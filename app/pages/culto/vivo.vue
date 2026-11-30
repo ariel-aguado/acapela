@@ -145,6 +145,16 @@ const liveIndex = computed(() => {
 });
 const live = computed(() => flat.value[liveIndex.value] ?? null);
 const liveEntry = computed(() => entries.value.find(e => e.item.id === live.value?.itemId) ?? null);
+/** The element's notes, and the screen's own (a Markdown slide's <!-- note -->). */
+const liveNotes = computed(() => {
+  const screen = live.value?.screen;
+  return [
+    liveEntry.value?.item.notes?.trim(),
+    screen?.type === "page"
+      ? screen.notes?.trim()
+      : "",
+  ].filter(Boolean).join("\n\n");
+});
 function goTo(index: number) {
   frozen.value = null;
   const target = flat.value[index];
@@ -493,6 +503,7 @@ const FIX_LABELS: Record<CultoItem["kind"], string> = {
   reading: "Corregir la cita",
   hymn: "Editar el himno",
   slides: "Editar las diapositivas",
+  markdown: "Editar las diapositivas",
   screen: "Editar la pantalla",
 };
 /** What its pencil does: a passage is corrected, the rest edited. */
@@ -517,6 +528,7 @@ function applyFix(changes: Partial<CultoItem>, show: "now" | "later" | "none") {
     reading: "Se corrigió la cita",
     hymn: "Se cambió el himno",
     slides: "Se cambiaron las diapositivas",
+    markdown: "Se cambiaron las diapositivas",
     screen: "Se actualizó la pantalla",
   } as const)[item.kind];
   toast(show === "later"
@@ -733,7 +745,9 @@ function publishRemoteState() {
   const item = entries.value.find(e => e.item.id === itemId)?.item;
   publishPrivate(share.roomFor(c.id), remoteKey.value, {
     itemId,
-    notes: item?.notes?.trim() ?? "",
+    notes: item?.id === live.value?.itemId
+      ? liveNotes.value
+      : item?.notes?.trim() ?? "",
     logo: showLogo.value,
     qr: showQr.value,
   }).catch(() => {});
@@ -1577,13 +1591,13 @@ function saveAsService() {
         </CultoPanel>
 
         <CultoPanel
-          v-if="liveEntry?.item.notes"
+          v-if="liveNotes"
           title="Notas para quien dirige"
           icon="i-tabler-notes"
           body-class="px-4 py-3"
         >
           <p class="border-s-2 border-primary ps-3 text-lg leading-snug whitespace-pre-line">
-            {{ liveEntry.item.notes }}
+            {{ liveNotes }}
           </p>
         </CultoPanel>
 

@@ -249,7 +249,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-agregar",
         title: "Agrega lo que va a pasar",
-        description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF o imágenes.",
+        description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown.",
         side: "right",
       },
       {

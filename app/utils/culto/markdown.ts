@@ -1,0 +1,418 @@
+import type { Token, Tokens } from "marked";
+
+import { Marked } from "marked";
+
+import type { ScreenLayout, TextAlign } from "~~/lib/culto";
+
+import type { PageItem } from "./paginate";
+
+import { escapeHtml } from "./screens";
+
+// Slides written in Markdown, as in Slidev (sli.dev): the whole talk in one
+// text, each slide after a line with only «---». A slide can start with a
+// few «key: value» lines between two «---» (its frontmatter), and the last
+// <!-- comment --> of a slide is the note for whoever leads, never shown.
+// Each slide becomes one of Acapela's designed pages (title, quote or text),
+// so it is drawn, paginated, shared and projected like any other screen,
+// with the church's look. Only what a congregation needs is taken: no Vue
+// components, code highlighting, diagrams or formulas; of raw HTML, only its text.
+
+export type DeckMeta = Record<string, string | boolean>;
+
+export type DeckSlide = {
+  /** Its position in the text, hidden ones included: keys stay put when one is hidden. */
+  index: number;
+  meta: DeckMeta;
+  /** The slide's Markdown, without its frontmatter or its notes. */
+  content: string;
+  notes: string;
+};
+
+export type Deck = {
+  /** The first slide's frontmatter (Slidev's headmatter): `title` names the talk. */
+  head: DeckMeta;
+  slides: DeckSlide[];
+};
+
+/** Frontmatter keys understood (Slidev's, plus ours); any other line is the slide's text. */
+const META_KEYS = new Set([
+  "layout",
+  "title",
+  "hide",
+  "disabled",
+  "eyebrow",
+  "align",
+  "class",
+  "background",
+  "transition",
+  "theme",
+  "info",
+  "author",
+  "image",
+  "level",
+  "hideintoc",
+  "clicks",
+  "preload",
+  "fonts",
+  "highlighter",
+  "colorschema",
+  "aspectratio",
+  "canvaswidth",
+  "drawings",
+  "download",
+  "exportfilename",
+  "linenumbers",
+  "mdc",
+  "routermode",
+  "selectable",
+  "titletemplate",
+  "favicon",
+  "addons",
+  "defaults",
+  "css",
+  "src",
+  "zoom",
+].map(k => k.toLowerCase()));
+
+const META_LINE = /^([\w-]+)\s*:(.*)$/;
+
+/** A chunk that is only frontmatter: known keys, and their indented continuations. */
+function asMeta(lines: string[]): DeckMeta | null {
+  const meta: DeckMeta = {};
+  let any = false;
+  for (const line of lines) {
+    if (!line.trim() || line.trimStart().startsWith("#"))
+      continue;
+    const m = META_LINE.exec(line);
+    if (m) {
+      if (!META_KEYS.has(m[1]!.toLowerCase()))
+        return null;
+      const raw = m[2]!.trim().replace(/^(["'])(.*)\1$/, "$2");
+      meta[m[1]!.toLowerCase()] = raw === "true"
+        ? true
+        : raw === "false"
+          ? false
+          : raw;
+      any = true;
+    }
+    else if (!any || !/^(?:\s+\S|-\s)/.test(line)) {
+      return null;
+    }
+  }
+  return any
+    ? meta
+    : null;
+}
+
+const NOTE = /<!--([\s\S]*?)-->\s*$/;
+
+export function parseDeck(source: string): Deck {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  // Split at «---» lines, outside fenced code.
+  const chunks: string[][] = [[]];
+  let fence = "";
+  for (const line of lines) {
+    const f = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      if (!fence)
+        fence = f[1]![0]!;
+      else if (f[1]![0] === fence)
+        fence = "";
+    }
+    if (!fence && /^---\s*$/.test(line))
+      chunks.push([]);
+    else
+      chunks.at(-1)!.push(line);
+  }
+
+  const slides: DeckSlide[] = [];
+  let head: DeckMeta = {};
+  let pending: DeckMeta | null = null;
+  for (const [i, chunk] of chunks.entries()) {
+    // The text starts with «---»: the headmatter comes next.
+    if (i === 0 && !chunk.some(l => l.trim()) && chunks.length > 1)
+      continue;
+    // After a «---», a frontmatter followed by its slide.
+    const meta: DeckMeta | null = i > 0 && pending === null && i < chunks.length - 1
+      ? asMeta(chunk)
+      : null;
+    if (meta) {
+      pending = meta;
+      if (!slides.length)
+        head = meta;
+      continue;
+    }
+    let content = chunk.join("\n");
+    let notes = "";
+    const note = NOTE.exec(content);
+    if (note) {
+      notes = note[1]!.trim();
+      content = content.slice(0, note.index);
+    }
+    content = content.replace(/<!--[\s\S]*?-->/g, "").trim();
+    const slideMeta = pending ?? {};
+    pending = null;
+    // An empty chunk between two «---» without frontmatter is nothing.
+    if (!content && !notes && !Object.keys(slideMeta).length)
+      continue;
+    slides.push({
+      index: slides.length,
+      meta: slideMeta,
+      content,
+      notes,
+    });
+  }
+  return { head, slides };
+}
+
+/** The talk without its notes: what the congregation's phones receive. */
+export function withoutNotes(source: string): string {
+  return source.replace(/<!--[\s\S]*?-->/g, "");
+}
+
+/** The name of a talk: its headmatter's title, or its first heading. */
+export function deckTitle(source: string): string {
+  const deck = parseDeck(source);
+  const title = deck.head.title;
+  if (typeof title === "string" && title.trim())
+    return title.trim();
+  return /^#{1,2} (\S.*)$/m.exec(deck.slides[0]?.content ?? "")?.[1]?.replace(/[*_`]/g, "").trim() ?? "";
+}
+
+// ------------------------------------------------------------ rendering
+
+/** The text of raw HTML: no tags, nor what scripts and styles hold. */
+function stripTags(html: string): string {
+  return html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[ \t]+/g, " ");
+}
+
+/**
+ * Markdown to HTML for the projector, safe for text written by someone else
+ * (a program shared by link): raw HTML is only its text, links are only their text
+ * and images are only those on the web (https).
+ */
+const md = new Marked({
+  gfm: true,
+  breaks: true,
+  renderer: {
+    // Raw HTML: only its text (<v-click> and the like wrap Markdown that is kept).
+    html(token) {
+      if (/^<br\s*\/?>$/i.test(token.text.trim()))
+        return "<br>";
+      const text = escapeHtml(stripTags(token.text)).trim();
+      return text && "block" in token && token.block
+        ? `<p>${text}</p>`
+        : text;
+    },
+    link({ tokens }) {
+      return this.parser.parseInline(tokens);
+    },
+    image({ href, text }) {
+      return /^https:\/\//i.test(href)
+        ? `<img class="md-img" src="${escapeHtml(href)}" alt="${escapeHtml(text)}">`
+        : "";
+    },
+  },
+});
+
+const ENTITIES: Record<string, string> = {
+  "amp": "&",
+  "lt": "<",
+  "gt": ">",
+  "quot": "\"",
+  "#39": "'",
+};
+
+/** The text of inline tokens, without their marks. */
+function plain(tokens: Token[] | undefined): string {
+  return (tokens ?? []).map((t) => {
+    if (t.type === "html") {
+      return /^<br/i.test(t.raw)
+        ? "\n"
+        : "";
+    }
+    if (t.type === "br")
+      return "\n";
+    if (t.type === "image")
+      return "";
+    if ("tokens" in t && t.tokens?.length)
+      return plain(t.tokens);
+    return "text" in t
+      ? t.text.replace(/&(amp|lt|gt|quot|#39);/g, (_: string, e: string) => ENTITIES[e]!)
+      : "";
+  }).join("");
+}
+
+const TITLE_LAYOUTS = new Set([
+  "cover",
+  "intro",
+  "center",
+  "section",
+  "end",
+  "fact",
+  "statement",
+]);
+const ALIGNS = new Set(["start", "center", "end"]);
+const ATTRIBUTION = /^\s*(?:[—–]|--|-)\s*/;
+
+export type SlidePage = {
+  layout: Extract<ScreenLayout, "title" | "quote" | "text">;
+  eyebrow: string;
+  title: string;
+  reference: string;
+  align?: TextAlign;
+  /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
+  pieces: PageItem[];
+};
+
+function piece(id: string, html: string, keepNext = false): PageItem {
+  return {
+    id,
+    key: id,
+    html,
+    keepNext,
+    breakBefore: false,
+    split: null,
+    part: 0,
+    render: inner => inner,
+  };
+}
+
+/** A quote and who said it: «> texto» and «— Salmos 91:1» (inside the quote or after it). */
+function asQuote(tokens: Token[]): { title: string; reference: string } | null {
+  const [quote, after, ...rest] = tokens;
+  if (quote?.type !== "blockquote" || rest.length || (after && after.type !== "paragraph"))
+    return null;
+  const lines = plain((quote as Tokens.Blockquote).tokens.flatMap(t => [
+    ...("tokens" in t && t.tokens
+      ? t.tokens
+      : [t]),
+    { type: "br", raw: "\n" } as Token,
+  ])).split("\n").map(l => l.trim()).filter(Boolean);
+  let reference = after
+    ? plain((after as Tokens.Paragraph).tokens).trim()
+    : "";
+  if (!reference && lines.length > 1 && ATTRIBUTION.test(lines.at(-1)!))
+    reference = lines.pop()!;
+  return {
+    title: lines.join(" "),
+    reference: reference.replace(ATTRIBUTION, ""),
+  };
+}
+
+/** One slide as a designed page. `idPrefix` keeps its pieces apart from the other slides'. */
+export function slidePage(slide: DeckSlide, idPrefix: string): SlidePage {
+  const tokens = md.lexer(slide.content.replace(/^::\w+::\s*$/gm, ""))
+    .filter(t => t.type !== "space" && t.type !== "def" && t.type !== "hr");
+  const meta = slide.meta;
+  const asked = String(meta.layout ?? (slide.index === 0
+    ? "cover"
+    : "default")).toLowerCase();
+  const align = typeof meta.align === "string" && ALIGNS.has(meta.align)
+    ? meta.align as TextAlign
+    : undefined;
+  const eyebrow = typeof meta.eyebrow === "string"
+    ? meta.eyebrow
+    : "";
+  const base = { eyebrow, align };
+
+  // A quote: asked for, or a slide that is only a quote.
+  if (asked === "quote" || !meta.layout) {
+    const quote = asQuote(tokens);
+    if (quote) {
+      return {
+        ...base,
+        layout: "quote",
+        ...quote,
+        pieces: [],
+      };
+    }
+  }
+
+  const first = tokens[0];
+  const heading = first?.type === "heading" && (first as Tokens.Heading).depth <= 2
+    ? plain((first as Tokens.Heading).tokens).trim()
+    : "";
+  const rest = heading
+    ? tokens.slice(1)
+    : tokens;
+
+  // A title slide: a heading and, at most, one line under it.
+  if (TITLE_LAYOUTS.has(asked) && heading && (rest.length === 0 || (rest.length === 1 && rest[0]!.type === "paragraph"))) {
+    return {
+      ...base,
+      layout: "title",
+      title: heading,
+      reference: rest[0]
+        ? plain((rest[0] as Tokens.Paragraph).tokens).replace(/\n/g, " ").trim()
+        : "",
+      pieces: [],
+    };
+  }
+
+  const pieces: PageItem[] = [];
+  for (const [i, token] of rest.entries()) {
+    const id = `${idPrefix}b${i}`;
+    if (token.type === "heading") {
+      const level = (token as Tokens.Heading).depth <= 2
+        ? 2
+        : 3;
+      pieces.push(piece(id, `<p class="md-h md-h${level}">${md.parseInline(token.text, { async: false })}</p>`, true));
+    }
+    else if (token.type === "list") {
+      // Each item a piece of its own, so a long list goes on to the next screen.
+      const list = token as Tokens.List;
+      const start = typeof list.start === "number"
+        ? list.start
+        : 1;
+      list.items.forEach((li, j) => {
+        pieces.push(piece(`${id}.${j}`, md.parser([
+          {
+            ...list,
+            start: start + j,
+            items: [li],
+          },
+        ]).replace(/^<(ul|ol)/, "<$1 class=\"md-list\"")));
+      });
+    }
+    else {
+      const html = md.parser([token]);
+      if (html.trim())
+        pieces.push(piece(id, html));
+    }
+  }
+  return {
+    ...base,
+    layout: "text",
+    title: heading,
+    reference: "",
+    // Asked to be a title but with more on it: centred, like a cover.
+    align: align ?? (meta.layout && TITLE_LAYOUTS.has(asked)
+      ? "center"
+      : undefined),
+    pieces,
+  };
+}
+
+/** What a new Markdown element starts with: an example of each kind of slide. */
+export const MARKDOWN_TEMPLATE = `# Título de la predicación
+
+Juan 3:16
+
+---
+
+## Primer punto
+
+- Una idea, en una línea
+- Otra idea, con **énfasis**
+
+<!-- Notas para quien dirige: no se proyectan. -->
+
+---
+
+> Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito.
+> — Juan 3:16
+`;

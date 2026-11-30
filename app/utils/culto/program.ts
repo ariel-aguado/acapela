@@ -1,6 +1,8 @@
 import type { VerseRow } from "~~/lib/bible";
 import type { Background, Culto, CultoItem, CultoSection, ProjectionTheme } from "~~/lib/culto";
 
+import { withoutNotes } from "./markdown";
+
 // The service's program for the congregation: what the screen will show,
 // read-only, to follow it on a phone. It travels inside a link, after the
 // «#» (acapela.app/programa#v1.…), compressed: the server never receives
@@ -78,6 +80,9 @@ function forCongregation(item: CultoItem): CultoItem {
     delete copy.background;
   if (copy.kind === "screen")
     delete copy.mediaId;
+  // A talk's notes are for whoever leads it.
+  if (copy.kind === "markdown")
+    copy.markdown = withoutNotes(copy.markdown);
   return copy;
 }
 

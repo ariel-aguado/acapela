@@ -120,6 +120,7 @@ const TITLES: Record<CultoItem["kind"], string> = {
   reading: "Corregir la cita",
   hymn: "Editar el himno",
   slides: "Editar las diapositivas",
+  markdown: "Editar las diapositivas",
   screen: "Editar la pantalla",
 };
 const title = computed(() => TITLES[props.entry?.item.kind ?? "screen"]);

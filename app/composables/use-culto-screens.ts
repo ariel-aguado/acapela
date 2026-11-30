@@ -2,10 +2,11 @@ import type { PageItem } from "~/utils/culto/paginate";
 import type { SharedPassage } from "~/utils/culto/program";
 import type { Screen } from "~/utils/culto/screens";
 import type { VerseRow } from "~~/lib/bible";
-import type { CultoItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
+import type { CultoItem, MarkdownItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
 import type { Song } from "~~/lib/types";
 
 import { resolveLook } from "~/utils/culto/look";
+import { parseDeck, slidePage } from "~/utils/culto/markdown";
 import { paginate } from "~/utils/culto/paginate";
 import { passageKey } from "~/utils/culto/program";
 import { PAGE_BODY_PX, renderPage, textPieces, versePieces } from "~/utils/culto/screens";
@@ -266,6 +267,53 @@ async function screenPages(item: ScreenItem, theme: ProjectionTheme, prefix = ""
   }));
 }
 
+/**
+ * A Markdown talk: each slide a designed page (title, quote or text), its
+ * text paginated like any other when it does not fit. Slides hidden in the
+ * text (`hide: true`) are left out; keys go by the slide's place in the text.
+ */
+async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promise<Natural["screens"]> {
+  const font = resolveLook(theme, item).font;
+  const screens: Natural["screens"] = [];
+  for (const slide of parseDeck(item.markdown).slides) {
+    if (slide.meta.hide === true || slide.meta.disabled === true)
+      continue;
+    const page = slidePage(slide, `${item.id}:s${slide.index}:`);
+    const base: PageScreen = {
+      type: "page",
+      layout: page.layout,
+      eyebrow: page.eyebrow,
+      title: page.title,
+      reference: page.reference,
+      html: "",
+      footer: theme.churchName,
+      counter: "",
+      scale: item.scale ?? 1,
+      align: page.align,
+      ...(slide.notes
+        ? { notes: slide.notes }
+        : {}),
+    };
+    if (page.layout !== "text" || !page.pieces.length) {
+      screens.push({ key: `s${slide.index}`, screen: base, natural: 0 });
+      continue;
+    }
+    const pages = await paginatePage(base, withBreaks(page.pieces, item.breaks), font);
+    pages.forEach((p, i) => screens.push({
+      ...pageMeta(p, i),
+      natural: 0,
+      screen: {
+        ...base,
+        title: i === 0
+          ? base.title
+          : "",
+        html: p.map(piece => piece.html).join(""),
+      },
+    }));
+  }
+  return screens.map((s, i) => ({ ...s, natural: i }));
+}
+
 /** Passages given with the service (a shared program): no Bible is read. */
 type Passages = Record<string, SharedPassage> | undefined;
 
@@ -506,7 +554,7 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
       return item.title.trim() || item.eyebrow.trim() || SCREEN_LAYOUT_LABELS[item.layout];
     if (item.kind === "reading")
       return item.reference;
-    if (item.kind === "slides")
+    if (item.kind === "slides" || item.kind === "markdown")
       return item.title.trim() || "Diapositivas";
     return `Himno ${item.songId}`;
   }
@@ -601,16 +649,21 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
     };
   }
 
-  function compute(item: Extract<CultoItem, { kind: "reading" | "screen" }>, sig: string) {
+  function compute(item: Extract<CultoItem, { kind: "reading" | "screen" | "markdown" }>, sig: string) {
     if (pending.has(sig))
       return;
     pending.add(sig);
     const run: Promise<Natural> = item.kind === "reading"
       ? readingPages(item, theme.value, "", toValue(options.passages))
-      : momentPages(item, theme.value, toValue(options.passages)).then(result => ({
-          label: labelOf(item),
-          ...result,
-        }));
+      : item.kind === "markdown"
+        ? markdownPages(item, theme.value).then(screens => ({
+            label: labelOf(item),
+            screens,
+          }))
+        : momentPages(item, theme.value, toValue(options.passages)).then(result => ({
+            label: labelOf(item),
+            ...result,
+          }));
     run
       .then(result => setResult(item.id, sig, result))
       .catch(err => setResult(item.id, sig, {

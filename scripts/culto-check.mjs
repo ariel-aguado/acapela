@@ -341,6 +341,33 @@ try {
   check(size[0] === 1920, `cada página queda como imagen de ${size[0]}×${size[1]}`)
   await shot(page, "diapositivas")
 
+  // A Markdown file, as in Slidev, becomes slides that are pages: a cover,
+  // a quote and a list (the hidden one left out), with the church's look.
+  const { root: rm } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
+  const { nodeId: nm } = await page.send("DOM.querySelector", { nodeId: rm.nodeId, selector: "input[type=file][multiple]" })
+  await page.send("DOM.setFileInputFiles", { nodeId: nm, files: [path.resolve("scripts/fixtures/diapositivas.md")] })
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La gracia de Dios') && l.innerText.includes('3 pantallas'))`, 20000)
+    .catch(async (err) => {
+      console.log("  pantalla:", JSON.stringify(await page.evaluate("document.body.innerText.slice(0, 1500)")))
+      throw err
+    })
+  pass("un .md al estilo Slidev se convierte en «La gracia de Dios» con 3 pantallas (la oculta no)")
+  const mdPages = await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].map(p => p.className.match(/page--(\\w+)/)?.[1])`)
+  check(mdPages.join() === "title,quote,text", `portada, cita y texto (${mdPages.join(", ")})`)
+  const mdList = await page.evaluate(`(() => { const p = [...document.querySelectorAll('[data-screen] .page--text')].at(-1); return { items: p?.querySelectorAll('li').length ?? 0, script: !!p?.querySelector('script'), text: p?.innerText ?? '' } })()`)
+  check(mdList.items === 3 && !mdList.script && mdList.text.includes("Para gloria de Dios"), `la lista con sus 3 puntos, sin el script (${mdList.items}, script: ${mdList.script})`)
+  check(!(await page.evaluate("document.title")).includes("hackeado"), "el HTML del archivo no se ejecuta")
+  const quoteRef = await page.evaluate(`document.querySelector('[data-screen] .page--quote .page-reference')?.innerText ?? ''`)
+  check(quoteRef.includes("Efesios 2:8"), `la cita con su referencia («${quoteRef}»)`)
+  // Writing one more slide in the editor adds a screen.
+  await page.evaluate(`(() => { const t = document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea'); t.value += '\\n\\n---\\n\\n## Una más\\n\\nTexto nuevo'; t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await page.waitFor(`document.querySelectorAll('[data-screen] .page').length === 4`, 15000)
+  pass("escribir «---» y otra diapositiva en el editor agrega una pantalla")
+  await shot(page, "markdown")
+  await page.evaluate(`document.querySelectorAll('[data-screen]')[2].click()`)
+  await sleep(700)
+  await shot(page, "markdown-lista")
+
   // Live: L shows the church's logo screen.
   await page.goto(`${ORIGIN}/culto/vivo`)
   await page.waitFor("document.querySelector('#v-live')", 20000)

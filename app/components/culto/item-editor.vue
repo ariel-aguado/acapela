@@ -53,6 +53,7 @@ const title = field("title");
 const reference = field("reference");
 const body = field("body");
 const notes = field("notes");
+const markdown = field("markdown");
 /** The texts' models, by field (refs inside an object stay refs in the template). */
 const fieldModels = { eyebrow, title, reference, body };
 
@@ -182,6 +183,51 @@ async function onImage(e: Event) {
 }
 
 // Slides: more pages from a PDF or images, after the ones it has.
+// ------------------------------------------------------------ markdown
+// The talk is one text, as in Slidev: «---» starts a new slide.
+const markdownArea = useTemplateRef<{ textareaRef?: HTMLTextAreaElement }>("markdownArea");
+function addMarkdownSlide() {
+  const text = markdown.value.replace(/\s+$/, "");
+  markdown.value = `${text}${text ? "\n\n---\n\n" : ""}## `;
+  nextTick(() => {
+    const el = markdownArea.value?.textareaRef;
+    if (el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+      el.scrollTop = el.scrollHeight;
+    }
+  });
+}
+function downloadMarkdown() {
+  const it = item.value;
+  if (it.kind !== "markdown")
+    return;
+  const name = (it.title.trim() || "diapositivas").replace(/[\\/:*?"<>|]+/g, "-");
+  const url = URL.createObjectURL(new Blob([it.markdown], { type: "text/markdown;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const markdownInput = useTemplateRef<HTMLInputElement>("markdownFile");
+async function onMarkdownFile(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  (e.target as HTMLInputElement).value = "";
+  if (file)
+    set({ markdown: await file.text() } as Partial<CultoItem>);
+}
+const MARKDOWN_HELP: [string, string][] = [
+  ["---", "en una línea sola: diapositiva nueva"],
+  ["# Título", "una portada (la primera) o el título de la diapositiva"],
+  ["- idea", "una lista; 1. para numerarla"],
+  ["**negrita**  *cursiva*", "énfasis"],
+  ["> cita\n> — Salmos 91:1", "una cita con su referencia"],
+  ["<!-- nota -->", "al final: nota para quien dirige"],
+  ["layout: cover", "entre dos ---, arriba: portada; también quote, center"],
+  ["hide: true", "entre dos ---, arriba: no se proyecta"],
+];
+
 const pagesInput = useTemplateRef<HTMLInputElement>("pages");
 const importing = ref<ImportProgress | null>(null);
 const importError = ref("");
@@ -443,6 +489,73 @@ onMounted(() => {
           @change="onPages"
         >
       </div>
+    </CultoEditorBlock>
+
+    <!-- Slides in Markdown -->
+    <CultoEditorBlock v-else-if="item.kind === 'markdown'" icon="i-tabler-markdown" title="Diapositivas en Markdown">
+      <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
+        <UInput v-model="title" size="lg" class="w-full">
+          <template v-if="title" #trailing>
+            <AppClearButton @clear="title = ''" />
+          </template>
+        </UInput>
+      </UFormField>
+      <UFormField label="Texto" help="Como en Slidev: cada «---» en una línea sola empieza otra diapositiva.">
+        <UTextarea
+          ref="markdownArea"
+          v-model="markdown"
+          :rows="12"
+          :maxrows="30"
+          autoresize
+          class="w-full"
+          spellcheck="true"
+          :ui="{ base: 'font-mono text-sm leading-relaxed' }"
+          data-markdown-text
+        />
+      </UFormField>
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-tabler-plus"
+          label="Nueva diapositiva"
+          @click="addMarkdownSlide"
+        />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-tabler-file-upload"
+          label="Abrir .md"
+          @click="markdownInput?.click()"
+        />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-tabler-download"
+          label="Descargar .md"
+          @click="downloadMarkdown"
+        />
+        <input
+          ref="markdownFile"
+          type="file"
+          accept=".md,.markdown,text/markdown,text/plain"
+          class="hidden"
+          @change="onMarkdownFile"
+        >
+      </div>
+      <details class="rounded-xl bg-elevated/60 px-3 py-2 text-sm">
+        <summary class="cursor-pointer font-medium">
+          Cómo se escribe
+        </summary>
+        <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+          <template v-for="[code, what] in MARKDOWN_HELP" :key="code">
+            <dt><code class="whitespace-pre font-mono text-xs">{{ code }}</code></dt>
+            <dd class="text-muted">
+              {{ what }}
+            </dd>
+          </template>
+        </dl>
+      </details>
     </CultoEditorBlock>
 
     <!-- Screen -->

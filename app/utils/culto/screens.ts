@@ -42,6 +42,8 @@ export type Screen
     align?: TextAlign;
     /** A style of their own for some of the texts. */
     styles?: Partial<Record<TextField, FieldStyle>>;
+    /** For whoever leads, while it is on air (a Markdown slide's); never drawn. */
+    notes?: string;
     look?: Look;
   }
   | {

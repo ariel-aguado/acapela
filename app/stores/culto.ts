@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 
-import type { Culto, CultoItem, CultoSection, HymnItem, MessageKind, ProjectionTheme, ReadingItem, ScreenItem, ScreenMessage, ScreenMoment, SlidesItem } from "~~/lib/culto";
+import type { Culto, CultoItem, CultoSection, HymnItem, MarkdownItem, MessageKind, ProjectionTheme, ReadingItem, ScreenItem, ScreenMessage, ScreenMoment, SlidesItem } from "~~/lib/culto";
 
 import { screenMoment } from "~/utils/culto/moment";
 import { assignSections, normalizeCulto, sectionTitleFor, stepItem, stepSection } from "~/utils/culto/sections";
@@ -736,6 +736,16 @@ export const useCultoStore = defineStore("culto", () => {
     };
   }
 
+  function newMarkdown(title: string, markdown: string, extra: Partial<MarkdownItem> = {}): MarkdownItem {
+    return {
+      id: nanoid(8),
+      kind: "markdown",
+      title,
+      markdown,
+      ...extra,
+    };
+  }
+
   function newScreen(template?: Omit<ScreenItem, "id">, extra: Partial<ScreenItem> = {}): ScreenItem {
     return {
       id: nanoid(8),
@@ -756,6 +766,7 @@ export const useCultoStore = defineStore("culto", () => {
     theme,
     setTheme,
     newSlides,
+    newMarkdown,
     sorted,
     current,
     sections,

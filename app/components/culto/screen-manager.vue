@@ -176,6 +176,8 @@ const waiting = computed(() => {
     return { icon: "i-tabler-alert-triangle", title: "No se pudo preparar", text: error ?? "" };
   if (item.kind === "slides")
     return { icon: "i-tabler-presentation", title: "Todavía no hay diapositivas", text: "Agrégalas con «Agregar PDF o imágenes», en el panel de al lado." };
+  if (item.kind === "markdown")
+    return { icon: "i-tabler-markdown", title: "Todavía no hay diapositivas", text: "Escríbelas en Markdown en el panel de al lado." };
   return { icon: "i-tabler-layout-cards", title: "Todavía no hay pantallas", text: "Completa el contenido en el panel de al lado." };
 });
 

@@ -79,7 +79,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo preparo un culto?",
-    content: "En la computadora, en la sección Culto, o en el teléfono, desde «Para quien dirige» en el inicio (o en Ajustes, «Preparar y proyectar el culto»). Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón en PDF o imágenes. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
+    content: "En la computadora, en la sección Culto, o en el teléfono, desde «Para quien dirige» en el inicio (o en Ajustes, «Preparar y proyectar el culto»). Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón, en PDF, imágenes o escritas en Markdown. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
   },
   {
     label: "¿Puedo dirigir el culto desde el teléfono?",
@@ -91,7 +91,11 @@ const FAQ = [
     label: "¿Cómo proyecto en un televisor?",
     content: `${ios
       ? ""
-      : "Con la app de Android: conecta el teléfono al televisor (Smart View, Transmitir pantalla o un cable HDMI con adaptador USB-C) y en la consola en vivo toca «Al televisor». El televisor muestra solo lo que pongas al aire, también las diapositivas, y en el teléfono sigues con la consola: el orden, las notas, insertar. Sin la app, con un televisor inteligente: "}en la consola en vivo, toca «En un televisor». En el navegador del televisor entra a acapela.app/tv y escribe con el control el código de seis letras que te muestra la consola; luego, «Pantalla completa». El televisor muestra lo que pongas al aire, con los mensajes y el QR, y tu teléfono o computadora sigue siendo la consola. Las diapositivas en PDF o imágenes no llegan así al televisor: para ellas, ${ios ? "conéctalo por cable a una computadora" : "usa la app de Android o conéctalo por cable a una computadora"}.`,
+      : "Con la app de Android: conecta el teléfono al televisor (Smart View, Transmitir pantalla o un cable HDMI con adaptador USB-C) y en la consola en vivo toca «Al televisor». El televisor muestra solo lo que pongas al aire, también las diapositivas, y en el teléfono sigues con la consola: el orden, las notas, insertar. Sin la app, con un televisor inteligente: "}en la consola en vivo, toca «En un televisor». En el navegador del televisor entra a acapela.app/tv y escribe con el control el código de seis letras que te muestra la consola; luego, «Pantalla completa». El televisor muestra lo que pongas al aire, con los mensajes y el QR, y tu teléfono o computadora sigue siendo la consola. Las diapositivas en Markdown sí llegan; las de PDF o imágenes, no: para ellas, ${ios ? "conéctalo por cable a una computadora" : "usa la app de Android o conéctalo por cable a una computadora"}.`,
+  },
+  {
+    label: "¿Cómo escribo diapositivas en Markdown?",
+    content: "En el culto, «Diapositivas» y luego «Escribirlas en Markdown», o abre un archivo .md (por ejemplo, uno hecho para Slidev). Es un solo texto: cada línea con solo --- empieza otra diapositiva. Un # al principio es el título (la primera diapositiva sale como portada), - hace una lista, **así** resalta y > hace una cita, con su referencia debajo («— Juan 3:16»). Un comentario <!-- así --> al final de una diapositiva es una nota que solo ves en la consola. Se proyectan con el fondo, la letra y el nombre de tu iglesia, se reparten solas si no caben y, como son texto, también llegan al televisor y a los teléfonos que siguen el culto. «Descargar .md» guarda el archivo.",
   },
   {
     label: "¿Puedo insertar algo que no estaba preparado?",

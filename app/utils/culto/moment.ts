@@ -65,6 +65,8 @@ export function itemLook(item: CultoItem): ItemLook {
       return { label: "Lectura", tone: "word", icon: "i-tabler-book" };
     case "slides":
       return { label: "Diapositivas", tone: "plain", icon: "i-tabler-slideshow" };
+    case "markdown":
+      return { label: "Diapositivas", tone: "plain", icon: "i-tabler-markdown" };
     default: {
       const moment = screenMoment(item);
       const look = SCREEN_LOOK[moment];

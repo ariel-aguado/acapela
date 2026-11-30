@@ -233,7 +233,20 @@ export type SlidesItem = ItemBase & {
   pages: string[];
 };
 
-export type CultoItem = HymnItem | ScreenItem | ReadingItem | SlidesItem;
+/**
+ * Slides written in Markdown, as in Slidev: the whole talk in one text, a
+ * slide after each «---» line (app/utils/culto/markdown.ts). Each slide is
+ * a designed page with the church's look; being text, it travels with the
+ * program to the phones and the TV, unlike slides from a PDF.
+ */
+export type MarkdownItem = ItemBase & {
+  kind: "markdown";
+  /** Its name in the order; not projected. */
+  title: string;
+  markdown: string;
+};
+
+export type CultoItem = HymnItem | ScreenItem | ReadingItem | SlidesItem | MarkdownItem;
 export type CultoItemKind = CultoItem["kind"];
 
 /**
@@ -433,4 +446,5 @@ export const ITEM_KIND_LABELS: Record<CultoItemKind, string> = {
   screen: "Pantalla",
   reading: "Lectura",
   slides: "Diapositivas",
+  markdown: "Diapositivas en Markdown",
 };

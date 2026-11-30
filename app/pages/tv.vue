@@ -14,7 +14,8 @@ import { DEFAULT_THEME, DEFAULT_TRANSITIONS } from "~~/lib/culto";
 // room, as the congregation's phones do, and draws what is on air full
 // size, with its message and the room's QR. Typed on the TV's remote:
 // acapela.app/tv and the room's six letters, shown in the console.
-// What does not travel with the program (slides, images) is not shown.
+// What does not travel with the program (slides from a PDF, images) is not
+// shown; slides written in Markdown do, as text.
 definePageMeta({ bare: true });
 useHead({ title: "Acapela en el televisor" });
 

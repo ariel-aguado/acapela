@@ -86,6 +86,8 @@ const counts = computed(() => {
     goes.push(`${plural(n("reading"), "lectura", "lecturas")} con su texto`);
   if (n("screen"))
     goes.push(plural(n("screen"), "pantalla", "pantallas"));
+  if (n("markdown"))
+    goes.push(`${plural(n("markdown"), "presentación", "presentaciones")} en Markdown`);
   const slides = items.filter(i => i.kind === "slides");
   return {
     goes: goes.join(", "),
