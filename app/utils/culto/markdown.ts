@@ -7,6 +7,7 @@ import type { Background, ScreenLayout, TextAlign } from "~~/lib/culto";
 import type { PageItem } from "./paginate";
 
 import { GALLERY } from "./backgrounds";
+import { diagramPlaceholder } from "./diagram";
 import { escapeHtml } from "./screens";
 
 // Slides written in Markdown, as in Slidev (sli.dev): the whole talk in one
@@ -16,8 +17,9 @@ import { escapeHtml } from "./screens";
 // Each slide becomes one of Acapela's designed pages (title, quote or text),
 // so it is drawn, paginated, shared and projected like any other screen,
 // with the church's look. Only what a congregation needs is taken: no Vue
-// components, code highlighting, diagrams or formulas; of raw HTML, only its
-// text; <v-click> and <v-clicks>, as one more screen for each click.
+// components, code highlighting or formulas; of raw HTML, only its
+// text; <v-click> and <v-clicks>, as one more screen for each click;
+// ```mermaid diagrams, drawn in the church's colours.
 
 export type DeckMeta = Record<string, string | boolean>;
 
@@ -729,6 +731,10 @@ function pieceMaker() {
             },
           ]).replace(/^<(ul|ol)/, "<$1 class=\"md-list\"")), entry);
         });
+      }
+      else if (token.type === "code" && /^mermaid\b/i.test((token as Tokens.Code).lang ?? "")) {
+        // A diagram: drawn later, with the screen's colours (see diagram.ts).
+        add(piece(id, diagramPlaceholder((token as Tokens.Code).text)), entry);
       }
       else {
         const html = md.parser([token]);

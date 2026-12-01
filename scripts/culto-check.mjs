@@ -423,6 +423,23 @@ try {
   await page.evaluate(`[...document.querySelectorAll('[data-screen]')].find(s => s.querySelector('.page-body--cols'))?.click()`)
   await sleep(600)
   await shot(page, "markdown-columnas")
+
+  // A ```mermaid diagram is drawn (an SVG with its words), in the colours of
+  // the screen; one with an error says so, with its code.
+  await page.evaluate(`(() => { const t = ${TEXTAREA}; t.value += '\\n\\n---\\n\\n## El camino\\n\\n\`\`\`mermaid\\nflowchart LR\\n  A[Pecado] --> B[Cruz] --> C[Vida]\\n\`\`\`\\n\\n---\\n\\n## Roto\\n\\n\`\`\`mermaid\\nflowchart LR\\n  A[[[ --> \\n\`\`\`'; t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await page.waitFor(`[...document.querySelectorAll('[data-screen] .md-diagram svg')].some(s => s.textContent.includes('Cruz'))`, 30000)
+    .catch(async (err) => {
+      console.log("  diagrama:", JSON.stringify(await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].slice(-3).map(p => p.innerText.slice(0, 200))`)))
+      throw err
+    })
+  const diagram = await page.evaluate(`(() => { const s = [...document.querySelectorAll('[data-screen] .md-diagram svg')].find(s => s.textContent.includes('Cruz')); const r = s.getBoundingClientRect(); const text = s.querySelector('text'); return { w: r.width, h: r.height, words: ['Pecado', 'Cruz', 'Vida'].every(w => s.textContent.includes(w)), fill: text ? getComputedStyle(text).fill : '', foreign: !!s.querySelector('foreignObject'), ids: new Set([...document.querySelectorAll('.md-diagram svg')].map(x => x.id)).size === document.querySelectorAll('.md-diagram svg').length } })()`)
+  check(diagram.words && diagram.w > 0 && diagram.h > 0 && !diagram.foreign, `un diagrama Mermaid se dibuja con sus palabras, sin HTML dentro (${Math.round(diagram.w)}×${Math.round(diagram.h)}, texto ${diagram.fill})`)
+  check(diagram.ids, "cada copia del diagrama tiene sus propios ids")
+  await page.waitFor(`[...document.querySelectorAll('[data-screen] .md-diagram-error')].length > 0`, 20000)
+  pass("uno con un error lo dice, con su código")
+  await page.evaluate(`[...document.querySelectorAll('[data-screen]')].find(s => s.querySelector('.md-diagram svg'))?.click()`)
+  await sleep(800)
+  await shot(page, "markdown-diagrama")
   await shot(page, "markdown")
   await page.evaluate(`document.querySelectorAll('[data-screen]')[2].click()`)
   await sleep(700)

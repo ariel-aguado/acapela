@@ -65,6 +65,20 @@ async function loadMedia() {
   }
 }
 
+// Diagrams: the same SVG is on several screens at once (the stage, the
+// strip, the projector); each copy gets ids of its own, or their arrows
+// would point at another copy's.
+let copies = 0;
+function ownDiagramIds() {
+  for (const svg of stageRef.value?.querySelectorAll<SVGSVGElement>(".md-diagram > svg[id]") ?? []) {
+    if (svg.dataset.own)
+      continue;
+    const id = svg.id;
+    const own = `${id}-c${++copies}`;
+    svg.outerHTML = svg.outerHTML.replaceAll(id, own).replace(/^<svg/, "<svg data-own=\"1\"");
+  }
+}
+
 function measureFrame() {
   const el = frameRef.value;
   if (el)
@@ -75,12 +89,14 @@ useResizeObserver(frameRef, measureFrame);
 
 watch(html, async () => {
   await nextTick();
+  ownDiagramIds();
   fitTitle();
   loadMedia();
 }, { flush: "post" });
 
 onMounted(async () => {
   measureFrame();
+  ownDiagramIds();
   fitTitle();
   loadMedia();
   if (document.fonts?.ready) {
@@ -311,6 +327,23 @@ onMounted(async () => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+/* A diagram (```mermaid): a fixed height, like a picture, and the SVG fits
+   inside it. */
+.page-body :where(.md-diagram) {
+  height: 520px;
+  margin-bottom: 0.3em;
+  text-shadow: none;
+}
+.page-body .md-diagram > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.page-body :where(.md-diagram-error) {
+  margin-bottom: 0.2em;
+  font-size: 0.6em;
+  color: #f87171;
 }
 /* Comes with a later click (<v-click>): in its place, not seen yet. */
 .page-body [data-later] {

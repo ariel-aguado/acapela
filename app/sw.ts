@@ -92,6 +92,23 @@ registerRoute(
   "GET",
 );
 
+// Mermaid (diagrams in Markdown slides): not precached, it is large and
+// few use it; kept the first time a talk with a diagram is drawn, so it
+// works offline after that. Hashed names: what is kept never goes stale.
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && /\/_nuxt\/[^/]+\.js$/i.test(url.pathname),
+  new CacheFirst({
+    cacheName: "diagram-cache-v1",
+    plugins: [
+      new CacheableResponsePlugin({
+        statuses: [200],
+      }),
+      new ExpirationPlugin({ maxEntries: 200 }),
+    ],
+  }),
+  "GET",
+);
+
 // Google Fonts
 registerRoute(
   ({ url }) => url.origin === "https://fonts.googleapis.com",

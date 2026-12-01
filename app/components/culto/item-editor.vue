@@ -328,6 +328,7 @@ const MARKDOWN_HELP: [string, string][] = [
   ["layout: cover", "entre dos ---, arriba: portada; también quote, center"],
   ["layout: image\nimage: media:…", "la imagen sola, grande; image-left o image-right, al lado del texto"],
   ["layout: two-cols", "dos columnas: ::right:: en una línea sola empieza la segunda"],
+  ["```mermaid\nflowchart LR\n  A[Pecado] --> B[Cruz] --> C[Vida]\n```", "un diagrama (Mermaid), con los colores de la pantalla"],
   ["background: #1b1a22", "el fondo de esa diapositiva: un color, una imagen o uno de la galería"],
   ["hide: true", "entre dos ---, arriba: no se proyecta"],
 ];

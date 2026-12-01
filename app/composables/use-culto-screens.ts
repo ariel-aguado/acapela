@@ -5,6 +5,7 @@ import type { VerseRow } from "~~/lib/bible";
 import type { CultoItem, MarkdownItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
 import type { Song } from "~~/lib/types";
 
+import { drawDiagrams } from "~/utils/culto/diagram";
 import { resolveLook } from "~/utils/culto/look";
 import { parseDeck, slidePage } from "~/utils/culto/markdown";
 import { paginate } from "~/utils/culto/paginate";
@@ -317,6 +318,11 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
         ? { notes: slide.notes }
         : {}),
     };
+    // Diagrams drawn in the colours of this slide's background.
+    const look = resolveLook(theme, { ...item, background: page.background ?? item.background });
+    page.pieces = await drawDiagrams(page.pieces, look);
+    if (page.columns)
+      page.columns = [await drawDiagrams(page.columns[0], look), await drawDiagrams(page.columns[1], look)];
     const columns = page.columns;
     if (page.layout !== "text" || (!page.pieces.length && !columns?.some(c => c.length))) {
       screens.push({ key: `s${slide.index}`, screen: base, natural: 0 });
