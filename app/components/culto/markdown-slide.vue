@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { Background, TextAlign } from "~~/lib/culto";
 
+import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
 import { appendToSlide, backgroundValue, parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
-import { importImage, mediaUrl } from "~/utils/culto/media";
+import { mediaUrl } from "~/utils/culto/media";
 
 // The slide where the cursor is, set by hand instead of written: its
 // layout, its picture, its alignment, its background and whether it is
@@ -46,25 +47,13 @@ watch(image, async (value) => {
   const id = /^media:([\w-]+)$/.exec(value)?.[1];
   imageUrl.value = id
     ? await mediaUrl(id) ?? ""
-    : /^https:\/\//i.test(value)
-      ? value
-      : "";
+    : galleryByName(value)
+      ? galleryThumb(galleryByName(value)!.id)
+      : /^https:\/\//i.test(value)
+        ? value
+        : "";
 }, { immediate: true });
-const imageInput = useTemplateRef<HTMLInputElement>("image");
-const busy = ref(false);
-async function onImage(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  (e.target as HTMLInputElement).value = "";
-  if (!file)
-    return;
-  busy.value = true;
-  try {
-    setMeta(["image", `media:${await importImage(file, file.name)}`]);
-  }
-  finally {
-    busy.value = false;
-  }
-}
+const galleryOpen = ref(false);
 
 // ------------------------------------------------------------ layout
 const LAYOUTS = [
@@ -92,8 +81,6 @@ const layout = computed({
     markdown.value = value === "two-cols" && !/^::right::\s*$/m.test(s.content)
       ? appendToSlide(text, s.index, "::right::")
       : text;
-    if (value.startsWith("image") && !image.value)
-      nextTick(() => imageInput.value?.click());
   },
 });
 // One written by hand that is not offered (two-cols, section…): shown as it is.
@@ -177,7 +164,7 @@ const hidden = computed({
       />
     </UFormField>
 
-    <UFormField v-if="layout.startsWith('image')" label="Imagen">
+    <UFormField v-if="layout.startsWith('image')" label="Imagen" help="Las de la galería también llegan al televisor y a los teléfonos; tus fotos, solo al proyector.">
       <div class="flex items-center gap-3">
         <img
           v-if="imageUrl"
@@ -185,23 +172,20 @@ const hidden = computed({
           alt=""
           class="h-14 aspect-video rounded-tile object-cover ring-1 ring-default"
         >
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-tabler-photo"
-          :label="image ? 'Cambiar imagen' : 'Elegir imagen'"
-          :loading="busy"
-          @click="imageInput?.click()"
-        />
+        <UPopover v-model:open="galleryOpen" :content="{ align: 'start' }">
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-tabler-photo"
+            :label="image ? 'Cambiar imagen' : 'Elegir imagen'"
+            data-slide-choose-image
+          />
+          <template #content>
+            <CultoPicturePicker :selected="image" @pick="refs => { setMeta(['image', refs[0]!]); galleryOpen = false }" />
+          </template>
+        </UPopover>
+        <code v-if="image" class="min-w-0 truncate font-mono text-xs text-muted">{{ image }}</code>
       </div>
-      <input
-        ref="image"
-        type="file"
-        accept="image/*"
-        class="hidden"
-        data-slide-image
-        @change="onImage"
-      >
     </UFormField>
 
     <UFormField v-if="layout !== 'image'" label="Alineación">

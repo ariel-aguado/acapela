@@ -4,6 +4,8 @@ import type { Background, FieldStyle, Look, ScreenLayout, TextAlign, TextField }
 
 import type { PageItem } from "./paginate";
 
+import { GALLERY, galleryUrl } from "./backgrounds";
+
 /**
  * One projected screen: what travels to the projector window and what the
  * console shows. Already laid out (a page's body is the HTML that fitted),
@@ -38,6 +40,8 @@ export type Screen
     scale: number;
     /** The picture of the image and logo layouts. */
     mediaId?: string;
+    /** The picture of the image layout, from Acapela's gallery (a Markdown slide's `image: <name>`). */
+    gallery?: string;
     /** Chosen alignment of the text; none: the layout's own. */
     align?: TextAlign;
     /** A style of their own for some of the texts. */
@@ -108,6 +112,8 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   }
   if (screen.layout === "image" && screen.mediaId)
     parts.push(`<img class="page-media" data-media="${escapeHtml(screen.mediaId)}" alt="">`);
+  else if (screen.layout === "image" && screen.gallery && GALLERY.some(g => g.id === screen.gallery))
+    parts.push(`<img class="page-media" src="${galleryUrl(screen.gallery)}" alt="">`);
   parts.push(`</div>`);
   if (screen.footer || screen.counter)
     parts.push(`<p class="page-footer"><span>${escapeHtml(screen.footer)}</span><span>${escapeHtml(screen.counter)}</span></p>`);

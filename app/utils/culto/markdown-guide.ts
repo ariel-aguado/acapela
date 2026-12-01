@@ -1,0 +1,325 @@
+// The guide to writing slides in Markdown (/guia/markdown, and the editor's
+// «Cómo se escribe»): what each mark does, for someone who has never written
+// Markdown. Each example is drawn by the same code that projects it, with
+// this church's look. Texts: `code` between backticks.
+
+export type GuideExample = {
+  /** What it shows, over the example. */
+  title?: string;
+  /** What is written (shown, and copied). */
+  code: string;
+  /** What is drawn instead, when the written one needs a picture of this device. */
+  preview?: string;
+  /** Under the example. */
+  note?: string;
+};
+
+export type GuideSection = {
+  id: string;
+  icon: string;
+  title: string;
+  /** Paragraphs before the examples. */
+  intro: string[];
+  examples: GuideExample[];
+  /** A tip in its own box, after the examples. */
+  tip?: string;
+  /** Acapela's gallery, with each picture's name to copy. */
+  gallery?: boolean;
+};
+
+export function guideSections(): GuideSection[] {
+  return [
+    {
+      id: "separar",
+      icon: "i-tabler-separator-horizontal",
+      title: "Una diapositiva tras otra",
+      intro: [
+        "Todo el sermón es un solo texto. Para empezar otra diapositiva, escribe tres guiones `---` solos en una línea.",
+        "La primera diapositiva sale como portada: un título grande y, si quieres, una línea debajo.",
+      ],
+      examples: [
+        {
+          code: `# La gracia de Dios
+
+Efesios 2:8-9
+
+---
+
+## Lo que no podemos hacer
+
+Nadie se salva por sus propias obras.`,
+        },
+      ],
+      tip: "Si una diapositiva tiene mucho texto, no hace falta cortarla: Acapela la reparte sola en varias pantallas.",
+    },
+    {
+      id: "texto",
+      icon: "i-tabler-typography",
+      title: "Títulos, texto y énfasis",
+      intro: [
+        "Un `#` y un espacio al principio de la línea hacen un título; `##` también. Con `###` escribes un subtítulo más pequeño dentro de la diapositiva.",
+        "Las líneas sin nada delante son texto normal. Deja una línea en blanco entre dos párrafos.",
+        "Para resaltar una palabra, rodéala con dos asteriscos: `**así**` sale en **negrita**. Con uno solo, `*así*`, sale en *cursiva*.",
+      ],
+      examples: [
+        {
+          code: `## El amor de Dios
+
+Dios no espera a que seamos **buenos** para amarnos.
+
+### Su amor es *anterior*
+
+Nos amó primero, cuando aún éramos pecadores.`,
+        },
+      ],
+    },
+    {
+      id: "listas",
+      icon: "i-tabler-list",
+      title: "Listas",
+      intro: [
+        "Empieza cada línea con un guion y un espacio, `- `, y tendrás una lista de puntos. Para numerarla, empieza con `1.`, `2.`, `3.`…",
+      ],
+      examples: [
+        {
+          title: "Con puntos",
+          code: `## Frutos del Espíritu
+
+- Amor
+- Gozo
+- Paz
+- Paciencia`,
+        },
+        {
+          title: "Numerada",
+          code: `## Tres pasos
+
+1. Reconocer
+2. Confesar
+3. Confiar`,
+        },
+      ],
+    },
+    {
+      id: "citas",
+      icon: "i-tabler-quote",
+      title: "Citas y versículos",
+      intro: [
+        "Un `>` al principio de la línea hace una cita. En la última línea, después de una raya `—`, va su referencia.",
+        "Una diapositiva que solo tiene una cita se proyecta con el diseño de cita: grande y centrada, con la referencia debajo.",
+      ],
+      examples: [
+        {
+          code: `> Lámpara es a mis pies tu palabra,
+> y lumbrera a mi camino.
+> — Salmos 119:105`,
+        },
+      ],
+      tip: "Si no tienes la raya a mano, también sirven dos guiones: `-- Salmos 119:105`.",
+    },
+    {
+      id: "clics",
+      icon: "i-tabler-hand-click",
+      title: "Que los puntos aparezcan de uno en uno",
+      intro: [
+        "Rodea la lista con `<v-clicks>` y `</v-clicks>`, cada uno en su propia línea y con una línea en blanco antes y después. Cada vez que pasas, aparece un punto más.",
+        "Lo que todavía no ha aparecido ya ocupa su lugar en la pantalla, así nada salta ni se mueve.",
+        "Para que aparezca de una vez un bloque entero (un párrafo, una cita), usa `<v-click>` y `</v-click>`.",
+      ],
+      examples: [
+        {
+          code: `## La armadura de Dios
+
+<v-clicks>
+
+- El cinturón de la verdad
+- La coraza de justicia
+- El escudo de la fe
+
+</v-clicks>`,
+          note: "Cada clic es una pantalla más.",
+        },
+      ],
+    },
+    {
+      id: "notas",
+      icon: "i-tabler-notes",
+      title: "Notas para quien predica",
+      intro: [
+        "Escribe al final de una diapositiva, entre `<!--` y `-->`, lo que quieres recordar. No se proyecta: solo lo ves tú, en la consola en vivo y en el teléfono que usas como mando.",
+      ],
+      examples: [
+        {
+          code: `## Primer punto
+
+La fe viene por el oír.
+
+<!-- Contar la historia del abuelo antes de pasar. -->`,
+          note: "La nota no sale en la pantalla.",
+        },
+      ],
+    },
+    {
+      id: "imagenes",
+      icon: "i-tabler-photo",
+      title: "Imágenes",
+      intro: [
+        "Una diapositiva puede llevar una imagen de dos lugares: **de la galería de Acapela**, que ya viene con la app, o **una foto tuya**, de tu computadora o tu teléfono.",
+        "Hay dos botones que hacen todo por ti. «Agregar imagen», bajo el texto, pone la imagen dentro de la diapositiva, donde está el cursor. «Elegir imagen», en el panel de la diapositiva, aparece al elegir el diseño «Imagen», «Imagen a la izquierda» o «Imagen a la derecha». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
+        "Cada imagen tiene un nombre, y con ese nombre la puedes escribir tú mismo: después de `image:`, arriba de la diapositiva, o entre los paréntesis de `![]()`, dentro del texto.",
+        "Las de la galería se llaman como aparecen más abajo, por ejemplo `lampara` o `copa-y-pan`. Cuando subes una foto tuya, Acapela le da un nombre sacado del nombre del archivo: de «Sembrador.jpg» sale `media:sembrador`. Si ya tienes otra con ese nombre, la nueva se llama `media:sembrador-2`. Por eso conviene que el archivo tenga un nombre que diga lo que muestra.",
+        "La foto queda guardada en «Tus imágenes», con su nombre y un botón para copiarlo, así la usas en otra diapositiva, o en el culto de la semana que viene, sin volver a subirla.",
+      ],
+      examples: [
+        {
+          title: "Imagen de la galería a la izquierda, texto al lado",
+          code: `---
+layout: image-left
+image: semilla
+---
+
+## El sembrador
+
+- Junto al camino
+- Entre piedras
+- En buena tierra`,
+        },
+        {
+          title: "Solo la imagen, grande",
+          code: `---
+layout: image
+image: lampara
+---
+
+## Lámpara es a mis pies tu palabra`,
+        },
+        {
+          title: "Una imagen dentro del texto",
+          code: `## La Santa Cena
+
+![](copa-y-pan)
+
+Haced esto en memoria de mí.`,
+          note: "`![](nombre)` pone la imagen justo donde está escrito. Con una foto tuya es igual, con su nombre: `![](media:sembrador)`.",
+        },
+      ],
+      tip: "Las imágenes de la galería llegan a todas partes: al proyector, al televisor con acapela.app/tv y a los teléfonos de la congregación. Tus fotos se guardan en este dispositivo y solo se ven en su proyector. Si pasas el culto a otro dispositivo como archivo, tus fotos viajan dentro de él, con el mismo nombre.",
+      gallery: true,
+    },
+    {
+      id: "columnas",
+      icon: "i-tabler-columns-2",
+      title: "Dos columnas",
+      intro: [
+        "Elige «Dos columnas» en el panel de la diapositiva (o escribe `layout: two-cols` arriba, como en el ejemplo). Después, una línea con `::right::` sola empieza la columna de la derecha.",
+        "Un título al principio queda arriba, sobre las dos columnas.",
+      ],
+      examples: [
+        {
+          code: `---
+layout: two-cols
+---
+
+## Ley y gracia
+
+- Exige
+- Señala el pecado
+
+::right::
+
+- Regala
+- Perdona el pecado`,
+        },
+      ],
+    },
+    {
+      id: "diagramas",
+      icon: "i-tabler-hierarchy-2",
+      title: "Diagramas",
+      intro: [
+        "Un esquema con flechas, una línea de tiempo o un mapa de ideas se escriben como texto, entre una línea con ` ```mermaid ` y otra con ` ``` `. Acapela los dibuja con los colores de tu pantalla.",
+        "Dentro de un esquema, cada caja lleva su texto entre corchetes y `-->` es una flecha. `LR` lo dibuja de izquierda a derecha; `TD`, de arriba abajo.",
+      ],
+      examples: [
+        {
+          title: "Esquema con flechas",
+          code: `## El camino de la salvación
+
+\`\`\`mermaid
+flowchart LR
+  A[Pecado] --> B[Cruz] --> C[Vida]
+\`\`\``,
+        },
+        {
+          title: "Línea de tiempo",
+          code: `\`\`\`mermaid
+timeline
+  title Los viajes de Pablo
+  Primer viaje : Chipre : Galacia
+  Segundo viaje : Filipos : Corinto
+  Tercer viaje : Éfeso
+\`\`\``,
+        },
+        {
+          title: "Mapa de ideas",
+          code: `\`\`\`mermaid
+mindmap
+  root((Oración))
+    Alabanza
+    Confesión
+    Gratitud
+    Petición
+\`\`\``,
+        },
+      ],
+    },
+    {
+      id: "ajustes",
+      icon: "i-tabler-adjustments-horizontal",
+      title: "El diseño y el fondo de cada diapositiva",
+      intro: [
+        "Bajo el texto, el panel de la diapositiva donde está el cursor te deja elegir su diseño, su alineación, su fondo o que no se proyecte. Lo que eliges allí, Acapela lo escribe arriba de la diapositiva, entre dos líneas `---`. Puedes cambiarlo en el panel o en el texto: es lo mismo.",
+      ],
+      examples: [
+        {
+          code: `---
+layout: center
+eyebrow: Primer punto
+background: lampara
+---
+
+# Él es fiel`,
+          note: "`eyebrow` es una línea pequeña sobre el título. Como fondo sirve cualquier nombre de la galería de imágenes (sección 7).",
+        },
+      ],
+    },
+  ];
+}
+
+/** Every key a slide can have, for the table of «El diseño y el fondo». */
+export const GUIDE_KEYS: { key: string; values: string; what: string }[] = [
+  { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto o dos columnas." },
+  { key: "image", values: "un nombre de la galería (lampara) o de tus imágenes (media:sembrador)", what: "La imagen de los diseños de imagen." },
+  { key: "align", values: "start · center · end", what: "El texto a la izquierda, al centro o a la derecha." },
+  { key: "background", values: "un color (#1b1a22) o un nombre de la galería", what: "Su propio fondo, en vez del de la iglesia." },
+  { key: "eyebrow", values: "un texto corto", what: "Una línea pequeña sobre el título." },
+  { key: "hide", values: "true", what: "Se queda en el texto, pero no se proyecta." },
+];
+
+/** The quick sheet, at the end: each mark and what it does. */
+export const GUIDE_SHEET: [code: string, what: string][] = [
+  ["---", "Diapositiva nueva (sola en su línea)"],
+  ["# Título", "Título grande; en la primera, la portada"],
+  ["### Subtítulo", "Un subtítulo dentro de la diapositiva"],
+  ["**negrita**   *cursiva*", "Resaltar una palabra"],
+  ["- punto", "Lista; 1. para numerarla"],
+  ["> cita\n> — Juan 3:16", "Cita con su referencia"],
+  ["<v-clicks> … </v-clicks>", "Los puntos aparecen de uno en uno"],
+  ["<v-click> … </v-click>", "Un bloque aparece con un clic"],
+  ["<!-- nota -->", "Nota que solo ves tú"],
+  ["image: lampara", "Una imagen de la galería (arriba, entre ---)"],
+  ["![](copa-y-pan)", "Una imagen de la galería dentro del texto"],
+  ["![](media:sembrador)", "Una foto tuya, por su nombre (en «Tus imágenes»)"],
+  ["::right::", "Empieza la columna de la derecha"],
+  ["```mermaid … ```", "Un diagrama"],
+];

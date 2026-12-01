@@ -311,6 +311,9 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       ...(page.mediaId
         ? { mediaId: page.mediaId }
         : {}),
+      ...(page.gallery
+        ? { gallery: page.gallery }
+        : {}),
       ...(page.background
         ? { background: page.background }
         : {}),

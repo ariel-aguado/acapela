@@ -289,49 +289,15 @@ async function onMarkdownFile(e: Event) {
   }
 }
 
-const markdownImageInput = useTemplateRef<HTMLInputElement>("markdownImage");
-const addingImage = ref(false);
-/** Pictures of this device, written where the cursor was. */
-async function onMarkdownImage(e: Event) {
-  const files = [
-    ...(e.target as HTMLInputElement).files ?? [],
-  ];
-  (e.target as HTMLInputElement).value = "";
-  if (!files.length)
-    return;
-  addingImage.value = true;
-  markdownMessage.value = "";
-  try {
-    const refs: string[] = [];
-    for (const file of files)
-      refs.push(`![${file.name.replace(/\.\w+$/, "").replace(/[[\]]/g, "")}](media:${await importImage(file, file.name)})`);
-    insertMarkdown(refs.join("\n\n"));
-  }
-  catch (err) {
-    markdownMessage.value = `No se pudo leer la imagen: ${err instanceof Error
-      ? err.message
-      : String(err)}`;
-  }
-  finally {
-    addingImage.value = false;
-  }
+// «Agregar imagen»: one of the gallery, one brought before or new photos,
+// written where the cursor was.
+const pictureOpen = ref(false);
+function onPicture(refs: string[]) {
+  pictureOpen.value = false;
+  insertMarkdown(refs.map(ref => `![](${ref})`).join("\n\n"));
 }
-const MARKDOWN_HELP: [string, string][] = [
-  ["---", "en una línea sola: diapositiva nueva"],
-  ["# Título", "una portada (la primera) o el título de la diapositiva"],
-  ["- idea", "una lista; 1. para numerarla"],
-  ["**negrita**  *cursiva*", "énfasis"],
-  ["> cita\n> — Salmos 91:1", "una cita con su referencia"],
-  ["<v-clicks>\n\n- uno\n- dos\n\n</v-clicks>", "cada punto aparece con un clic (una pantalla más); <v-click> para un bloque"],
-  ["<!-- nota -->", "al final: nota para quien dirige"],
-  ["![](media:…)", "una imagen: con «Agregar imagen», o elegida junto con el .md"],
-  ["layout: cover", "entre dos ---, arriba: portada; también quote, center"],
-  ["layout: image\nimage: media:…", "la imagen sola, grande; image-left o image-right, al lado del texto"],
-  ["layout: two-cols", "dos columnas: ::right:: en una línea sola empieza la segunda"],
-  ["```mermaid\nflowchart LR\n  A[Pecado] --> B[Cruz] --> C[Vida]\n```", "un diagrama (Mermaid), con los colores de la pantalla"],
-  ["background: #1b1a22", "el fondo de esa diapositiva: un color, una imagen o uno de la galería"],
-  ["hide: true", "entre dos ---, arriba: no se proyecta"],
-];
+// The guide to writing them, beside the text (the editor stays as it is).
+const guideOpen = ref(false);
 
 const pagesInput = useTemplateRef<HTMLInputElement>("pages");
 const importing = ref<ImportProgress | null>(null);
@@ -605,7 +571,7 @@ onMounted(() => {
           </template>
         </UInput>
       </UFormField>
-      <UFormField label="Texto" help="Como en Slidev: cada «---» en una línea sola empieza otra diapositiva.">
+      <UFormField label="Texto" help="Cada «---» solo en una línea empieza otra diapositiva.">
         <UTextarea
           ref="markdownArea"
           v-model="markdown"
@@ -630,14 +596,18 @@ onMounted(() => {
           label="Nueva diapositiva"
           @click="addMarkdownSlide"
         />
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-tabler-photo-plus"
-          label="Agregar imagen"
-          :loading="addingImage"
-          @click="markdownImageInput?.click()"
-        />
+        <UPopover v-model:open="pictureOpen" :content="{ align: 'start' }">
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-tabler-photo-plus"
+            label="Agregar imagen"
+            data-markdown-add-image
+          />
+          <template #content>
+            <CultoPicturePicker multiple @pick="onPicture" />
+          </template>
+        </UPopover>
         <UButton
           color="neutral"
           variant="ghost"
@@ -660,33 +630,30 @@ onMounted(() => {
           class="hidden"
           @change="onMarkdownFile"
         >
-        <input
-          ref="markdownImage"
-          type="file"
-          accept="image/*"
-          multiple
-          class="hidden"
-          data-markdown-image
-          @change="onMarkdownImage"
-        >
       </div>
       <p v-if="markdownMessage" class="text-xs text-warning">
         {{ markdownMessage }}
       </p>
       <CultoMarkdownSlide v-model="markdown" :index="markdownSlide" :inherited="background" />
-      <details class="rounded-item bg-elevated/60 px-3 py-2 text-sm">
-        <summary class="cursor-pointer font-medium">
-          Cómo se escribe
-        </summary>
-        <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5">
-          <template v-for="[code, what] in MARKDOWN_HELP" :key="code">
-            <dt><code class="whitespace-pre font-mono text-xs">{{ code }}</code></dt>
-            <dd class="text-muted">
-              {{ what }}
-            </dd>
-          </template>
-        </dl>
-      </details>
+      <UButton
+        color="neutral"
+        variant="soft"
+        icon="i-tabler-help-circle"
+        label="Cómo se escribe"
+        class="self-start"
+        @click="guideOpen = true"
+      />
+      <USlideover
+        v-model:open="guideOpen"
+        side="right"
+        title="Diapositivas en Markdown"
+        description="Cómo escribir las diapositivas del sermón, paso a paso."
+        :ui="{ content: 'max-w-3xl' }"
+      >
+        <template #body>
+          <CultoMarkdownGuide />
+        </template>
+      </USlideover>
     </CultoEditorBlock>
 
     <!-- Screen -->

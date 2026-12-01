@@ -95,7 +95,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo escribo diapositivas en Markdown?",
-    content: "En el culto, «Diapositivas» y luego «Escribirlas en Markdown», o abre un archivo .md (por ejemplo, uno hecho para Slidev). Es un solo texto: cada línea con solo --- empieza otra diapositiva. Un # al principio es el título (la primera diapositiva sale como portada), - hace una lista, **así** resalta y > hace una cita, con su referencia debajo («— Juan 3:16»). Para que los puntos aparezcan de uno en uno, rodea la lista con <v-clicks> y </v-clicks> (cada uno en su línea): cada clic es una pantalla más, y lo que falta ya ocupa su lugar, así nada se mueve; <v-click> hace lo mismo con un bloque entero. Un comentario <!-- así --> al final de una diapositiva es una nota que solo ves en la consola. Con «Agregar imagen» pones una foto donde está el cursor; si el .md ya nombra sus imágenes, elígelas junto con él o ábrelo en un .zip con ellas. Arriba de una diapositiva, entre dos ---, «background:» le da su propio fondo (un color como #1b1a22) y «layout: image» con «image:» la deja solo con su imagen. Con «layout: two-cols», una línea con ::right:: empieza la segunda columna; si una no cabe, sigue en otra pantalla. Un bloque ```mermaid dibuja un diagrama (un esquema, una línea de tiempo, un mapa de ideas) con los colores de la pantalla; como es texto, también llega al televisor y a los teléfonos. No hace falta escribirlo: bajo el texto, el panel de la diapositiva donde está el cursor elige su diseño, su imagen, su alineación, su fondo o que no se proyecte, y lo escribe por ti; la vista previa va a esa diapositiva. Se proyectan con el fondo, la letra y el nombre de tu iglesia, se reparten solas si no caben y, como son texto, también llegan al televisor y a los teléfonos que siguen el culto (sin las imágenes de tu dispositivo). «Descargar» guarda el .md, o un .zip con sus imágenes.",
+    content: "En el culto, «Diapositivas» y luego «Escribirlas en Markdown». Es un solo texto, y unas pocas marcas lo convierten en diapositivas: --- empieza otra, # hace un título, - una lista y > una cita. La guía «Diapositivas en Markdown», aquí arriba, lo explica paso a paso con ejemplos.",
   },
   {
     label: "¿Puedo insertar algo que no estaba preparado?",
@@ -186,6 +186,22 @@ const FAQ = [
           />
           <span v-if="reset" class="text-sm text-muted" role="status">Listo: aparecerán otra vez.</span>
         </div>
+      </section>
+
+      <section class="flex flex-col gap-2" aria-labelledby="g-manuals">
+        <h3 id="g-manuals" class="font-medium">
+          Paso a paso
+        </h3>
+        <NuxtLink to="/guia/markdown" class="flex items-center gap-3 rounded-panel bg-default px-4 min-h-16 py-3 shadow-card hover:bg-muted">
+          <span class="size-10 shrink-0 grid place-items-center rounded-item bg-primary/10 text-primary dark:bg-lime-300/15 dark:text-lime-300">
+            <UIcon name="i-tabler-markdown" class="size-5" />
+          </span>
+          <span class="min-w-0 flex-1 flex flex-col">
+            <span class="font-semibold">Diapositivas en Markdown</span>
+            <span class="text-sm text-muted">Escribe el sermón como texto: títulos, listas, citas, imágenes y diagramas, con ejemplos.</span>
+          </span>
+          <UIcon name="i-tabler-chevron-right" class="size-4.5 shrink-0 text-muted" aria-hidden="true" />
+        </NuxtLink>
       </section>
 
       <section class="flex flex-col gap-1" aria-labelledby="g-faq">

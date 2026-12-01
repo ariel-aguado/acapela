@@ -89,7 +89,7 @@ export async function importMarkdown(file: File, images: File[]): Promise<{ mark
   for (const name of wanted) {
     const image = byName.get(name);
     if (image) {
-      ids.set(name, await importImage(image, image.name));
+      ids.set(name, await importImage(image, image.name, true));
       used.add(image);
     }
   }
