@@ -11,11 +11,13 @@ defineProps<{
   label: string;
   /** Always shown: the row is the chosen one. */
   on?: boolean;
+  /** In the shrunk order: across the narrow row, its lines short. */
+  compact?: boolean;
 }>();
 </script>
 
 <template>
-  <div class="insert-line pointer-events-none absolute inset-x-8 -bottom-[0.55rem] z-10 flex h-[0.85rem] items-center gap-1.5 opacity-0 transition-opacity" :class="{ 'insert-line--on': on }">
+  <div class="insert-line pointer-events-none absolute -bottom-[0.55rem] z-10 flex h-[0.85rem] items-center gap-1.5 opacity-0 transition-opacity" :class="[compact ? 'inset-x-1' : 'inset-x-8', { 'insert-line--on': on }]">
     <span class="h-0.5 flex-1 rounded-full bg-primary" aria-hidden="true" />
     <UDropdownMenu :items="items">
       <UButton

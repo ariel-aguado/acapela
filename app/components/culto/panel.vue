@@ -24,18 +24,19 @@ void props;
   <section class="culto-panel flex min-w-0 flex-col rounded-2xl bg-default shadow-card" :aria-labelledby="id">
     <header
       :id="headId"
-      class="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-muted py-2.5"
+      class="flex min-h-12 items-center gap-x-2 border-b border-muted py-2"
       :class="compact ? 'justify-center px-2' : 'px-4'"
     >
       <UIcon v-if="icon && !compact" :name="icon" class="size-4.5 shrink-0 text-primary" />
-      <h2 :id="id" class="text-sm font-bold text-highlighted" :class="{ 'sr-only': compact }">
+      <h2 :id="id" class="shrink-0 text-sm font-bold text-highlighted" :class="{ 'sr-only': compact }">
         {{ title }}
       </h2>
       <template v-if="!compact">
-        <span v-if="$slots.meta" class="min-w-0 truncate text-xs text-muted tabular-nums"><slot name="meta" /></span>
-        <span class="flex-1" />
+        <span v-if="$slots.meta" class="min-w-0 flex-1 truncate text-xs text-muted tabular-nums"><slot name="meta" /></span>
+        <span v-if="!$slots.meta" class="flex-1" />
       </template>
-      <slot name="actions" />
+      <!-- On the title's line, at its end, even when the note is long. -->
+      <span v-if="$slots.actions" class="flex shrink-0 items-center gap-1"><slot name="actions" /></span>
     </header>
     <div class="min-w-0" :class="bodyClass">
       <slot />

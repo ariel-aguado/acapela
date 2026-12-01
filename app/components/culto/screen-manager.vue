@@ -92,8 +92,14 @@ function choose(screen: ManagedScreen) {
   activeKey.value = screen.key;
 }
 
-/** ← → on the strip go through the screens. */
-function step(delta: number) {
+const activeIndex = computed(() => active.value
+  ? props.entry.all.indexOf(active.value)
+  : 0);
+const atStart = computed(() => activeIndex.value <= 0);
+const atEnd = computed(() => activeIndex.value >= props.entry.all.length - 1);
+
+/** ← → on the strip (and its arrows) go through the screens. */
+function step(delta: number, focus = true) {
   const list = props.entry.all;
   const at = active.value
     ? list.indexOf(active.value)
@@ -102,7 +108,8 @@ function step(delta: number) {
   if (!target)
     return;
   activeKey.value = target.key;
-  nextTick(() => stripRef.value?.querySelector<HTMLElement>(`[data-screen="${CSS.escape(target.key)}"]`)?.focus());
+  if (focus)
+    nextTick(() => stripRef.value?.querySelector<HTMLElement>(`[data-screen="${CSS.escape(target.key)}"]`)?.focus());
 }
 
 // ← → anywhere in the editor, as in the presenter: through the screens of
@@ -211,13 +218,9 @@ const nextTitle = computed(() => {
       <div :class="{ 'opacity-35 grayscale': active.hidden }">
         <CultoScreen :screen="active.screen" />
       </div>
-      <p class="pointer-events-none absolute top-3 left-3 inline-flex max-w-[85%] items-center gap-2 rounded-full bg-black/60 py-1 ps-1 pe-3.5 text-sm font-semibold backdrop-blur-sm">
-        <CultoMomentTile :item="entry.item" size="sm" />
-        <span class="truncate">{{ look.label }}</span>
-        <span class="shrink-0 font-normal text-white/75 tabular-nums">
-          · {{ active.hidden ? 'oculta' : `pantalla ${projectedNumber(active)} de ${visible.length}` }}
-        </span>
-      </p>
+      <!-- Nothing over it: the preview is what the projector will show. Which
+        element it is, the panel's title says; which screen, the count under
+        it (NN/g: aesthetic and minimalist design, one place for each fact). -->
       <span v-if="active.hidden" class="pointer-events-none absolute inset-0 grid place-items-center text-base font-bold">
         Oculta · no se proyecta
       </span>
@@ -283,32 +286,63 @@ const nextTitle = computed(() => {
           label="Partir…"
         />
       </UDropdownMenu>
-      <span class="flex-1" />
-      <span class="text-xs text-white/60">
-        <template v-if="hiddenCount">{{ hiddenCount }} {{ hiddenCount === 1 ? 'oculta' : 'ocultas' }}</template>
-        <template v-if="hiddenCount && canReorder"> · </template>
-        <template v-if="canReorder">arrastra para ordenar</template>
-      </span>
-      <UButton
-        v-if="changed"
-        size="sm"
-        color="neutral"
-        variant="ghost"
-        class="text-white/80 hover:bg-white/10 hover:text-white"
-        icon="i-tabler-restore"
-        label="Restablecer"
-        title="Restablecer orden, cortes y ocultas"
-        @click="culto.resetScreens(itemId)"
-      />
     </div>
 
-    <!-- The strip and the count; under them, the next element. -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 ps-1.5 pe-3">
+    <!-- All its screens: a heading with where we are and how many there
+      are, arrows to go through them, and the thumbnails at a fixed size from
+      the left, a list that scrolls sideways when they do not fit; the one
+      cut at the edge says there are more (NN/g: horizontal scrolling needs
+      visible cues and a count, not to make users guess what is left). -->
+    <div v-if="entry.all.length" class="mt-3 border-t border-white/10 pt-2.5">
+      <div class="flex items-center gap-2 ps-3 pe-2">
+        <p class="flex min-w-0 flex-1 items-baseline gap-2 whitespace-nowrap text-sm">
+          <span class="font-semibold">Pantallas</span>
+          <span class="font-semibold tabular-nums text-white/85" aria-live="polite">
+            <template v-if="active && !active.hidden">{{ projectedNumber(active) }} / {{ visible.length }}</template>
+            <template v-else>{{ visible.length }}</template>
+          </span>
+        </p>
+        <UButton
+          v-if="changed"
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          class="text-white/80 hover:bg-white/10 hover:text-white"
+          square
+          icon="i-tabler-restore"
+          aria-label="Restablecer orden, cortes y ocultas"
+          title="Restablecer orden, cortes y ocultas"
+          @click="culto.resetScreens(itemId)"
+        />
+        <template v-if="entry.all.length > 1">
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="soft"
+            square
+            class="bg-white/10 text-white hover:bg-white/18 disabled:bg-white/5 disabled:text-white/30 disabled:opacity-100"
+            icon="i-tabler-chevron-left"
+            aria-label="Pantalla anterior"
+            :disabled="atStart"
+            @click="step(-1, false)"
+          />
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="soft"
+            square
+            class="bg-white/10 text-white hover:bg-white/18 disabled:bg-white/5 disabled:text-white/30 disabled:opacity-100"
+            icon="i-tabler-chevron-right"
+            aria-label="Pantalla siguiente"
+            :disabled="atEnd"
+            @click="step(1, false)"
+          />
+        </template>
+      </div>
       <div
-        v-if="entry.all.length"
         ref="strip"
         v-scroll-fade-x
-        class="no-bar flex-[1_1_16rem] min-w-0 overflow-x-auto"
+        class="no-bar min-w-0 overflow-x-auto"
         role="group"
         :aria-label="canReorder ? 'Pantallas: ← → para recorrerlas, arrastra para cambiar el orden' : 'Pantallas: ← → para recorrerlas'"
         @keydown.left.prevent="step(-1)"
@@ -317,7 +351,7 @@ const nextTitle = computed(() => {
         <VueDraggable
           :model-value="[...entry.all]"
           :disabled="!canReorder"
-          class="flex gap-2.5 px-1.5 py-2"
+          class="flex w-max gap-2.5 px-3 pt-2 pb-3"
           :animation="150"
           :force-fallback="true"
           :delay="150"
@@ -330,7 +364,7 @@ const nextTitle = computed(() => {
             v-for="screen in entry.all"
             :key="screen.key"
             type="button"
-            class="relative w-28 shrink-0 overflow-hidden rounded-lg transition-opacity"
+            class="relative w-32 shrink-0 overflow-hidden rounded-lg transition-opacity"
             :class="[
               screen.key === active?.key ? 'outline-3 outline-offset-2 outline-(--color-tangerine-400)' : 'opacity-60 hover:opacity-95',
               { grayscale: screen.hidden },
@@ -354,18 +388,26 @@ const nextTitle = computed(() => {
           </button>
         </VueDraggable>
       </div>
+      <p v-if="hiddenCount || canReorder" class="-mt-1 px-3 pb-3 text-xs text-white/55">
+        <template v-if="hiddenCount">
+          {{ hiddenCount }} {{ hiddenCount === 1 ? 'oculta' : 'ocultas' }}
+        </template>
+        <template v-if="hiddenCount && canReorder">
+          ·
+        </template>
+        <template v-if="canReorder">
+          arrastra para ordenar
+        </template>
+      </p>
+    </div>
 
-      <span v-if="entry.all.length" class="shrink-0 text-sm font-semibold tabular-nums text-white/80" aria-live="polite">
-        <template v-if="active && !active.hidden">{{ projectedNumber(active) }} / {{ visible.length }}</template>
-        <template v-else>{{ visible.length }} {{ visible.length === 1 ? 'pantalla' : 'pantallas' }}</template>
-      </span>
-
+    <div v-if="next" class="px-3 pb-3">
       <!-- The next element, as in the presenter: its own row across the
         whole width, with its first screen large enough to read. -->
       <button
         v-if="next"
         type="button"
-        class="group mt-1 mb-1 flex basis-full items-stretch gap-3 rounded-2xl bg-white/8 p-2 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
+        class="group flex w-full items-stretch gap-3 rounded-2xl bg-white/8 p-2 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
         :aria-label="`Siguiente: ${nextLook?.label} · ${nextTitle}`"
         @click="emit('next')"
       >

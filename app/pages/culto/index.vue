@@ -71,14 +71,17 @@ const isWide = useMediaQuery("(min-width: 1280px)");
 
 // On a computer the three parts (order, settings, preview) are split by two
 // lines dragged to give each the room it needs, and the order shrinks to its
-// handles and tiles; kept on this device.
+// handles and tiles; kept on this device. The settings are where the work is
+// done (texts, Markdown slides): a wide screen gives its room to them, and the
+// preview keeps the least it needs to be read.
 const ORDER_WIDTH = 352;
-const SETTINGS_WIDTH = 384;
+const PREVIEW_WIDTH = 340;
+const PREVIEW_MIN = 300;
+const SETTINGS_MIN = 360;
 const GUTTER = 20;
-const PREVIEW_MIN = 320;
 const editorLayout = useLocalStorage("culto-editor-layout", {
   orderWidth: ORDER_WIDTH,
-  settingsWidth: SETTINGS_WIDTH,
+  previewWidth: PREVIEW_WIDTH,
   orderCompact: false,
 }, { mergeDefaults: true });
 const orderCompact = computed({
@@ -92,9 +95,9 @@ const selectedGrid = useTemplateRef<HTMLElement>("selectedGrid");
 const { width: editorWidth } = useElementSize(editorGrid);
 const { width: selectedWidth } = useElementSize(selectedGrid);
 const orderMax = computed(() => Math.max(260, editorWidth.value - GUTTER - (isWide.value
-  ? 300 + GUTTER + PREVIEW_MIN
+  ? SETTINGS_MIN + GUTTER + PREVIEW_MIN
   : 360)));
-const settingsMax = computed(() => Math.max(300, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - PREVIEW_MIN));
+const previewMax = computed(() => Math.max(PREVIEW_MIN, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - SETTINGS_MIN));
 const clampWidth = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const editorColumns = computed(() => !isLarge.value
   ? undefined
@@ -102,7 +105,7 @@ const editorColumns = computed(() => !isLarge.value
     ? { gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: `${GUTTER}px` }
     : { gridTemplateColumns: `${clampWidth(editorLayout.value.orderWidth, 260, orderMax.value)}px auto minmax(0,1fr)`, columnGap: 0 });
 const selectedColumns = computed(() => isWide.value
-  ? { gridTemplateColumns: `minmax(0,${clampWidth(editorLayout.value.settingsWidth, 300, settingsMax.value)}px) auto minmax(0,1fr)`, columnGap: 0 }
+  ? { gridTemplateColumns: `minmax(0,1fr) auto ${clampWidth(editorLayout.value.previewWidth, PREVIEW_MIN, previewMax.value)}px`, columnGap: 0 }
   : undefined);
 
 // One under the other, the chosen element's settings and then its screens
@@ -1205,9 +1208,11 @@ onMounted(() => {
           <template v-if="isLarge" #actions>
             <UButton
               color="neutral"
-              variant="ghost"
-              size="sm"
+              variant="soft"
+              size="md"
               square
+              class="-my-1"
+              :ui="{ leadingIcon: 'size-5' }"
               :icon="orderCompact ? 'i-tabler-layout-sidebar-left-expand' : 'i-tabler-layout-sidebar-left-collapse'"
               :aria-label="orderCompact ? 'Mostrar el orden completo' : 'Encoger el orden'"
               :title="orderCompact ? 'Mostrar el orden completo' : 'Encoger el orden: solo los íconos, más lugar para lo demás'"
@@ -1246,10 +1251,11 @@ onMounted(() => {
             >
               <!-- «+» under it: inserts right after this block. -->
               <CultoInsertLine
-                v-if="!orderCompact && (bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection))"
+                v-if="(bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection))"
                 :on="block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection"
                 :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.item.id, loose: true })"
                 :label="`Insertar después de «${block.kind === 'item' ? spokenLabel(block.entry) : block.section.title}»`"
+                :compact="orderCompact"
               />
               <CultoOrderRow
                 v-if="block.kind === 'item'"
@@ -1344,10 +1350,11 @@ onMounted(() => {
                     :data-item-id="entry.item.id"
                   >
                     <CultoInsertLine
-                      v-if="!orderCompact && (ei < block.items.length - 1 || (entry.item.id === selectedId && !selectedSection))"
+                      v-if="(ei < block.items.length - 1 || (entry.item.id === selectedId && !selectedSection))"
                       :on="entry.item.id === selectedId && !selectedSection"
                       :items="addMenu({ after: entry.item.id })"
                       :label="`Insertar en ${block.section.title} después de «${spokenLabel(entry)}»`"
+                      :compact="orderCompact"
                     />
                     <CultoOrderRow
                       :entry="entry"
@@ -1515,11 +1522,12 @@ onMounted(() => {
             </div>
             <CultoResizeHandle
               v-if="isWide"
-              v-model="editorLayout.settingsWidth"
-              label="Ancho de los ajustes"
-              :min="300"
-              :max="settingsMax"
-              :initial="SETTINGS_WIDTH"
+              v-model="editorLayout.previewWidth"
+              label="Ancho de la vista previa"
+              :min="PREVIEW_MIN"
+              :max="previewMax"
+              :initial="PREVIEW_WIDTH"
+              reverse
             />
             <!-- The screens (the preview), on the right, stay at the top while
               the settings beside them scroll. -->
@@ -1540,9 +1548,7 @@ onMounted(() => {
                 data-guia="culto-pantallas"
               >
                 <template #meta>
-                  {{ looks.get(selected.item.id)?.label }}<template v-if="selected.status === 'ready'">
-                    · {{ selected.screens.length }} {{ selected.screens.length === 1 ? 'pantalla' : 'pantallas' }}
-                  </template>
+                  {{ looks.get(selected.item.id)?.label }}
                 </template>
                 <CultoScreenManager
                   :entry="selected"
