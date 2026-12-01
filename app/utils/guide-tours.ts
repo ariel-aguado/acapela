@@ -231,13 +231,19 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
   culto: {
     id: "culto",
     title: "Cómo preparar un culto",
-    summary: "El orden, las pantallas, los mensajes, el tema y compartirlo con la congregación.",
+    summary: "Tu iglesia, el orden, las pantallas, los mensajes y compartirlo con la congregación.",
     icon: "i-tabler-list-details",
     steps: [
       {
         target: "culto-nombre",
         title: "Tu culto",
         description: "Cámbiale el nombre aquí mismo. La flecha abre tus otros cultos, crea uno nuevo, lo duplica para otro día o los muestra todos para organizarlos.",
+        side: "bottom",
+      },
+      {
+        target: "culto-iglesia",
+        title: "Tu iglesia",
+        description: "El nombre, el logo, el fondo y la letra de todas las pantallas, para todos tus cultos. Se guarda en este dispositivo y viaja con el culto cuando lo descargas como archivo. También está en Ajustes.",
         side: "bottom",
       },
       {
@@ -291,7 +297,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-menu",
         title: "Más opciones",
-        description: "El tema de la iglesia (nombre, logo, colores y letra), duplicar el culto y descargarlo como archivo para pasarlo a otro dispositivo: prepáralo en la computadora y dirígelo desde el teléfono.",
+        description: "El tema de la iglesia, duplicar el culto y descargarlo como archivo para pasarlo a otro dispositivo: prepáralo en la computadora y dirígelo desde el teléfono.",
         side: "left",
       },
     ],

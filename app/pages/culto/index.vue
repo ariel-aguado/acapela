@@ -1014,6 +1014,12 @@ onMounted(() => {
             />
           </UDropdownMenu>
         </div>
+        <!-- The church, beside the service: its theme always in sight. -->
+        <CultoChurchChip
+          class="lg:order-1"
+          data-guia="culto-iglesia"
+          @open="showTheme = true"
+        />
         <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
           <UPopover v-model:open="dateOpen">
             <UButton
@@ -1102,6 +1108,8 @@ onMounted(() => {
           />
         </div>
       </header>
+
+      <CultoChurchInvite @open="showTheme = true" />
 
       <!-- The service at a glance, above the three panels (NN/g: Fitts's
         law, proximity): one segment per element in the colour of its family,
