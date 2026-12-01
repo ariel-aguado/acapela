@@ -9,6 +9,8 @@ const props = withDefaults(defineProps<{
   bodyClass?: string;
   /** An id for the heading row (title and note), to point at it. */
   headId?: string;
+  /** Shrunk to a narrow column: the title only for screen readers, its actions centred. */
+  compact?: boolean;
 }>(), {
   icon: undefined,
   headId: undefined,
@@ -20,19 +22,25 @@ void props;
 
 <template>
   <section class="culto-panel flex min-w-0 flex-col rounded-2xl bg-default shadow-card" :aria-labelledby="id">
-    <header :id="headId" class="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-muted px-4 py-2.5">
-      <UIcon v-if="icon" :name="icon" class="size-4.5 shrink-0 text-primary" />
-      <h2 :id="id" class="text-sm font-bold text-highlighted">
+    <header
+      :id="headId"
+      class="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-muted py-2.5"
+      :class="compact ? 'justify-center px-2' : 'px-4'"
+    >
+      <UIcon v-if="icon && !compact" :name="icon" class="size-4.5 shrink-0 text-primary" />
+      <h2 :id="id" class="text-sm font-bold text-highlighted" :class="{ 'sr-only': compact }">
         {{ title }}
       </h2>
-      <span v-if="$slots.meta" class="min-w-0 truncate text-xs text-muted tabular-nums"><slot name="meta" /></span>
-      <span class="flex-1" />
+      <template v-if="!compact">
+        <span v-if="$slots.meta" class="min-w-0 truncate text-xs text-muted tabular-nums"><slot name="meta" /></span>
+        <span class="flex-1" />
+      </template>
       <slot name="actions" />
     </header>
     <div class="min-w-0" :class="bodyClass">
       <slot />
     </div>
-    <footer v-if="$slots.footer" class="border-t border-muted px-4 py-3">
+    <footer v-if="$slots.footer" class="border-t border-muted py-3" :class="compact ? 'px-2' : 'px-4'">
       <slot name="footer" />
     </footer>
   </section>
