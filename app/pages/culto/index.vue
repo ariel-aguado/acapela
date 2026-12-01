@@ -28,6 +28,8 @@ const songbook = useSongbookStore();
 const bible = useBibleStore();
 const { current, sorted } = storeToRefs(culto);
 const { show: toast } = useUndoToast();
+const route = useRoute();
+const router = useRouter();
 
 const items = computed<CultoItem[]>(() => current.value?.items ?? []);
 const { entries } = useCultoScreens(items);
@@ -49,20 +51,28 @@ const nextEntry = computed(() => {
     : null;
 });
 
-watch(items, (list) => {
-  if (!list.some(i => i.id === selectedId.value))
-    selectedId.value = list[0]?.id ?? null;
-}, { immediate: true });
-
-// On a phone the editor is below the list: bring it into view.
+// On a computer the three parts are side by side (order, settings,
+// preview); on a phone or a tablet held upright only the strip and the order
+// are on the page, and the chosen element opens on a view of its own.
 const isLarge = useMediaQuery("(min-width: 1024px)");
-async function choose(id: string) {
-  selectedId.value = id;
-  if (!isLarge.value) {
-    await nextTick();
-    document.getElementById("c-selected")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+// On a computer something is always chosen (its settings are beside the
+// order); on a phone nothing is until it is touched: then a bar comes up
+// with it, instead of the app's menu.
+watch([items, isLarge], ([list, large]) => {
+  const gone = selectedId.value && !list.some(i => i.id === selectedId.value);
+  if (gone || (large && !selectedId.value)) {
+    selectedId.value = large
+      ? list[0]?.id ?? null
+      : null;
   }
-}
+}, { immediate: true });
+/**
+ * Choosing an element, from the order or the strip, keeps the page where it
+ * is: on the phone (one under the other) the person may first want to see or
+ * change something there; its settings and its preview are further down, and
+ * «Ajustes · Vista previa» takes there.
+ */
 
 // On a computer, the chosen element stays in sight in the order: going to
 // the next one from the screens («Siguiente») scrolls the list only when
@@ -1046,6 +1056,143 @@ onMounted(() => {
   if (!bible.loaded)
     bible.refresh();
 });
+
+function choose(id: string) {
+  // A second touch on the one already chosen opens it.
+  if (!isLarge.value && selectedId.value === id && !selectedSectionId.value) {
+    openEditor("settings");
+    return;
+  }
+  selectedId.value = id;
+}
+
+// ------------------------------------------------------------ the chosen one, on a phone
+// Its own view over the page, the whole screen (NN/g: a long, complex form
+// does not belong in a sheet, and a partial overlay is lost by a touch
+// outside it): «Listo» and the phone's Back close it (the address gets
+// #editar, so Back takes it away), tabs go between its settings and its
+// screens without closing, and ‹ › go to the element before or after.
+type EditorTab = "settings" | "screens";
+const editorTab = ref<EditorTab>("settings");
+const editorOpen = computed(() => !isLarge.value && route.hash === "#editar" && !!selected.value);
+function openEditor(tab: EditorTab) {
+  editorTab.value = selectedSectionId.value
+    ? "settings"
+    : tab;
+  if (route.hash !== "#editar")
+    router.push({ hash: "#editar" });
+}
+function closeEditor() {
+  if (route.hash !== "#editar")
+    return;
+  // Opened here: Back, as the phone's. Opened from an address: just out.
+  if (window.history.state?.back)
+    router.back();
+  else
+    router.replace({ hash: "" });
+}
+// Nothing chosen any more (removed), or a computer: the view goes.
+watch([selected, isLarge], ([s, large]) => {
+  if ((!s || large) && route.hash === "#editar")
+    router.replace({ hash: "" });
+});
+// The view scrolls in the same box as the settings beside the order.
+const sheetBody = selectedGrid;
+watch(editorTab, () => sheetBody.value?.scrollTo({ top: 0 }));
+function stepEditor(delta: -1 | 1) {
+  const to = delta < 0
+    ? prevEntry.value
+    : nextEntry.value;
+  if (!to)
+    return;
+  selectedId.value = to.item.id;
+  sheetBody.value?.scrollTo({ top: 0 });
+}
+/** What the bar and the view call it. */
+const chosenLabel = computed(() => selectedSection.value?.title
+  ?? (selected.value
+    ? spokenLabel(selected.value)
+    : ""));
+// The screen the editor is on (a Markdown slide's cursor), or its first:
+// small, at the top of the settings, as it changes.
+const screenFocus = useScreenFocus();
+const miniScreen = computed(() => {
+  const s = selected.value;
+  if (!s)
+    return null;
+  const focus = screenFocus.value;
+  const at = focus?.itemId === s.item.id
+    ? s.screens.findIndex((_, i) => s.keys[i] === focus.key)
+    : -1;
+  const index = Math.max(0, at);
+  return s.screens[index]
+    ? { screen: s.screens[index]!, index }
+    : null;
+});
+
+// The bar takes the app menu's place while something is chosen.
+const appNavHidden = useState<boolean>("app-nav-hidden", () => false);
+watchEffect(() => {
+  appNavHidden.value = !isLarge.value && !!selectedId.value;
+});
+onBeforeUnmount(() => {
+  appNavHidden.value = false;
+});
+/** «⋯» of the bar: what the order's row offers, for the chosen one. */
+const barMenu = computed(() => {
+  const section = selectedSection.value;
+  const id = selectedId.value;
+  if (section) {
+    return [
+      [
+        {
+          label: "Subir la sección",
+          icon: "i-tabler-chevron-up",
+          onSelect: () => stepSection(section.id, -1),
+        },
+        {
+          label: "Bajar la sección",
+          icon: "i-tabler-chevron-down",
+          onSelect: () => stepSection(section.id, 1),
+        },
+      ],
+      [
+        {
+          label: "Quitar con sus elementos",
+          icon: "i-tabler-trash",
+          color: "error" as const,
+          onSelect: () => removeSection(section),
+        },
+      ],
+    ];
+  }
+  if (!id)
+    return [];
+  return [
+    [
+      {
+        label: "Subir",
+        icon: "i-tabler-chevron-up",
+        disabled: flatIds.value[0] === id,
+        onSelect: () => step(id, -1),
+      },
+      {
+        label: "Bajar",
+        icon: "i-tabler-chevron-down",
+        disabled: flatIds.value.at(-1) === id,
+        onSelect: () => step(id, 1),
+      },
+    ],
+    [
+      {
+        label: "Quitar",
+        icon: "i-tabler-trash",
+        color: "error" as const,
+        onSelect: () => removeItem(id),
+      },
+    ],
+  ];
+});
 </script>
 
 <template>
@@ -1492,100 +1639,197 @@ onMounted(() => {
           :initial="ORDER_WIDTH"
         />
 
-        <!-- Selected element -->
-        <section
-          v-if="selected"
-          id="c-selected"
-          class="flex flex-col gap-5 min-w-0 scroll-mt-20"
-          aria-label="Elemento elegido"
-        >
-          <!-- One under the other (phone, tablet): a small bar, held under the
+        <!-- Selected element: beside the order on a computer; on a phone or
+          a tablet held upright, a view of its own over the whole screen
+          (openEditor), with «Listo», its name, ‹ › and two tabs. -->
+        <Teleport to="body" :disabled="isLarge">
+          <section
+            v-if="selected && (isLarge || editorOpen)"
+            id="c-selected"
+            :class="isLarge
+              ? 'flex flex-col gap-5 min-w-0 scroll-mt-20'
+              : 'culto-sheet fixed inset-0 z-40 flex flex-col bg-(--ui-bg-muted)'"
+            :role="isLarge ? undefined : 'dialog'"
+            :aria-modal="isLarge ? undefined : 'true'"
+            :aria-label="isLarge ? 'Elemento elegido' : `Editar ${chosenLabel}`"
+            @keydown.esc="!isLarge && closeEditor()"
+          >
+            <template v-if="!isLarge">
+              <header class="culto-sheet__head flex items-center gap-1 bg-default px-2 pb-2 shadow-card">
+                <UButton
+                  color="primary"
+                  variant="ghost"
+                  size="lg"
+                  label="Listo"
+                  class="shrink-0 font-bold"
+                  data-sheet-close
+                  @click="closeEditor"
+                />
+                <h2 class="min-w-0 flex-1 truncate text-center text-base font-bold text-highlighted">
+                  {{ chosenLabel }}
+                </h2>
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  size="lg"
+                  square
+                  icon="i-tabler-chevron-left"
+                  aria-label="Elemento anterior"
+                  :disabled="!prevEntry || !!selectedSection"
+                  data-sheet-prev
+                  @click="stepEditor(-1)"
+                />
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  size="lg"
+                  square
+                  icon="i-tabler-chevron-right"
+                  aria-label="Elemento siguiente"
+                  :disabled="!nextEntry || !!selectedSection"
+                  data-sheet-next
+                  @click="stepEditor(1)"
+                />
+              </header>
+              <div
+                v-if="!selectedSection"
+                role="tablist"
+                aria-label="Ajustes o vista previa"
+                class="mx-3 mt-3 grid grid-cols-2 gap-1 rounded-full bg-default p-1 shadow-card"
+              >
+                <button
+                  v-for="part in selectedParts"
+                  :key="part.id"
+                  type="button"
+                  role="tab"
+                  :aria-selected="editorTab === part.id"
+                  class="flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition-colors"
+                  :class="editorTab === part.id ? 'bg-primary/10 text-primary' : 'text-muted'"
+                  :data-sheet-tab="part.id"
+                  @click="editorTab = part.id"
+                >
+                  <UIcon :name="part.icon" class="size-4.5" />
+                  {{ part.label }}
+                </button>
+              </div>
+            </template>
+            <!-- One under the other (phone, tablet): a small bar, held under the
             top bar while this element is in sight, to go between its screens
             and its settings; it lights the one in view (NN/g: sticky in-page
             links show where you are, and stay small). Both stay on the page,
             in one scroll: no tabs hiding one of them. -->
-          <nav
-            v-if="!isWide"
-            ref="selectedSwitch"
-            class="selected-switch glass sticky z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
-            :class="{ 'selected-switch--stuck': switchStuck, 'selected-switch--top': !chromeVisible }"
-            aria-label="Ir a los ajustes o a la vista previa"
-            data-selected-switch
-          >
-            <UButton
-              v-for="part in selectedParts"
-              :key="part.id"
-              :icon="part.icon"
-              :label="part.label"
-              :color="selectedPart === part.id ? 'primary' : 'neutral'"
-              :variant="selectedPart === part.id ? 'soft' : 'ghost'"
-              :aria-current="selectedPart === part.id ? 'location' : undefined"
-              class="justify-center rounded-full px-4"
-              @click="goToPart(part.id)"
-            />
-          </nav>
-          <div
-            ref="selectedGrid"
-            class="grid grid-cols-[minmax(0,1fr)] gap-5 items-start"
-            :style="selectedColumns"
-          >
-            <div ref="selectedSettings" class="min-w-0 rounded-panel p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
-              <CultoSectionEditor
-                v-if="selectedSection"
-                :key="selectedSection.id"
-                :section="selectedSection"
-                @remove="removeSection(selectedSection)"
-              />
-              <CultoItemEditor
-                v-else
-                :key="selected.item.id"
-                :entry="selected"
-                @remove="removeItem(selected.item.id)"
-              />
-            </div>
-            <CultoResizeHandle
-              v-if="isWide"
-              v-model="editorLayout.previewWidth"
-              label="Ancho de la vista previa"
-              :min="PREVIEW_MIN"
-              :max="previewMax"
-              :initial="PREVIEW_WIDTH"
-              reverse
-            />
-            <!-- The screens (the preview), on the right, stay at the top while
-              the settings beside them scroll. -->
-            <!-- Sticky 1rem from the window's top: the page box has the bar's
-              height as top padding, but the bar goes up with the page. -->
-            <div
-              ref="selectedScreens"
-              class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
-              :class="{ 'sticky top-[calc(1rem-var(--bar-top))] z-10': isWide }"
+            <nav
+              v-if="isLarge && !isWide"
+              ref="selectedSwitch"
+              class="selected-switch glass sticky z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
+              :class="{ 'selected-switch--stuck': switchStuck, 'selected-switch--top': !chromeVisible }"
+              aria-label="Ir a los ajustes o a la vista previa"
+              data-selected-switch
             >
-              <p v-if="selected.status === 'error' && selected.all.length" class="rounded-item bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
-                {{ selected.error }}
-              </p>
-              <CultoPanel
-                title="Pantallas"
-                icon="i-tabler-device-desktop"
-                body-class="p-3"
-                data-guia="culto-pantallas"
+              <UButton
+                v-for="part in selectedParts"
+                :key="part.id"
+                :icon="part.icon"
+                :label="part.label"
+                :color="selectedPart === part.id ? 'primary' : 'neutral'"
+                :variant="selectedPart === part.id ? 'soft' : 'ghost'"
+                :aria-current="selectedPart === part.id ? 'location' : undefined"
+                class="justify-center rounded-full px-4"
+                @click="goToPart(part.id)"
+              />
+            </nav>
+            <div
+              ref="selectedGrid"
+              class="grid grid-cols-[minmax(0,1fr)] gap-5 items-start"
+              :class="{ 'culto-sheet__body min-h-0 flex-1 content-start overflow-y-auto overscroll-contain px-3 pt-3': !isLarge }"
+              :style="selectedColumns"
+            >
+              <!-- The screen being edited, small and always in view over the
+              settings; touching it shows them all. -->
+              <button
+                v-if="!isLarge && !selectedSection && editorTab === 'settings' && miniScreen"
+                type="button"
+                class="sticky top-0 z-10 -mx-3 -mt-3 flex items-center gap-3 bg-(--ui-bg-muted)/95 px-3 py-2.5 text-start backdrop-blur"
+                data-sheet-mini
+                @click="editorTab = 'screens'"
               >
-                <template #meta>
-                  {{ looks.get(selected.item.id)?.label }}
-                </template>
-                <CultoScreenManager
-                  :entry="selected"
-                  :next="nextEntry"
-                  @next="nextEntry && choose(nextEntry.item.id)"
-                  @prev="prevEntry && choose(prevEntry.item.id)"
-                  @complete="focusEditorField"
+                <span class="w-36 shrink-0 overflow-hidden rounded-tile ring-1 ring-default">
+                  <CultoScreen :screen="miniScreen.screen" />
+                </span>
+                <span class="flex min-w-0 flex-col text-sm">
+                  <span class="font-semibold text-highlighted tabular-nums">Pantalla {{ miniScreen.index + 1 }} de {{ selected.screens.length }}</span>
+                  <span class="text-muted">Así se ve. Toca para verlas todas.</span>
+                </span>
+              </button>
+              <div
+                v-show="isLarge || editorTab === 'settings' || selectedSection"
+                ref="selectedSettings"
+                class="min-w-0 rounded-panel p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]"
+              >
+                <CultoSectionEditor
+                  v-if="selectedSection"
+                  :key="selectedSection.id"
+                  :section="selectedSection"
+                  @remove="removeSection(selectedSection)"
                 />
-              </CultoPanel>
+                <CultoItemEditor
+                  v-else
+                  :key="selected.item.id"
+                  :entry="selected"
+                  @remove="removeItem(selected.item.id)"
+                />
+              </div>
+              <CultoResizeHandle
+                v-if="isWide"
+                v-model="editorLayout.previewWidth"
+                label="Ancho de la vista previa"
+                :min="PREVIEW_MIN"
+                :max="previewMax"
+                :initial="PREVIEW_WIDTH"
+                reverse
+              />
+              <!-- The screens (the preview), on the right, stay at the top while
+              the settings beside them scroll. -->
+              <!-- Sticky 1rem from the window's top: the page box has the bar's
+              height as top padding, but the bar goes up with the page. -->
+              <div
+                v-show="isLarge || (editorTab === 'screens' && !selectedSection)"
+                ref="selectedScreens"
+                class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
+                :class="{ 'sticky top-[calc(1rem-var(--bar-top))] z-10': isWide }"
+              >
+                <p v-if="selected.status === 'error' && selected.all.length" class="rounded-item bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
+                  {{ selected.error }}
+                </p>
+                <CultoPanel
+                  title="Pantallas"
+                  icon="i-tabler-device-desktop"
+                  body-class="p-3"
+                  data-guia="culto-pantallas"
+                >
+                  <template #meta>
+                    {{ looks.get(selected.item.id)?.label }}
+                  </template>
+                  <CultoScreenManager
+                    :entry="selected"
+                    :next="nextEntry"
+                    @next="nextEntry && (isLarge ? choose(nextEntry.item.id) : stepEditor(1))"
+                    @prev="prevEntry && (isLarge ? choose(prevEntry.item.id) : stepEditor(-1))"
+                    @complete="focusEditorField"
+                  />
+                </CultoPanel>
+              </div>
+              <!-- Room under the last field, over the phone's own bar. -->
+              <div v-if="!isLarge" class="h-[calc(env(safe-area-inset-bottom,0px)+1rem)]" aria-hidden="true" />
             </div>
-          </div>
-        </section>
+          </section>
+        </Teleport>
       </div>
     </div>
+
+    <!-- The chosen one's bar is taller than the app menu it replaces: room
+      for it under the last element. -->
+    <div v-if="!isLarge && selected" class="h-16" aria-hidden="true" />
 
     <CultoThemeDialog v-model:open="showTheme" />
     <CultoMessagesDialog v-model:open="showMessages" :entries="entries" />
@@ -1600,6 +1844,75 @@ onMounted(() => {
       @change="onImportFile"
     >
     <CultoAddHymnDialog v-model:open="pickHymn" @go="addHymn" />
+
+    <!-- Phone and tablet held upright: what is chosen, at the bottom, in the
+      app menu's place (NN/g: actions repeated at the bottom spare going
+      back up a long page). It names it, so it serves from the strip too,
+      and opens it on its settings or its screens. -->
+    <Teleport to="body">
+      <Transition name="culto-bar">
+        <div
+          v-if="!isLarge && selected && !editorOpen"
+          class="culto-bar float-bottom fixed inset-x-2 z-30 sm:inset-x-3"
+          role="region"
+          aria-label="Elemento elegido"
+          data-culto-bar
+        >
+          <div class="glass mx-auto flex max-w-md flex-col gap-2 rounded-[1.75rem] p-2.5">
+            <div class="flex min-w-0 items-center gap-2 ps-1">
+              <UIcon v-if="selectedSection" name="i-tabler-stack-2" class="size-5 shrink-0 text-primary" />
+              <CultoMomentTile v-else :item="selected.item" size="sm" />
+              <span class="flex min-w-0 flex-1 flex-col leading-tight">
+                <span class="truncate text-sm font-bold text-highlighted">{{ chosenLabel }}</span>
+                <span class="text-xs text-muted tabular-nums">
+                  <template v-if="selectedSection">Sección</template>
+                  <template v-else>{{ selected.screens.length }} {{ selected.screens.length === 1 ? 'pantalla' : 'pantallas' }}</template>
+                </span>
+              </span>
+              <UDropdownMenu :items="barMenu" :content="{ side: 'top', align: 'end' }">
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  icon="i-tabler-dots"
+                  aria-label="Más acciones"
+                />
+              </UDropdownMenu>
+              <UButton
+                color="neutral"
+                variant="ghost"
+                square
+                icon="i-tabler-x"
+                aria-label="Dejar de elegirlo"
+                data-culto-bar-close
+                @click="selectedId = null"
+              />
+            </div>
+            <div class="grid gap-2" :class="selectedSection ? 'grid-cols-1' : 'grid-cols-2'">
+              <UButton
+                icon="i-tabler-pencil"
+                :label="selectedSection ? 'Editar la sección' : 'Editar'"
+                class="justify-center rounded-full"
+                size="lg"
+                data-culto-bar-edit
+                @click="openEditor('settings')"
+              />
+              <UButton
+                v-if="!selectedSection"
+                color="primary"
+                variant="soft"
+                icon="i-tabler-device-desktop"
+                label="Vista previa"
+                class="justify-center rounded-full"
+                size="lg"
+                data-culto-bar-preview
+                @click="openEditor('screens')"
+              />
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -1677,6 +1990,25 @@ onMounted(() => {
   transition:
     top 250ms ease-in-out,
     width 250ms ease-in-out;
+}
+/* The chosen one's own view (phone, tablet held upright): its bar under
+   the phone's status bar. */
+.culto-sheet__head {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+}
+.culto-sheet__body {
+  scrollbar-width: none;
+}
+.culto-bar-enter-active,
+.culto-bar-leave-active {
+  transition:
+    transform 220ms ease,
+    opacity 220ms ease;
+}
+.culto-bar-enter-from,
+.culto-bar-leave-to {
+  transform: translateY(1.5rem);
+  opacity: 0;
 }
 .selected-switch--top {
   top: calc(env(safe-area-inset-top, 0px) + var(--float-gap) - var(--bar-top));

@@ -85,7 +85,7 @@ watch(screenFocus, (focus) => {
   if (!focus || focus.itemId !== itemId.value || !props.entry.all.some(s => s.key === focus.key))
     return;
   activeKey.value = focus.key;
-  nextTick(() => stripRef.value?.querySelector<HTMLElement>(`[data-screen="${CSS.escape(focus.key)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  nextTick(() => revealInline(stripRef.value, stripRef.value?.querySelector(`[data-screen="${CSS.escape(focus.key)}"]`)));
 });
 
 function choose(screen: ManagedScreen) {
@@ -155,9 +155,10 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
     : -1);
 });
 
-// The chosen thumbnail stays in view inside the strip.
+// The chosen thumbnail stays in view inside the strip (sideways only: the
+// page stays where it is).
 watch(() => active.value?.key, (key) => {
-  nextTick(() => stripRef.value?.querySelector(`[data-screen="${CSS.escape(key ?? "")}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  nextTick(() => revealInline(stripRef.value, stripRef.value?.querySelector(`[data-screen="${CSS.escape(key ?? "")}"]`)));
 });
 
 /** What the stage waits for when the element has no screens yet. */

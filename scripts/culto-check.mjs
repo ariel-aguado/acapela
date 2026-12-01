@@ -296,6 +296,34 @@ try {
   const after = await liveLabel(page)
   check(after.includes("12") && after !== before, `→ vuelve al himno donde estaba: ${after}`)
 
+  // «Presentar aquí»: no buttons over the screen; a tap on its right half
+  // goes on, on its left half back; a swipe down leaves.
+  {
+    const box = sel => page.evaluate(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
+    const press = async (x, y, to = { x, y }) => {
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
+      await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 })
+      for (let i = 1; i <= 6; i++)
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + (to.x - x) * i / 6, y: y + (to.y - y) * i / 6, button: "left", buttons: 1 })
+      await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 })
+    }
+    const b = await box('[aria-label="Presentar aquí"]')
+    await press(b.x + b.w / 2, b.y + b.h / 2)
+    await page.waitFor("!!document.fullscreenElement", 5000)
+    const start = await liveLabel(page)
+    const live = await box("[data-live-present]")
+    await press(live.x + live.w * 0.8, live.y + live.h / 2)
+    await page.waitFor(`document.querySelector('#v-live') && ${JSON.stringify(start)} !== (document.querySelector('#v-live').innerText)`, 5000).catch(() => {})
+    const onward = await liveLabel(page)
+    await press(live.x + live.w * 0.2, live.y + live.h / 2)
+    await sleep(500)
+    const back = await liveLabel(page)
+    check(onward !== start && back === start, `«Presentar aquí»: un toque a la derecha avanza, a la izquierda vuelve (${start} → ${onward} → ${back})`)
+    await press(live.x + live.w / 2, live.y + live.h * 0.2, { x: live.x + live.w / 2, y: live.y + live.h * 0.8 })
+    await page.waitFor("!document.fullscreenElement", 5000)
+    pass("y deslizar hacia abajo lo deja")
+  }
+
   // Projector window
   const proj = await newPage(`${ORIGIN}/projector`)
   await sleep(1500)
@@ -589,7 +617,10 @@ try {
   let talkZip = null
   for (let i = 0; i < 40 && !talkZip; i++) {
     await sleep(250)
-    talkZip = (await import("node:fs")).readdirSync(TALK_DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".zip"))?.name ?? null
+    try {
+      talkZip = (await import("node:fs")).readdirSync(TALK_DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".zip"))?.name ?? null
+    }
+    catch {}
   }
   check(talkZip === "La cruz.zip", `descargar: «${talkZip}»`)
   if (talkZip) {
@@ -615,6 +646,31 @@ try {
   check(logo.includes("Iglesia de Prueba"), `L muestra la pantalla del logo con el nombre («${logo.trim()}»)`)
   await shot(page, "logo")
 
+  // ---------------------------------------------------------- the editor on a phone
+  // Only the strip and the order; choosing brings a bar up in the app menu's
+  // place; «Editar» opens the element over the whole screen, with tabs, and
+  // the phone's Back closes it.
+  {
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelectorAll('li[data-item-id]').length > 0", 20000)
+    const start = await page.evaluate(`({ panels: !!document.querySelector('#c-selected'), bar: !!document.querySelector('[data-culto-bar]') })`)
+    check(!start.panels && !start.bar, "en el teléfono la página es la tira y el orden, sin ajustes ni vista previa debajo")
+    await page.evaluate(`document.querySelector('li[data-item-id] [data-order-choose]').click()`)
+    await page.waitFor("!!document.querySelector('[data-culto-bar]')", 5000)
+    const menuGone = await page.evaluate(`[...document.querySelectorAll('nav.chrome-bottom')].every(n => getComputedStyle(n).display === 'none')`)
+    check(menuGone, "al elegir uno, su barra sube en lugar del menú de la app")
+    await page.evaluate(`document.querySelector('[data-culto-bar-edit]').click()`)
+    await page.waitFor("!!document.querySelector('.culto-sheet [data-sheet-tab=settings][aria-selected=true]') && location.hash === '#editar'", 5000)
+    await page.evaluate(`document.querySelector('[data-sheet-tab=screens]').click()`)
+    await page.waitFor("document.querySelector('.culto-sheet [data-guia=culto-pantallas]')?.getBoundingClientRect().height > 0", 5000)
+    pass("«Editar» lo abre a pantalla completa, y su pestaña «Vista previa» muestra sus pantallas")
+    await page.evaluate("history.back()")
+    await page.waitFor("!document.querySelector('.culto-sheet') && !!document.querySelector('[data-culto-bar]')", 5000)
+    pass("el Atrás del teléfono lo cierra y vuelve a la barra")
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  }
+
   // ---------------------------------------------------------- a hymn from another songbook
   const other = books.find(b => b.id !== sb.id)
   if (other) {
@@ -635,7 +691,11 @@ try {
   let exported = null
   for (let i = 0; i < 40 && !exported; i++) {
     await sleep(250)
-    exported = (await import("node:fs")).readdirSync(DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".acapela.json"))?.name ?? null
+    // Chrome makes the folder when the download starts: until then, nothing yet.
+    try {
+      exported = (await import("node:fs")).readdirSync(DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".acapela.json"))?.name ?? null
+    }
+    catch {}
   }
   check(!!exported, `exportar: se descarga «${exported}»`)
   if (exported) {

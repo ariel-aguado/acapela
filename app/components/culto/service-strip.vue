@@ -97,7 +97,7 @@ const counts = computed(() => {
 watch(() => props.selectedId, (id) => {
   if (!id)
     return;
-  nextTick(() => strip.value?.querySelector(`[data-strip-item="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }));
+  nextTick(() => revealInline(strip.value, strip.value?.querySelector(`[data-strip-item="${CSS.escape(id)}"]`), 16, true));
 });
 
 // A mouse wheel (up and down only) moves it sideways.
