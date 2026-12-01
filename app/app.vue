@@ -46,6 +46,7 @@ const showFirstRunOverlay = computed(
     <AppSongbookSelector v-if="showFirstRunOverlay" />
     <AppInstallBanner />
     <AppUpdateToast />
+    <AppApkUpdate />
     <AppUndoToast />
     <AppMovedDialog v-if="!isProjector" />
   </UApp>

@@ -231,6 +231,36 @@ async function run(page, width, sb, other) {
   check(s === 7, `${where}: y en ${other.name}, el suyo (7: ${s})`)
 }
 
+// The first time, no songbook chosen yet: «Ir al himno» (the bottom bar's
+// #, on the home page, which has no picker over it) says so in the same
+// sheet and offers the songbooks; what was typed stays, and it goes on.
+async function firstRun(page, sb) {
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
+  await page.send("Emulation.setTouchEmulationEnabled", { enabled: true })
+  await page.evaluate("localStorage.clear()")
+  await page.goto(`${ORIGIN}/`)
+  await page.waitFor("document.querySelector('[data-guia=ir-al-himno]')", 15000)
+  await sleep(800)
+  await page.evaluate("document.querySelector('[data-guia=ir-al-himno]').click()")
+  await page.waitFor("document.querySelector('[data-go-to-songbook] button')", 10000)
+  const sheet = await page.evaluate(`(() => { const d = document.querySelector('[role=dialog]'); return { text: d.innerText, focused: document.activeElement?.closest('[data-go-to-songbook]') ? 'himnario' : document.activeElement?.id, error: !!d.querySelector('.text-error'), books: d.querySelectorAll('[data-go-to-songbook] button').length } })()`)
+  check(sheet.text.includes("Primero elige tu himnario") && sheet.books === books.length && !sheet.error, `primera vez, «Ir al himno» pide elegir el himnario ahí mismo (${sheet.books}), sin marcarlo como error`)
+  check(sheet.focused === "himnario", "y el foco va al primer himnario, no al número (el teclado los taparía)")
+  await page.evaluate("document.querySelector('#go-to-hymn-input').focus()")
+  await page.send("Input.insertText", { text: "12" })
+  await sleep(300)
+  check(!await page.evaluate("!!document.querySelector('[role=dialog] .text-error')"), "escribir un número antes no da error")
+  await shot(page, "ir-al-himno-sin-himnario")
+  await page.evaluate(`[...document.querySelectorAll('[data-go-to-songbook] button')][${books.indexOf(sb)}].click()`)
+  await page.waitFor("!document.querySelector('[data-go-to-songbook]') && /\\d/.test(document.querySelector('[role=dialog] .bg-muted')?.innerText ?? '')", 20000)
+  const preview = await page.evaluate("document.querySelector('[role=dialog] .bg-muted').innerText.replace(/\\s+/g, ' ')")
+  check(preview.startsWith("12"), `elegido ${sb.name}, el 12 que ya estaba escrito muestra su título («${preview}»)`)
+  await key(page, "Enter", "Enter", 13)
+  await page.waitFor("location.pathname === '/cantar'", 10000)
+  await sleep(1200)
+  check(await shown(page) === 12, "e «Ir» abre el himno 12")
+}
+
 let books = []
 try {
   for (let i = 0; i < 40 && !serverReady; i++) await sleep(250)
@@ -244,6 +274,7 @@ try {
   const sb = books.find(s => s.id.includes("nogales")) ?? books[0]
   const other = books.find(b => b.id !== sb.id)
   const page = await newPage(`${ORIGIN}/`)
+  await firstRun(page, sb)
   await run(page, 390, sb, other)
   await run(page, 1440, sb, other)
 }
