@@ -133,7 +133,7 @@ const screenAlign = computed<TextAlign>(() => {
 const backgroundMoment = computed(() => {
   const it = item.value;
   const section = sections.value.find(s => s.id === it.sectionId);
-  if (section)
+  if (section && section.moment !== "hymns")
     return { moment: section.moment, label: section.title };
   if (it.kind === "screen") {
     return {

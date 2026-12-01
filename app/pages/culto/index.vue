@@ -6,14 +6,14 @@ import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { BibleBook } from "~~/lib/bible";
-import type { Culto, CultoItem, CultoSection, ScreenItem } from "~~/lib/culto";
+import type { Culto, CultoItem, CultoSection, ScreenItem, SectionMoment } from "~~/lib/culto";
 
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
 import { deckTitle, MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
-import { itemLook, momentTone, spokenLabel } from "~/utils/culto/moment";
+import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
 
@@ -567,6 +567,8 @@ type Target = { after: string; loose?: boolean } | { section: string } | null;
 const pickHymn = ref(false);
 /** Where the hymn being picked, or the slides being read, will go. */
 const pendingTarget = ref<Target>(null);
+/** The hymn being picked starts a «Himnos» section. */
+const pendingHymnSection = ref(false);
 const { sections } = storeToRefs(culto);
 const announcement = ref("");
 const flashId = ref<string | null>(null);
@@ -611,7 +613,13 @@ function done(id: string, target: Target) {
 function addHymn(songId: number) {
   const target = pendingTarget.value;
   pendingTarget.value = null;
-  place(culto.newHymn(songbook.currentId, songId), target);
+  const hymn = culto.newHymn(songbook.currentId, songId);
+  if (pendingHymnSection.value) {
+    pendingHymnSection.value = false;
+    placeInSection(hymn, "hymns", "Himnos", target);
+    return;
+  }
+  place(hymn, target);
 }
 
 // Slides from a PDF or images: chosen first, then imported as a new element.
@@ -665,29 +673,49 @@ async function onSlidesFiles(e: Event) {
   }
 }
 
-const SECTION_MOMENTS = new Set<string>(["supper", "offering", "sermon"]);
+// The moments that always come as a section of their own, so their screen
+// is in it from the start and what is added to them goes with it.
+const SECTION_MOMENTS = new Set<string>([
+  "welcome",
+  "supper",
+  "offering",
+  "sermon",
+  "notices",
+]);
 
 /**
- * A central moment's template: a section with its title screen (inside a
- * section, just the screen: sections do not nest).
+ * An element as the first of a new section (inside a section, just the
+ * element: sections do not nest).
  */
-function placeSection(title: string, template: Omit<ScreenItem, "id">, target: Target) {
-  const screen = culto.newScreen(template);
+function placeInSection(item: CultoItem, moment: SectionMoment, title: string, target: Target) {
   const after = target && "after" in target
     ? items.value.find(i => i.id === target.after)
     : null;
   if ((target && "section" in target) || (after?.sectionId && !(target && "after" in target && target.loose))) {
-    place(screen, target);
+    place(item, target);
     return;
   }
   const index = after
     ? items.value.findIndex(i => i.id === after.id) + 1
     : undefined;
-  culto.createSection(template.moment ?? "other", title, [screen], index);
-  done(screen.id, target);
+  culto.createSection(moment, title, [item], index);
+  done(item.id, target);
+}
+
+/** A central moment's template: a section with its title screen. */
+function placeSection(title: string, template: Omit<ScreenItem, "id">, target: Target) {
+  placeInSection(culto.newScreen(template), template.moment ?? "other", title, target);
+}
+
+/** «Himnos»: the hymn is picked first, and comes in a section of its own. */
+function pickHymnSectionFor(target: Target) {
+  pickHymnFor(target);
+  pendingHymnSection.value = true;
 }
 
 function pickHymnFor(target: Target) {
+  // A hymn on its own, unless «Himnos» asks for its section right after.
+  pendingHymnSection.value = false;
   pendingTarget.value = target;
   pickHymn.value = true;
 }
@@ -718,7 +746,7 @@ const slidesMenu = [
 ];
 
 function templateItems(target: Target) {
-  return SCREEN_TEMPLATES.map(t => ({
+  const screens = SCREEN_TEMPLATES.map(t => ({
     label: t.label,
     icon: itemLook({ ...t.item, id: "" }).icon,
     // The central moments come as a section, ready for their passages.
@@ -726,6 +754,14 @@ function templateItems(target: Target) {
       ? placeSection(t.label, t.item, target)
       : place(culto.newScreen(t.item), target),
   }));
+  // «Himnos» after the welcome, as a service goes: hymns sung together.
+  const at = SCREEN_TEMPLATES.findIndex(t => t.item.moment === "welcome") + 1;
+  screens.splice(at, 0, {
+    label: "Himnos",
+    icon: "i-tabler-music",
+    onSelect: () => pickHymnSectionFor(target),
+  });
+  return screens;
 }
 
 /** The same menu wherever something is added. */
@@ -961,7 +997,11 @@ function sectionMenu(section: CultoSection) {
       {
         label: "Pantalla",
         icon: "i-tabler-presentation",
-        onSelect: () => place(culto.newScreen(undefined, { moment: section.moment, layout: "title", eyebrow: section.title }), target),
+        onSelect: () => place(culto.newScreen(undefined, {
+          moment: screenMomentOf(section.moment),
+          layout: "title",
+          eyebrow: section.title,
+        }), target),
       },
       {
         label: "Cita bíblica",
