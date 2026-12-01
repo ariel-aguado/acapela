@@ -7,7 +7,7 @@ const CONTACT_EMAIL = "ariel.841207@gmail.com";
 <template>
   <div class="page-scroll w-full flex flex-col max-w-screen min-w-0 md:min-w-2xl md:max-w-2xl md:mx-auto px-4">
     <!-- Brand: the mark, the name in the lyric face and the one tagline. -->
-    <div class="about-hero w-full rounded-3xl text-white flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+    <div class="about-hero w-full rounded-panel text-white flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
       <AppBrandMark class="size-24" />
       <span class="wordmark text-5xl leading-none">Acapela</span>
       <span class="text-lg opacity-85">En comunión</span>
@@ -20,7 +20,7 @@ const CONTACT_EMAIL = "ariel.841207@gmail.com";
         "Acapela" nace con una misión clara: poner la tecnología al servicio de la alabanza y la adoración. Es una herramienta diseñada para que la Iglesia pueda exaltar el nombre del Señor, a quien sea toda la honra y la gloria. Amén.
       </p>
       <!-- The one highlighted block of the page: contact (as in Superbiblia). -->
-      <section aria-labelledby="about-opinion" class="mt-10 mb-6 rounded-2xl bg-default shadow-card p-5 text-left">
+      <section aria-labelledby="about-opinion" class="mt-10 mb-6 rounded-panel bg-default shadow-card p-5 text-left">
         <h3 id="about-opinion" class="text-lg font-semibold leading-snug">
           Me gustaría conocer tu opinión
         </h3>

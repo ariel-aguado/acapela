@@ -146,7 +146,7 @@ const FAQ = [
         <h3 id="g-tours" class="font-medium">
           Recorridos
         </h3>
-        <ul class="rounded-2xl bg-default shadow-card divide-y divide-default overflow-hidden">
+        <ul class="rounded-panel bg-default shadow-card divide-y divide-default overflow-hidden">
           <li v-for="t in tours" :key="t.id">
             <button
               type="button"
@@ -154,7 +154,7 @@ const FAQ = [
               :data-guide-tour="t.id"
               @click="startTour(t)"
             >
-              <span class="size-10 shrink-0 grid place-items-center rounded-xl bg-primary/10 text-primary dark:bg-lime-300/15 dark:text-lime-300">
+              <span class="size-10 shrink-0 grid place-items-center rounded-item bg-primary/10 text-primary dark:bg-lime-300/15 dark:text-lime-300">
                 <UIcon :name="t.tour.icon" class="size-5" />
               </span>
               <span class="min-w-0 flex-1 flex flex-col">

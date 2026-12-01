@@ -50,7 +50,7 @@ function onClick() {
 <template>
   <div
     class="song-row flex items-center gap-1 pl-4 pr-1"
-    :class="selectable ? ['rounded-2xl', selected ? 'bg-primary/8 ring-[1.5px] ring-inset ring-primary/35' : 'hover:bg-muted'] : ''"
+    :class="selectable ? ['rounded-item', selected ? 'bg-primary/8 ring-[1.5px] ring-inset ring-primary/35' : 'hover:bg-muted'] : ''"
   >
     <button
       type="button"

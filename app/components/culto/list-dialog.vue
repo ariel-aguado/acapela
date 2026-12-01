@@ -355,7 +355,7 @@ function menu(c: Culto) {
           <div
             v-for="c in group.cultos"
             :key="c.id"
-            class="c-list-row flex items-center gap-3 rounded-xl px-2 py-2 ring-1 ring-default"
+            class="c-list-row flex items-center gap-3 rounded-item px-2 py-2 ring-1 ring-default"
             :class="{ 'c-list-row--on': c.id === current?.id, 'c-list-row--past': c.date < todayIso }"
             :data-culto-id="c.id"
           >

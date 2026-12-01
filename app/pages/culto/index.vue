@@ -71,14 +71,17 @@ const isWide = useMediaQuery("(min-width: 1280px)");
 
 // On a computer the three parts (order, settings, preview) are split by two
 // lines dragged to give each the room it needs, and the order shrinks to its
-// handles and tiles; kept on this device.
+// handles and tiles; kept on this device. The settings are where the work is
+// done (texts, Markdown slides): a wide screen gives its room to them, and the
+// preview keeps the least it needs to be read.
 const ORDER_WIDTH = 352;
-const SETTINGS_WIDTH = 384;
+const PREVIEW_WIDTH = 340;
+const PREVIEW_MIN = 300;
+const SETTINGS_MIN = 360;
 const GUTTER = 20;
-const PREVIEW_MIN = 320;
 const editorLayout = useLocalStorage("culto-editor-layout", {
   orderWidth: ORDER_WIDTH,
-  settingsWidth: SETTINGS_WIDTH,
+  previewWidth: PREVIEW_WIDTH,
   orderCompact: false,
 }, { mergeDefaults: true });
 const orderCompact = computed({
@@ -92,9 +95,9 @@ const selectedGrid = useTemplateRef<HTMLElement>("selectedGrid");
 const { width: editorWidth } = useElementSize(editorGrid);
 const { width: selectedWidth } = useElementSize(selectedGrid);
 const orderMax = computed(() => Math.max(260, editorWidth.value - GUTTER - (isWide.value
-  ? 300 + GUTTER + PREVIEW_MIN
+  ? SETTINGS_MIN + GUTTER + PREVIEW_MIN
   : 360)));
-const settingsMax = computed(() => Math.max(300, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - PREVIEW_MIN));
+const previewMax = computed(() => Math.max(PREVIEW_MIN, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - SETTINGS_MIN));
 const clampWidth = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const editorColumns = computed(() => !isLarge.value
   ? undefined
@@ -102,7 +105,7 @@ const editorColumns = computed(() => !isLarge.value
     ? { gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: `${GUTTER}px` }
     : { gridTemplateColumns: `${clampWidth(editorLayout.value.orderWidth, 260, orderMax.value)}px auto minmax(0,1fr)`, columnGap: 0 });
 const selectedColumns = computed(() => isWide.value
-  ? { gridTemplateColumns: `minmax(0,${clampWidth(editorLayout.value.settingsWidth, 300, settingsMax.value)}px) auto minmax(0,1fr)`, columnGap: 0 }
+  ? { gridTemplateColumns: `minmax(0,1fr) auto ${clampWidth(editorLayout.value.previewWidth, PREVIEW_MIN, previewMax.value)}px`, columnGap: 0 }
   : undefined);
 
 // One under the other, the chosen element's settings and then its screens
@@ -770,10 +773,6 @@ function focusEditorField() {
   field?.select();
 }
 
-/** Room for an element's name over its segment in the map, in rem. */
-function mapLabelBasis(label: string | undefined) {
-  return Math.max(1.25, (label?.length ?? 0) * 0.42 + 0.5);
-}
 /** A reading's name in the map: its passage, short («Ap 3:2-5»), which says more than «Lectura». */
 const bibleBooks = shallowRef<BibleBook[]>([]);
 onMounted(async () => {
@@ -783,6 +782,12 @@ onMounted(async () => {
   if (bible.currentId)
     bibleBooks.value = await fetchBooks(bible.currentId).catch(() => []);
 });
+/** Under a thumbnail of the strip: slides by their own name, the rest as in the map. */
+function stripName(entry: ItemScreens) {
+  return entry.item.kind === "slides" || entry.item.kind === "markdown"
+    ? entry.label
+    : mapName(entry.item);
+}
 function mapName(item: CultoItem) {
   if (item.kind === "reading") {
     return item.reference.trim()
@@ -790,21 +795,6 @@ function mapName(item: CultoItem) {
       : "Lectura";
   }
   return looks.value.get(item.id)?.label ?? "";
-}
-/** Room for an element of a section in the map: the section's name over the first, a passage over a reading. */
-function sectionItemBasis(title: string, item: CultoItem, index: number) {
-  if (index === 0) {
-    return mapLabelBasis(item.kind === "reading"
-      ? `${title} · ${mapName(item)}`
-      : title);
-  }
-  return mapItemBasis(item);
-}
-/** Room for one element of a section in the map: a reading's name, or a segment. */
-function mapItemBasis(item: CultoItem) {
-  return item.kind === "reading"
-    ? mapLabelBasis(mapName(item))
-    : 1.25;
 }
 
 // ------------------------------------------------------------ order, with sections
@@ -972,9 +962,9 @@ onMounted(() => {
     <!-- A service file being dragged over the page. -->
     <div
       v-if="dropping"
-      class="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-3xl border-4 border-dashed border-primary bg-primary/10 backdrop-blur-sm"
+      class="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-panel border-4 border-dashed border-primary bg-primary/10 backdrop-blur-sm"
     >
-      <p class="flex items-center gap-3 rounded-2xl bg-default px-6 py-4 text-lg font-semibold shadow-card">
+      <p class="flex items-center gap-3 rounded-panel bg-default px-6 py-4 text-lg font-semibold shadow-card">
         <UIcon name="i-tabler-file-import" class="size-7 text-primary" />
         Suelta el archivo para abrir el culto
       </p>
@@ -1011,6 +1001,12 @@ onMounted(() => {
             />
           </UDropdownMenu>
         </div>
+        <!-- The church, beside the service: its theme always in sight. -->
+        <CultoChurchChip
+          class="lg:order-1"
+          data-guia="culto-iglesia"
+          @open="showTheme = true"
+        />
         <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
           <UPopover v-model:open="dateOpen">
             <UButton
@@ -1100,91 +1096,18 @@ onMounted(() => {
         </div>
       </header>
 
-      <!-- The service at a glance, above the three panels (NN/g: Fitts's
-        law, proximity): one segment per element in the colour of its family,
-        large enough to aim at; a section's together under its name, apart
-        from the rest. Each one chooses its element. -->
-      <nav
-        v-if="items.length > 1"
-        aria-label="Mapa del culto"
+      <CultoChurchInvite @open="showTheme = true" />
+
+      <!-- The service at a glance: a strip of thumbnails, one per element
+        (components/culto/service-strip.vue). -->
+      <CultoServiceStrip
+        v-if="items.length"
+        :blocks="dragBlocks"
+        :selected-id="selectedSection ? null : selectedId"
+        :name="stripName"
         data-guia="culto-mapa"
-        class="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-2xl bg-default shadow-card px-3 py-2.5"
-      >
-        <template v-for="block in dragBlocks" :key="`map-${block.key}`">
-          <div
-            v-if="block.kind === 'section'"
-            class="flex min-w-0 gap-1"
-            :style="{ flexGrow: block.items.length, flexBasis: `${block.items.reduce((sum, e, i) => sum + sectionItemBasis(block.section.title, e.item, i), 0)}rem` }"
-          >
-            <!-- One line of names for the whole map: the section's over its
-              first element, a reading's passage over its own segment. -->
-            <span
-              v-for="(entry, i) in block.items"
-              :key="`map-${entry.item.id}`"
-              class="flex min-w-0 flex-col justify-end gap-1"
-              :class="`moment--${looks.get(entry.item.id)?.tone}`"
-              :style="{ flexGrow: 1, flexBasis: `${sectionItemBasis(block.section.title, entry.item, i)}rem` }"
-            >
-              <span
-                v-if="i === 0"
-                class="map-label truncate text-(--m-label)"
-                :class="`moment--${momentTone(block.section.moment)}`"
-              >{{ block.section.title }}<template v-if="entry.item.kind === 'reading'"> · <span class="map-label--ref">{{ mapName(entry.item) }}</span></template></span>
-              <span v-else-if="entry.item.kind === 'reading'" class="map-label map-label--ref truncate text-(--m-label)">{{ mapName(entry.item) }}</span>
-              <span class="flex">
-                <button
-                  type="button"
-                  class="map-seg"
-                  :class="[`moment--${looks.get(entry.item.id)?.tone}`, { 'map-seg--on': entry.item.id === selectedId }]"
-                  :aria-label="spokenLabel(entry)"
-                  :aria-current="entry.item.id === selectedId ? 'true' : undefined"
-                  :title="spokenLabel(entry)"
-                  @click="choose(entry.item.id)"
-                >
-                  <span v-if="entry.item.kind === 'hymn'" class="map-seg__mark">{{ entry.item.songId }}</span>
-                  <UIcon v-else :name="looks.get(entry.item.id)?.icon ?? ''" class="map-seg__mark size-4" />
-                </button>
-              </span>
-            </span>
-          </div>
-          <!-- A hymn shows its number; any other element on its own, its
-            name on top, as a section does (smaller, it names one element). -->
-          <button
-            v-else-if="block.entry.item.kind === 'hymn'"
-            type="button"
-            class="map-seg self-end"
-            :class="[`moment--${looks.get(block.entry.item.id)?.tone}`, { 'map-seg--on': block.entry.item.id === selectedId }]"
-            :style="{ flexGrow: 1, flexBasis: '1.25rem' }"
-            :aria-label="spokenLabel(block.entry)"
-            :aria-current="block.entry.item.id === selectedId ? 'true' : undefined"
-            :title="spokenLabel(block.entry)"
-            @click="choose(block.entry.item.id)"
-          >
-            <span class="map-seg__mark">{{ block.entry.item.songId }}</span>
-          </button>
-          <div
-            v-else
-            class="flex min-w-0 flex-col gap-1"
-            :class="`moment--${looks.get(block.entry.item.id)?.tone}`"
-            :style="{ flexGrow: 1, flexBasis: `${mapLabelBasis(mapName(block.entry.item))}rem` }"
-          >
-            <span class="map-label truncate text-(--m-label)" :class="{ 'map-label--ref': block.entry.item.kind === 'reading' && block.entry.item.reference.trim() }">{{ mapName(block.entry.item) }}</span>
-            <span class="flex">
-              <button
-                type="button"
-                class="map-seg"
-                :class="[`moment--${looks.get(block.entry.item.id)?.tone}`, { 'map-seg--on': block.entry.item.id === selectedId }]"
-                :aria-label="spokenLabel(block.entry)"
-                :aria-current="block.entry.item.id === selectedId ? 'true' : undefined"
-                :title="spokenLabel(block.entry)"
-                @click="choose(block.entry.item.id)"
-              >
-                <UIcon :name="looks.get(block.entry.item.id)?.icon ?? ''" class="map-seg__mark size-4" />
-              </button>
-            </span>
-          </div>
-        </template>
-      </nav>
+        @choose="choose"
+      />
 
       <div
         ref="editorGrid"
@@ -1205,9 +1128,11 @@ onMounted(() => {
           <template v-if="isLarge" #actions>
             <UButton
               color="neutral"
-              variant="ghost"
-              size="sm"
+              variant="soft"
+              size="md"
               square
+              :class="orderCompact ? 'size-full min-h-12 justify-center rounded-t-panel rounded-b-none' : '-my-1'"
+              :ui="{ leadingIcon: 'size-5' }"
               :icon="orderCompact ? 'i-tabler-layout-sidebar-left-expand' : 'i-tabler-layout-sidebar-left-collapse'"
               :aria-label="orderCompact ? 'Mostrar el orden completo' : 'Encoger el orden'"
               :title="orderCompact ? 'Mostrar el orden completo' : 'Encoger el orden: solo los íconos, más lugar para lo demás'"
@@ -1246,10 +1171,11 @@ onMounted(() => {
             >
               <!-- «+» under it: inserts right after this block. -->
               <CultoInsertLine
-                v-if="!orderCompact && (bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection))"
+                v-if="(bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection))"
                 :on="block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection"
                 :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.item.id, loose: true })"
                 :label="`Insertar después de «${block.kind === 'item' ? spokenLabel(block.entry) : block.section.title}»`"
+                :compact="orderCompact"
               />
               <CultoOrderRow
                 v-if="block.kind === 'item'"
@@ -1267,7 +1193,7 @@ onMounted(() => {
               <!-- A section: its elements in one container, in its colour. -->
               <section
                 v-else
-                class="section-box flex flex-col gap-1.5 rounded-3xl p-1.5"
+                class="section-box flex flex-col gap-1.5 rounded-item p-1.5"
                 :class="[`moment--${momentTone(block.section.moment)}`, { 'section-box--on': selectedSectionId === block.section.id }]"
                 :aria-label="`Sección ${block.section.title}`"
               >
@@ -1344,10 +1270,11 @@ onMounted(() => {
                     :data-item-id="entry.item.id"
                   >
                     <CultoInsertLine
-                      v-if="!orderCompact && (ei < block.items.length - 1 || (entry.item.id === selectedId && !selectedSection))"
+                      v-if="(ei < block.items.length - 1 || (entry.item.id === selectedId && !selectedSection))"
                       :on="entry.item.id === selectedId && !selectedSection"
                       :items="addMenu({ after: entry.item.id })"
                       :label="`Insertar en ${block.section.title} después de «${spokenLabel(entry)}»`"
+                      :compact="orderCompact"
                     />
                     <CultoOrderRow
                       :entry="entry"
@@ -1384,14 +1311,15 @@ onMounted(() => {
           </p>
           <template #footer>
             <!-- Shrunk, everything that can be added in one menu. -->
-            <div v-if="orderCompact" class="flex justify-center" data-guia="culto-agregar">
+            <div v-if="orderCompact" class="flex" data-guia="culto-agregar">
               <UDropdownMenu :items="addMenu(null)" :content="{ side: 'right', align: 'end' }">
                 <UButton
                   color="neutral"
-                  variant="outline"
+                  variant="soft"
                   icon="i-tabler-plus"
                   label="Opciones"
-                  class="flex-col gap-0.5 px-2 text-xs"
+                  class="w-full flex-col justify-center gap-0.5 rounded-t-none rounded-b-panel px-2 py-3 text-xs"
+                  :ui="{ leadingIcon: 'size-5' }"
                   :loading="!!importing"
                   aria-label="Agregar: opciones"
                   :title="importing || 'Agregar al final del orden'"
@@ -1499,7 +1427,7 @@ onMounted(() => {
             class="grid grid-cols-[minmax(0,1fr)] gap-5 items-start"
             :style="selectedColumns"
           >
-            <div ref="selectedSettings" class="min-w-0 rounded-2xl p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
+            <div ref="selectedSettings" class="min-w-0 rounded-panel p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
               <CultoSectionEditor
                 v-if="selectedSection"
                 :key="selectedSection.id"
@@ -1515,11 +1443,12 @@ onMounted(() => {
             </div>
             <CultoResizeHandle
               v-if="isWide"
-              v-model="editorLayout.settingsWidth"
-              label="Ancho de los ajustes"
-              :min="300"
-              :max="settingsMax"
-              :initial="SETTINGS_WIDTH"
+              v-model="editorLayout.previewWidth"
+              label="Ancho de la vista previa"
+              :min="PREVIEW_MIN"
+              :max="previewMax"
+              :initial="PREVIEW_WIDTH"
+              reverse
             />
             <!-- The screens (the preview), on the right, stay at the top while
               the settings beside them scroll. -->
@@ -1530,7 +1459,7 @@ onMounted(() => {
               class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
               :class="{ 'sticky top-[calc(1rem-var(--bar-top))] z-10': isWide }"
             >
-              <p v-if="selected.status === 'error' && selected.all.length" class="rounded-2xl bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
+              <p v-if="selected.status === 'error' && selected.all.length" class="rounded-item bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
                 {{ selected.error }}
               </p>
               <CultoPanel
@@ -1540,9 +1469,7 @@ onMounted(() => {
                 data-guia="culto-pantallas"
               >
                 <template #meta>
-                  {{ looks.get(selected.item.id)?.label }}<template v-if="selected.status === 'ready'">
-                    · {{ selected.screens.length }} {{ selected.screens.length === 1 ? 'pantalla' : 'pantallas' }}
-                  </template>
+                  {{ looks.get(selected.item.id)?.label }}
                 </template>
                 <CultoScreenManager
                   :entry="selected"
@@ -1589,46 +1516,6 @@ onMounted(() => {
 .title-edit:hover .title-edit__pencil,
 .title-edit:focus-within .title-edit__pencil {
   opacity: 0.6;
-}
-
-/* The service's map: a segment per element, large enough to aim at. */
-.map-seg {
-  flex: 1 1 1.25rem;
-  min-width: 0.875rem;
-  height: 2.25rem;
-  border-radius: 0.5rem;
-  background: var(--m-seg);
-  color: var(--m-seg-fg, #fff);
-  display: grid;
-  place-items: center;
-  container-type: inline-size;
-  font-size: 0.7rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  transition:
-    transform 120ms ease,
-    box-shadow 120ms ease;
-}
-/* Its icon or hymn number, the same as its row's; left out when the
-   segment is too narrow to hold it whole. */
-@container (max-width: 1.4rem) {
-  .map-seg__mark {
-    display: none;
-  }
-}
-.map-seg:hover {
-  transform: translateY(-2px);
-}
-.map-seg--on {
-  box-shadow:
-    0 0 0 2px var(--ui-bg),
-    0 0 0 4px var(--ui-primary);
-}
-@media (prefers-reduced-motion: reduce) {
-  .map-seg {
-    transition: none;
-  }
 }
 
 /* Just added: lit for a moment, so the eye finds it. */

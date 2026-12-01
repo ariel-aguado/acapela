@@ -160,8 +160,8 @@ const listId = useId();
 <template>
   <div class="flex flex-col gap-2" data-hymn-search>
     <!-- The hymn chosen. -->
-    <div v-if="chosen" class="flex items-center gap-3 rounded-xl bg-elevated px-3 py-2" data-hymn-chosen>
-      <span class="grid h-10 min-w-10 shrink-0 place-items-center rounded-lg bg-primary/10 px-1.5 font-bold text-primary tabular-nums">{{ chosen.songId }}</span>
+    <div v-if="chosen" class="flex items-center gap-3 rounded-item bg-elevated px-3 py-2" data-hymn-chosen>
+      <span class="grid h-10 min-w-10 shrink-0 place-items-center rounded-tile bg-primary/10 px-1.5 font-bold text-primary tabular-nums">{{ chosen.songId }}</span>
       <span class="flex min-w-0 flex-col">
         <span class="truncate font-semibold">{{ chosen.title }}</span>
         <span class="truncate text-xs text-muted">{{ firstLine(chosen) }}</span>
@@ -198,7 +198,7 @@ const listId = useId();
       :id="listId"
       role="listbox"
       aria-label="Himnos encontrados"
-      class="flex max-h-72 flex-col gap-0.5 overflow-y-auto rounded-xl p-1 ring-1 ring-default"
+      class="flex max-h-72 flex-col gap-0.5 overflow-y-auto rounded-item p-1 ring-1 ring-default"
     >
       <li
         v-for="(h, i) in hits"
@@ -206,14 +206,14 @@ const listId = useId();
         :key="h.song.songId"
         role="option"
         :aria-selected="i === active"
-        class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5"
+        class="flex cursor-pointer items-center gap-3 rounded-tile px-2 py-1.5"
         :class="i === active ? 'bg-primary/10' : 'hover:bg-muted'"
         data-hymn-hit
         @mousedown.prevent
         @click="choose(h)"
         @mousemove="active = i"
       >
-        <span class="grid h-8 min-w-8 shrink-0 place-items-center rounded-md bg-elevated px-1 text-sm font-bold tabular-nums">{{ h.song.songId }}</span>
+        <span class="grid h-8 min-w-8 shrink-0 place-items-center rounded-tile bg-elevated px-1 text-sm font-bold tabular-nums">{{ h.song.songId }}</span>
         <span class="flex min-w-0 flex-col">
           <span class="truncate text-sm font-semibold">{{ h.song.title }}</span>
           <span class="truncate text-xs text-muted">

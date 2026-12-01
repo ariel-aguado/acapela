@@ -259,9 +259,9 @@ try {
   await page.goto(`${ORIGIN}/culto`)
   await waitPopover(page, "Tu culto")
   p = await popover(page)
-  check(p.progress === "1 de 10", `el editor del culto: sus 10 pasos (${p.progress})`)
+  check(p.progress === "1 de 11", `el editor del culto: sus 11 pasos (${p.progress})`)
   const titles = []
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 11; i++) {
     titles.push((await popover(page))?.title)
     await clickPopover(page, "driver-popover-next-btn")
     await sleep(700)

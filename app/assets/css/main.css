@@ -9,6 +9,17 @@
 @theme static {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
+  /* Corners: one scale for the whole app, by what a thing is, not by its
+     size (NN/g: consistency and standards; common region). `rounded-panel`
+     for what holds (panels, cards, dialogs, sheets); `rounded-item` for
+     what is inside one (rows, thumbnails, a section's box, menus);
+     `rounded-tile` for small things (an element's tile, a small preview, a
+     badge); `rounded-full` for controls (buttons, chips, fields, tabs).
+     Nested, the inner corner is the outer one less the gap between them. */
+  --radius-panel: 1.25rem;
+  --radius-item: 0.75rem;
+  --radius-tile: 0.5rem;
+
   /* Brand violet: `primary`. 500 is the design's and takes white text
      (4.8:1). */
   --color-iris-50: #f4f2fe;
@@ -98,9 +109,8 @@
 /* Unlayered: Nuxt UI declares `--ui-radius` and the background colours in
    its theme layer, and only something outside layers beats it from here. */
 :root {
-  /* Nuxt UI scales every `rounded-*` with this: `rounded-md` = 9px,
-     `rounded-lg` = 12px, `rounded-xl` = 18px and `rounded-2xl` = 24px
-     (cards). */
+  /* Nuxt UI scales its own `rounded-*` with this; the app's corners use
+     the scale above (`rounded-panel`, `-item`, `-tile`, `-full`). */
   --ui-radius: 0.375rem;
 
   /* Neutral greys, measured from the Boltshift reference (canvas #FAFAFA,
@@ -655,7 +665,7 @@ html.dark .moment--plain {
   font-family: inherit;
   background-color: var(--guide-bg);
   color: var(--ui-text-highlighted);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-panel);
   padding: 1.125rem 1.125rem 0.875rem;
   max-width: min(340px, calc(100vw - 32px));
   box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35);

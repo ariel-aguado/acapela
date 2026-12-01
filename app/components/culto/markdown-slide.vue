@@ -151,7 +151,7 @@ const hidden = computed({
 <template>
   <section
     v-if="slide"
-    class="flex flex-col gap-4 rounded-xl p-3 ring-1 ring-default"
+    class="flex flex-col gap-4 rounded-item p-3 ring-1 ring-default"
     data-markdown-slide
     :aria-label="`Diapositiva ${deck.slides.indexOf(slide) + 1} de ${deck.slides.length}`"
   >
@@ -183,7 +183,7 @@ const hidden = computed({
           v-if="imageUrl"
           :src="imageUrl"
           alt=""
-          class="h-14 aspect-video rounded-md object-cover ring-1 ring-default"
+          class="h-14 aspect-video rounded-tile object-cover ring-1 ring-default"
         >
         <UButton
           color="neutral"

@@ -34,7 +34,7 @@ const missingPassage = computed(() => props.entry.item.kind === "reading" && !pr
 
 <template>
   <div
-    class="flex items-center gap-1 rounded-2xl border transition-colors"
+    class="flex items-center gap-1 rounded-item border transition-colors"
     :class="[selected ? 'border-primary bg-primary/10' : 'border-default bg-default hover:bg-elevated/60', { 'row-flash': flash }]"
   >
     <span

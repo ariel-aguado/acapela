@@ -47,7 +47,7 @@ function resize(delta: number) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2 rounded-xl bg-elevated/60 px-2 py-1.5">
+  <div class="flex flex-wrap items-center gap-2 rounded-item bg-elevated/60 px-2 py-1.5">
     <UFieldGroup role="radiogroup" :aria-label="`Alineación ${ofName}`">
       <UButton
         v-for="a in ALIGN"

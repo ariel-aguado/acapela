@@ -279,16 +279,16 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
               · {{ draftEntry.screens.length }} {{ draftEntry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
             </template>
           </h3>
-          <p v-if="choosingHymn" class="rounded-xl bg-muted px-3 py-2 text-sm text-muted">
+          <p v-if="choosingHymn" class="rounded-item bg-muted px-3 py-2 text-sm text-muted">
             Busca el himno abajo: por número, título o una frase de la letra.
           </p>
-          <p v-else-if="draftEntry.status === 'error'" class="rounded-xl bg-warning/10 px-3 py-2 text-sm font-medium text-warning" data-insert-problem>
+          <p v-else-if="draftEntry.status === 'error'" class="rounded-item bg-warning/10 px-3 py-2 text-sm font-medium text-warning" data-insert-problem>
             {{ draftEntry.error }}
           </p>
-          <div v-else-if="draftEntry.status === 'loading' && !draftEntry.screens.length" class="grid aspect-video max-h-40 place-items-center rounded-xl bg-muted">
+          <div v-else-if="draftEntry.status === 'loading' && !draftEntry.screens.length" class="grid aspect-video max-h-40 place-items-center rounded-item bg-muted">
             <UIcon name="i-tabler-loader-2" class="size-6 animate-spin opacity-60" aria-label="Preparando" />
           </div>
-          <p v-else-if="!draftEntry.screens.length" class="rounded-xl bg-muted px-3 py-2 text-sm text-muted">
+          <p v-else-if="!draftEntry.screens.length" class="rounded-item bg-muted px-3 py-2 text-sm text-muted">
             Todavía no tiene pantallas.
           </p>
           <ol
@@ -297,7 +297,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
             class="soft-scrollbar grid max-h-56 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4"
             data-insert-preview
           >
-            <li v-for="(s, i) in draftEntry.screens" :key="i" class="relative overflow-hidden rounded-lg ring-1 ring-default">
+            <li v-for="(s, i) in draftEntry.screens" :key="i" class="relative overflow-hidden rounded-tile ring-1 ring-default">
               <CultoScreen :screen="s" />
               <span class="absolute bottom-1 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/70 px-1 text-[0.68rem] font-bold text-white tabular-nums">{{ i + 1 }}</span>
             </li>
@@ -354,7 +354,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
             :key="o.kind + o.label"
             role="option"
             :aria-selected="i === choice"
-            class="flex items-center gap-3 rounded-xl py-2 ps-3 pe-2 cursor-pointer"
+            class="flex items-center gap-3 rounded-item py-2 ps-3 pe-2 cursor-pointer"
             :class="i === choice ? 'bg-primary/10 ring-1 ring-primary' : 'hover:bg-muted'"
             @click="choice = i"
           >

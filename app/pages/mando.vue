@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
             <span class="shrink-0 text-white/60">{{ current.index + 1 }}/{{ screensOf(current.itemId) }}</span>
           </template>
         </p>
-        <div class="relative overflow-hidden rounded-2xl ring-2 ring-[#e5484d]" data-mando-live>
+        <div class="relative overflow-hidden rounded-panel ring-2 ring-[#e5484d]" data-mando-live>
           <CultoScreen v-if="current && !black && !logo" :screen="current.screen" />
           <div v-else class="grid aspect-video place-items-center bg-black text-sm font-semibold text-white/70">
             {{ black ? "Pantalla en negro" : logo ? "Logo de la iglesia" : "Esperando que empiece el culto" }}
@@ -264,8 +264,8 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- Next -->
-      <section v-if="upcoming" aria-label="Siguiente" class="flex items-center gap-3 rounded-2xl bg-white/6 p-2">
-        <div class="w-32 shrink-0 overflow-hidden rounded-lg">
+      <section v-if="upcoming" aria-label="Siguiente" class="flex items-center gap-3 rounded-panel bg-white/6 p-2">
+        <div class="w-32 shrink-0 overflow-hidden rounded-tile">
           <CultoScreen :screen="upcoming.screen" />
         </div>
         <div class="min-w-0 text-sm">
@@ -282,7 +282,7 @@ onBeforeUnmount(() => {
       <section
         v-if="notes"
         aria-label="Notas"
-        class="rounded-2xl bg-[#f4b740]/12 px-4 py-3 text-sm"
+        class="rounded-panel bg-[#f4b740]/12 px-4 py-3 text-sm"
         data-mando-notes
         data-guia="mando-notas"
       >
@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
           <li v-for="(entry, i) in entries" :key="entry.item.id">
             <button
               type="button"
-              class="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-start hover:bg-elevated"
+              class="flex w-full items-center gap-3 rounded-item px-2 py-2.5 text-start hover:bg-elevated"
               :class="{ 'bg-primary/10': entry.item.id === current?.itemId }"
               @click="goto(entry.item.id)"
             >

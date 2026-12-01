@@ -25,7 +25,7 @@ const corners = (Object.keys(PLACES) as TitleCorner[]).map(value => ({ value, la
   <div
     role="radiogroup"
     :aria-label="label ?? 'Dónde va el título del himno'"
-    class="relative aspect-video w-60 max-w-full rounded-xl bg-elevated ring-1 ring-default"
+    class="relative aspect-video w-60 max-w-full rounded-item bg-elevated ring-1 ring-default"
   >
     <button
       v-for="c in corners"
@@ -35,7 +35,7 @@ const corners = (Object.keys(PLACES) as TitleCorner[]).map(value => ({ value, la
       :aria-checked="model === c.value"
       :aria-label="c.label"
       :title="c.label"
-      class="absolute flex h-7 w-16 items-center justify-center rounded-md text-[0.65rem] font-bold transition-colors"
+      class="absolute flex h-7 w-16 items-center justify-center rounded-tile text-[0.65rem] font-bold transition-colors"
       :class="[c.place, model === c.value ? 'bg-primary text-inverted shadow-sm' : 'bg-default text-muted ring-1 ring-default hover:text-highlighted hover:ring-primary']"
       @click="model = c.value"
     >

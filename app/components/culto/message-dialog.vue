@@ -196,7 +196,7 @@ function remove() {
     <template #body>
       <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div class="flex flex-col gap-3 min-w-0 lg:sticky lg:top-0 lg:self-start">
-          <div class="overflow-hidden rounded-xl ring-1 ring-default">
+          <div class="overflow-hidden rounded-item ring-1 ring-default">
             <CultoLiveScreen :screen="screen" :message="preview" :animate="false" />
           </div>
           <div class="flex items-center justify-between gap-2">
@@ -220,7 +220,7 @@ function remove() {
                 type="button"
                 role="radio"
                 :aria-checked="draft.kind === k"
-                class="flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-start text-sm ring-1 transition-colors"
+                class="flex min-h-12 items-center gap-2 rounded-item px-3 py-2 text-start text-sm ring-1 transition-colors"
                 :class="draft.kind === k ? 'bg-primary/10 font-semibold text-highlighted ring-primary' : 'ring-default hover:bg-elevated'"
                 @click="pickKind(k)"
               >
@@ -266,7 +266,7 @@ function remove() {
 
           <UFormField label="Ubicación" :help="MESSAGE_POSITION_LABELS[draft.position]">
             <div class="flex items-start gap-3">
-              <div class="grid grid-cols-3 gap-1 rounded-xl bg-elevated p-1.5 ring-1 ring-default" role="radiogroup" aria-label="Ubicación">
+              <div class="grid grid-cols-3 gap-1 rounded-item bg-elevated p-1.5 ring-1 ring-default" role="radiogroup" aria-label="Ubicación">
                 <button
                   v-for="p in GRID"
                   :key="p"
@@ -275,11 +275,11 @@ function remove() {
                   :aria-checked="draft.position === p"
                   :aria-label="MESSAGE_POSITION_LABELS[p]"
                   :title="MESSAGE_POSITION_LABELS[p]"
-                  class="grid h-8 w-12 place-items-center rounded-md transition-colors"
+                  class="grid h-8 w-12 place-items-center rounded-tile transition-colors"
                   :class="draft.position === p ? 'bg-primary' : 'bg-default hover:ring-1 hover:ring-primary'"
                   @click="draft.position = p"
                 >
-                  <span class="size-2.5 rounded-sm" :class="draft.position === p ? 'bg-white' : 'bg-accented'" />
+                  <span class="size-2.5 rounded-tile" :class="draft.position === p ? 'bg-white' : 'bg-accented'" />
                 </button>
               </div>
               <div class="flex flex-col gap-1.5">

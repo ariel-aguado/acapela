@@ -228,7 +228,7 @@ const hint = computed(() => {
       <div class="flex flex-col gap-3">
         <section
           v-if="needsSongbook"
-          class="flex flex-col gap-2.5 rounded-2xl bg-primary/8 p-3 ring-1 ring-primary/20"
+          class="flex flex-col gap-2.5 rounded-item bg-primary/8 p-3 ring-1 ring-primary/20"
           aria-labelledby="go-to-hymn-songbook"
           data-go-to-songbook
         >
@@ -313,7 +313,7 @@ const hint = computed(() => {
 
         <!-- Live preview: recognize the hymn before jumping -->
         <div
-          class="min-h-16 rounded-2xl bg-muted px-4 py-3 flex items-center gap-3"
+          class="min-h-16 rounded-item bg-muted px-4 py-3 flex items-center gap-3"
           aria-live="polite"
         >
           <template v-if="preview">

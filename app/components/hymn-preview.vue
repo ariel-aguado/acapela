@@ -53,9 +53,9 @@ watch(() => props.song.songId, () => lyricRef.value?.scrollTo({ top: 0 }));
 </script>
 
 <template>
-  <article class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-default shadow-card" :aria-label="`Vista previa del himno ${song.songId}`">
+  <article class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel bg-default shadow-card" :aria-label="`Vista previa del himno ${song.songId}`">
     <header class="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-muted px-7 pt-6 pb-5">
-      <span class="grid h-18 min-w-18 place-items-center rounded-2xl bg-primary/10 px-3 text-3xl font-extrabold text-primary tabular-nums">
+      <span class="grid h-18 min-w-18 place-items-center rounded-item bg-primary/10 px-3 text-3xl font-extrabold text-primary tabular-nums">
         {{ song.songId }}
       </span>
       <div class="min-w-0 flex-[1_1_16rem]">

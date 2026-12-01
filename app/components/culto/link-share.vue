@@ -114,9 +114,9 @@ async function copyQr() {
     </div>
 
     <!-- On a phone, large: to be scanned from its screen. -->
-    <div v-if="qr" class="flex flex-col items-center gap-4 rounded-xl p-3 text-center ring-1 ring-default sm:flex-row sm:text-start">
+    <div v-if="qr" class="flex flex-col items-center gap-4 rounded-item p-3 text-center ring-1 ring-default sm:flex-row sm:text-start">
       <div
-        class="link-share-qr size-52 shrink-0 overflow-hidden rounded-lg bg-white sm:size-32"
+        class="link-share-qr size-52 shrink-0 overflow-hidden rounded-tile bg-white sm:size-32"
         role="img"
         :aria-label="`Código QR: ${qrUrl || url}`"
         data-program-qr

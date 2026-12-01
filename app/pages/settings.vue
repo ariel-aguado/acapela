@@ -16,6 +16,10 @@ const isLarge = useMediaQuery("(min-width: 1024px)");
 const platform = usePlatform();
 const isIos = platform.ios;
 
+// The church's look on the projector (the same dialog as in the editor).
+const church = useChurch();
+const showTheme = ref(false);
+
 // The first time here, the settings' tour (see utils/guide-tours.ts).
 onMounted(() => useGuide().autoStart("ajustes"));
 
@@ -91,11 +95,11 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
         <AppBibleVersions v-if="isLarge" data-guia="ajustes-biblias" />
 
         <!-- App -->
-        <section class="order-3 lg:order-none flex flex-col gap-2" aria-labelledby="s-app" data-guia="ajustes-app">
+        <section class="order-4 lg:order-none flex flex-col gap-2" aria-labelledby="s-app" data-guia="ajustes-app">
           <h2 id="s-app" class="font-medium">
             Aplicación
           </h2>
-          <div class="rounded-2xl bg-default shadow-card divide-y divide-default overflow-hidden">
+          <div class="rounded-panel bg-default shadow-card divide-y divide-default overflow-hidden">
             <!-- One install per device (use-platform.ts). In a browser on
               Android: the app, which also projects on the TV. -->
             <NuxtLink
@@ -205,16 +209,47 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
         </section>
       </div>
 
-      <!-- Apariencia: the same controls as the reading view's "Aa" sheet -->
-      <section class="order-2 lg:order-none flex flex-col gap-2" aria-labelledby="s-appearance" data-guia="ajustes-apariencia">
-        <h2 id="s-appearance" class="font-medium">
-          Apariencia
-        </h2>
-        <div class="rounded-2xl bg-default shadow-card p-4 flex flex-col gap-6">
-          <AppReadingSettings />
-          <AppThemeControl />
-        </div>
-      </section>
+      <div class="contents lg:flex lg:flex-col lg:gap-8">
+        <!-- Apariencia: the same controls as the reading view's "Aa" sheet -->
+        <section class="order-2 lg:order-none flex flex-col gap-2" aria-labelledby="s-appearance" data-guia="ajustes-apariencia">
+          <h2 id="s-appearance" class="font-medium">
+            Apariencia
+          </h2>
+          <div class="rounded-panel bg-default shadow-card p-4 flex flex-col gap-6">
+            <AppReadingSettings />
+            <AppThemeControl />
+          </div>
+        </section>
+
+        <!-- Tu iglesia: the projection theme's permanent place, the same
+        dialog as in the service's editor. -->
+        <section class="order-3 lg:order-none flex flex-col gap-2" aria-labelledby="s-church" data-settings-church>
+          <h2 id="s-church" class="font-medium">
+            Tu iglesia
+          </h2>
+          <button
+            type="button"
+            class="w-full flex items-center gap-3 rounded-panel bg-default shadow-card px-4 min-h-16 py-3 text-start hover:bg-muted"
+            @click="showTheme = true"
+          >
+            <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-item bg-muted ring-1 ring-(--ui-border)">
+              <img
+                v-if="church.logoUrl.value"
+                :src="church.logoUrl.value"
+                alt=""
+                class="size-full object-contain p-0.5"
+              >
+              <UIcon v-else name="i-tabler-building-church" class="size-5 text-primary" />
+            </span>
+            <span class="flex-1 min-w-0 flex flex-col">
+              <span class="font-semibold truncate">{{ church.name.value || 'Nombre y logo de tu iglesia' }}</span>
+              <span class="text-sm opacity-70">El nombre, el logo, el fondo y la letra de las pantallas del culto. Se guarda en este dispositivo y viaja con el culto al descargarlo como archivo.</span>
+            </span>
+            <UIcon name="i-tabler-chevron-right" class="size-5 opacity-60 shrink-0" />
+          </button>
+        </section>
+      </div>
     </div>
+    <CultoThemeDialog v-model:open="showTheme" />
   </div>
 </template>

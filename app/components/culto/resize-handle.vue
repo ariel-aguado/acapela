@@ -10,10 +10,15 @@ const props = defineProps<{
   max: number;
   /** Where a double click puts it back. */
   initial: number;
+  /** The width is of the part on its right: dragged right, it narrows. */
+  reverse?: boolean;
 }>();
 const width = defineModel<number>({ required: true });
 
 const STEP = 16;
+const sign = computed(() => props.reverse
+  ? -1
+  : 1);
 const clamp = (v: number) => Math.round(Math.min(props.max, Math.max(props.min, v)));
 
 const dragging = ref(false);
@@ -30,17 +35,17 @@ function onDown(e: PointerEvent) {
 }
 function onMove(e: PointerEvent) {
   if (dragging.value)
-    width.value = clamp(startWidth + e.clientX - startX);
+    width.value = clamp(startWidth + sign.value * (e.clientX - startX));
 }
 function onUp() {
   dragging.value = false;
 }
 function onKey(e: KeyboardEvent) {
   const next = {
-    ArrowLeft: width.value - STEP,
-    ArrowRight: width.value + STEP,
-    Home: props.min,
-    End: props.max,
+    ArrowLeft: width.value - sign.value * STEP,
+    ArrowRight: width.value + sign.value * STEP,
+    Home: props.reverse ? props.max : props.min,
+    End: props.reverse ? props.min : props.max,
   }[e.key];
   if (next === undefined)
     return;

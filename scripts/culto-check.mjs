@@ -198,6 +198,12 @@ try {
   check(counts[4] === 1, `Santa Cena: 1 pantalla (${counts[4]})`)
   const total = counts.reduce((a, b) => a + b, 0)
   await shot(page, "editor")
+  // The strip above the panels: one thumbnail per element at a standard
+  // size from the left, not stretched across the width.
+  const strip = () => page.evaluate(`(() => { const nav = document.querySelector('nav[aria-label="Mapa del culto"]'); const sc = nav.firstElementChild; const thumbs = [...nav.querySelectorAll('[data-strip-item]')]; return { n: thumbs.length, widths: [...new Set(thumbs.map(t => Math.round(t.getBoundingClientRect().width)))], used: Math.round(thumbs.at(-1).getBoundingClientRect().right - nav.getBoundingClientRect().left), width: Math.round(nav.getBoundingClientRect().width), tiles: nav.querySelectorAll('[data-strip-item] .moment-tile').length, overflow: sc.scrollWidth > sc.clientWidth, fade: sc.classList.contains('scroll-fade-x') } })()`)
+  const s1 = await strip()
+  check(s1.n === 5 && s1.tiles === 5 && s1.widths.length === 1 && s1.widths[0] === 128, `la tira: una miniatura por elemento, con su ícono, todas de ${s1.widths.join("/")} px`)
+  check(s1.used < s1.width * 0.6 && !s1.overflow && !s1.fade, `alineadas a la izquierda, sin estirarse (${s1.used} de ${s1.width} px), sin desvanecido`)
 
   // The editor's three parts: two lines to drag between them, the order
   // shrunk to its handles and tiles, and all of it kept on this device.
@@ -210,15 +216,18 @@ try {
   const orderAfter = await widthOf(".c-order")
   check(orderAfter - orderBefore === 64, `el separador del orden lo ensancha desde el teclado (${orderBefore} → ${orderAfter} px)`)
   const settingsBox = "[data-editor-grid] section#c-selected > div > div"
+  const previewBox = "[data-editor-grid] section#c-selected > div > div:last-child"
+  const preview0 = await widthOf(previewBox)
+  check(preview0 === 340 && await widthOf(settingsBox) > preview0, `los ajustes se llevan el ancho; la vista previa, lo justo (${await widthOf(settingsBox)} / ${preview0} px)`)
   const settingsBefore = await widthOf(settingsBox)
   await page.evaluate(`document.querySelectorAll('[data-resize-handle]')[1].focus()`)
   for (let i = 0; i < 2; i++) await key(page, "ArrowLeft", "ArrowLeft", 37)
   const settingsAfter = await widthOf(settingsBox)
-  check(settingsBefore - settingsAfter === 32, `el de los ajustes los angosta, y la vista previa crece (${settingsBefore} → ${settingsAfter} px)`)
+  check(settingsBefore - settingsAfter === 32, `el de la vista previa la ensancha hacia la izquierda, y los ajustes ceden (${settingsBefore} → ${settingsAfter} px)`)
   await page.evaluate(`document.querySelector('[data-order-compact]').click()`)
   await sleep(400)
   const compact = await page.evaluate(`(() => { const o = document.querySelector('.c-order'); return { w: Math.round(o.getBoundingClientRect().width), text: [...o.querySelectorAll('ol li')].some(l => /pantalla/.test(l.innerText)), handles: o.querySelectorAll('ol li .cursor-grab').length, tiles: o.querySelectorAll('ol li .moment-tile').length, options: !!o.querySelector('[data-add-options]'), plus: !!o.querySelector('.insert-line') } })()`)
-  check(compact.w < 140 && !compact.text && compact.handles === 5 && compact.tiles === 5 && !compact.plus, `encogido, el orden muestra solo sus agarres y sus íconos (${compact.w} px)`)
+  check(compact.w < 140 && !compact.text && compact.handles === 5 && compact.tiles === 5 && compact.plus, `encogido, el orden muestra solo sus agarres, sus íconos y el «+» para insertar (${compact.w} px)`)
   check(compact.options && await page.evaluate("document.querySelectorAll('[data-resize-handle]').length") === 1, "con «Opciones» para agregar, y sin el separador del orden")
   await page.evaluate(`document.querySelector('[data-add-options]').click()`)
   await page.waitFor(`[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.includes('Cita bíblica'))`, 5000)
@@ -332,7 +341,7 @@ try {
   const hymnStill = await page.evaluate(`${thumbs}[0].querySelector('.projection-lyric')?.innerText.slice(0, 20)`)
   const hint = await page.evaluate(`document.querySelector('section[aria-label="Pantallas del elemento"]').innerText.includes('arrastra para ordenar')`)
   check(hymnStill === hymnFirst && !hint, `un himno no se reordena al arrastrar sus estrofas («${hymnStill}»)`)
-  await page.evaluate(`[...document.querySelectorAll('button')].find(b => b.innerText.includes('Restablecer'))?.click()`)
+  await page.evaluate(`[...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? '').startsWith('Restablecer'))?.click()`)
   await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('EL NOMBRE') && l.innerText.includes('${hymnScreens} pantallas'))`, 10000)
   pass(`restablecer: el himno vuelve a sus ${hymnScreens} pantallas`)
 
@@ -355,6 +364,36 @@ try {
   const readingFirst = await page.evaluate(`${thumbs}[0].innerText.trim().slice(0, 20)`)
   check(readingFirst === readingSecond, `arrastrar una pantalla de la lectura: la segunda pasa adelante («${readingFirst}»)`)
   await shot(page, "gestor")
+
+  // ---------------------------------------------------------- the church: in sight, invited once, in Ajustes
+  const church = () => page.evaluate(`(() => ({ chip: document.querySelector('[data-church-chip]')?.innerText.replace(/\\s+/g, ' ').trim() ?? '', invite: !!document.querySelector('[data-church-invite]') }))()`)
+  let ch = await church()
+  check(ch.chip.includes("Agrega nombre y logo") && ch.invite, `sin nombre ni logo, el chip lo pide y la invitación está arriba («${ch.chip}»)`)
+  await page.evaluate(`[...document.querySelectorAll('[data-church-invite] button')].find(b => b.innerText.includes('Personalizar')).click()`)
+  await page.waitFor(`[...document.querySelectorAll('[role=dialog]')].some(d => d.innerText.includes('Tema de la iglesia'))`, 5000)
+  pass("«Personalizar» abre el tema de la iglesia")
+  await key(page, "Escape", "Escape", 27)
+  await sleep(400)
+  await page.evaluate(`[...document.querySelectorAll('[data-church-invite] button')].find(b => b.innerText.includes('Ahora no')).click()`)
+  await sleep(200)
+  ch = await church()
+  check(!ch.invite && ch.chip.includes("Agrega nombre y logo"), "«Ahora no» quita la invitación; el chip sigue a mano")
+  await page.goto(`${ORIGIN}/settings`)
+  await page.waitFor("document.querySelector('[data-settings-church] button')", 15000)
+  await page.evaluate(`document.querySelector('[data-settings-church] button').click()`)
+  await page.waitFor(`[...document.querySelectorAll('[role=dialog]')].some(d => d.innerText.includes('Tema de la iglesia'))`, 5000)
+  await page.evaluate(`document.querySelector('[role=dialog] input').focus()`)
+  await page.send("Input.insertText", { text: "Iglesia del Ajuste" })
+  await sleep(300)
+  await key(page, "Escape", "Escape", 27)
+  await sleep(400)
+  const settingsName = await page.evaluate(`document.querySelector('[data-settings-church]').innerText`)
+  check(settingsName.includes("Iglesia del Ajuste"), "en Ajustes, «Tu iglesia» abre el mismo tema y muestra el nombre")
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-church-chip]')", 15000)
+  ch = await church()
+  check(ch.chip.includes("Iglesia del Ajuste") && !ch.invite, `y el chip del editor lo muestra («${ch.chip}»)`)
+  await shot(page, "iglesia")
 
   // ---------------------------------------------------------- theme, slides from a PDF, logo
   await page.evaluate(`localStorage.setItem('cultoTheme', JSON.stringify({ churchName: 'Iglesia de Prueba', background: { kind: 'color', color: '#f0eadc' }, accent: '#a9a6fa', font: 'literata' }))`)
@@ -582,11 +621,23 @@ try {
     await page.send("DOM.setFileInputFiles", { nodeId: n2, files: [path.join(DOWNLOADS, exported)] })
     await page.waitFor(`document.querySelectorAll('ol li').length === ${itemsBefore}`, 20000)
     pass(`importar en otro dispositivo: el culto llega con sus ${itemsBefore} elementos`)
+    const s2 = await strip()
+    check(s2.n === itemsBefore && s2.overflow && s2.fade, `con ${s2.n} elementos la tira se desliza de lado y se desvanece donde hay más`)
+    await shot(page, "tira-larga")
     await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('diapositivas'))?.click()`)
     await page.waitFor("[...document.querySelectorAll('[data-screen] img')].filter(i => i.complete && i.naturalWidth > 0).length === 2", 15000)
     pass("las diapositivas llegan con sus imágenes")
     const themeName = await page.evaluate(`JSON.parse(localStorage.getItem('cultoTheme') || '{}').churchName`)
     check(themeName === "Iglesia de Prueba", `y el tema de la iglesia, porque este dispositivo no tenía uno («${themeName}»)`)
+    // A section in the strip: its name once, on its box's edge; under the
+    // element of the same name, its own; every thumbnail on one line.
+    await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(x => x.id === localStorage.getItem('cultoId')) ?? all[0]; c.sections = [{ id: 'sc', moment: 'supper', title: 'Santa Cena' }]; c.items[0].sectionId = 'sc'; c.items[1].sectionId = 'sc'; localStorage.setItem('cultos', JSON.stringify(all)) })()`)
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelector('nav[aria-label=\"Mapa del culto\"] .strip-section')", 15000)
+    const sec = await page.evaluate(`(() => { const nav = document.querySelector('nav[aria-label="Mapa del culto"]'); const box = nav.querySelector('.strip-section'); const names = [...box.querySelectorAll('[data-strip-item] .truncate')].map(n => n.innerText.trim()); const tops = [...new Set([...nav.querySelectorAll('.strip-thumb__frame')].map(f => Math.round(f.getBoundingClientRect().top)))]; return { names, tops, legend: box.querySelector('.strip-section__name').innerText.trim() } })()`)
+    check(/santa cena/i.test(sec.legend) && !sec.names.some(n => /^santa cena$/i.test(n)), `la sección nombra una vez «${sec.legend}»; sus elementos, lo suyo (${sec.names.join(" · ")})`)
+    check(sec.tops.length === 1, `todas las miniaturas en la misma línea, en una sección o no (${sec.tops.join("/")})`)
+    await shot(page, "tira-seccion")
   }
 }
 catch (err) {

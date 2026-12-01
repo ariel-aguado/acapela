@@ -31,7 +31,7 @@ watch(
 
 <template>
   <aside
-    class="w-80 shrink-0 flex-col self-start mt-(--bar-top) h-[calc(100dvh-var(--bar-top)-var(--bar-bottom))] rounded-2xl bg-default shadow-card overflow-hidden"
+    class="w-80 shrink-0 flex-col self-start mt-(--bar-top) h-[calc(100dvh-var(--bar-top)-var(--bar-bottom))] rounded-panel bg-default shadow-card overflow-hidden"
     aria-label="Himnos"
   >
     <div class="p-3 border-b border-muted">
