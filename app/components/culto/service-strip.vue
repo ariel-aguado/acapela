@@ -14,7 +14,7 @@ import { itemLook, momentTone, rowTitle, spokenLabel } from "~/utils/culto/momen
 // together on its tint, under its name. Each one chooses its element.
 export type StripBlock
   = | { key: string; kind: "item"; entry: ItemScreens }
-    | { key: string; kind: "section"; section: CultoSection; items: ItemScreens[] };
+    | { key: string; kind: "section"; section: CultoSection; items: { entry: ItemScreens }[] };
 
 const props = defineProps<{
   blocks: StripBlock[];
@@ -40,12 +40,25 @@ const positions = computed(() => {
   const map = new Map<string, number>();
   let n = 0;
   for (const block of props.blocks) {
-    for (const entry of block.kind === "item"
-      ? [block.entry]
-      : block.items)
+    for (const entry of entriesOf(block))
       map.set(entry.item.id, ++n);
   }
   return map;
+});
+
+function entriesOf(block: StripBlock): ItemScreens[] {
+  return block.kind === "item"
+    ? [block.entry]
+    : block.items.map(i => i.entry);
+}
+
+/** What the header counts: elements and the screens they project. */
+const counts = computed(() => {
+  const all = props.blocks.flatMap(entriesOf);
+  return {
+    items: all.length,
+    screens: all.reduce((n, e) => n + e.screens.length, 0),
+  };
 });
 
 // The chosen one stays in view.
@@ -66,7 +79,16 @@ function onWheel(e: WheelEvent) {
 </script>
 
 <template>
-  <nav aria-label="Mapa del culto" class="rounded-panel bg-default shadow-card py-1">
+  <nav aria-labelledby="strip-title" class="rounded-panel bg-default shadow-card py-1">
+    <header class="flex items-baseline gap-2 px-3.5 pt-2">
+      <h2 id="strip-title" class="flex items-center gap-1.5 text-sm font-bold text-highlighted">
+        <UIcon name="i-tabler-layout-board-split" class="size-4.5 self-center text-primary" aria-hidden="true" />
+        Mapa del culto
+      </h2>
+      <span class="text-xs text-muted tabular-nums" data-strip-count>
+        {{ counts.items }} {{ counts.items === 1 ? 'elemento' : 'elementos' }} · {{ counts.screens }} {{ counts.screens === 1 ? 'pantalla' : 'pantallas' }}
+      </span>
+    </header>
     <div
       ref="strip"
       v-scroll-fade-x
@@ -91,7 +113,7 @@ function onWheel(e: WheelEvent) {
               aesthetic and minimalist design). -->
             <span class="strip-section__name absolute -top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-default px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-(--m-label)" aria-hidden="true">{{ block.section.title }}</span>
             <div role="list" class="flex gap-3">
-              <div v-for="entry in block.items" :key="`strip-${entry.item.id}`" role="listitem">
+              <div v-for="{ entry } in block.items" :key="`strip-${entry.item.id}`" role="listitem">
                 <CultoStripThumb
                   :entry="entry"
                   :name="nameIn(entry, block.section.title)"

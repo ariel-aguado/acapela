@@ -1,3 +1,4 @@
+import { StorageSerializers } from "@vueuse/core";
 // "Proyectar himno": one console for everything projected. A hymn goes on
 // the free projection (a service of the day nobody prepared, see the culto
 // store) and the live console of services opens on it, so there is a single
@@ -10,7 +11,7 @@ export function useProjectHymn() {
   const culto = useCultoStore();
   const songStore = useSongStore();
   const songbookStore = useSongbookStore();
-  const position = useSessionStorage<{ itemId: string; key: string } | null>(QUICK_POSITION_KEY, null);
+  const position = useSessionStorage<{ itemId: string; key: string } | null>(QUICK_POSITION_KEY, null, { serializer: StorageSerializers.object });
 
   /**
    * Projects a hymn of the chosen songbook (the open one by default).

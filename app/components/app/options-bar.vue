@@ -13,6 +13,9 @@ const showProject = computed(() => !route.path.startsWith("/culto"));
 
 const isReading = computed(() => route.path === "/cantar");
 
+// Phone and tablet: the capsules go up while scrolling down (use-hide-on-scroll.ts).
+const { visible: chromeVisible } = useHideOnScroll();
+
 // ------------------------------------------------------------ desktop bar
 // Not fixed on a computer: it goes up with the page. Each page scrolls in
 // its own full-height box (the layout is as tall as the window), so the bar
@@ -116,7 +119,11 @@ function isActive(match: string[]) {
   </h1>
 
   <!-- Phone and tablet: floating capsules over the content. -->
-  <header class="lg:hidden float-top fixed inset-x-2 sm:inset-x-3 z-30 h-12 flex items-center justify-between gap-2 pointer-events-none">
+  <header
+    class="chrome-top lg:hidden float-top fixed inset-x-2 sm:inset-x-3 z-30 h-12 flex items-center justify-between gap-2 pointer-events-none"
+    :class="{ 'chrome-away': !chromeVisible }"
+    data-chrome-top
+  >
     <!-- Reading: the open hymn -->
     <div
       v-if="isReading && current"

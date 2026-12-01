@@ -119,6 +119,31 @@ const selectedParts: { id: SelectedPart; label: string; icon: string }[] = [
 const selectedScreens = useTemplateRef<HTMLElement>("selectedScreens");
 const selectedSettings = useTemplateRef<HTMLElement>("selectedSettings");
 const selectedPart = ref<SelectedPart>("settings");
+
+// The bar sticks under the top bar, or at the very top while the capsules
+// are away (use-hide-on-scroll.ts); stuck, it takes the whole width, as a
+// bar of its own; back in its place, its own size again (as Superbiblia).
+const { visible: chromeVisible } = useHideOnScroll();
+const selectedSwitch = useTemplateRef<HTMLElement>("selectedSwitch");
+const switchStuck = ref(false);
+let switchFrame = 0;
+function measureSwitch() {
+  const el = selectedSwitch.value;
+  if (!el)
+    return;
+  // A sticky top counts from under the page's own top padding (.page-scroll).
+  const box = el.closest<HTMLElement>(".page-scroll");
+  const from = box
+    ? box.getBoundingClientRect().top + (Number.parseFloat(getComputedStyle(box).paddingTop) || 0)
+    : 0;
+  const top = Number.parseFloat(getComputedStyle(el).top) || 0;
+  switchStuck.value = el.getBoundingClientRect().top <= from + top + 1;
+}
+useEventListener(document, "scroll", () => {
+  cancelAnimationFrame(switchFrame);
+  switchFrame = requestAnimationFrame(measureSwitch);
+}, { capture: true, passive: true });
+watch(chromeVisible, () => setTimeout(measureSwitch, 260));
 function updateSelectedPart() {
   const top = selectedScreens.value?.getBoundingClientRect().top;
   if (top !== undefined) {
@@ -797,6 +822,10 @@ function mapName(item: CultoItem) {
   return looks.value.get(item.id)?.label ?? "";
 }
 
+// A service already live (left for the editor from the console): the
+// button goes back to it, where it was, instead of starting it.
+const liveSince = useSessionStorage<number>("cultoLiveStartedAt", 0);
+
 // ------------------------------------------------------------ order, with sections
 // The order in blocks: an element on its own, or a section (the Lord's
 // supper, the offering, the sermon…) with its elements, which move with it.
@@ -805,9 +834,15 @@ function mapName(item: CultoItem) {
 // chosen element do the same without dragging (NN/g, WCAG 2.2 · 2.5.7); at
 // a section's edge they take it out. Every move is announced.
 
+// Elements are the same shape inside a section and out of it, so one can be
+// dragged from the order into a section, out of one or into another; a
+// section only goes between blocks (see sectionPut).
+type ItemBlock = { key: string; kind: "item"; entry: ItemScreens };
 type DragBlock
-  = | { key: string; kind: "item"; entry: ItemScreens }
-    | { key: string; kind: "section"; section: CultoSection; items: ItemScreens[] };
+  = | ItemBlock
+    | { key: string; kind: "section"; section: CultoSection; items: ItemBlock[] };
+
+const itemBlock = (entry: ItemScreens): ItemBlock => ({ key: entry.item.id, kind: "item", entry });
 
 const dragBlocks = ref<DragBlock[]>([]);
 watch([entries, sections], () => {
@@ -822,14 +857,14 @@ watch([entries, sections], () => {
         key: `s:${b.section.id}`,
         kind: "section" as const,
         section: b.section,
-        items: b.items.map(i => byId.get(i.id)!),
+        items: b.items.map(i => byId.get(i.id)).filter(e => !!e).map(itemBlock),
       }).filter(b => b.kind === "section" || b.entry);
 }, { immediate: true });
 
 /** Where everything is, in order: the first and last can't go further. */
 const flatIds = computed(() => dragBlocks.value.flatMap(b => b.kind === "item"
   ? [b.entry.item.id]
-  : b.items.map(e => e.item.id)));
+  : b.items.map(e => e.entry.item.id)));
 
 function announce(id: string) {
   const index = entries.value.findIndex(e => e.item.id === id);
@@ -842,13 +877,21 @@ function announce(id: string) {
     : ""}.`;
 }
 
+/** Into a section's list only elements go, never another section. */
+const ORDER_GROUP = { name: "order", pull: true, put: true };
+const SECTION_GROUP = {
+  name: "order",
+  pull: true,
+  put: (_to: unknown, _from: unknown, dragged: HTMLElement) => !!dragged.dataset.itemId,
+};
+
 /** After dragging: the new order and sections, as they are on screen. */
 function commitDrag(event?: { item?: HTMLElement }) {
   culto.setLayout(dragBlocks.value.flatMap(b => b.kind === "item"
     ? [
         { id: b.entry.item.id },
       ]
-    : b.items.map(e => ({ id: e.item.id, sectionId: b.section.id }))));
+    : b.items.map(e => ({ id: e.entry.item.id, sectionId: b.section.id }))));
   const id = event?.item?.dataset.itemId;
   if (id)
     nextTick(() => announce(id));
@@ -1087,8 +1130,8 @@ onMounted(() => {
           <UButton
             to="/culto/vivo"
             size="xl"
-            icon="i-tabler-player-play-filled"
-            label="Iniciar culto"
+            :icon="liveSince ? 'i-tabler-broadcast' : 'i-tabler-player-play-filled'"
+            :label="liveSince ? 'Volver al culto en vivo' : 'Iniciar culto'"
             class="col-span-2 justify-center"
             data-guia="culto-iniciar"
             :disabled="!totalScreens"
@@ -1156,7 +1199,7 @@ onMounted(() => {
             tag="ol"
             class="flex flex-col gap-1.5"
             handle=".block-handle"
-            group="blocks"
+            :group="ORDER_GROUP"
             :animation="150"
             :force-fallback="true"
             ghost-class="drag-ghost"
@@ -1173,7 +1216,7 @@ onMounted(() => {
               <CultoInsertLine
                 v-if="(bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection))"
                 :on="block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection"
-                :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.item.id, loose: true })"
+                :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.entry.item.id, loose: true })"
                 :label="`Insertar después de «${block.kind === 'item' ? spokenLabel(block.entry) : block.section.title}»`"
                 :compact="orderCompact"
               />
@@ -1256,7 +1299,8 @@ onMounted(() => {
                   tag="ol"
                   class="flex flex-col gap-1.5 min-h-2"
                   handle=".item-handle"
-                  group="items"
+                  :group="SECTION_GROUP"
+                  :empty-insert-threshold="24"
                   :animation="150"
                   :force-fallback="true"
                   ghost-class="drag-ghost"
@@ -1264,7 +1308,7 @@ onMounted(() => {
                   @end="commitDrag"
                 >
                   <li
-                    v-for="(entry, ei) in block.items"
+                    v-for="({ entry }, ei) in block.items"
                     :key="entry.item.id"
                     class="order-li relative scroll-mt-28 scroll-mb-6"
                     :data-item-id="entry.item.id"
@@ -1406,7 +1450,9 @@ onMounted(() => {
             in one scroll: no tabs hiding one of them. -->
           <nav
             v-if="!isWide"
-            class="glass sticky top-1 z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
+            ref="selectedSwitch"
+            class="selected-switch glass sticky z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
+            :class="{ 'selected-switch--stuck': switchStuck, 'selected-switch--top': !chromeVisible }"
             aria-label="Ir a los ajustes o a la vista previa"
             data-selected-switch
           >
@@ -1566,5 +1612,25 @@ onMounted(() => {
   font-size: 0.6rem;
   letter-spacing: 0.02em;
   text-transform: none;
+}
+.selected-switch {
+  /* Under the floating top bar (a sticky top counts from under the page's
+     padding, which is the bar's room); at the very top while it is away. */
+  top: 4px;
+  width: min(20rem, 100%);
+  transition:
+    top 250ms ease-in-out,
+    width 250ms ease-in-out;
+}
+.selected-switch--top {
+  top: calc(env(safe-area-inset-top, 0px) + var(--float-gap) - var(--bar-top));
+}
+.selected-switch--stuck {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .selected-switch {
+    transition: none;
+  }
 }
 </style>

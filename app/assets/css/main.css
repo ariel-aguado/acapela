@@ -767,3 +767,27 @@ html.dark .moment--plain {
   /* !important: driver.js sets display:block inline. */
   display: none !important;
 }
+
+/* The floating capsules away while scrolling down (use-hide-on-scroll.ts):
+   up out of sight, the bottom one down; the same time and curve both ways. */
+.chrome-top,
+.chrome-bottom {
+  transition:
+    transform 250ms ease-in-out,
+    opacity 250ms ease-in-out;
+}
+.chrome-top.chrome-away {
+  transform: translateY(calc(-100% - env(safe-area-inset-top, 0px) - var(--float-gap) - 8px));
+  opacity: 0;
+}
+.chrome-bottom.chrome-away {
+  /* Only down: its centring is Tailwind's own `translate`, which this adds to. */
+  transform: translateY(calc(100% + env(safe-area-inset-bottom, 0px) + var(--float-bottom-gap) + 8px));
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chrome-top,
+  .chrome-bottom {
+    transition: opacity 150ms linear;
+  }
+}
