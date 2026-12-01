@@ -80,7 +80,7 @@ function onWheel(e: WheelEvent) {
 
 <template>
   <nav aria-labelledby="strip-title" class="rounded-panel bg-default shadow-card py-1">
-    <header class="flex items-baseline gap-2 px-3.5 pt-2">
+    <header class="flex flex-wrap items-baseline justify-center gap-x-2 px-3.5 pt-2 text-center">
       <h2 id="strip-title" class="flex items-center gap-1.5 text-sm font-bold text-highlighted">
         <UIcon name="i-tabler-layout-board-split" class="size-4.5 self-center text-primary" aria-hidden="true" />
         Mapa del culto

@@ -378,11 +378,20 @@ function hasFiles(e: DragEvent) {
     ...(e.dataTransfer?.types ?? []),
   ].includes("Files");
 }
+/** Only pictures: they go to a background picker, not to «open a service». */
+function onlyImages(e: DragEvent) {
+  const items = [
+    ...(e.dataTransfer?.items ?? []),
+  ].filter(i => i.kind === "file");
+  return items.length > 0 && items.every(i => i.type.startsWith("image/"));
+}
 function onDragOver(e: DragEvent) {
   if (!hasFiles(e))
     return;
+  // Dropped outside a picker, a picture would make the browser open it.
   e.preventDefault();
-  dropping.value = true;
+  if (!onlyImages(e))
+    dropping.value = true;
 }
 function onDragLeave(e: DragEvent) {
   if (e.relatedTarget === null || !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node))
@@ -394,6 +403,8 @@ async function onDrop(e: DragEvent) {
   if (!file)
     return;
   e.preventDefault();
+  if (file.type.startsWith("image/"))
+    return;
   await openFile(file);
 }
 
