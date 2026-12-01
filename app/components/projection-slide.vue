@@ -181,12 +181,7 @@ onMounted(async () => {
   font-weight: 700;
   line-height: 1.3;
   text-align: center;
-  text-shadow: var(
-    --proj-shadow,
-    0 3px 0 rgba(0, 0, 0, 0.85),
-    0 0 14px rgba(0, 0, 0, 0.7),
-    0 6px 20px rgba(0, 0, 0, 0.5)
-  );
+  text-shadow: var(--proj-shadow, var(--proj-outline));
 }
 .projection-lyric p {
   margin: 0;
@@ -215,7 +210,7 @@ onMounted(async () => {
   text-transform: uppercase;
   opacity: 0.85;
   color: var(--proj-accent, inherit);
-  text-shadow: var(--proj-shadow, 0 2px 6px rgba(0, 0, 0, 0.8));
+  text-shadow: var(--proj-shadow, var(--proj-outline));
 }
 .projection-footer {
   position: absolute;
@@ -228,7 +223,7 @@ onMounted(async () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: var(--proj-shadow, 0 2px 8px rgba(0, 0, 0, 0.8));
+  text-shadow: var(--proj-shadow, var(--proj-outline));
   opacity: 0.92;
 }
 /* The title at the top: the lyric's room keeps its size (the sizes are

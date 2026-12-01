@@ -134,7 +134,7 @@ onMounted(async () => {
   flex-direction: column;
   color: var(--proj-fg, #fff);
   font-family: var(--proj-font, "Inter", sans-serif);
-  text-shadow: var(--proj-shadow, 0 3px 0 rgba(0, 0, 0, 0.6), 0 0 14px rgba(0, 0, 0, 0.6));
+  text-shadow: var(--proj-shadow, var(--proj-outline));
 }
 .page-eyebrow {
   margin: 0;
