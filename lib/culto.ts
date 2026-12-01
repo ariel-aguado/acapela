@@ -439,6 +439,11 @@ export type Culto = {
    * not listed among the services until it is saved as one.
    */
   quick?: boolean;
+  /**
+   * Its loose welcome and notices screens were put in their sections (once,
+   * see normalizeCulto): undoing one of those sections afterwards stays.
+   */
+  momentSections?: 1;
 };
 
 export const SCREEN_LAYOUT_LABELS: Record<ScreenLayout, string> = {

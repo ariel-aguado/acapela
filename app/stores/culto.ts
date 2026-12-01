@@ -242,6 +242,13 @@ export const useCultoStore = defineStore("culto", () => {
 
   function create(): Culto {
     const date = nextSunday();
+    // It starts with the sample welcome, in its section, as it is always added.
+    const welcome = SCREEN_TEMPLATES[0]!;
+    const section: CultoSection = {
+      id: nanoid(8),
+      moment: "welcome",
+      title: welcome.label,
+    };
     const culto: Culto = {
       id: nanoid(10),
       title: distinctTitle(date, undefined),
@@ -249,9 +256,12 @@ export const useCultoStore = defineStore("culto", () => {
       items: [
         {
           id: nanoid(8),
-          ...structuredClone(SCREEN_TEMPLATES[0]!.item),
+          ...structuredClone(welcome.item),
+          sectionId: section.id,
         },
       ],
+      sections: [section],
+      momentSections: 1,
       updatedAt: Date.now(),
     };
     cultos.value = [...cultos.value, culto];

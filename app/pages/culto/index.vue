@@ -312,7 +312,10 @@ const isBlank = computed(() => {
     ? c.items[0]
     : null;
   const welcome = SCREEN_TEMPLATES[0]!.item;
-  return !!c && sorted.value.length === 1 && c.title === "Culto del domingo" && !c.time && !c.sections?.length
+  // The sample welcome comes in its section.
+  const sections = c?.sections ?? [];
+  const onlyWelcome = !sections.length || (sections.length === 1 && sections[0]!.moment === "welcome" && only?.sectionId === sections[0]!.id);
+  return !!c && sorted.value.length === 1 && c.title === "Culto del domingo" && !c.time && onlyWelcome
     && only?.kind === "screen" && only.title === welcome.title && only.eyebrow === welcome.eyebrow && !only.body && !only.background && !only.notes;
 });
 
