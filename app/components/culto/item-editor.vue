@@ -794,20 +794,30 @@ onMounted(() => {
             label="Alineación de toda la pantalla"
             help="Cada texto puede tener la suya con «Aa»."
           >
-            <UFieldGroup role="radiogroup" aria-label="Alineación de toda la pantalla">
-              <UButton
+            <!-- Three tiles apart, each a third of the width (never wider
+              than a phone), the icon over its word; the chosen one lit. -->
+            <div
+              role="radiogroup"
+              aria-label="Alineación de toda la pantalla"
+              class="grid w-full max-w-sm grid-cols-3 gap-2"
+              data-screen-align
+            >
+              <button
                 v-for="a in alignItems"
                 :key="a.value"
-                color="neutral"
-                :variant="screenAlign === a.value ? 'solid' : 'outline'"
-                size="lg"
-                :icon="a.icon"
-                :label="a.label"
+                type="button"
                 role="radio"
                 :aria-checked="screenAlign === a.value"
+                class="flex min-w-0 flex-col items-center gap-1 rounded-item px-2 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="screenAlign === a.value
+                  ? 'bg-primary/10 text-primary ring-2 ring-primary'
+                  : 'text-default ring-1 ring-default hover:bg-elevated'"
                 @click="set({ align: a.value })"
-              />
-            </UFieldGroup>
+              >
+                <UIcon :name="a.icon" class="size-5" />
+                <span class="truncate">{{ a.label }}</span>
+              </button>
+            </div>
           </UFormField>
           <UFormField v-if="item.kind !== 'hymn'" :label="`Tamaño de letra · ${scalePercent} %`">
             <USlider

@@ -617,7 +617,10 @@ try {
   let talkZip = null
   for (let i = 0; i < 40 && !talkZip; i++) {
     await sleep(250)
-    talkZip = (await import("node:fs")).readdirSync(TALK_DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".zip"))?.name ?? null
+    try {
+      talkZip = (await import("node:fs")).readdirSync(TALK_DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".zip"))?.name ?? null
+    }
+    catch {}
   }
   check(talkZip === "La cruz.zip", `descargar: «${talkZip}»`)
   if (talkZip) {
@@ -663,7 +666,11 @@ try {
   let exported = null
   for (let i = 0; i < 40 && !exported; i++) {
     await sleep(250)
-    exported = (await import("node:fs")).readdirSync(DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".acapela.json"))?.name ?? null
+    // Chrome makes the folder when the download starts: until then, nothing yet.
+    try {
+      exported = (await import("node:fs")).readdirSync(DOWNLOADS, { withFileTypes: true }).find(f => f.name.endsWith(".acapela.json"))?.name ?? null
+    }
+    catch {}
   }
   check(!!exported, `exportar: se descarga «${exported}»`)
   if (exported) {

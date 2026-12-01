@@ -56,12 +56,14 @@ watch(items, (list) => {
 
 // On a phone the editor is below the list: bring it into view.
 const isLarge = useMediaQuery("(min-width: 1024px)");
-async function choose(id: string) {
+/**
+ * Choosing an element, from the order or the strip, keeps the page where it
+ * is: on the phone (one under the other) the person may first want to see or
+ * change something there; its settings and its preview are further down, and
+ * «Ajustes · Vista previa» takes there.
+ */
+function choose(id: string) {
   selectedId.value = id;
-  if (!isLarge.value) {
-    await nextTick();
-    document.getElementById("c-selected")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
 }
 
 // On a computer, the chosen element stays in sight in the order: going to
