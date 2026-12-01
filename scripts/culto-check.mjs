@@ -296,6 +296,34 @@ try {
   const after = await liveLabel(page)
   check(after.includes("12") && after !== before, `→ vuelve al himno donde estaba: ${after}`)
 
+  // «Presentar aquí»: no buttons over the screen; a tap on its right half
+  // goes on, on its left half back; a swipe down leaves.
+  {
+    const box = sel => page.evaluate(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
+    const press = async (x, y, to = { x, y }) => {
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
+      await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 })
+      for (let i = 1; i <= 6; i++)
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + (to.x - x) * i / 6, y: y + (to.y - y) * i / 6, button: "left", buttons: 1 })
+      await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 })
+    }
+    const b = await box('[aria-label="Presentar aquí"]')
+    await press(b.x + b.w / 2, b.y + b.h / 2)
+    await page.waitFor("!!document.fullscreenElement", 5000)
+    const start = await liveLabel(page)
+    const live = await box("[data-live-present]")
+    await press(live.x + live.w * 0.8, live.y + live.h / 2)
+    await page.waitFor(`document.querySelector('#v-live') && ${JSON.stringify(start)} !== (document.querySelector('#v-live').innerText)`, 5000).catch(() => {})
+    const onward = await liveLabel(page)
+    await press(live.x + live.w * 0.2, live.y + live.h / 2)
+    await sleep(500)
+    const back = await liveLabel(page)
+    check(onward !== start && back === start, `«Presentar aquí»: un toque a la derecha avanza, a la izquierda vuelve (${start} → ${onward} → ${back})`)
+    await press(live.x + live.w / 2, live.y + live.h * 0.2, { x: live.x + live.w / 2, y: live.y + live.h * 0.8 })
+    await page.waitFor("!document.fullscreenElement", 5000)
+    pass("y deslizar hacia abajo lo deja")
+  }
+
   // Projector window
   const proj = await newPage(`${ORIGIN}/projector`)
   await sleep(1500)

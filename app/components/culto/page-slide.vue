@@ -136,6 +136,12 @@ onMounted(async () => {
   font-family: var(--proj-font, "Inter", sans-serif);
   text-shadow: var(--proj-shadow, var(--proj-outline));
 }
+/* The outline is in em: each text works it out with its own size (on .page
+   alone it would be inherited as worked out there, a hairline on a title).
+   Not inside code nor a diagram, which have their own box. */
+:where(.page) :not(pre, pre *, .md-diagram, .md-diagram *) {
+  text-shadow: var(--proj-shadow, var(--proj-outline));
+}
 .page-eyebrow {
   margin: 0;
   font-size: 34px;

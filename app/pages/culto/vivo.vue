@@ -803,7 +803,66 @@ async function openProjector() {
 }
 
 const liveWrapRef = shallowRef<HTMLElement | null>(null);
-const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(liveWrapRef);
+const { isFullscreen, toggle: toggleFullscreen, exit: exitFullscreen } = useFullscreen(liveWrapRef);
+
+// «Presentar aquí» on a phone or a tablet, with nothing over the screen: a
+// tap on its right half goes on, on its left half goes back; a swipe to the
+// left goes on, to the right back; a swipe down leaves. On entering, the
+// phone turns to landscape where it can, and a line says how, for a moment.
+const fullscreenHint = ref(false);
+let hintTimer: ReturnType<typeof setTimeout> | undefined;
+watch(isFullscreen, async (on) => {
+  clearTimeout(hintTimer);
+  fullscreenHint.value = on;
+  if (on) {
+    hintTimer = setTimeout(() => {
+      fullscreenHint.value = false;
+    }, 3500);
+    // Not every browser lets a page turn the screen: then it stays as it is.
+    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => {});
+  }
+  else {
+    screen.orientation?.unlock?.();
+  }
+});
+onBeforeUnmount(() => clearTimeout(hintTimer));
+
+const SWIPE_PX = 60;
+let press: { x: number; y: number; id: number } | null = null;
+function onLiveDown(e: PointerEvent) {
+  if (!isFullscreen.value || !e.isPrimary)
+    return;
+  press = { x: e.clientX, y: e.clientY, id: e.pointerId };
+}
+function onLiveUp(e: PointerEvent) {
+  const start = press;
+  press = null;
+  if (!isFullscreen.value || !start || start.id !== e.pointerId)
+    return;
+  const dx = e.clientX - start.x;
+  const dy = e.clientY - start.y;
+  fullscreenHint.value = false;
+  // Down, more than sideways: out of «Presentar aquí».
+  if (dy > SWIPE_PX * 1.5 && dy > Math.abs(dx)) {
+    exitFullscreen();
+    return;
+  }
+  if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+    if (dx < 0)
+      next();
+    else
+      prev();
+    return;
+  }
+  // A tap: which half of the screen.
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+    const box = liveWrapRef.value?.getBoundingClientRect();
+    if (box && e.clientX < box.left + box.width / 2)
+      prev();
+    else
+      next();
+  }
+}
 
 // ------------------------------------------------------------ clock
 
@@ -1396,8 +1455,11 @@ function saveAsService() {
               ref="liveWrapRef"
               data-guia="vivo-al-aire"
               class="live-wrap live-fit rounded-item overflow-hidden ring-2"
-              :class="black ? 'ring-inverted/40' : 'ring-error'"
-              @click="isFullscreen && next()"
+              :class="[black ? 'ring-inverted/40' : 'ring-error', { 'live-wrap--present': isFullscreen }]"
+              data-live-present
+              @pointerdown="onLiveDown"
+              @pointerup="onLiveUp"
+              @pointercancel="press = null"
             >
               <CultoLiveScreen
                 :screen="onAir"
@@ -1411,6 +1473,16 @@ function saveAsService() {
               <div v-if="black && !isFullscreen" class="absolute inset-0 grid place-items-center text-white/80 text-sm font-semibold pointer-events-none">
                 Pantalla en negro · B para volver
               </div>
+              <!-- On entering «Presentar aquí»: how it is led, in words, for a moment. -->
+              <Transition name="present-hint">
+                <p
+                  v-if="isFullscreen && fullscreenHint"
+                  class="pointer-events-none absolute inset-x-0 bottom-6 mx-auto w-max max-w-[90%] rounded-full bg-black/75 px-4 py-2 text-center text-sm font-semibold text-white"
+                  role="status"
+                >
+                  Toca a la derecha para avanzar y a la izquierda para volver · desliza hacia abajo para salir
+                </p>
+              </Transition>
             </div>
           </div>
 
@@ -1789,5 +1861,20 @@ function saveAsService() {
 }
 .live-wrap:fullscreen .projection-frame {
   width: min(100vw, calc(100vh * 16 / 9));
+}
+/* Presenting: the gestures are the page's (no scroll, zoom or text selection). */
+.live-wrap--present {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.present-hint-enter-active,
+.present-hint-leave-active {
+  transition: opacity 400ms ease;
+}
+.present-hint-enter-from,
+.present-hint-leave-to {
+  opacity: 0;
 }
 </style>
