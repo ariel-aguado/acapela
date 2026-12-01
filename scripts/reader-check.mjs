@@ -234,6 +234,22 @@ async function run(page, width, sb, other) {
 // The first time, no songbook chosen yet: «Ir al himno» (the bottom bar's
 // #, on the home page, which has no picker over it) says so in the same
 // sheet and offers the songbooks; what was typed stays, and it goes on.
+// The "new version" card (only in the Android app): shown by hand here, on a
+// phone. The text has the card's width; the answers go under it.
+async function apkCard(page) {
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true })
+  await page.goto(`${ORIGIN}/`)
+  await page.waitFor("!!document.querySelector('[data-v-app]')?.__vue_app__", 15000)
+  await sleep(600)
+  await page.evaluate(`document.querySelector('[data-v-app]').__vue_app__.config.globalProperties.$nuxt.payload.state['$sapk-update'] = { version: '1.2.0', versionCode: 4 }`)
+  await page.waitFor("document.querySelector('[data-apk-update]')", 5000)
+  await sleep(500)
+  const card = await page.evaluate(`(() => { const c = document.querySelector('[data-apk-update]'); const r = c.getBoundingClientRect(); const text = c.querySelector('.text-muted').getBoundingClientRect(); const btns = [...c.querySelectorAll('button')].map(b => b.getBoundingClientRect()); return { w: Math.round(r.width), textW: Math.round(text.width), lines: Math.round(text.height / parseFloat(getComputedStyle(c.querySelector('.text-muted')).lineHeight)), below: btns.every(b => b.top >= text.bottom), inside: r.right <= innerWidth && r.left >= 0 } })()`)
+  check(card.below && card.inside, `aviso de versión nueva: los botones debajo del texto, dentro de la pantalla (${card.w} px)`)
+  check(card.textW > card.w * 0.6 && card.lines <= 3, `y el texto con el ancho de la tarjeta (${card.textW} px, ${card.lines} líneas)`)
+  await shot(page, "aviso-apk")
+}
+
 async function firstRun(page, sb) {
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
   await page.send("Emulation.setTouchEmulationEnabled", { enabled: true })
@@ -277,6 +293,7 @@ try {
   await firstRun(page, sb)
   await run(page, 390, sb, other)
   await run(page, 1440, sb, other)
+  await apkCard(page)
 }
 catch (err) {
   fail(err.stack)
