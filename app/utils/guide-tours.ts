@@ -267,7 +267,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-mapa",
         title: "El culto de un vistazo",
-        description: "Un segmento por elemento, en el color de su tipo. Toca uno para elegirlo.",
+        description: "Una miniatura por elemento: su primera pantalla, en el color de su tipo, con su ícono y cuántas pantallas tiene. Toca una para elegirlo; si no caben, la tira se desliza de lado.",
         side: "bottom",
       },
       {

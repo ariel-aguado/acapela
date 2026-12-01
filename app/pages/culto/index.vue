@@ -773,10 +773,6 @@ function focusEditorField() {
   field?.select();
 }
 
-/** Room for an element's name over its segment in the map, in rem. */
-function mapLabelBasis(label: string | undefined) {
-  return Math.max(1.25, (label?.length ?? 0) * 0.42 + 0.5);
-}
 /** A reading's name in the map: its passage, short («Ap 3:2-5»), which says more than «Lectura». */
 const bibleBooks = shallowRef<BibleBook[]>([]);
 onMounted(async () => {
@@ -786,6 +782,12 @@ onMounted(async () => {
   if (bible.currentId)
     bibleBooks.value = await fetchBooks(bible.currentId).catch(() => []);
 });
+/** Under a thumbnail of the strip: slides by their own name, the rest as in the map. */
+function stripName(entry: ItemScreens) {
+  return entry.item.kind === "slides" || entry.item.kind === "markdown"
+    ? entry.label
+    : mapName(entry.item);
+}
 function mapName(item: CultoItem) {
   if (item.kind === "reading") {
     return item.reference.trim()
@@ -793,21 +795,6 @@ function mapName(item: CultoItem) {
       : "Lectura";
   }
   return looks.value.get(item.id)?.label ?? "";
-}
-/** Room for an element of a section in the map: the section's name over the first, a passage over a reading. */
-function sectionItemBasis(title: string, item: CultoItem, index: number) {
-  if (index === 0) {
-    return mapLabelBasis(item.kind === "reading"
-      ? `${title} · ${mapName(item)}`
-      : title);
-  }
-  return mapItemBasis(item);
-}
-/** Room for one element of a section in the map: a reading's name, or a segment. */
-function mapItemBasis(item: CultoItem) {
-  return item.kind === "reading"
-    ? mapLabelBasis(mapName(item))
-    : 1.25;
 }
 
 // ------------------------------------------------------------ order, with sections
@@ -1111,91 +1098,16 @@ onMounted(() => {
 
       <CultoChurchInvite @open="showTheme = true" />
 
-      <!-- The service at a glance, above the three panels (NN/g: Fitts's
-        law, proximity): one segment per element in the colour of its family,
-        large enough to aim at; a section's together under its name, apart
-        from the rest. Each one chooses its element. -->
-      <nav
-        v-if="items.length > 1"
-        aria-label="Mapa del culto"
+      <!-- The service at a glance: a strip of thumbnails, one per element
+        (components/culto/service-strip.vue). -->
+      <CultoServiceStrip
+        v-if="items.length"
+        :blocks="dragBlocks"
+        :selected-id="selectedSection ? null : selectedId"
+        :name="stripName"
         data-guia="culto-mapa"
-        class="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-2xl bg-default shadow-card px-3 py-2.5"
-      >
-        <template v-for="block in dragBlocks" :key="`map-${block.key}`">
-          <div
-            v-if="block.kind === 'section'"
-            class="flex min-w-0 gap-1"
-            :style="{ flexGrow: block.items.length, flexBasis: `${block.items.reduce((sum, e, i) => sum + sectionItemBasis(block.section.title, e.item, i), 0)}rem` }"
-          >
-            <!-- One line of names for the whole map: the section's over its
-              first element, a reading's passage over its own segment. -->
-            <span
-              v-for="(entry, i) in block.items"
-              :key="`map-${entry.item.id}`"
-              class="flex min-w-0 flex-col justify-end gap-1"
-              :class="`moment--${looks.get(entry.item.id)?.tone}`"
-              :style="{ flexGrow: 1, flexBasis: `${sectionItemBasis(block.section.title, entry.item, i)}rem` }"
-            >
-              <span
-                v-if="i === 0"
-                class="map-label truncate text-(--m-label)"
-                :class="`moment--${momentTone(block.section.moment)}`"
-              >{{ block.section.title }}<template v-if="entry.item.kind === 'reading'"> · <span class="map-label--ref">{{ mapName(entry.item) }}</span></template></span>
-              <span v-else-if="entry.item.kind === 'reading'" class="map-label map-label--ref truncate text-(--m-label)">{{ mapName(entry.item) }}</span>
-              <span class="flex">
-                <button
-                  type="button"
-                  class="map-seg"
-                  :class="[`moment--${looks.get(entry.item.id)?.tone}`, { 'map-seg--on': entry.item.id === selectedId }]"
-                  :aria-label="spokenLabel(entry)"
-                  :aria-current="entry.item.id === selectedId ? 'true' : undefined"
-                  :title="spokenLabel(entry)"
-                  @click="choose(entry.item.id)"
-                >
-                  <span v-if="entry.item.kind === 'hymn'" class="map-seg__mark">{{ entry.item.songId }}</span>
-                  <UIcon v-else :name="looks.get(entry.item.id)?.icon ?? ''" class="map-seg__mark size-4" />
-                </button>
-              </span>
-            </span>
-          </div>
-          <!-- A hymn shows its number; any other element on its own, its
-            name on top, as a section does (smaller, it names one element). -->
-          <button
-            v-else-if="block.entry.item.kind === 'hymn'"
-            type="button"
-            class="map-seg self-end"
-            :class="[`moment--${looks.get(block.entry.item.id)?.tone}`, { 'map-seg--on': block.entry.item.id === selectedId }]"
-            :style="{ flexGrow: 1, flexBasis: '1.25rem' }"
-            :aria-label="spokenLabel(block.entry)"
-            :aria-current="block.entry.item.id === selectedId ? 'true' : undefined"
-            :title="spokenLabel(block.entry)"
-            @click="choose(block.entry.item.id)"
-          >
-            <span class="map-seg__mark">{{ block.entry.item.songId }}</span>
-          </button>
-          <div
-            v-else
-            class="flex min-w-0 flex-col gap-1"
-            :class="`moment--${looks.get(block.entry.item.id)?.tone}`"
-            :style="{ flexGrow: 1, flexBasis: `${mapLabelBasis(mapName(block.entry.item))}rem` }"
-          >
-            <span class="map-label truncate text-(--m-label)" :class="{ 'map-label--ref': block.entry.item.kind === 'reading' && block.entry.item.reference.trim() }">{{ mapName(block.entry.item) }}</span>
-            <span class="flex">
-              <button
-                type="button"
-                class="map-seg"
-                :class="[`moment--${looks.get(block.entry.item.id)?.tone}`, { 'map-seg--on': block.entry.item.id === selectedId }]"
-                :aria-label="spokenLabel(block.entry)"
-                :aria-current="block.entry.item.id === selectedId ? 'true' : undefined"
-                :title="spokenLabel(block.entry)"
-                @click="choose(block.entry.item.id)"
-              >
-                <UIcon :name="looks.get(block.entry.item.id)?.icon ?? ''" class="map-seg__mark size-4" />
-              </button>
-            </span>
-          </div>
-        </template>
-      </nav>
+        @choose="choose"
+      />
 
       <div
         ref="editorGrid"
@@ -1603,46 +1515,6 @@ onMounted(() => {
 .title-edit:hover .title-edit__pencil,
 .title-edit:focus-within .title-edit__pencil {
   opacity: 0.6;
-}
-
-/* The service's map: a segment per element, large enough to aim at. */
-.map-seg {
-  flex: 1 1 1.25rem;
-  min-width: 0.875rem;
-  height: 2.25rem;
-  border-radius: 0.5rem;
-  background: var(--m-seg);
-  color: var(--m-seg-fg, #fff);
-  display: grid;
-  place-items: center;
-  container-type: inline-size;
-  font-size: 0.7rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  transition:
-    transform 120ms ease,
-    box-shadow 120ms ease;
-}
-/* Its icon or hymn number, the same as its row's; left out when the
-   segment is too narrow to hold it whole. */
-@container (max-width: 1.4rem) {
-  .map-seg__mark {
-    display: none;
-  }
-}
-.map-seg:hover {
-  transform: translateY(-2px);
-}
-.map-seg--on {
-  box-shadow:
-    0 0 0 2px var(--ui-bg),
-    0 0 0 4px var(--ui-primary);
-}
-@media (prefers-reduced-motion: reduce) {
-  .map-seg {
-    transition: none;
-  }
 }
 
 /* Just added: lit for a moment, so the eye finds it. */

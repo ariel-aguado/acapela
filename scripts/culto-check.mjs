@@ -198,6 +198,12 @@ try {
   check(counts[4] === 1, `Santa Cena: 1 pantalla (${counts[4]})`)
   const total = counts.reduce((a, b) => a + b, 0)
   await shot(page, "editor")
+  // The strip above the panels: one thumbnail per element at a standard
+  // size from the left, not stretched across the width.
+  const strip = () => page.evaluate(`(() => { const nav = document.querySelector('nav[aria-label="Mapa del culto"]'); const sc = nav.firstElementChild; const thumbs = [...nav.querySelectorAll('[data-strip-item]')]; return { n: thumbs.length, widths: [...new Set(thumbs.map(t => Math.round(t.getBoundingClientRect().width)))], used: Math.round(thumbs.at(-1).getBoundingClientRect().right - nav.getBoundingClientRect().left), width: Math.round(nav.getBoundingClientRect().width), tiles: nav.querySelectorAll('[data-strip-item] .moment-tile').length, overflow: sc.scrollWidth > sc.clientWidth, fade: sc.classList.contains('scroll-fade-x') } })()`)
+  const s1 = await strip()
+  check(s1.n === 5 && s1.tiles === 5 && s1.widths.length === 1 && s1.widths[0] === 128, `la tira: una miniatura por elemento, con su ícono, todas de ${s1.widths.join("/")} px`)
+  check(s1.used < s1.width / 2 && !s1.overflow && !s1.fade, `alineadas a la izquierda, sin estirarse (${s1.used} de ${s1.width} px), sin desvanecido`)
 
   // The editor's three parts: two lines to drag between them, the order
   // shrunk to its handles and tiles, and all of it kept on this device.
@@ -615,6 +621,9 @@ try {
     await page.send("DOM.setFileInputFiles", { nodeId: n2, files: [path.join(DOWNLOADS, exported)] })
     await page.waitFor(`document.querySelectorAll('ol li').length === ${itemsBefore}`, 20000)
     pass(`importar en otro dispositivo: el culto llega con sus ${itemsBefore} elementos`)
+    const s2 = await strip()
+    check(s2.n === itemsBefore && s2.overflow && s2.fade, `con ${s2.n} elementos la tira se desliza de lado y se desvanece donde hay más`)
+    await shot(page, "tira-larga")
     await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('diapositivas'))?.click()`)
     await page.waitFor("[...document.querySelectorAll('[data-screen] img')].filter(i => i.complete && i.naturalWidth > 0).length === 2", 15000)
     pass("las diapositivas llegan con sus imágenes")
