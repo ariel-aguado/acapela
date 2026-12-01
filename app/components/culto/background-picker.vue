@@ -31,7 +31,11 @@ const SWATCHES = [
 ];
 
 type Kind = "inherit" | "gallery" | "color" | "image";
+/** «Imagen propia» chosen, its picture still to come: dropped or picked. */
+const wantImage = ref(false);
 const kind = computed<Kind>(() => {
+  if (wantImage.value && model.value?.kind !== "image")
+    return "image";
   const k = model.value?.kind;
   if (!k) {
     return props.inherit
@@ -101,6 +105,7 @@ const fileInput = useTemplateRef<HTMLInputElement>("file");
 const busy = ref(false);
 
 function setKind(value: Kind) {
+  wantImage.value = value === "image";
   if (value === "inherit") {
     model.value = undefined;
   }
@@ -116,23 +121,68 @@ function setKind(value: Kind) {
         : SWATCHES[0]!,
     };
   }
-  else if (model.value?.kind !== "image") {
-    fileInput.value?.click();
+}
+
+const error = ref("");
+async function useFile(file: File) {
+  error.value = "";
+  if (!file.type.startsWith("image/")) {
+    error.value = `«${file.name}» no es una imagen.`;
+    return;
+  }
+  busy.value = true;
+  try {
+    model.value = { kind: "image", mediaId: await importImage(file, file.name) };
+    wantImage.value = false;
+  }
+  catch (err) {
+    error.value = `No se pudo leer la imagen: ${err instanceof Error
+      ? err.message
+      : String(err)}`;
+  }
+  finally {
+    busy.value = false;
   }
 }
 
 async function onFile(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0];
   (e.target as HTMLInputElement).value = "";
+  if (file)
+    await useFile(file);
+}
+
+// A picture of this device dropped anywhere on the picker becomes the
+// background («Imagen propia»): the page does not take it for a service file.
+const dragging = ref(false);
+function carriesImage(e: DragEvent) {
+  return [
+    ...(e.dataTransfer?.items ?? []),
+  ].some(i => i.kind === "file" && i.type.startsWith("image/"));
+}
+function onDragOver(e: DragEvent) {
+  if (!carriesImage(e))
+    return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.dataTransfer)
+    e.dataTransfer.dropEffect = "copy";
+  dragging.value = true;
+}
+function onDragLeave(e: DragEvent) {
+  if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null))
+    dragging.value = false;
+}
+async function onDrop(e: DragEvent) {
+  dragging.value = false;
+  const file = [
+    ...(e.dataTransfer?.files ?? []),
+  ].find(f => f.type.startsWith("image/"));
   if (!file)
     return;
-  busy.value = true;
-  try {
-    model.value = { kind: "image", mediaId: await importImage(file, file.name) };
-  }
-  finally {
-    busy.value = false;
-  }
+  e.preventDefault();
+  e.stopPropagation();
+  await useFile(file);
 }
 
 const culto = useCultoStore();
@@ -147,7 +197,25 @@ watchEffect(async () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div
+    class="background-picker relative flex flex-col gap-3 rounded-item"
+    :class="{ 'background-picker--drop': dragging }"
+    data-background-picker
+    @dragenter="onDragOver"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
+  >
+    <!-- An image being dragged over it: where it goes. -->
+    <div
+      v-if="dragging"
+      class="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-item border-2 border-dashed border-primary bg-default/85 backdrop-blur-[2px]"
+    >
+      <p class="flex items-center gap-2 text-sm font-semibold text-primary">
+        <UIcon name="i-tabler-photo-down" class="size-5" />
+        Suelta la imagen para usarla de fondo
+      </p>
+    </div>
     <URadioGroup
       :model-value="kind"
       :items="items"
@@ -227,23 +295,39 @@ watchEffect(async () => {
         >
       </label>
     </div>
-    <div v-if="model?.kind === 'image'" class="flex items-center gap-3">
+    <!-- Imagen propia: dropped here, or picked. -->
+    <div
+      v-if="kind === 'image'"
+      class="flex items-center gap-3 rounded-item border-2 border-dashed border-default p-3"
+      data-background-drop
+    >
       <img
-        v-if="preview"
+        v-if="model?.kind === 'image' && preview"
         :src="preview"
         alt=""
-        class="h-16 aspect-video object-cover rounded-tile ring-1 ring-default"
+        class="h-16 aspect-video shrink-0 object-cover rounded-tile ring-1 ring-default"
       >
-      <UButton
-        size="sm"
-        color="neutral"
-        variant="outline"
-        icon="i-tabler-photo"
-        label="Cambiar imagen"
-        :loading="busy"
-        @click="fileInput?.click()"
-      />
+      <span v-else class="grid h-16 aspect-video shrink-0 place-items-center rounded-tile bg-muted text-muted" aria-hidden="true">
+        <UIcon name="i-tabler-photo-down" class="size-6" />
+      </span>
+      <div class="flex min-w-0 flex-col items-start gap-1.5">
+        <p class="text-sm text-muted">
+          {{ model?.kind === 'image' ? 'Arrastra otra imagen aquí para cambiarla, o' : 'Arrastra aquí una imagen de tu dispositivo, o' }}
+        </p>
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="outline"
+          icon="i-tabler-photo"
+          :label="model?.kind === 'image' ? 'Elegir otra' : 'Elegir archivo'"
+          :loading="busy"
+          @click="fileInput?.click()"
+        />
+      </div>
     </div>
+    <p v-if="error" class="text-xs text-error">
+      {{ error }}
+    </p>
     <input
       ref="file"
       type="file"

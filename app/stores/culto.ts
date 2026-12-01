@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 
-import type { Culto, CultoItem, CultoSection, HymnItem, MarkdownItem, MessageKind, ProjectionTheme, ReadingItem, ScreenItem, ScreenMessage, ScreenMoment, SlidesItem } from "~~/lib/culto";
+import type { Culto, CultoItem, CultoSection, HymnItem, MarkdownItem, MessageKind, ProjectionTheme, ReadingItem, ScreenItem, ScreenMessage, SectionMoment, SlidesItem } from "~~/lib/culto";
 
 import { screenMoment } from "~/utils/culto/moment";
 import { assignSections, normalizeCulto, sectionTitleFor, stepItem, stepSection } from "~/utils/culto/sections";
@@ -503,7 +503,7 @@ export const useCultoStore = defineStore("culto", () => {
   }
 
   /** A new section with its first elements, at `index` (the end by default). */
-  function createSection(moment: ScreenMoment, title: string, first: CultoItem[], index?: number): CultoSection {
+  function createSection(moment: SectionMoment, title: string, first: CultoItem[], index?: number): CultoSection {
     const culto = ensureCurrent();
     const section: CultoSection = {
       id: nanoid(8),

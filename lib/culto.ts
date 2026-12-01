@@ -255,9 +255,17 @@ export type CultoItemKind = CultoItem["kind"];
  * verse; the sermon with its references. Its elements are together in the
  * order (consecutive) and move with it.
  */
+/** A section's moment: a screen's, or «Himnos», a block of hymns sung together. */
+export type SectionMoment = ScreenMoment | "hymns";
+
+export const SECTION_MOMENT_LABELS: Record<SectionMoment, string> = {
+  ...SCREEN_MOMENT_LABELS,
+  hymns: "Himnos",
+};
+
 export type CultoSection = {
   id: string;
-  moment: ScreenMoment;
+  moment: SectionMoment;
   /** "Santa Cena": its name in the order; not projected. */
   title: string;
 };

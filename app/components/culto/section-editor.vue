@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import type { CultoSection, ScreenMoment } from "~~/lib/culto";
+import type { CultoSection, SectionMoment } from "~~/lib/culto";
 
-import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
+import { SECTION_MOMENT_LABELS } from "~~/lib/culto";
 
 // A section of the service (the Lord's supper, the offering, the sermon…):
 // its name in the order and its moment (its colour). It can be undone, its
@@ -10,11 +10,11 @@ const props = defineProps<{ section: CultoSection }>();
 const emit = defineEmits<{ remove: [] }>();
 
 const culto = useCultoStore();
-const momentItems = (Object.keys(SCREEN_MOMENT_LABELS) as ScreenMoment[])
+const momentItems = (Object.keys(SECTION_MOMENT_LABELS) as SectionMoment[])
   .map(value => ({
     label: value === "other"
       ? "Otro"
-      : SCREEN_MOMENT_LABELS[value],
+      : SECTION_MOMENT_LABELS[value],
     value,
   }));
 
@@ -48,7 +48,7 @@ const title = computed({
         :items="momentItems"
         size="lg"
         class="w-full sm:w-64"
-        @update:model-value="v => culto.updateSection(section.id, { moment: v as ScreenMoment })"
+        @update:model-value="v => culto.updateSection(section.id, { moment: v as SectionMoment })"
       />
     </UFormField>
     <p class="text-sm text-muted">

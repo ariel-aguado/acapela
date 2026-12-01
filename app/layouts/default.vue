@@ -21,6 +21,9 @@ watch(() => route.query.guia, (id) => {
   router.replace({ query, hash: route.hash });
 }, { immediate: true });
 
+// A new page starts with the capsules in sight.
+watch(() => route.path, () => showChrome());
+
 const showFontSidebar = ref(false);
 // Projection screens (console and projector window) have no app chrome.
 const bare = computed(() => route.meta.bare === true);

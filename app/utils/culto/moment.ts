@@ -1,4 +1,4 @@
-import type { CultoItem, ScreenItem, ScreenMoment } from "~~/lib/culto";
+import type { CultoItem, ScreenItem, ScreenMoment, SectionMoment } from "~~/lib/culto";
 
 import { normalizeLyric } from "~/utils/lyric-match";
 import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
@@ -107,6 +107,16 @@ export function spokenLabel(entry: { item: CultoItem; label: string }): string {
 }
 
 /** The family colour of a moment, for a section of it. */
-export function momentTone(moment: ScreenMoment): MomentTone {
-  return SCREEN_LOOK[moment].tone;
+export function momentTone(moment: SectionMoment): MomentTone {
+  if (moment === "hymns")
+    return "hymn";
+  // One this version does not know (a file from a newer one): grey.
+  return SCREEN_LOOK[moment]?.tone ?? "plain";
+}
+
+/** The moment a screen added to a section gets: the section's, none for «Himnos». */
+export function screenMomentOf(moment: SectionMoment): ScreenMoment {
+  return moment === "hymns" || !(moment in SCREEN_MOMENT_LABELS)
+    ? "other"
+    : moment;
 }

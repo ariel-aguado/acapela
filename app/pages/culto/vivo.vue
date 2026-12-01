@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { StorageSerializers } from "@vueuse/core";
+
 import type { ShortcutGroup } from "~/components/app/shortcuts-help.vue";
 import type { InsertWhere } from "~/components/culto/insert-dialog.vue";
 import type { ProjectorMessage, ProjectorState } from "~/composables/use-projector-channel";
@@ -67,8 +69,10 @@ const orderBlocks = computed(() => blocksOf(
 // before it must not move what is on screen. One for the service and one
 // for the free projection, so going from one to the other keeps both.
 type Position = { itemId: string; key: string } | null;
-const servicePosition = useSessionStorage<Position>("cultoLivePosition2", null);
-const quickPosition = useSessionStorage<Position>(QUICK_POSITION_KEY, null);
+// With a null start, VueUse cannot guess the type and would keep the text
+// «[object Object]»: coming back from the editor would start over.
+const servicePosition = useSessionStorage<Position>("cultoLivePosition2", null, { serializer: StorageSerializers.object });
+const quickPosition = useSessionStorage<Position>(QUICK_POSITION_KEY, null, { serializer: StorageSerializers.object });
 const position = computed<Position>({
   get: () => (quick.value
     ? quickPosition
@@ -1497,7 +1501,7 @@ function saveAsService() {
                   class="flex min-w-0 max-w-full flex-1 items-center gap-4 rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-none max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
                   :disabled="!upcoming.length"
                   data-guia="vivo-siguiente"
-                  :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1}`}` : 'Siguiente'"
+                  :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
                   @click="next"
                 >
                   <span class="flex min-w-0 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
@@ -1510,8 +1514,9 @@ function saveAsService() {
                       <template v-if="nextUp.s.itemId !== live?.itemId">
                         <CultoMomentTile v-if="entries[nextUp.s.itemIndex]" :item="entries[nextUp.s.itemIndex]!.item" size="sm" />
                         <span class="truncate max-w-48">{{ entries[nextUp.s.itemIndex]?.label }}</span>
+                        <span v-if="(entries[nextUp.s.itemIndex]?.screens.length ?? 0) > 1" class="shrink-0 tabular-nums opacity-80">· {{ entries[nextUp.s.itemIndex]!.screens.length }} pantallas</span>
                       </template>
-                      <span v-else>Pantalla {{ nextUp.s.index + 1 }}</span>
+                      <span v-else class="tabular-nums" data-next-count>Pantalla {{ nextUp.s.index + 1 }} / {{ entries[nextUp.s.itemIndex]?.screens.length }}</span>
                     </span>
                     <span v-else class="text-sm opacity-90">Es la última pantalla</span>
                   </span>
