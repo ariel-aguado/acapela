@@ -57,12 +57,12 @@ export const SCREEN_TEMPLATES: { label: string; item: Omit<ScreenItem, "id"> }[]
     },
   },
   {
-    label: "Predicación",
+    label: "Sermón",
     item: {
       kind: "screen",
       moment: "sermon",
       layout: "title",
-      eyebrow: "Predicación",
+      eyebrow: "Sermón",
       title: "Título del sermón",
       body: "",
       reference: "Predicador · Pasaje",

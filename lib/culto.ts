@@ -162,7 +162,7 @@ export type ScreenMoment = "welcome" | "prayer" | "sermon" | "supper" | "offerin
 export const SCREEN_MOMENT_LABELS: Record<ScreenMoment, string> = {
   welcome: "Bienvenida",
   prayer: "Oración",
-  sermon: "Predicación",
+  sermon: "Sermón",
   supper: "Santa Cena",
   offering: "Ofrenda",
   notices: "Anuncios",
