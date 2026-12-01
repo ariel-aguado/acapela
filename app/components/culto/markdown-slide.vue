@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Background, TextAlign } from "~~/lib/culto";
 
-import { backgroundValue, parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
+import { appendToSlide, backgroundValue, parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
 
 // The slide where the cursor is, set by hand instead of written: its
@@ -72,21 +72,26 @@ const LAYOUTS = [
   { label: "Portada", value: "cover" },
   { label: "Texto", value: "default" },
   { label: "Cita", value: "quote" },
-  { label: "Solo una imagen", value: "image" },
-  { label: "Imagen y luego el texto", value: "image-left" },
-  { label: "El texto y luego la imagen", value: "image-right" },
+  { label: "Imagen (sola, o con el texto debajo)", value: "image" },
+  { label: "Imagen a la izquierda, texto al lado", value: "image-left" },
+  { label: "Texto, e imagen a la derecha", value: "image-right" },
+  { label: "Dos columnas (::right:: empieza la segunda)", value: "two-cols" },
 ];
 const layout = computed({
   get: () => typeof meta.value.layout === "string"
     ? meta.value.layout.toLowerCase()
     : "auto",
   set: (value: string) => {
-    setMeta([
-      "layout",
-      value === "auto"
-        ? null
-        : value,
-    ]);
+    const s = slide.value;
+    if (!s)
+      return;
+    const text = setSlideMeta(markdown.value, s.index, "layout", value === "auto"
+      ? null
+      : value);
+    // Two columns: where the second one starts, at the end, to write in it.
+    markdown.value = value === "two-cols" && !/^::right::\s*$/m.test(s.content)
+      ? appendToSlide(text, s.index, "::right::")
+      : text;
     if (value.startsWith("image") && !image.value)
       nextTick(() => imageInput.value?.click());
   },

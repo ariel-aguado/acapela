@@ -326,7 +326,8 @@ const MARKDOWN_HELP: [string, string][] = [
   ["<!-- nota -->", "al final: nota para quien dirige"],
   ["![](media:…)", "una imagen: con «Agregar imagen», o elegida junto con el .md"],
   ["layout: cover", "entre dos ---, arriba: portada; también quote, center"],
-  ["layout: image\nimage: media:…", "la imagen sola, grande; image-left o image-right, con texto"],
+  ["layout: image\nimage: media:…", "la imagen sola, grande; image-left o image-right, al lado del texto"],
+  ["layout: two-cols", "dos columnas: ::right:: en una línea sola empieza la segunda"],
   ["background: #1b1a22", "el fondo de esa diapositiva: un color, una imagen o uno de la galería"],
   ["hide: true", "entre dos ---, arriba: no se proyecta"],
 ];

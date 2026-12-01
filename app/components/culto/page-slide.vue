@@ -297,6 +297,21 @@ onMounted(async () => {
   border-bottom: 2px solid color-mix(in srgb, currentColor 35%, transparent);
   text-align: start;
 }
+/* Two columns (two-cols, image-left/right): each fills from the top and
+   is cut at its own height, as measured column by column. */
+.page-body--cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 1.2em;
+}
+.page-body.page-body--cols > .md-col {
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
 /* Comes with a later click (<v-click>): in its place, not seen yet. */
 .page-body [data-later] {
   visibility: hidden;

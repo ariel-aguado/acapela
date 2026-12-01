@@ -88,14 +88,24 @@ function measured<T>(run: () => Promise<T>): Promise<T> {
  * Splits a text page into as many screens as it needs: the title and
  * reference only on the first one, the eyebrow on all of them.
  */
-async function paginatePage(base: PageScreen, pieces: PageItem[], font: string): Promise<PageItem[][]> {
+/** The body of a screen with two columns: `.md-col`, each with its own HTML. */
+function columnsHtml(left: string, right: string): string {
+  return `<div class="md-col">${left}</div><div class="md-col">${right}</div>`;
+}
+
+/** Pieces into screens; `column`: those of one column of a two-column body (0, 1). */
+async function paginatePage(base: PageScreen, pieces: PageItem[], font: string, column?: number): Promise<PageItem[][]> {
   return measured(async () => {
     const el = measuringStage();
     el.style.setProperty("--proj-font", font);
-    el.innerHTML = renderPage(base, "");
+    el.innerHTML = renderPage(base, column === undefined
+      ? ""
+      : columnsHtml("", ""));
     await document.fonts?.load(`600 ${Math.round(PAGE_BODY_PX * base.scale)}px ${font}`).catch(() => {});
     await document.fonts?.ready;
-    const body = el.querySelector<HTMLElement>(".page-body")!;
+    const body = column === undefined
+      ? el.querySelector<HTMLElement>(".page-body")!
+      : el.querySelectorAll<HTMLElement>(".page-body > .md-col")[column]!;
     const title = el.querySelector<HTMLElement>(".page-title");
     const reference = el.querySelector<HTMLElement>(".page-reference");
     const pages = paginate(body, pieces, (n) => {
@@ -307,15 +317,29 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
         ? { notes: slide.notes }
         : {}),
     };
-    if (page.layout !== "text" || !page.pieces.length) {
+    const columns = page.columns;
+    if (page.layout !== "text" || (!page.pieces.length && !columns?.some(c => c.length))) {
       screens.push({ key: `s${slide.index}`, screen: base, natural: 0 });
       continue;
     }
-    const pages = await paginatePage(base, withBreaks(page.pieces, item.breaks), font);
-    pages.forEach((p, i) => {
+    // Two columns: each paginates on its own, side by side; the screens are
+    // as many as the longer one needs.
+    const sides = columns
+      ? await Promise.all(columns.map((c, n) => paginatePage({ ...base, columns: true }, withBreaks(c, item.breaks), font, n)))
+      : null;
+    const pages = sides
+      ? Array.from({
+          length: Math.max(...sides.map(s => s.length)),
+        }, (_, i) => [sides[0]![i] ?? [], sides[1]![i] ?? []])
+      : (await paginatePage(base, withBreaks(page.pieces, item.breaks), font)).map(p => [p]);
+    const show = (p: PageItem[], step: number) => p.map(piece => (piece.step ?? 0) > step
+      ? unseen(piece.html)
+      : piece.html).join("");
+    pages.forEach((parts, i) => {
+      const p = parts.flat();
       // One screen for each click on it (<v-click>): what comes later is
-      // there, unseen, so the text does not move when it appears.
-      // The slide's first screen is before any click, as in Slidev; one that
+      // there, unseen, so the text does not move when it appears. The
+      // slide's first screen is before any click, as in Slidev; one that
       // goes on starts with what is already seen.
       const steps = [
         ...new Set([
@@ -325,7 +349,13 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
           ...p.map(piece => piece.step ?? 0),
         ]),
       ].sort((a, b) => a - b);
-      const meta = pageMeta(p, i);
+      // Columns: a new screen can be started in either, after its first piece.
+      const meta = sides
+        ? {
+            ...pageMeta(p, i),
+            cuts: parts.flatMap(c => pageMeta(c, i).cuts),
+          }
+        : pageMeta(p, i);
       steps.forEach((step, j) => screens.push({
         ...(j === 0
           ? meta
@@ -333,12 +363,15 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
         natural: 0,
         screen: {
           ...base,
+          ...(sides
+            ? { columns: true }
+            : {}),
           title: i === 0
             ? base.title
             : "",
-          html: p.map(piece => (piece.step ?? 0) > step
-            ? unseen(piece.html)
-            : piece.html).join(""),
+          html: sides
+            ? columnsHtml(show(parts[0]!, step), show(parts[1]!, step))
+            : show(p, step),
         },
       }));
     });

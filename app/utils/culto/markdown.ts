@@ -243,6 +243,25 @@ export function setSlideMeta(source: string, index: number, key: string, value: 
   return lines.join("\n");
 }
 
+/** The text with `text` at the end of a slide's own text (before its note, if it has one). */
+export function appendToSlide(source: string, index: number, text: string): string {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  const slide = parseDeck(source).slides.find(s => s.index === index);
+  if (!slide)
+    return source;
+  const chunk = lines.slice(slide.lines.from, slide.lines.to).join("\n");
+  const note = NOTE.exec(chunk);
+  let end = slide.lines.from + (note
+    ? chunk.slice(0, note.index).split("\n").length - 1
+    : slide.lines.to - slide.lines.from);
+  while (end > slide.lines.from && !lines[end - 1]!.trim())
+    end--;
+  lines.splice(end, 0, "", ...text.split("\n"), ...(lines[end]?.trim()
+    ? [""]
+    : []));
+  return lines.join("\n");
+}
+
 // ------------------------------------------------------------ pictures
 // A picture kept on this device is written «media:<id>» (![](media:…),
 // `image: media:…`, `background: media:…`): chosen with «Agregar imagen» or
@@ -405,7 +424,8 @@ export type SlidePage = {
   reference: string;
   align?: TextAlign;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
-  pieces: PageItem[];
+  pieces: PageItem[]; /** Two columns instead of `pieces` (two-cols, image-left, image-right): each paginates on its own. */
+  columns?: [PageItem[], PageItem[]];
 };
 
 function piece(id: string, html: string, keepNext = false): PageItem {
@@ -502,18 +522,34 @@ export function slidePage(slide: DeckSlide, idPrefix: string): SlidePage {
       mediaId: media,
     };
   }
-  // With more on it: the picture before the text (image-left) or after it.
   const html = md.parseInline(`![](${image})`, { async: false }).trim();
   if (!html)
     return page;
   const picture = piece(`${idPrefix}img`, `<p>${html}</p>`);
+  // With more on it: the picture before the text…
+  if (asked === "image") {
+    return {
+      ...page,
+      layout: "text",
+      reference: "",
+      pieces: [picture, ...page.pieces],
+    };
+  }
+  // …or beside it, as in Slidev: on the left (image-left) or the right.
   return {
     ...page,
     layout: "text",
     reference: "",
-    pieces: asked === "image-right"
-      ? [...page.pieces, picture]
-      : [picture, ...page.pieces],
+    pieces: [],
+    columns: asked === "image-right"
+      ? [
+          page.pieces,
+          [picture],
+        ]
+      : [
+          [picture],
+          page.pieces,
+        ],
   };
 }
 
@@ -619,10 +655,107 @@ function withReveals(tokens: Token[]): Entry[] {
 }
 
 /** The slide's text as a page: a title, a quote or a body. */
-function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
-  const entries = withReveals(md.lexer(padTags(slide.content.replace(/^::\w+::\s*$/gm, "")))
+const COLUMN_LAYOUTS = new Set(["two-cols", "two-cols-header"]);
+
+/** A slide's slots, as Slidev names them: a «::right::» line starts one; before any, `default`. */
+function slots(content: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  let name = "default";
+  for (const line of content.split("\n")) {
+    const slot = /^::(\w+)::\s*$/.exec(line);
+    if (slot) {
+      name = slot[1]!.toLowerCase();
+      continue;
+    }
+    out[name] = out[name] === undefined
+      ? line
+      : `${out[name]}\n${line}`;
+  }
+  return out;
+}
+
+function slideEntries(content: string): Entry[] {
+  return withReveals(md.lexer(padTags(content))
     .filter(t => t.type !== "space" && t.type !== "def" && t.type !== "hr"));
-  const tokens = entries.map(e => e.token);
+}
+
+/**
+ * Pieces from a slide's blocks, with the click each one shows from: one
+ * more for each <v-click> and for each item inside <v-clicks>; <v-after>,
+ * the same as the last one. One maker per slide: both columns count clicks
+ * together, in the order they are written.
+ */
+function pieceMaker() {
+  let click = 0;
+  let group = 0;
+  const stepOf = (entry: Entry) => {
+    if (entry.reveal === "each" || (entry.reveal === "once" && entry.group !== group)) {
+      group = entry.group;
+      return ++click;
+    }
+    return entry.reveal
+      ? click
+      : 0;
+  };
+  return (entries: Entry[], idPrefix: string): PageItem[] => {
+    const pieces: PageItem[] = [];
+    const add = (p: PageItem, entry: Entry) => {
+      const step = stepOf(entry);
+      pieces.push(step
+        ? { ...p, step }
+        : p);
+    };
+    for (const [i, entry] of entries.entries()) {
+      const token = entry.token;
+      const id = `${idPrefix}b${i}`;
+      if (token.type === "heading") {
+        const level = (token as Tokens.Heading).depth <= 2
+          ? 2
+          : 3;
+        add(piece(id, `<p class="md-h md-h${level}">${md.parseInline(token.text, { async: false })}</p>`, true), entry);
+      }
+      else if (token.type === "list") {
+        // Each item a piece of its own, so a long list goes on to the next screen.
+        const list = token as Tokens.List;
+        const start = typeof list.start === "number"
+          ? list.start
+          : 1;
+        list.items.forEach((li, j) => {
+          add(piece(`${id}.${j}`, md.parser([
+            {
+              ...list,
+              start: start + j,
+              items: [li],
+            },
+          ]).replace(/^<(ul|ol)/, "<$1 class=\"md-list\"")), entry);
+        });
+      }
+      else {
+        const html = md.parser([token]);
+        if (html.trim())
+          add(piece(id, html), entry);
+      }
+    }
+    return pieces;
+  };
+}
+
+/** The leading heading (# or ##) of some blocks, and the blocks after it. */
+function leadingHeading(entries: Entry[]): { heading: string; rest: Entry[] } {
+  const first = entries[0]?.token;
+  const heading = first?.type === "heading" && (first as Tokens.Heading).depth <= 2
+    ? plain((first as Tokens.Heading).tokens).trim()
+    : "";
+  return {
+    heading,
+    rest: heading
+      ? entries.slice(1)
+      : entries,
+  };
+}
+
+/** The slide's text as a page: a title, a quote, a body or two columns. */
+function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
   const meta = slide.meta;
   const asked = String(meta.layout ?? (slide.index === 0
     ? "cover"
@@ -634,6 +767,32 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
     ? meta.eyebrow
     : "";
   const base = { eyebrow, align };
+  const make = pieceMaker();
+
+  // Two columns (two-cols, two-cols-header): what comes before «::right::»
+  // on the left, the rest on the right; a heading at the top is the title
+  // over both.
+  if (COLUMN_LAYOUTS.has(asked)) {
+    const slot = slots(slide.content);
+    const right = slideEntries(slot.right ?? "");
+    if (right.length) {
+      const { heading, rest } = leadingHeading(slideEntries([slot.default, slot.left].filter(Boolean).join("\n\n")));
+      return {
+        ...base,
+        layout: "text",
+        title: heading,
+        reference: "",
+        pieces: [],
+        columns: [
+          make(rest, `${idPrefix}l`),
+          make(right, `${idPrefix}r`),
+        ],
+      };
+    }
+  }
+
+  const entries = slideEntries(slide.content.replace(/^::\w+::\s*$/gm, ""));
+  const tokens = entries.map(e => e.token);
 
   // A quote: asked for, or a slide that is only a quote.
   if (asked === "quote" || !meta.layout) {
@@ -648,81 +807,21 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
     }
   }
 
-  const first = tokens[0];
-  const heading = first?.type === "heading" && (first as Tokens.Heading).depth <= 2
-    ? plain((first as Tokens.Heading).tokens).trim()
-    : "";
-  const rest = heading
-    ? tokens.slice(1)
-    : tokens;
+  const { heading, rest } = leadingHeading(entries);
 
   // A title slide: a heading and, at most, one line under it.
-  if (TITLE_LAYOUTS.has(asked) && heading && (rest.length === 0 || (rest.length === 1 && rest[0]!.type === "paragraph"))) {
+  if (TITLE_LAYOUTS.has(asked) && heading && (rest.length === 0 || (rest.length === 1 && rest[0]!.token.type === "paragraph"))) {
     return {
       ...base,
       layout: "title",
       title: heading,
       reference: rest[0]
-        ? plain((rest[0] as Tokens.Paragraph).tokens).replace(/\n/g, " ").trim()
+        ? plain((rest[0].token as Tokens.Paragraph).tokens).replace(/\n/g, " ").trim()
         : "",
       pieces: [],
     };
   }
 
-  const pieces: PageItem[] = [];
-  // The click each piece shows from: one more for each <v-click> and for
-  // each item inside <v-clicks>; <v-after>, the same as the last one.
-  let click = 0;
-  let group = 0;
-  const stepOf = (entry: Entry) => {
-    if (entry.reveal === "each" || (entry.reveal === "once" && entry.group !== group)) {
-      group = entry.group;
-      return ++click;
-    }
-    return entry.reveal
-      ? click
-      : 0;
-  };
-  const add = (p: PageItem, entry: Entry) => {
-    const step = stepOf(entry);
-    pieces.push(step
-      ? { ...p, step }
-      : p);
-  };
-  const restEntries = heading
-    ? entries.slice(1)
-    : entries;
-  for (const [i, entry] of restEntries.entries()) {
-    const token = entry.token;
-    const id = `${idPrefix}b${i}`;
-    if (token.type === "heading") {
-      const level = (token as Tokens.Heading).depth <= 2
-        ? 2
-        : 3;
-      add(piece(id, `<p class="md-h md-h${level}">${md.parseInline(token.text, { async: false })}</p>`, true), entry);
-    }
-    else if (token.type === "list") {
-      // Each item a piece of its own, so a long list goes on to the next screen.
-      const list = token as Tokens.List;
-      const start = typeof list.start === "number"
-        ? list.start
-        : 1;
-      list.items.forEach((li, j) => {
-        add(piece(`${id}.${j}`, md.parser([
-          {
-            ...list,
-            start: start + j,
-            items: [li],
-          },
-        ]).replace(/^<(ul|ol)/, "<$1 class=\"md-list\"")), entry);
-      });
-    }
-    else {
-      const html = md.parser([token]);
-      if (html.trim())
-        add(piece(id, html), entry);
-    }
-  }
   return {
     ...base,
     layout: "text",
@@ -732,7 +831,7 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
     align: align ?? (meta.layout && TITLE_LAYOUTS.has(asked)
       ? "center"
       : undefined),
-    pieces,
+    pieces: make(rest, idPrefix),
   };
 }
 

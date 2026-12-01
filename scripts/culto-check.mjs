@@ -408,6 +408,21 @@ try {
   await page.evaluate(`document.querySelector('[data-markdown-slide] [role=switch]').click()`)
   await page.waitFor(`document.querySelectorAll('[data-screen] .page').length === ${slideScreens} && !${TEXTAREA}.value.includes('hide: true\\n---\\n\\n## Tres')`, 10000)
   pass("y vuelve al desmarcarla, sin dejar la línea")
+
+  // Two columns (two-cols): what is before «::right::» on the left; a long
+  // column goes on to another screen while the short one stays on the first.
+  const points = Array.from({ length: 16 }, (_, i) => `- Punto ${i + 1}`).join("\\n")
+  await page.evaluate(`(() => { const t = ${TEXTAREA}; t.value += '\\n\\n---\\nlayout: two-cols\\n---\\n\\n## Dos columnas\\n\\nA la izquierda\\n\\n::right::\\n\\n${points}'; t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await page.waitFor(`[...document.querySelectorAll('[data-screen] .page')].filter(p => p.querySelector('.page-body--cols')).length >= 2`, 15000)
+    .catch(async (err) => {
+      console.log("  columnas:", await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].map(p => p.querySelectorAll('.md-col').length).join()`))
+      throw err
+    })
+  const cols = await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].filter(p => p.querySelector('.page-body--cols')).map(p => [...p.querySelectorAll('.md-col')].map(c => c.querySelectorAll('li').length + (c.innerText.includes('A la izquierda') ? 'i' : '')).join('|'))`)
+  check(cols.length >= 2 && cols[0].startsWith("0i|") && cols.slice(1).every(c => c.startsWith("0|")) && cols.reduce((n, c) => n + Number(c.split("|")[1]), 0) === 16, `two-cols: la izquierda en la primera, los 16 puntos repartidos a la derecha en ${cols.length} pantallas (${cols.join(" · ")})`)
+  await page.evaluate(`[...document.querySelectorAll('[data-screen]')].find(s => s.querySelector('.page-body--cols'))?.click()`)
+  await sleep(600)
+  await shot(page, "markdown-columnas")
   await shot(page, "markdown")
   await page.evaluate(`document.querySelectorAll('[data-screen]')[2].click()`)
   await sleep(700)

@@ -44,6 +44,8 @@ export type Screen
     styles?: Partial<Record<TextField, FieldStyle>>;
     /** For whoever leads, while it is on air (a Markdown slide's); never drawn. */
     notes?: string;
+    /** The body is two columns, each a `.md-col` (a Markdown slide's two-cols). */
+    columns?: boolean;
     /** A background of its own, over its element's (a Markdown slide's `background:`). */
     background?: Background;
     look?: Look;
@@ -99,8 +101,11 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
     parts.push(`<h2 class="page-title"${fieldStyle(screen.styles?.title)}>${escapeHtml(screen.title)}</h2>`);
   if (screen.reference)
     parts.push(`<p class="page-reference"${fieldStyle(screen.styles?.reference)}>${escapeHtml(screen.reference)}</p>`);
-  if (screen.layout === "text")
-    parts.push(`<div class="page-body"${fieldStyle(screen.styles?.body)}>${body}</div>`);
+  if (screen.layout === "text") {
+    parts.push(`<div class="page-body${screen.columns
+      ? " page-body--cols"
+      : ""}"${fieldStyle(screen.styles?.body)}>${body}</div>`);
+  }
   if (screen.layout === "image" && screen.mediaId)
     parts.push(`<img class="page-media" data-media="${escapeHtml(screen.mediaId)}" alt="">`);
   parts.push(`</div>`);
