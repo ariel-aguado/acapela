@@ -6,7 +6,7 @@ import type { Background, ScreenLayout, TextAlign } from "~~/lib/culto";
 
 import type { PageItem } from "./paginate";
 
-import { GALLERY } from "./backgrounds";
+import { galleryByName, galleryName, galleryUrl } from "./backgrounds";
 import { diagramPlaceholder } from "./diagram";
 import { escapeHtml } from "./screens";
 
@@ -368,6 +368,10 @@ const md = new Marked({
       const media = /^media:([\w-]+)$/.exec(href);
       if (media)
         return `<img class="md-img" data-media="${media[1]}" alt="${escapeHtml(text)}">`;
+      // A picture of Acapela's gallery, by its name: it travels with the text.
+      const gallery = galleryByName(href);
+      if (gallery)
+        return `<img class="md-img" src="${galleryUrl(gallery.id)}" alt="${escapeHtml(text)}">`;
       return /^https:\/\//i.test(href)
         ? `<img class="md-img" src="${escapeHtml(href)}" alt="${escapeHtml(text)}">`
         : "";
@@ -419,6 +423,8 @@ export type SlidePage = {
   layout: Extract<ScreenLayout, "title" | "quote" | "text" | "image">;
   /** The picture of an image slide (`layout: image`, `image: media:…`). */
   mediaId?: string;
+  /** The same, from the gallery (`image: palabra-lampara`). */
+  gallery?: string;
   /** Its own background (`background:` a colour, a picture of this device or of the gallery). */
   background?: Background;
   eyebrow: string;
@@ -470,7 +476,7 @@ export function backgroundValue(background: Background): string {
   switch (background.kind) {
     case "color": return background.color;
     case "image": return `media:${background.mediaId}`;
-    case "gallery": return background.id;
+    case "gallery": return galleryName(background.id);
     default: return "acapela";
   }
 }
@@ -495,8 +501,9 @@ export function slideBackground(value: DeckMeta[string] | undefined): Background
     return { kind: "image", mediaId: media[1]! };
   if (v === "acapela")
     return { kind: "acapela" };
-  if (GALLERY.some(g => g.id === v))
-    return { kind: "gallery", id: v };
+  const gallery = galleryByName(v);
+  if (gallery)
+    return { kind: "gallery", id: gallery.id };
   return undefined;
 }
 
@@ -516,12 +523,15 @@ export function slidePage(slide: DeckSlide, idPrefix: string): SlidePage {
   if (!IMAGE_LAYOUTS.has(asked) || !image)
     return page;
   const media = /^media:([\w-]+)$/.exec(image)?.[1];
+  const gallery = galleryByName(image)?.id;
   // The picture alone, under its title: Acapela's image screen.
-  if (asked === "image" && media && !page.pieces.length && !page.reference) {
+  if (asked === "image" && (media || gallery) && !page.pieces.length && !page.reference) {
     return {
       ...page,
       layout: "image",
-      mediaId: media,
+      ...(media
+        ? { mediaId: media }
+        : { gallery }),
     };
   }
   const html = md.parseInline(`![](${image})`, { async: false }).trim();

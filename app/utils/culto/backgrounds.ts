@@ -6,7 +6,10 @@ import type { ScreenMoment } from "~~/lib/culto";
 // for, so the picker offers those first.
 
 export type GalleryBackground = {
+  /** Kept in saved services: never changes. */
   id: string;
+  /** What is written in Markdown slides (`image: lampara`): short, plain Spanish, no accents. */
+  name: string;
   label: string;
   /** Moments it suits; "reading" for Bible readings. Empty: any screen. */
   for: (ScreenMoment | "reading")[];
@@ -17,173 +20,209 @@ export type GalleryBackground = {
 export const GALLERY: GalleryBackground[] = [
   {
     id: "cena-copa-pan",
+    name: "copa-y-pan",
     label: "La copa y el pan",
     for: ["supper"],
   },
   {
     id: "cena-trigo-uvas",
+    name: "trigo-y-uvas",
     label: "Trigo y uvas",
     for: ["supper"],
   },
   {
     id: "ofrenda-trigo-dorado",
+    name: "campo-de-trigo",
     label: "Campo de trigo",
     for: ["offering"],
   },
   {
     id: "ofrenda-semilla",
+    name: "semilla",
     label: "La semilla",
     for: ["offering"],
   },
   {
     id: "palabra-libro-luz",
+    name: "libro-abierto",
     label: "El libro abierto",
     for: ["sermon", "reading"],
   },
   {
     id: "palabra-lampara",
+    name: "lampara",
     label: "Lámpara a mis pies",
     for: ["sermon", "reading"],
   },
   {
     id: "lectura-pergamino",
+    name: "pergamino",
     label: "Pergamino",
     for: ["reading", "sermon"],
   },
   {
     id: "bienvenida-amanecer",
+    name: "amanecer",
     label: "Amanecer",
     for: ["welcome"],
   },
   {
     id: "bienvenida-puerta",
+    name: "puerta-abierta",
     label: "La puerta abierta",
     for: ["welcome"],
   },
   {
     id: "oracion-vela",
+    name: "vela",
     label: "Una vela",
     for: ["prayer"],
   },
   {
     id: "oracion-estrellas",
+    name: "noche-estrellada",
     label: "Noche estrellada",
     for: ["prayer"],
   },
   {
     id: "anuncios-geometrico",
+    name: "formas",
     label: "Formas",
     for: ["notices"],
   },
   {
     id: "anuncios-lineas",
+    name: "lineas",
     label: "Líneas",
     for: ["notices"],
   },
   {
     id: "despedida-atardecer",
+    name: "atardecer",
     label: "Atardecer en el mar",
     for: ["farewell"],
   },
   {
     id: "despedida-camino",
+    name: "camino",
     label: "El camino",
     for: ["farewell"],
   },
-  { id: "general-suave", label: "Suave", for: [] },
+  {
+    id: "general-suave",
+    name: "suave",
+    label: "Suave",
+    for: [],
+  },
   // Light ones, for dark text.
   {
     id: "claro-cena-lino",
+    name: "copa-y-pan-claro",
     label: "Copa y pan, claro",
     for: ["supper"],
     light: true,
   },
   {
     id: "claro-ofrenda-trigal",
+    name: "trigal",
     label: "Trigal claro",
     for: ["offering"],
     light: true,
   },
   {
     id: "claro-palabra-pagina",
+    name: "pagina-abierta",
     label: "Página abierta",
     for: ["sermon", "reading"],
     light: true,
   },
   {
     id: "claro-bienvenida-manana",
+    name: "amanecer-claro",
     label: "Mañana",
     for: ["welcome"],
     light: true,
   },
   {
     id: "claro-oracion-nubes",
+    name: "nubes",
     label: "Nubes",
     for: ["prayer"],
     light: true,
   },
   {
     id: "claro-anuncios-formas",
+    name: "formas-claras",
     label: "Formas claras",
     for: ["notices"],
     light: true,
   },
   {
     id: "claro-despedida-mar",
+    name: "mar",
     label: "Mar al atardecer",
     for: ["farewell"],
     light: true,
   },
   {
     id: "claro-suave",
+    name: "suave-claro",
     label: "Claro suave",
     for: [],
     light: true,
   },
   {
     id: "claro-cena-trigo-uvas",
+    name: "trigo-y-uvas-claro",
     label: "Trigo y uvas, claro",
     for: ["supper"],
     light: true,
   },
   {
     id: "claro-ofrenda-brote",
+    name: "brote",
     label: "Brote",
     for: ["offering"],
     light: true,
   },
   {
     id: "claro-palabra-lampara",
+    name: "lampara-clara",
     label: "Lámpara, clara",
     for: ["sermon", "reading"],
     light: true,
   },
   {
     id: "claro-lectura-rollo",
+    name: "rollo",
     label: "Rollo",
     for: ["reading", "sermon"],
     light: true,
   },
   {
     id: "claro-bienvenida-puerta",
+    name: "puerta-clara",
     label: "Puerta, clara",
     for: ["welcome"],
     light: true,
   },
   {
     id: "claro-oracion-vela",
+    name: "vela-clara",
     label: "Vela, clara",
     for: ["prayer"],
     light: true,
   },
   {
     id: "claro-anuncios-lineas",
+    name: "lineas-claras",
     label: "Líneas claras",
     for: ["notices"],
     light: true,
   },
   {
     id: "claro-despedida-camino",
+    name: "camino-claro",
     label: "Camino claro",
     for: ["farewell"],
     light: true,
@@ -193,6 +232,17 @@ export const GALLERY: GalleryBackground[] = [
 /** Whether a gallery background is light (its text goes dark). */
 export function isLightGallery(id: string): boolean {
   return !!GALLERY.find(g => g.id === id)?.light;
+}
+
+/** A gallery picture by what is written: its name, or its id (as it was written before names). */
+export function galleryByName(value: string): GalleryBackground | undefined {
+  const v = value.trim().toLowerCase();
+  return GALLERY.find(g => g.name === v) ?? GALLERY.find(g => g.id === v);
+}
+
+/** The name written for a gallery picture, by its id. */
+export function galleryName(id: string): string {
+  return GALLERY.find(g => g.id === id)?.name ?? id;
 }
 
 export function galleryUrl(id: string): string {

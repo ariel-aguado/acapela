@@ -13,7 +13,7 @@ import { getMedia, putMediaWithId } from "./media";
 
 const FORMAT = "acapela-culto";
 
-type MediaEntry = { name: string; type: string; data: string };
+type MediaEntry = { name: string; type: string; data: string; library?: boolean };
 
 export type CultoFile = {
   format: typeof FORMAT;
@@ -56,8 +56,16 @@ export async function exportCulto(culto: Culto, theme: ProjectionTheme): Promise
   const media: Record<string, MediaEntry> = {};
   for (const id of mediaIdsOf(culto, theme)) {
     const record = await getMedia(id);
-    if (record)
-      media[id] = { name: record.name, type: record.blob.type, data: await toDataUrl(record.blob) };
+    if (record) {
+      media[id] = {
+        name: record.name,
+        type: record.blob.type,
+        data: await toDataUrl(record.blob),
+        ...(record.library
+          ? { library: true }
+          : {}),
+      };
+    }
   }
   const file: CultoFile = {
     format: FORMAT,
@@ -75,6 +83,51 @@ export async function exportCulto(culto: Culto, theme: ProjectionTheme): Promise
   ], `${name || "culto"}.acapela.json`, { type: "application/json" });
 }
 
+function renamedBackground<T extends CultoItem["background"]>(b: T, renamed: Map<string, string>): T {
+  return b?.kind === "image" && renamed.has(b.mediaId)
+    ? {
+        ...b,
+        mediaId: renamed.get(b.mediaId)!,
+      }
+    : b;
+}
+
+/** The service with its pictures' ids changed (old → new), wherever they are named. */
+function renameMedia(culto: Culto, renamed: Map<string, string>): Culto {
+  if (!renamed.size)
+    return culto;
+  const id = (v: string) => renamed.get(v) ?? v;
+  return {
+    ...culto,
+    items: culto.items.map((item) => {
+      const next = {
+        ...item,
+        background: renamedBackground(item.background, renamed),
+      } as CultoItem;
+      if (next.kind === "screen" && next.mediaId)
+        next.mediaId = id(next.mediaId);
+      if (next.kind === "slides")
+        next.pages = next.pages.map(id);
+      if (next.kind === "markdown") {
+        next.markdown = next.markdown.replace(/media:([\w-]+)/g, (all, old: string) => renamed.has(old)
+          ? `media:${renamed.get(old)}`
+          : all);
+      }
+      return next;
+    }),
+  };
+}
+
+function renameThemeMedia(theme: ProjectionTheme, renamed: Map<string, string>): ProjectionTheme {
+  return {
+    ...theme,
+    ...(theme.logoId
+      ? { logoId: renamed.get(theme.logoId) ?? theme.logoId }
+      : {}),
+    background: renamedBackground(theme.background, renamed),
+  };
+}
+
 /** Reads a service file: its images go to this device, the service gets a new id. */
 export async function importCulto(file: Blob): Promise<{ culto: Culto; theme?: ProjectionTheme }> {
   let data: CultoFile;
@@ -86,16 +139,21 @@ export async function importCulto(file: Blob): Promise<{ culto: Culto; theme?: P
   }
   if (data?.format !== FORMAT || !data.culto?.items)
     throw new Error("El archivo no es un culto de Acapela.");
+  // A picture whose name this device already gives to another one comes
+  // in under a new name, and the service is written with it.
+  const renamed = new Map<string, string>();
   for (const [id, entry] of Object.entries(data.media ?? {})) {
     const blob = await (await fetch(entry.data)).blob();
-    await putMediaWithId(id, blob, entry.name);
+    const own = await putMediaWithId(id, blob, entry.name, entry.library);
+    if (own !== id)
+      renamed.set(id, own);
   }
   const culto: Culto = {
-    ...data.culto,
+    ...renameMedia(data.culto, renamed),
     id: nanoid(10),
     updatedAt: Date.now(),
   };
-  return { culto, theme: data.theme };
+  return { culto, theme: data.theme && renameThemeMedia(data.theme, renamed) };
 }
 
 /**

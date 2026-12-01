@@ -542,11 +542,24 @@ try {
   const mdText = await page.evaluate(`document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea').value`)
   check(!mdText.includes("cruz.png") && (mdText.match(/media:/g) ?? []).length === 2, "el texto nombra la imagen guardada (media:…), no el archivo")
   // «Agregar imagen» writes one more where the cursor was (here, at the end).
+  // It opens the picker (gallery, «Tus imágenes», or a new photo).
+  await page.evaluate(`document.querySelector('[data-markdown-add-image]').click()`)
+  await page.waitFor(`!!document.querySelector('input[data-picture-upload]')`, 5000)
   const { root: ra } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
-  const { nodeId: na } = await page.send("DOM.querySelector", { nodeId: ra.nodeId, selector: "input[data-markdown-image]" })
+  const { nodeId: na } = await page.send("DOM.querySelector", { nodeId: ra.nodeId, selector: "input[data-picture-upload]" })
   await page.send("DOM.setFileInputFiles", { nodeId: na, files: [path.resolve("scripts/fixtures/cruz.png")] })
   await page.waitFor(`(document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea').value.match(/media:/g) ?? []).length === 3`, 15000)
   pass("«Agregar imagen» la escribe en el texto")
+  const named = await page.evaluate(`document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea').value.match(/media:cruz-2\\)/) ? "cruz-2" : ""`)
+  check(!!named, `con el nombre de su archivo; como ya había una «cruz», esta es media:${named || "?"}`)
+  // Brought once, it stays in «Tus imágenes» with that name, for any slide.
+  await page.evaluate(`document.querySelector('[data-markdown-add-image]').click()`)
+  await page.waitFor(`[...document.querySelectorAll('button')].some(b => b.innerText.startsWith('Tus imágenes'))`, 5000)
+  await page.evaluate(`[...document.querySelectorAll('button')].find(b => b.innerText.startsWith('Tus imágenes')).click()`)
+  await page.waitFor(`[...document.querySelectorAll('code')].some(c => c.innerText === 'media:${named}')`, 5000)
+  pass("«Tus imágenes» la guarda con su nombre, para usarla otra vez")
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
   await shot(page, "markdown-imagen")
 
   // «Descargar»: a .zip with the .md and its pictures, under their names;
