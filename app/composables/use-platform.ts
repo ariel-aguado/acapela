@@ -1,4 +1,4 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
 
 /**
  * Where Acapela is running, for what to offer. One install per device:
@@ -36,6 +36,37 @@ export type AndroidRelease = {
   minAndroid: string;
 };
 
+/** Where the published APK is described, on the site. */
+export const ANDROID_RELEASE_URL = "https://acapela.app/descargas/android.json";
+
+/**
+ * The release on offer (null: none yet, or offline). On the site, from its
+ * own /descargas; inside the app the page comes from the phone itself, so it
+ * asks acapela.app, by the phone's own HTTP (no CORS in the way).
+ */
+export async function fetchAndroidRelease(): Promise<AndroidRelease | null> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const res = await CapacitorHttp.get({
+        url: ANDROID_RELEASE_URL,
+        headers: { "Cache-Control": "no-cache" },
+      });
+      if (res.status !== 200)
+        return null;
+      return (typeof res.data === "string"
+        ? JSON.parse(res.data)
+        : res.data) as AndroidRelease;
+    }
+    const res = await fetch("/descargas/android.json", { cache: "no-cache" });
+    return res.ok
+      ? await res.json() as AndroidRelease
+      : null;
+  }
+  catch {
+    return null;
+  }
+}
+
 /**
  * The release on offer, read when the page opens (null: none yet, or
  * offline). `enabled` false: not asked at all (where it is never offered).
@@ -48,15 +79,8 @@ export function useAndroidRelease(enabled = true) {
       loaded.value = true;
       return;
     }
-    try {
-      const res = await fetch("/descargas/android.json", { cache: "no-cache" });
-      if (res.ok)
-        release.value = await res.json() as AndroidRelease;
-    }
-    catch {}
-    finally {
-      loaded.value = true;
-    }
+    release.value = await fetchAndroidRelease();
+    loaded.value = true;
   });
   const sizeLabel = computed(() => release.value
     ? `${Math.round(release.value.size / 1_000_000)} MB`
