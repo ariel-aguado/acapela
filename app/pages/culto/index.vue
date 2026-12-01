@@ -979,7 +979,7 @@ onMounted(() => {
         Suelta el archivo para abrir el culto
       </p>
     </div>
-    <div class="w-full max-w-7xl mx-auto px-4 py-4 flex flex-col gap-5">
+    <div class="w-full max-w-[120rem] mx-auto px-4 py-4 flex flex-col gap-5">
       <!-- The service, in one line (NN/g: visual hierarchy, proximity): its
         name, edited in place, with the list of services beside it; when it
         is (date, time, part of the day) in one button; its main action and
