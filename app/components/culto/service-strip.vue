@@ -201,21 +201,24 @@ function onWheel(e: WheelEvent) {
           </VueDraggable>
         </div>
       </div>
-      <!-- As big as a thumbnail and on its line: a frame, and its word under it. -->
-      <div v-if="addItems" class="strip-add flex shrink-0 items-end border-s border-default px-3.5 pt-5 pb-2">
+      <!-- As big as a thumbnail and on its line: a frame, and its word under
+        it. On the phone, a thin one (the + alone, as tall as a thumbnail), so
+        the strip keeps the room. -->
+      <div v-if="addItems" class="strip-add flex shrink-0 items-end border-s border-default px-2 pt-5 pb-2 sm:px-3.5">
         <div class="pb-2">
           <UDropdownMenu :items="addItems" :content="{ align: 'end' }">
             <button
               type="button"
-              class="strip-add__button group flex w-32 flex-col gap-2.5 text-start"
+              class="strip-add__button group flex w-10 flex-col gap-2.5 text-start sm:w-32"
               aria-label="Añadir al final del culto"
               title="Añadir al final del culto: himno, cita, diapositivas o una pantalla"
               data-strip-add
             >
-              <span class="grid aspect-video w-full place-items-center rounded-tile border-2 border-dashed border-accented text-muted transition-colors group-hover:border-primary group-hover:text-primary">
-                <UIcon name="i-tabler-plus" class="size-7" />
+              <span class="grid h-18 w-full place-items-center rounded-tile border-2 border-dashed border-accented text-muted transition-colors group-hover:border-primary group-hover:text-primary sm:h-auto sm:aspect-video">
+                <UIcon name="i-tabler-plus" class="size-5 sm:size-7" />
               </span>
-              <span class="px-0.5 text-xs leading-tight font-semibold text-muted group-hover:text-primary">Añadir</span>
+              <!-- On the phone it only keeps the line of the names, unseen. -->
+              <span class="truncate px-0.5 text-xs leading-tight font-semibold text-muted group-hover:text-primary max-sm:invisible">Añadir</span>
             </button>
           </UDropdownMenu>
         </div>
