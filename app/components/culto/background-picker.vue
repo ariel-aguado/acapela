@@ -101,7 +101,6 @@ function isChosen(tile: Tile) {
   return v?.kind === "gallery" && tile.value.kind === "gallery" && v.id === tile.value.id;
 }
 
-const fileInput = useTemplateRef<HTMLInputElement>("file");
 const busy = ref(false);
 
 function setKind(value: Kind) {
@@ -145,13 +144,6 @@ async function useFile(file: File) {
   }
 }
 
-async function onFile(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  (e.target as HTMLInputElement).value = "";
-  if (file)
-    await useFile(file);
-}
-
 // A picture of this device dropped anywhere on the picker becomes the
 // background («Imagen propia»): the page does not take it for a service file.
 const dragging = ref(false);
@@ -175,6 +167,9 @@ function onDragLeave(e: DragEvent) {
 }
 async function onDrop(e: DragEvent) {
   dragging.value = false;
+  // Taken already by the upload area inside.
+  if (e.defaultPrevented)
+    return;
   const file = [
     ...(e.dataTransfer?.files ?? []),
   ].find(f => f.type.startsWith("image/"));
@@ -295,45 +290,31 @@ watchEffect(async () => {
         >
       </label>
     </div>
-    <!-- Imagen propia: dropped here, or picked. -->
-    <div
-      v-if="kind === 'image'"
-      class="flex items-center gap-3 rounded-item border-2 border-dashed border-default p-3"
-      data-background-drop
-    >
+    <!-- Imagen propia: dropped on Nuxt UI's area, or picked by tapping it. -->
+    <div v-if="kind === 'image'" class="flex items-stretch gap-3" data-background-drop>
       <img
         v-if="model?.kind === 'image' && preview"
         :src="preview"
-        alt=""
-        class="h-16 aspect-video shrink-0 object-cover rounded-tile ring-1 ring-default"
+        alt="La imagen de fondo"
+        class="w-32 aspect-video shrink-0 self-center object-cover rounded-tile ring-1 ring-default"
       >
-      <span v-else class="grid h-16 aspect-video shrink-0 place-items-center rounded-tile bg-muted text-muted" aria-hidden="true">
-        <UIcon name="i-tabler-photo-down" class="size-6" />
-      </span>
-      <div class="flex min-w-0 flex-col items-start gap-1.5">
-        <p class="text-sm text-muted">
-          {{ model?.kind === 'image' ? 'Arrastra otra imagen aquí para cambiarla, o' : 'Arrastra aquí una imagen de tu dispositivo, o' }}
-        </p>
-        <UButton
-          size="sm"
-          color="neutral"
-          variant="outline"
-          icon="i-tabler-photo"
-          :label="model?.kind === 'image' ? 'Elegir otra' : 'Elegir archivo'"
-          :loading="busy"
-          @click="fileInput?.click()"
-        />
-      </div>
+      <UFileUpload
+        :model-value="null"
+        accept="image/*"
+        :preview="false"
+        icon="i-tabler-photo-down"
+        :label="model?.kind === 'image' ? 'Arrastra otra imagen para cambiarla' : 'Arrastra aquí una imagen de tu dispositivo'"
+        description="o toca para elegirla · JPG, PNG o WebP"
+        :disabled="busy"
+        size="sm"
+        class="min-w-0 flex-1"
+        :ui="{ base: 'min-h-24 py-3' }"
+        data-background-upload
+        @update:model-value="f => f && useFile(f as File)"
+      />
     </div>
     <p v-if="error" class="text-xs text-error">
       {{ error }}
     </p>
-    <input
-      ref="file"
-      type="file"
-      accept="image/*"
-      class="hidden"
-      @change="onFile"
-    >
   </div>
 </template>
