@@ -24,9 +24,31 @@ const emit = defineEmits<{
 const songStore = useSongStore();
 const songbookStore = useSongbookStore();
 const { songs } = storeToRefs(songStore);
-const { currentSongbook } = storeToRefs(songbookStore);
-
+const { currentSongbook, currentId, manifest } = storeToRefs(songbookStore);
+const { status: songbookStatus } = useSongbookWorker();
 const inputComp = useTemplateRef<{ inputRef: HTMLInputElement | null }>("inputComp");
+
+// The first time, before a songbook is chosen (the home page has no
+// picker over it), a number means nothing yet: the same sheet says so and
+// offers the songbooks right there, so the person goes on to their hymn
+// instead of hitting a dead end or being sent elsewhere (NN/g: constructive
+// advice where the problem is, least effort to fix it; not a toast nor an
+// error before they act). What they typed stays.
+const needsSongbook = computed(() => !currentId.value);
+const choosing = ref("");
+async function chooseSongbook(id: string) {
+  if (choosing.value)
+    return;
+  choosing.value = id;
+  try {
+    await songbookStore.selectSongbook(id);
+  }
+  finally {
+    choosing.value = "";
+  }
+  requestAnimationFrame(() => inputComp.value?.inputRef?.focus());
+}
+
 const value = ref("");
 
 const total = computed(() => songs.value.length);
@@ -37,7 +59,7 @@ const number = computed(() => (value.value
 
 const error = computed(() => {
   const n = number.value;
-  if (n === null)
+  if (n === null || needsSongbook.value || !total.value)
     return "";
   if (n < 1)
     return `Escribe un número del 1 al ${total.value}`;
@@ -95,9 +117,12 @@ onBeforeUnmount(() => {
 
 const content = {
   // Focus the number field (not the close button) so phones raise the keyboard.
+  // Without a songbook, its first one instead: the keyboard would cover them.
   onOpenAutoFocus(e: Event) {
     e.preventDefault();
-    requestAnimationFrame(() => inputComp.value?.inputRef?.focus());
+    requestAnimationFrame(() => (needsSongbook.value
+      ? document.querySelector<HTMLElement>("[data-go-to-songbook] button")
+      : inputComp.value?.inputRef)?.focus());
   },
   onCloseAutoFocus(e: Event) {
     if (lastInput === "pointer")
@@ -168,8 +193,20 @@ watch(
   (isOpen) => {
     if (isOpen)
       value.value = "";
+    if (isOpen && !manifest.value.length)
+      songbookStore.loadManifest().catch(() => {});
   },
 );
+
+const hint = computed(() => {
+  if (error.value)
+    return error.value;
+  if (needsSongbook.value)
+    return "Cuando elijas el himnario verás aquí sus números";
+  if (!total.value)
+    return `Preparando ${songbookName.value}…`;
+  return `Del 1 al ${total.value} en ${songbookName.value}`;
+});
 </script>
 
 <template>
@@ -189,6 +226,45 @@ watch(
         where nothing that rises from below covers it; the keyboard's own
         "Ir" key (Enter, handled here) does the same. -->
       <div class="flex flex-col gap-3">
+        <section
+          v-if="needsSongbook"
+          class="flex flex-col gap-2.5 rounded-2xl bg-primary/8 p-3 ring-1 ring-primary/20"
+          aria-labelledby="go-to-hymn-songbook"
+          data-go-to-songbook
+        >
+          <p id="go-to-hymn-songbook" class="flex items-start gap-2 text-sm">
+            <UIcon name="i-tabler-info-circle" class="mt-0.5 size-4.5 shrink-0 text-primary" />
+            <span><strong class="font-semibold text-highlighted">Primero elige tu himnario.</strong> Cada himnario numera sus himnos a su manera.</span>
+          </p>
+          <div class="flex flex-col gap-1.5">
+            <UButton
+              v-for="sb in manifest"
+              :key="sb.id"
+              color="neutral"
+              variant="outline"
+              size="lg"
+              class="justify-start"
+              icon="i-tabler-book"
+              :label="sb.name"
+              :loading="choosing === sb.id || (songbookStatus === 'loading' && sb.id === currentId)"
+              :disabled="!!choosing"
+              @click="chooseSongbook(sb.id)"
+            >
+              <template #trailing>
+                <span v-if="sb.count" class="ms-auto text-xs text-muted">{{ sb.count }} himnos</span>
+              </template>
+            </UButton>
+            <UIcon
+              v-if="!manifest.length"
+              name="i-tabler-loader-2"
+              class="size-5 animate-spin self-center text-muted"
+              aria-label="Cargando los himnarios"
+            />
+          </div>
+          <p class="text-xs text-muted">
+            Lo puedes cambiar cuando quieras en Ajustes.
+          </p>
+        </section>
         <label for="go-to-hymn-input" class="text-sm">
           Número del himno
         </label>
@@ -232,7 +308,7 @@ watch(
           :class="error ? 'text-error' : 'text-muted'"
           aria-live="polite"
         >
-          {{ error || `Del 1 al ${total} en ${songbookName}` }}
+          {{ hint }}
         </p>
 
         <!-- Live preview: recognize the hymn before jumping -->
