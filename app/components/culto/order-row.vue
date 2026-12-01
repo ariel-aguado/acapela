@@ -17,6 +17,8 @@ const props = defineProps<{
   flash?: boolean;
   /** Messages over the screen that show by themselves with it. */
   messages?: number;
+  /** The order shrunk: only its handle and its tile (its name, on hover and for screen readers). */
+  compact?: boolean;
 }>();
 const emit = defineEmits<{
   choose: [];
@@ -44,6 +46,24 @@ const missingPassage = computed(() => props.entry.item.kind === "reading" && !pr
       <UIcon name="i-tabler-grip-vertical" class="size-5" />
     </span>
     <button
+      v-if="compact"
+      type="button"
+      class="relative pe-1.5 py-1.5"
+      :aria-current="selected ? 'true' : undefined"
+      :aria-label="spoken"
+      :title="`${title} · ${look.label}`"
+      @click="emit('choose')"
+    >
+      <CultoMomentTile :item="entry.item" />
+      <UIcon
+        v-if="entry.status === 'error' && !missingPassage"
+        name="i-tabler-alert-triangle"
+        class="absolute -top-0.5 -end-0.5 size-4 rounded-full bg-default text-warning"
+        :aria-label="entry.error"
+      />
+    </button>
+    <button
+      v-else
       type="button"
       class="flex-1 min-w-0 flex items-center gap-3 ps-1 py-2.5 text-start"
       :aria-current="selected ? 'true' : undefined"
@@ -73,7 +93,7 @@ const missingPassage = computed(() => props.entry.item.kind === "reading" && !pr
         aria-label="Preparando"
       />
     </button>
-    <div v-if="selected" class="flex flex-col pe-1">
+    <div v-if="selected && !compact" class="flex flex-col pe-1">
       <UButton
         color="neutral"
         variant="ghost"

@@ -69,6 +69,42 @@ async function choose(id: string) {
 // the element was out of view.
 const isWide = useMediaQuery("(min-width: 1280px)");
 
+// On a computer the three parts (order, settings, preview) are split by two
+// lines dragged to give each the room it needs, and the order shrinks to its
+// handles and tiles; kept on this device.
+const ORDER_WIDTH = 352;
+const SETTINGS_WIDTH = 384;
+const GUTTER = 20;
+const PREVIEW_MIN = 320;
+const editorLayout = useLocalStorage("culto-editor-layout", {
+  orderWidth: ORDER_WIDTH,
+  settingsWidth: SETTINGS_WIDTH,
+  orderCompact: false,
+}, { mergeDefaults: true });
+const orderCompact = computed({
+  get: () => isLarge.value && editorLayout.value.orderCompact,
+  set: (value: boolean) => {
+    editorLayout.value.orderCompact = value;
+  },
+});
+const editorGrid = useTemplateRef<HTMLElement>("editorGrid");
+const selectedGrid = useTemplateRef<HTMLElement>("selectedGrid");
+const { width: editorWidth } = useElementSize(editorGrid);
+const { width: selectedWidth } = useElementSize(selectedGrid);
+const orderMax = computed(() => Math.max(260, editorWidth.value - GUTTER - (isWide.value
+  ? 300 + GUTTER + PREVIEW_MIN
+  : 360)));
+const settingsMax = computed(() => Math.max(300, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - PREVIEW_MIN));
+const clampWidth = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const editorColumns = computed(() => !isLarge.value
+  ? undefined
+  : orderCompact.value
+    ? { gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: `${GUTTER}px` }
+    : { gridTemplateColumns: `${clampWidth(editorLayout.value.orderWidth, 260, orderMax.value)}px auto minmax(0,1fr)`, columnGap: 0 });
+const selectedColumns = computed(() => isWide.value
+  ? { gridTemplateColumns: `minmax(0,${clampWidth(editorLayout.value.settingsWidth, 300, settingsMax.value)}px) auto minmax(0,1fr)`, columnGap: 0 }
+  : undefined);
+
 // One under the other, the chosen element's settings and then its screens
 // (the preview), with a bar to go between them; lit, the one in view: the
 // preview once its top passes the middle of the window.
@@ -943,7 +979,7 @@ onMounted(() => {
         Suelta el archivo para abrir el culto
       </p>
     </div>
-    <div class="w-full max-w-7xl mx-auto px-4 py-4 flex flex-col gap-5">
+    <div class="w-full max-w-[120rem] mx-auto px-4 py-4 flex flex-col gap-5">
       <!-- The service, in one line (NN/g: visual hierarchy, proximity): its
         name, edited in place, with the list of services beside it; when it
         is (date, time, part of the day) in one button; its main action and
@@ -1150,21 +1186,42 @@ onMounted(() => {
         </template>
       </nav>
 
-      <div class="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] items-start">
+      <div
+        ref="editorGrid"
+        class="grid grid-cols-[minmax(0,1fr)] gap-5 items-start"
+        :style="editorColumns"
+        data-editor-grid
+      >
         <!-- Order -->
         <CultoPanel
           title="Orden del culto"
           icon="i-tabler-list-numbers"
-          body-class="flex flex-col gap-3 p-3"
+          :body-class="orderCompact ? 'flex flex-col gap-3 p-2' : 'flex flex-col gap-3 p-3'"
+          :compact="orderCompact"
           class="c-order"
+          :class="{ 'c-order--compact': orderCompact }"
           data-guia="culto-orden"
         >
+          <template v-if="isLarge" #actions>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              square
+              :icon="orderCompact ? 'i-tabler-layout-sidebar-left-expand' : 'i-tabler-layout-sidebar-left-collapse'"
+              :aria-label="orderCompact ? 'Mostrar el orden completo' : 'Encoger el orden'"
+              :title="orderCompact ? 'Mostrar el orden completo' : 'Encoger el orden: solo los íconos, más lugar para lo demás'"
+              :aria-pressed="orderCompact"
+              data-order-compact
+              @click="orderCompact = !orderCompact"
+            />
+          </template>
           <template v-if="items.length" #meta>
             {{ items.length }} {{ items.length === 1 ? 'elemento' : 'elementos' }} · {{ totalScreens }} {{ totalScreens === 1 ? 'pantalla' : 'pantallas' }}<template v-if="hymnCount">
               · {{ hymnCount }} {{ hymnCount === 1 ? 'himno' : 'himnos' }}
             </template>
           </template>
-          <p v-if="!items.length" class="text-sm opacity-70">
+          <p v-if="!items.length && !orderCompact" class="text-sm opacity-70">
             Todavía no hay nada. Empieza por un himno o una pantalla de bienvenida.
           </p>
           <!-- Blocks: an element on its own or a section with its elements.
@@ -1189,7 +1246,7 @@ onMounted(() => {
             >
               <!-- «+» under it: inserts right after this block. -->
               <CultoInsertLine
-                v-if="bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection)"
+                v-if="!orderCompact && (bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection))"
                 :on="block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection"
                 :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.item.id, loose: true })"
                 :label="`Insertar después de «${block.kind === 'item' ? spokenLabel(block.entry) : block.section.title}»`"
@@ -1201,6 +1258,7 @@ onMounted(() => {
                 :can-up="flatIds[0] !== block.entry.item.id"
                 :can-down="flatIds.at(-1) !== block.entry.item.id"
                 handle="block-handle"
+                :compact="orderCompact"
                 :flash="flashId === block.entry.item.id"
                 :messages="messagesByItem[block.entry.item.id] ?? 0"
                 @choose="choose(block.entry.item.id)"
@@ -1217,7 +1275,21 @@ onMounted(() => {
                   <span class="block-handle self-stretch flex items-center ps-1.5 cursor-grab touch-none opacity-50 hover:opacity-100" aria-hidden="true" title="Arrastrar la sección">
                     <UIcon name="i-tabler-grip-vertical" class="size-5" />
                   </span>
+                  <UButton
+                    v-if="orderCompact"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    square
+                    icon="i-tabler-stack-2"
+                    class="text-(--m-label)"
+                    :aria-current="selectedSectionId === block.section.id ? 'true' : undefined"
+                    :aria-label="`Sección ${block.section.title}, ${block.items.length} ${block.items.length === 1 ? 'elemento' : 'elementos'}`"
+                    :title="block.section.title"
+                    @click="chooseSection(block.section)"
+                  />
                   <button
+                    v-else
                     type="button"
                     class="flex-1 min-w-0 flex items-baseline gap-2 py-1.5 ps-1 text-start"
                     :aria-current="selectedSectionId === block.section.id ? 'true' : undefined"
@@ -1226,7 +1298,7 @@ onMounted(() => {
                     <span class="text-sm font-bold uppercase tracking-wider text-(--m-label) truncate">{{ block.section.title }}</span>
                     <span class="text-xs text-muted shrink-0">{{ block.items.length }} {{ block.items.length === 1 ? 'elemento' : 'elementos' }}</span>
                   </button>
-                  <template v-if="selectedSectionId === block.section.id">
+                  <template v-if="selectedSectionId === block.section.id && !orderCompact">
                     <UButton
                       color="neutral"
                       variant="ghost"
@@ -1272,7 +1344,7 @@ onMounted(() => {
                     :data-item-id="entry.item.id"
                   >
                     <CultoInsertLine
-                      v-if="ei < block.items.length - 1 || (entry.item.id === selectedId && !selectedSection)"
+                      v-if="!orderCompact && (ei < block.items.length - 1 || (entry.item.id === selectedId && !selectedSection))"
                       :on="entry.item.id === selectedId && !selectedSection"
                       :items="addMenu({ after: entry.item.id })"
                       :label="`Insertar en ${block.section.title} después de «${spokenLabel(entry)}»`"
@@ -1283,6 +1355,7 @@ onMounted(() => {
                       :can-up="true"
                       :can-down="true"
                       handle="item-handle"
+                      :compact="orderCompact"
                       :flash="flashId === entry.item.id"
                       :messages="messagesByItem[entry.item.id] ?? 0"
                       @choose="choose(entry.item.id)"
@@ -1297,7 +1370,10 @@ onMounted(() => {
                     size="sm"
                     icon="i-tabler-plus"
                     class="self-start text-(--m-label)"
-                    :label="`Añadir a ${block.section.title}`"
+                    :square="orderCompact"
+                    :label="orderCompact ? undefined : `Añadir a ${block.section.title}`"
+                    :aria-label="`Añadir a ${block.section.title}`"
+                    :title="orderCompact ? `Añadir a ${block.section.title}` : undefined"
                   />
                 </UDropdownMenu>
               </section>
@@ -1307,7 +1383,23 @@ onMounted(() => {
             {{ announcement }}
           </p>
           <template #footer>
-            <div class="flex flex-col gap-2" data-guia="culto-agregar">
+            <!-- Shrunk, everything that can be added in one menu. -->
+            <div v-if="orderCompact" class="flex justify-center" data-guia="culto-agregar">
+              <UDropdownMenu :items="addMenu(null)" :content="{ side: 'right', align: 'end' }">
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  icon="i-tabler-plus"
+                  label="Opciones"
+                  class="flex-col gap-0.5 px-2 text-xs"
+                  :loading="!!importing"
+                  aria-label="Agregar: opciones"
+                  :title="importing || 'Agregar al final del orden'"
+                  data-add-options
+                />
+              </UDropdownMenu>
+            </div>
+            <div v-else class="flex flex-col gap-2" data-guia="culto-agregar">
               <span class="text-xs font-bold text-muted">Agregar</span>
               <div class="flex flex-wrap gap-2">
                 <UButton
@@ -1344,14 +1436,6 @@ onMounted(() => {
                     data-add-slides
                   />
                 </UDropdownMenu>
-                <input
-                  ref="slidesFile"
-                  type="file"
-                  accept="application/pdf,image/*,.md,.markdown,text/markdown,.zip,application/zip"
-                  multiple
-                  class="hidden"
-                  @change="onSlidesFiles"
-                >
               </div>
               <p class="text-xs opacity-60">
                 Lo nuevo se agrega al final del orden.
@@ -1360,8 +1444,25 @@ onMounted(() => {
                 {{ importing }}
               </p>
             </div>
+            <input
+              ref="slidesFile"
+              type="file"
+              accept="application/pdf,image/*,.md,.markdown,text/markdown,.zip,application/zip"
+              multiple
+              class="hidden"
+              @change="onSlidesFiles"
+            >
           </template>
         </CultoPanel>
+
+        <CultoResizeHandle
+          v-if="isLarge && !orderCompact"
+          v-model="editorLayout.orderWidth"
+          label="Ancho del orden del culto"
+          :min="260"
+          :max="orderMax"
+          :initial="ORDER_WIDTH"
+        />
 
         <!-- Selected element -->
         <section
@@ -1393,7 +1494,11 @@ onMounted(() => {
               @click="goToPart(part.id)"
             />
           </nav>
-          <div class="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] items-start">
+          <div
+            ref="selectedGrid"
+            class="grid grid-cols-[minmax(0,1fr)] gap-5 items-start"
+            :style="selectedColumns"
+          >
             <div ref="selectedSettings" class="min-w-0 rounded-2xl p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
               <CultoSectionEditor
                 v-if="selectedSection"
@@ -1408,6 +1513,14 @@ onMounted(() => {
                 @remove="removeItem(selected.item.id)"
               />
             </div>
+            <CultoResizeHandle
+              v-if="isWide"
+              v-model="editorLayout.settingsWidth"
+              label="Ancho de los ajustes"
+              :min="300"
+              :max="settingsMax"
+              :initial="SETTINGS_WIDTH"
+            />
             <!-- The screens (the preview), on the right, stay at the top while
               the settings beside them scroll. -->
             <!-- Sticky 1rem from the window's top: the page box has the bar's

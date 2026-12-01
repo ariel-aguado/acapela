@@ -48,8 +48,19 @@ watch(viewport, (el) => {
     duration: 20,
     dragThreshold: 12,
   });
+  // Out of sight (no width) its index means nothing: it would open hymn 1.
+  const measured = () => api.rootNode().clientWidth > 0;
   api.on("select", () => {
-    songId.value = api.selectedScrollSnap() + 1;
+    if (measured())
+      songId.value = api.selectedScrollSnap() + 1;
+  });
+  // Coming from another page (Buscar, a favourite), Nuxt builds this one
+  // out of sight first: Embla measures no width, every hymn on the same
+  // spot, and keeps the first. Measured again once it is on screen (or after
+  // a rotation, or another songbook), it goes back to the open hymn.
+  api.on("reInit", () => {
+    if (measured() && api.selectedScrollSnap() !== current.value - 1)
+      api.scrollTo(current.value - 1, true);
   });
   api.on("slidesInView", () => {
     inView.value = new Set(api.slidesInView());
