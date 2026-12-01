@@ -3,6 +3,40 @@ import { isDevelopment } from "std-env";
 
 import env from "./lib/env";
 
+/**
+ * Mermaid's chunks (diagrams in Markdown slides, app/utils/culto/diagram.ts),
+ * found while building: several MB that most churches never use, so they
+ * are not precached (the service worker keeps them the first time).
+ */
+type ManifestChunk = { file: string; src?: string; isEntry?: boolean; isDynamicEntry?: boolean; imports?: string[]; dynamicImports?: string[] };
+const diagramChunks = new Set<string>();
+function findDiagramChunks(manifest: Record<string, ManifestChunk>) {
+  const isRoot = (key: string) => /node_modules\/mermaid\//.test(manifest[key]?.src ?? key);
+  const walk = (starts: string[], skip: (key: string) => boolean) => {
+    const seen = new Set<string>();
+    const stack = [...starts];
+    while (stack.length) {
+      const key = stack.pop()!;
+      if (seen.has(key) || !manifest[key] || skip(key))
+        continue;
+      seen.add(key);
+      stack.push(...manifest[key].imports ?? [], ...manifest[key].dynamicImports ?? []);
+    }
+    return seen;
+  };
+  const roots = Object.keys(manifest).filter(isRoot);
+  const mermaid = walk(roots, () => false);
+  // The app: its entry and its own lazy parts (pages, components), and what
+  // they load, without going into Mermaid (whose chunks share helpers with it).
+  const app = walk(Object.keys(manifest).filter(k => manifest[k]!.isEntry || (manifest[k]!.isDynamicEntry && !(manifest[k]!.src ?? k).includes("node_modules"))), isRoot);
+  diagramChunks.clear();
+  for (const key of mermaid) {
+    if (!app.has(key))
+      diagramChunks.add(manifest[key]!.file.split("/").pop()!);
+  }
+  return new Set([...mermaid].filter(k => !app.has(k)));
+}
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2024-11-01",
@@ -88,6 +122,11 @@ export default defineNuxtConfig({
     // The Bible worker (SQLite, a few hundred KB) runs in its own thread and
     // only once a Bible is used: not a modulepreload of every page.
     "build:manifest": (manifest) => {
+      const diagrams = findDiagramChunks(manifest as Record<string, ManifestChunk>);
+      for (const key of diagrams) {
+        manifest[key]!.preload = false;
+        manifest[key]!.prefetch = false;
+      }
       for (const chunk of Object.values(manifest)) {
         if (/bible\.worker|sqlite3-worker1|sqlite3-opfs/.test(chunk.file)) {
           chunk.preload = false;
@@ -305,6 +344,13 @@ export default defineNuxtConfig({
       // Install-time images (store screenshots, link preview) are not
       // needed offline.
       globIgnores: ["**/screenshots/**", "**/og-image.png", "**/img/android-og.png"],
+      // Mermaid: kept by the service worker when first used, not on install.
+      manifestTransforms: [
+        async entries => ({
+          manifest: entries.filter(e => !diagramChunks.has(e.url.split("/").pop()!)),
+          warnings: [],
+        }),
+      ],
     },
     devOptions: {
       enabled: false,

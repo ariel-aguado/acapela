@@ -11,7 +11,8 @@ import type { Culto, CultoItem, CultoSection, ScreenItem } from "~~/lib/culto";
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
-import { importSlides, titleFromFiles } from "~/utils/culto/import-slides";
+import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
+import { deckTitle, MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
 import { itemLook, momentTone, spokenLabel } from "~/utils/culto/moment";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
@@ -68,23 +69,23 @@ async function choose(id: string) {
 // the element was out of view.
 const isWide = useMediaQuery("(min-width: 1280px)");
 
-// One under the other, the chosen element's screens and its settings, with
-// a bar to go between them; lit, the one in view: the settings once their
-// top passes the middle of the window.
+// One under the other, the chosen element's settings and then its screens
+// (the preview), with a bar to go between them; lit, the one in view: the
+// preview once its top passes the middle of the window.
 type SelectedPart = "screens" | "settings";
 const selectedParts: { id: SelectedPart; label: string; icon: string }[] = [
-  { id: "screens", label: "Vista previa", icon: "i-tabler-device-desktop" },
   { id: "settings", label: "Ajustes", icon: "i-tabler-adjustments" },
+  { id: "screens", label: "Vista previa", icon: "i-tabler-device-desktop" },
 ];
 const selectedScreens = useTemplateRef<HTMLElement>("selectedScreens");
 const selectedSettings = useTemplateRef<HTMLElement>("selectedSettings");
-const selectedPart = ref<SelectedPart>("screens");
+const selectedPart = ref<SelectedPart>("settings");
 function updateSelectedPart() {
-  const top = selectedSettings.value?.getBoundingClientRect().top;
+  const top = selectedScreens.value?.getBoundingClientRect().top;
   if (top !== undefined) {
     selectedPart.value = top < window.innerHeight / 2
-      ? "settings"
-      : "screens";
+      ? "screens"
+      : "settings";
   }
 }
 function goToPart(part: SelectedPart) {
@@ -544,14 +545,35 @@ const importing = ref<string | null>(null);
 async function onSlidesFiles(e: Event) {
   const target = pendingTarget.value;
   pendingTarget.value = null;
-  const files = [
+  const chosen = [
     ...(e.target as HTMLInputElement).files ?? [],
   ];
   (e.target as HTMLInputElement).value = "";
-  if (!files.length)
+  if (!chosen.length)
     return;
-  importing.value = `Preparando ${files[0]!.name}…`;
+  importing.value = `Preparando ${chosen[0]!.name}…`;
   try {
+    // A Markdown talk (a .md, or a .zip with it) is an element of its own,
+    // with the pictures chosen with it; the pictures it does not name stay
+    // out, a PDF still becomes slides.
+    const { talks, rest } = await talksFromFiles(chosen);
+    for (const talk of talks) {
+      place(culto.newMarkdown(deckTitle(talk.markdown) || titleFromFiles([
+        new File([], talk.name),
+      ]), talk.markdown), target);
+      if (talk.missing.length) {
+        toast(`Faltan ${talk.missing.length === 1
+          ? "una imagen"
+          : `${talk.missing.length} imágenes`} de «${talk.name}»: ${talk.missing.slice(0, 3).join(", ")}${talk.missing.length > 3
+          ? "…"
+          : ""}. Elígelas junto con el .md, o súbelo en un .zip con ellas.`, undefined, 10000);
+      }
+    }
+    const files = talks.length
+      ? rest.filter(f => !f.type.startsWith("image/"))
+      : rest;
+    if (!files.length)
+      return;
     const ids = await importSlides(files, (p) => {
       importing.value = `Preparando ${p.name}: ${p.done} de ${p.total}…`;
     });
@@ -600,6 +622,26 @@ function pickSlidesFor(target: Target) {
   slidesInput.value?.click();
 }
 
+/** Slides written here, in Markdown: a new talk with an example of each kind of slide. */
+function writeSlidesFor(target: Target) {
+  place(culto.newMarkdown("", MARKDOWN_TEMPLATE), target);
+}
+
+const slidesMenu = [
+  [
+    {
+      label: "Escribirlas en Markdown",
+      icon: "i-tabler-markdown",
+      onSelect: () => writeSlidesFor(null),
+    },
+    {
+      label: "Desde un archivo (PDF, imágenes, .md o .zip)",
+      icon: "i-tabler-file-upload",
+      onSelect: () => pickSlidesFor(null),
+    },
+  ],
+];
+
 function templateItems(target: Target) {
   return SCREEN_TEMPLATES.map(t => ({
     label: t.label,
@@ -626,7 +668,12 @@ function addMenu(target: Target) {
         onSelect: () => place(culto.newReading("", bible.currentId), target),
       },
       {
-        label: "Diapositivas (PDF o imágenes)",
+        label: "Diapositivas en Markdown",
+        icon: "i-tabler-markdown",
+        onSelect: () => writeSlidesFor(target),
+      },
+      {
+        label: "Diapositivas (PDF, imágenes, .md o .zip)",
         icon: "i-tabler-slideshow",
         onSelect: () => pickSlidesFor(target),
       },
@@ -847,7 +894,12 @@ function sectionMenu(section: CultoSection) {
         onSelect: () => pickHymnFor(target),
       },
       {
-        label: "Diapositivas (PDF o imágenes)",
+        label: "Diapositivas en Markdown",
+        icon: "i-tabler-markdown",
+        onSelect: () => writeSlidesFor(target),
+      },
+      {
+        label: "Diapositivas (PDF, imágenes, .md o .zip)",
         icon: "i-tabler-slideshow",
         onSelect: () => pickSlidesFor(target),
       },
@@ -1281,18 +1333,21 @@ onMounted(() => {
                     trailing-icon="i-tabler-chevron-down"
                   />
                 </UDropdownMenu>
-                <UButton
-                  color="neutral"
-                  variant="outline"
-                  icon="i-tabler-slideshow"
-                  label="Diapositivas (PDF o imágenes)"
-                  :loading="!!importing"
-                  @click="pickSlidesFor(null)"
-                />
+                <UDropdownMenu :items="slidesMenu">
+                  <UButton
+                    color="neutral"
+                    variant="outline"
+                    icon="i-tabler-slideshow"
+                    label="Diapositivas"
+                    trailing-icon="i-tabler-chevron-down"
+                    :loading="!!importing"
+                    data-add-slides
+                  />
+                </UDropdownMenu>
                 <input
                   ref="slidesFile"
                   type="file"
-                  accept="application/pdf,image/*"
+                  accept="application/pdf,image/*,.md,.markdown,text/markdown,.zip,application/zip"
                   multiple
                   class="hidden"
                   @change="onSlidesFiles"
@@ -1323,7 +1378,7 @@ onMounted(() => {
           <nav
             v-if="!isWide"
             class="glass sticky top-1 z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
-            aria-label="Ir a la vista previa o a los ajustes"
+            aria-label="Ir a los ajustes o a la vista previa"
             data-selected-switch
           >
             <UButton
@@ -1338,8 +1393,23 @@ onMounted(() => {
               @click="goToPart(part.id)"
             />
           </nav>
-          <div class="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] items-start">
-            <!-- The screens stay at the top while the panel beside them scrolls. -->
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] items-start">
+            <div ref="selectedSettings" class="min-w-0 rounded-2xl p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
+              <CultoSectionEditor
+                v-if="selectedSection"
+                :key="selectedSection.id"
+                :section="selectedSection"
+                @remove="removeSection(selectedSection)"
+              />
+              <CultoItemEditor
+                v-else
+                :key="selected.item.id"
+                :entry="selected"
+                @remove="removeItem(selected.item.id)"
+              />
+            </div>
+            <!-- The screens (the preview), on the right, stay at the top while
+              the settings beside them scroll. -->
             <!-- Sticky 1rem from the window's top: the page box has the bar's
               height as top padding, but the bar goes up with the page. -->
             <div
@@ -1369,20 +1439,6 @@ onMounted(() => {
                   @complete="focusEditorField"
                 />
               </CultoPanel>
-            </div>
-            <div ref="selectedSettings" class="rounded-2xl p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]">
-              <CultoSectionEditor
-                v-if="selectedSection"
-                :key="selectedSection.id"
-                :section="selectedSection"
-                @remove="removeSection(selectedSection)"
-              />
-              <CultoItemEditor
-                v-else
-                :key="selected.item.id"
-                :entry="selected"
-                @remove="removeItem(selected.item.id)"
-              />
             </div>
           </div>
         </section>

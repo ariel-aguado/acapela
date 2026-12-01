@@ -65,6 +65,20 @@ async function loadMedia() {
   }
 }
 
+// Diagrams: the same SVG is on several screens at once (the stage, the
+// strip, the projector); each copy gets ids of its own, or their arrows
+// would point at another copy's.
+let copies = 0;
+function ownDiagramIds() {
+  for (const svg of stageRef.value?.querySelectorAll<SVGSVGElement>(".md-diagram > svg[id]") ?? []) {
+    if (svg.dataset.own)
+      continue;
+    const id = svg.id;
+    const own = `${id}-c${++copies}`;
+    svg.outerHTML = svg.outerHTML.replaceAll(id, own).replace(/^<svg/, "<svg data-own=\"1\"");
+  }
+}
+
 function measureFrame() {
   const el = frameRef.value;
   if (el)
@@ -75,12 +89,14 @@ useResizeObserver(frameRef, measureFrame);
 
 watch(html, async () => {
   await nextTick();
+  ownDiagramIds();
   fitTitle();
   loadMedia();
 }, { flush: "post" });
 
 onMounted(async () => {
   measureFrame();
+  ownDiagramIds();
   fitTitle();
   loadMedia();
   if (document.fonts?.ready) {
@@ -217,6 +233,132 @@ onMounted(async () => {
   opacity: 0.75;
   margin-right: 0.2em;
   vertical-align: 0.6em;
+}
+/* Markdown slides (app/utils/culto/markdown.ts): each list item is a list
+   of its own, so a long list can go on to the next screen. */
+/* :where(), and only bottom margins: the body's first and last children
+   keep their auto margins, which centre a short slide. */
+.page-body :where(.md-list) {
+  margin-bottom: 0.3em;
+  padding-inline-start: 1.25em;
+}
+.page-body ul.md-list {
+  list-style: disc;
+}
+.page-body ol.md-list {
+  list-style: decimal;
+}
+.page-body li::marker {
+  color: var(--proj-accent, currentColor);
+}
+.page-body li > p {
+  margin: 0;
+}
+.page-body li ul,
+.page-body li ol {
+  margin: 0.15em 0 0;
+  padding-inline-start: 1.1em;
+  font-size: 0.85em;
+}
+.page-body :where(.md-h) {
+  margin-bottom: 0.25em;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--proj-accent, inherit);
+}
+.page-body .md-h2 {
+  font-size: 1.12em;
+}
+.page-body .md-h3 {
+  font-size: 0.92em;
+}
+.page-body strong {
+  font-weight: 800;
+}
+.page-body em {
+  font-style: italic;
+}
+.page-body del {
+  opacity: 0.7;
+}
+.page-body :where(blockquote) {
+  margin-inline: 0;
+  margin-bottom: 0.42em;
+  padding-inline-start: 0.6em;
+  border-inline-start: 0.12em solid var(--proj-accent, currentColor);
+  font-family: "Literata", Georgia, serif;
+}
+.page-body code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.85em;
+}
+.page-body :where(pre) {
+  margin-bottom: 0.42em;
+  padding: 0.4em 0.6em;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.6em;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  text-shadow: none;
+}
+.page-body :where(table) {
+  margin-bottom: 0.42em;
+  border-collapse: collapse;
+  font-size: 0.8em;
+}
+.page-body th,
+.page-body td {
+  padding: 0.15em 0.6em;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  text-align: start;
+}
+/* Two columns (two-cols, image-left/right): each fills from the top and
+   is cut at its own height, as measured column by column. */
+.page-body--cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 1.2em;
+}
+.page-body.page-body--cols > .md-col {
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+/* A diagram (```mermaid): a fixed height, like a picture, and the SVG fits
+   inside it. */
+.page-body :where(.md-diagram) {
+  height: 520px;
+  margin-bottom: 0.3em;
+  text-shadow: none;
+}
+.page-body .md-diagram > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.page-body :where(.md-diagram-error) {
+  margin-bottom: 0.2em;
+  font-size: 0.6em;
+  color: #f87171;
+}
+/* Comes with a later click (<v-click>): in its place, not seen yet. */
+.page-body [data-later] {
+  visibility: hidden;
+}
+/* A fixed height: measured the same before the picture arrives. */
+.page-body :where(.md-img) {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 480px;
+  margin-inline: auto;
+  margin-bottom: 0.3em;
+  object-fit: contain;
+  border-radius: 12px;
 }
 /* Image: a flyer or photo as large as the screen allows, under the title
    if there is one. Logo: the church's logo above its name. */

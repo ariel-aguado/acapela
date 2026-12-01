@@ -28,6 +28,8 @@ export type PageItem = {
   split: string[] | null;
   part: number;
   render: (inner: string, continued: boolean) => string;
+  /** From which click it shows (a Markdown slide's <v-click>); none: from the start. */
+  step?: number;
 };
 
 function partOf(item: PageItem, from: number, to: number, first: boolean): PageItem {

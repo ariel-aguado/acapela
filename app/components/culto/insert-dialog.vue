@@ -2,6 +2,7 @@
 import type { CultoItem } from "~~/lib/culto";
 
 import { SCREEN_TEMPLATES } from "~/stores/culto";
+import { MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
 import { itemLook } from "~/utils/culto/moment";
 
 // Live insertion during the service, in two ways:
@@ -113,6 +114,7 @@ const KIND_TITLES: Record<CultoItem["kind"], string> = {
   reading: "Insertar una lectura",
   screen: "Insertar una pantalla",
   slides: "Insertar diapositivas",
+  markdown: "Insertar diapositivas en Markdown",
 };
 const dialogTitle = computed(() => draft.value
   ? KIND_TITLES[draft.value.kind]
@@ -151,6 +153,7 @@ const newHymn = () => edit(culto.newHymn(songbook.currentId, typedHymn.value || 
 const choosingHymn = computed(() => draft.value?.kind === "hymn" && !draft.value.songId);
 const newReading = () => edit(culto.newReading("", bible.currentId, { inserted: true }));
 const newSlides = () => edit(culto.newSlides("", [], { inserted: true }));
+const newMarkdown = () => edit(culto.newMarkdown("", MARKDOWN_TEMPLATE, { inserted: true }));
 const screenMenu = computed(() => [
   SCREEN_TEMPLATES.map(t => ({
     label: t.label,
@@ -409,6 +412,14 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
               label="Diapositivas (PDF o imágenes)"
               data-insert-kind="slides"
               @click="newSlides"
+            />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-tabler-markdown"
+              label="Markdown"
+              data-insert-kind="markdown"
+              @click="newMarkdown"
             />
           </div>
         </div>

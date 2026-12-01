@@ -4,7 +4,8 @@ import type { ImportProgress } from "~/utils/culto/import-slides";
 import type { Background, CultoItem, FieldStyle, ReadingMode, ScreenLayout, ScreenMoment, ScreenTransition, TextAlign, TextField, TitleCorner } from "~~/lib/culto";
 
 import { GALLERY } from "~/utils/culto/backgrounds";
-import { importSlides } from "~/utils/culto/import-slides";
+import { importSlides, markdownDownload, talksFromFiles } from "~/utils/culto/import-slides";
+import { deckTitle, parseDeck, slideAtLine } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
 import { itemLook, rowTitle, screenMoment } from "~/utils/culto/moment";
 import { DEFAULT_TRANSITIONS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
@@ -53,6 +54,7 @@ const title = field("title");
 const reference = field("reference");
 const body = field("body");
 const notes = field("notes");
+const markdown = field("markdown");
 /** The texts' models, by field (refs inside an object stay refs in the template). */
 const fieldModels = { eyebrow, title, reference, body };
 
@@ -182,6 +184,155 @@ async function onImage(e: Event) {
 }
 
 // Slides: more pages from a PDF or images, after the ones it has.
+// ------------------------------------------------------------ markdown
+// The talk is one text, as in Slidev: «---» starts a new slide.
+const markdownArea = useTemplateRef<{ textareaRef?: HTMLTextAreaElement }>("markdownArea");
+function addMarkdownSlide() {
+  const text = markdown.value.replace(/\s+$/, "");
+  markdown.value = `${text}${text ? "\n\n---\n\n" : ""}## `;
+  nextTick(() => {
+    const el = markdownArea.value?.textareaRef;
+    if (el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+      el.scrollTop = el.scrollHeight;
+    }
+  });
+}
+async function downloadMarkdown() {
+  const it = item.value;
+  if (it.kind !== "markdown")
+    return;
+  // With pictures of this device: a .zip with them.
+  const { blob, name } = await markdownDownload(it.title || deckTitle(it.markdown), it.markdown);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// The slide where the cursor is: set by hand below the text, and shown in
+// the preview (its first screen) when the cursor goes to another one.
+const markdownSlide = ref(0);
+function followCursor(e: Event) {
+  const el = e.target as HTMLTextAreaElement;
+  const line = el.value.slice(0, el.selectionStart).split("\n").length - 1;
+  const slide = slideAtLine(parseDeck(el.value), line);
+  if (slide)
+    markdownSlide.value = slide.index;
+}
+const screenFocus = useScreenFocus();
+watch(markdownSlide, (n) => {
+  const screen = props.entry.all.find(s => s.key === `s${n}` || s.key.includes(`:s${n}:`));
+  if (screen)
+    screenFocus.value = { itemId: item.value.id, key: screen.key };
+});
+
+// The cursor when the field was left (a button takes the focus).
+let lastCursor: number | null = null;
+function rememberCursor(e: Event) {
+  lastCursor = (e.target as HTMLTextAreaElement).selectionEnd;
+}
+
+/** Text at the cursor (or at the end), on lines of its own. */
+function insertMarkdown(text: string) {
+  const el = markdownArea.value?.textareaRef;
+  const value = markdown.value;
+  const at = el && document.activeElement === el
+    ? el.selectionEnd
+    : lastCursor ?? value.length;
+  const before = value.slice(0, at).replace(/[ \t]*$/, "");
+  const after = value.slice(at);
+  const lead = !before || before.endsWith("\n\n")
+    ? ""
+    : before.endsWith("\n")
+      ? "\n"
+      : "\n\n";
+  const tail = after.startsWith("\n")
+    ? ""
+    : "\n";
+  markdown.value = `${before}${lead}${text}${tail}${after}`;
+  const caret = before.length + lead.length + text.length;
+  nextTick(() => {
+    const area = markdownArea.value?.textareaRef;
+    area?.focus();
+    area?.setSelectionRange(caret, caret);
+  });
+}
+
+const markdownInput = useTemplateRef<HTMLInputElement>("markdownFile");
+const markdownMessage = ref("");
+/** A .md (alone, with its pictures, or in a .zip): it replaces the text. */
+async function onMarkdownFile(e: Event) {
+  const files = [
+    ...(e.target as HTMLInputElement).files ?? [],
+  ];
+  (e.target as HTMLInputElement).value = "";
+  markdownMessage.value = "";
+  try {
+    const { talks } = await talksFromFiles(files);
+    const talk = talks[0];
+    if (!talk) {
+      markdownMessage.value = "No vino ningún archivo .md.";
+      return;
+    }
+    set({ markdown: talk.markdown } as Partial<CultoItem>);
+    if (talk.missing.length)
+      markdownMessage.value = `Faltan imágenes: ${talk.missing.join(", ")}. Elígelas junto con el .md, o en un .zip con él.`;
+  }
+  catch (err) {
+    markdownMessage.value = `No se pudo leer: ${err instanceof Error
+      ? err.message
+      : String(err)}`;
+  }
+}
+
+const markdownImageInput = useTemplateRef<HTMLInputElement>("markdownImage");
+const addingImage = ref(false);
+/** Pictures of this device, written where the cursor was. */
+async function onMarkdownImage(e: Event) {
+  const files = [
+    ...(e.target as HTMLInputElement).files ?? [],
+  ];
+  (e.target as HTMLInputElement).value = "";
+  if (!files.length)
+    return;
+  addingImage.value = true;
+  markdownMessage.value = "";
+  try {
+    const refs: string[] = [];
+    for (const file of files)
+      refs.push(`![${file.name.replace(/\.\w+$/, "").replace(/[[\]]/g, "")}](media:${await importImage(file, file.name)})`);
+    insertMarkdown(refs.join("\n\n"));
+  }
+  catch (err) {
+    markdownMessage.value = `No se pudo leer la imagen: ${err instanceof Error
+      ? err.message
+      : String(err)}`;
+  }
+  finally {
+    addingImage.value = false;
+  }
+}
+const MARKDOWN_HELP: [string, string][] = [
+  ["---", "en una línea sola: diapositiva nueva"],
+  ["# Título", "una portada (la primera) o el título de la diapositiva"],
+  ["- idea", "una lista; 1. para numerarla"],
+  ["**negrita**  *cursiva*", "énfasis"],
+  ["> cita\n> — Salmos 91:1", "una cita con su referencia"],
+  ["<v-clicks>\n\n- uno\n- dos\n\n</v-clicks>", "cada punto aparece con un clic (una pantalla más); <v-click> para un bloque"],
+  ["<!-- nota -->", "al final: nota para quien dirige"],
+  ["![](media:…)", "una imagen: con «Agregar imagen», o elegida junto con el .md"],
+  ["layout: cover", "entre dos ---, arriba: portada; también quote, center"],
+  ["layout: image\nimage: media:…", "la imagen sola, grande; image-left o image-right, al lado del texto"],
+  ["layout: two-cols", "dos columnas: ::right:: en una línea sola empieza la segunda"],
+  ["```mermaid\nflowchart LR\n  A[Pecado] --> B[Cruz] --> C[Vida]\n```", "un diagrama (Mermaid), con los colores de la pantalla"],
+  ["background: #1b1a22", "el fondo de esa diapositiva: un color, una imagen o uno de la galería"],
+  ["hide: true", "entre dos ---, arriba: no se proyecta"],
+];
+
 const pagesInput = useTemplateRef<HTMLInputElement>("pages");
 const importing = ref<ImportProgress | null>(null);
 const importError = ref("");
@@ -443,6 +594,99 @@ onMounted(() => {
           @change="onPages"
         >
       </div>
+    </CultoEditorBlock>
+
+    <!-- Slides in Markdown -->
+    <CultoEditorBlock v-else-if="item.kind === 'markdown'" icon="i-tabler-markdown" title="Diapositivas en Markdown">
+      <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
+        <UInput v-model="title" size="lg" class="w-full">
+          <template v-if="title" #trailing>
+            <AppClearButton @clear="title = ''" />
+          </template>
+        </UInput>
+      </UFormField>
+      <UFormField label="Texto" help="Como en Slidev: cada «---» en una línea sola empieza otra diapositiva.">
+        <UTextarea
+          ref="markdownArea"
+          v-model="markdown"
+          :rows="12"
+          :maxrows="30"
+          autoresize
+          class="w-full"
+          spellcheck="true"
+          :ui="{ base: 'font-mono text-sm leading-relaxed' }"
+          data-markdown-text
+          @blur="rememberCursor"
+          @click="followCursor"
+          @keyup="followCursor"
+          @focus="followCursor"
+        />
+      </UFormField>
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-tabler-plus"
+          label="Nueva diapositiva"
+          @click="addMarkdownSlide"
+        />
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-tabler-photo-plus"
+          label="Agregar imagen"
+          :loading="addingImage"
+          @click="markdownImageInput?.click()"
+        />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-tabler-file-upload"
+          label="Abrir .md o .zip"
+          @click="markdownInput?.click()"
+        />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-tabler-download"
+          label="Descargar"
+          @click="downloadMarkdown"
+        />
+        <input
+          ref="markdownFile"
+          type="file"
+          accept=".md,.markdown,text/markdown,text/plain,.zip,application/zip,image/*"
+          multiple
+          class="hidden"
+          @change="onMarkdownFile"
+        >
+        <input
+          ref="markdownImage"
+          type="file"
+          accept="image/*"
+          multiple
+          class="hidden"
+          data-markdown-image
+          @change="onMarkdownImage"
+        >
+      </div>
+      <p v-if="markdownMessage" class="text-xs text-warning">
+        {{ markdownMessage }}
+      </p>
+      <CultoMarkdownSlide v-model="markdown" :index="markdownSlide" :inherited="background" />
+      <details class="rounded-xl bg-elevated/60 px-3 py-2 text-sm">
+        <summary class="cursor-pointer font-medium">
+          Cómo se escribe
+        </summary>
+        <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+          <template v-for="[code, what] in MARKDOWN_HELP" :key="code">
+            <dt><code class="whitespace-pre font-mono text-xs">{{ code }}</code></dt>
+            <dd class="text-muted">
+              {{ what }}
+            </dd>
+          </template>
+        </dl>
+      </details>
     </CultoEditorBlock>
 
     <!-- Screen -->

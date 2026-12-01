@@ -1,4 +1,6 @@
-import { importImage, putMedia } from "./media";
+import { unzip, zip } from "../zip";
+import { localPicture, markdownMediaIds, replacePictures } from "./markdown";
+import { getMedia, importImage, putMedia } from "./media";
 
 // Slides for a service from the files the preacher brings: a PDF (each page
 // becomes an image at projection size) or images. PowerPoint, Keynote,
@@ -61,4 +63,172 @@ export async function importSlides(files: File[], onProgress?: (p: ImportProgres
 /** A title from the first file's name ("Sermón 29-11.pdf" → "Sermón 29-11"). */
 export function titleFromFiles(files: File[]): string {
   return files[0]?.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() ?? "";
+}
+
+/**
+ * A Markdown talk and the pictures chosen with it: each picture it names
+ * («![](fotos/cruz.jpg)», `image: cruz.jpg`) is matched by its file name,
+ * kept on this device and written «media:<id>». `missing`: the names that
+ * did not come.
+ */
+export async function importMarkdown(file: File, images: File[]): Promise<{ markdown: string; used: Set<File>; missing: string[] }> {
+  const text = await file.text();
+  const byName = new Map(images.map(f => [
+    f.name.toLowerCase(),
+    f,
+  ]));
+  const wanted = new Set<string>();
+  replacePictures(text, (ref) => {
+    const name = localPicture(ref);
+    if (name)
+      wanted.add(name.toLowerCase());
+    return null;
+  });
+  const ids = new Map<string, string>();
+  const used = new Set<File>();
+  for (const name of wanted) {
+    const image = byName.get(name);
+    if (image) {
+      ids.set(name, await importImage(image, image.name));
+      used.add(image);
+    }
+  }
+  const markdown = replacePictures(text, (ref) => {
+    const name = localPicture(ref)?.toLowerCase();
+    const id = name && ids.get(name);
+    return id
+      ? `media:${id}`
+      : null;
+  });
+  return {
+    markdown,
+    used,
+    missing: [...wanted].filter(name => !ids.has(name)),
+  };
+}
+
+const IMAGE_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  avif: "image/avif",
+  svg: "image/svg+xml",
+};
+
+export const isMarkdownFile = (f: File) => /\.(?:md|markdown)$/i.test(f.name) || f.type === "text/markdown";
+export const isZipFile = (f: File) => /\.zip$/i.test(f.name) || f.type === "application/zip" || f.type === "application/x-zip-compressed";
+
+/** The files inside the .zip files chosen (a talk and its pictures), and the rest as they are. */
+export async function expandZips(files: File[]): Promise<File[]> {
+  const out: File[] = [];
+  for (const file of files) {
+    if (!isZipFile(file)) {
+      out.push(file);
+      continue;
+    }
+    for (const entry of await unzip(file)) {
+      const name = entry.name.split("/").pop()!;
+      if (!name || name.startsWith(".") || entry.name.startsWith("__MACOSX/"))
+        continue;
+      const ext = /\.(\w+)$/.exec(name)?.[1]?.toLowerCase() ?? "";
+      const type = IMAGE_TYPES[ext] ?? (ext === "md" || ext === "markdown"
+        ? "text/markdown"
+        : ext === "pdf"
+          ? "application/pdf"
+          : "");
+      out.push(new File([entry.data as BlobPart], name, { type }));
+    }
+  }
+  return out;
+}
+
+export type ChosenTalk = { name: string; markdown: string; missing: string[] };
+
+/**
+ * Talks among files just chosen (.md files, or .zip files with them), each
+ * with the pictures that came with it; `rest`: the other files (a PDF,
+ * pictures no talk names).
+ */
+export async function talksFromFiles(chosen: File[]): Promise<{ talks: ChosenTalk[]; rest: File[] }> {
+  const files = await expandZips(chosen);
+  const images = files.filter(f => f.type.startsWith("image/"));
+  const talks: ChosenTalk[] = [];
+  const used = new Set<File>();
+  for (const file of files.filter(isMarkdownFile)) {
+    const { markdown, used: own, missing } = await importMarkdown(file, images);
+    own.forEach(f => used.add(f));
+    talks.push({ name: file.name, markdown, missing });
+  }
+  return {
+    talks,
+    rest: files.filter(f => !isMarkdownFile(f) && !used.has(f)),
+  };
+}
+
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "image/svg+xml": "svg",
+};
+
+/** A file name for each picture of a talk: its own, with the extension of what is kept, never twice the same. */
+async function pictureNames(markdown: string): Promise<Map<string, { name: string; blob: Blob }>> {
+  const names = new Map<string, { name: string; blob: Blob }>();
+  const taken = new Set<string>();
+  for (const id of markdownMediaIds(markdown)) {
+    const record = await getMedia(id);
+    if (!record)
+      continue;
+    const ext = EXTENSIONS[record.blob.type] ?? "webp";
+    const stem = record.name.replace(/\.\w{2,5}$/, "").replace(/[\s()/\\]+/g, "-") || id;
+    let name = `${stem}.${ext}`;
+    if (taken.has(name.toLowerCase()))
+      name = `${stem}-${id.slice(0, 4)}.${ext}`;
+    taken.add(name.toLowerCase());
+    names.set(id, { name, blob: record.blob });
+  }
+  return names;
+}
+
+/**
+ * The talk to take away, named after it: a .md, or a .zip with the .md and
+ * its pictures, each «media:…» written as its file's name, so it opens
+ * again here (or in Slidev) as it was.
+ */
+export async function markdownDownload(title: string, markdown: string): Promise<{ blob: Blob; name: string }> {
+  const base = (title.trim() || "diapositivas").replace(/[\\/:*?"<>|]+/g, "-");
+  const names = await pictureNames(markdown);
+  if (!names.size) {
+    return {
+      blob: new Blob([markdown], { type: "text/markdown;charset=utf-8" }),
+      name: `${base}.md`,
+    };
+  }
+  const text = replacePictures(markdown, (ref) => {
+    const id = /^media:([\w-]+)$/.exec(ref)?.[1];
+    return id && names.has(id)
+      ? names.get(id)!.name
+      : null;
+  });
+  const entries = [
+    {
+      name: `${base}.md`,
+      data: new TextEncoder().encode(text),
+    },
+  ];
+  for (const { name, blob } of names.values()) {
+    entries.push({
+      name,
+      data: new Uint8Array(await blob.arrayBuffer()),
+    });
+  }
+  return {
+    blob: zip(entries),
+    name: `${base}.zip`,
+  };
 }

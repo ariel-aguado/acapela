@@ -78,6 +78,16 @@ function cutItems(screen: ManagedScreen) {
 }
 
 const stripRef = useTemplateRef<HTMLElement>("strip");
+
+// The editor asks for one (the slide where its cursor is).
+const screenFocus = useScreenFocus();
+watch(screenFocus, (focus) => {
+  if (!focus || focus.itemId !== itemId.value || !props.entry.all.some(s => s.key === focus.key))
+    return;
+  activeKey.value = focus.key;
+  nextTick(() => stripRef.value?.querySelector<HTMLElement>(`[data-screen="${CSS.escape(focus.key)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+});
+
 function choose(screen: ManagedScreen) {
   activeKey.value = screen.key;
 }
@@ -176,6 +186,8 @@ const waiting = computed(() => {
     return { icon: "i-tabler-alert-triangle", title: "No se pudo preparar", text: error ?? "" };
   if (item.kind === "slides")
     return { icon: "i-tabler-presentation", title: "Todavía no hay diapositivas", text: "Agrégalas con «Agregar PDF o imágenes», en el panel de al lado." };
+  if (item.kind === "markdown")
+    return { icon: "i-tabler-markdown", title: "Todavía no hay diapositivas", text: "Escríbelas en Markdown en el panel de al lado." };
   return { icon: "i-tabler-layout-cards", title: "Todavía no hay pantallas", text: "Completa el contenido en el panel de al lado." };
 });
 

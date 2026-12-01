@@ -2,10 +2,12 @@ import type { PageItem } from "~/utils/culto/paginate";
 import type { SharedPassage } from "~/utils/culto/program";
 import type { Screen } from "~/utils/culto/screens";
 import type { VerseRow } from "~~/lib/bible";
-import type { CultoItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
+import type { CultoItem, MarkdownItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
 import type { Song } from "~~/lib/types";
 
+import { drawDiagrams } from "~/utils/culto/diagram";
 import { resolveLook } from "~/utils/culto/look";
+import { parseDeck, slidePage } from "~/utils/culto/markdown";
 import { paginate } from "~/utils/culto/paginate";
 import { passageKey } from "~/utils/culto/program";
 import { PAGE_BODY_PX, renderPage, textPieces, versePieces } from "~/utils/culto/screens";
@@ -87,14 +89,24 @@ function measured<T>(run: () => Promise<T>): Promise<T> {
  * Splits a text page into as many screens as it needs: the title and
  * reference only on the first one, the eyebrow on all of them.
  */
-async function paginatePage(base: PageScreen, pieces: PageItem[], font: string): Promise<PageItem[][]> {
+/** The body of a screen with two columns: `.md-col`, each with its own HTML. */
+function columnsHtml(left: string, right: string): string {
+  return `<div class="md-col">${left}</div><div class="md-col">${right}</div>`;
+}
+
+/** Pieces into screens; `column`: those of one column of a two-column body (0, 1). */
+async function paginatePage(base: PageScreen, pieces: PageItem[], font: string, column?: number): Promise<PageItem[][]> {
   return measured(async () => {
     const el = measuringStage();
     el.style.setProperty("--proj-font", font);
-    el.innerHTML = renderPage(base, "");
+    el.innerHTML = renderPage(base, column === undefined
+      ? ""
+      : columnsHtml("", ""));
     await document.fonts?.load(`600 ${Math.round(PAGE_BODY_PX * base.scale)}px ${font}`).catch(() => {});
     await document.fonts?.ready;
-    const body = el.querySelector<HTMLElement>(".page-body")!;
+    const body = column === undefined
+      ? el.querySelector<HTMLElement>(".page-body")!
+      : el.querySelectorAll<HTMLElement>(".page-body > .md-col")[column]!;
     const title = el.querySelector<HTMLElement>(".page-title");
     const reference = el.querySelector<HTMLElement>(".page-reference");
     const pages = paginate(body, pieces, (n) => {
@@ -266,6 +278,113 @@ async function screenPages(item: ScreenItem, theme: ProjectionTheme, prefix = ""
   }));
 }
 
+/**
+ * A Markdown talk: each slide a designed page (title, quote or text), its
+ * text paginated like any other when it does not fit. Slides hidden in the
+ * text (`hide: true`) are left out; keys go by the slide's place in the text.
+ */
+/** A piece that is on the screen but not seen yet (it comes with a later click). */
+function unseen(html: string): string {
+  return /^\s*<[a-z]/i.test(html)
+    ? html.replace(/^(\s*<[a-z][\w-]*)/i, "$1 data-later")
+    : `<div data-later>${html}</div>`;
+}
+
+async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promise<Natural["screens"]> {
+  const font = resolveLook(theme, item).font;
+  const screens: Natural["screens"] = [];
+  for (const slide of parseDeck(item.markdown).slides) {
+    if (slide.meta.hide === true || slide.meta.disabled === true)
+      continue;
+    const page = slidePage(slide, `${item.id}:s${slide.index}:`);
+    const base: PageScreen = {
+      type: "page",
+      layout: page.layout,
+      eyebrow: page.eyebrow,
+      title: page.title,
+      reference: page.reference,
+      html: "",
+      footer: theme.churchName,
+      counter: "",
+      scale: item.scale ?? 1,
+      align: page.align,
+      ...(page.mediaId
+        ? { mediaId: page.mediaId }
+        : {}),
+      ...(page.background
+        ? { background: page.background }
+        : {}),
+      ...(slide.notes
+        ? { notes: slide.notes }
+        : {}),
+    };
+    // Diagrams drawn in the colours of this slide's background.
+    const look = resolveLook(theme, { ...item, background: page.background ?? item.background });
+    page.pieces = await drawDiagrams(page.pieces, look);
+    if (page.columns)
+      page.columns = [await drawDiagrams(page.columns[0], look), await drawDiagrams(page.columns[1], look)];
+    const columns = page.columns;
+    if (page.layout !== "text" || (!page.pieces.length && !columns?.some(c => c.length))) {
+      screens.push({ key: `s${slide.index}`, screen: base, natural: 0 });
+      continue;
+    }
+    // Two columns: each paginates on its own, side by side; the screens are
+    // as many as the longer one needs.
+    const sides = columns
+      ? await Promise.all(columns.map((c, n) => paginatePage({ ...base, columns: true }, withBreaks(c, item.breaks), font, n)))
+      : null;
+    const pages = sides
+      ? Array.from({
+          length: Math.max(...sides.map(s => s.length)),
+        }, (_, i) => [sides[0]![i] ?? [], sides[1]![i] ?? []])
+      : (await paginatePage(base, withBreaks(page.pieces, item.breaks), font)).map(p => [p]);
+    const show = (p: PageItem[], step: number) => p.map(piece => (piece.step ?? 0) > step
+      ? unseen(piece.html)
+      : piece.html).join("");
+    pages.forEach((parts, i) => {
+      const p = parts.flat();
+      // One screen for each click on it (<v-click>): what comes later is
+      // there, unseen, so the text does not move when it appears. The
+      // slide's first screen is before any click, as in Slidev; one that
+      // goes on starts with what is already seen.
+      const steps = [
+        ...new Set([
+          ...(i === 0
+            ? [0]
+            : []),
+          ...p.map(piece => piece.step ?? 0),
+        ]),
+      ].sort((a, b) => a - b);
+      // Columns: a new screen can be started in either, after its first piece.
+      const meta = sides
+        ? {
+            ...pageMeta(p, i),
+            cuts: parts.flatMap(c => pageMeta(c, i).cuts),
+          }
+        : pageMeta(p, i);
+      steps.forEach((step, j) => screens.push({
+        ...(j === 0
+          ? meta
+          : { key: `${meta.key}@${step}` }),
+        natural: 0,
+        screen: {
+          ...base,
+          ...(sides
+            ? { columns: true }
+            : {}),
+          title: i === 0
+            ? base.title
+            : "",
+          html: sides
+            ? columnsHtml(show(parts[0]!, step), show(parts[1]!, step))
+            : show(p, step),
+        },
+      }));
+    });
+  }
+  return screens.map((s, i) => ({ ...s, natural: i }));
+}
+
 /** Passages given with the service (a shared program): no Bible is read. */
 type Passages = Record<string, SharedPassage> | undefined;
 
@@ -428,7 +547,13 @@ function arrange(item: CultoItem, natural: Natural["screens"], theme: Projection
     ? s
     : {
         ...s,
-        screen: { ...s.screen, look },
+        // A screen with a background of its own (a Markdown slide's) is looked at with it.
+        screen: {
+          ...s.screen,
+          look: s.screen.type === "page" && s.screen.background
+            ? resolveLook(theme, { ...item, background: s.screen.background })
+            : look,
+        },
       });
   const byKey = new Map(natural.map(s => [s.key, s]));
   const hidden = new Set(item.hidden ?? []);
@@ -506,7 +631,7 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
       return item.title.trim() || item.eyebrow.trim() || SCREEN_LAYOUT_LABELS[item.layout];
     if (item.kind === "reading")
       return item.reference;
-    if (item.kind === "slides")
+    if (item.kind === "slides" || item.kind === "markdown")
       return item.title.trim() || "Diapositivas";
     return `Himno ${item.songId}`;
   }
@@ -601,16 +726,21 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
     };
   }
 
-  function compute(item: Extract<CultoItem, { kind: "reading" | "screen" }>, sig: string) {
+  function compute(item: Extract<CultoItem, { kind: "reading" | "screen" | "markdown" }>, sig: string) {
     if (pending.has(sig))
       return;
     pending.add(sig);
     const run: Promise<Natural> = item.kind === "reading"
       ? readingPages(item, theme.value, "", toValue(options.passages))
-      : momentPages(item, theme.value, toValue(options.passages)).then(result => ({
-          label: labelOf(item),
-          ...result,
-        }));
+      : item.kind === "markdown"
+        ? markdownPages(item, theme.value).then(screens => ({
+            label: labelOf(item),
+            screens,
+          }))
+        : momentPages(item, theme.value, toValue(options.passages)).then(result => ({
+            label: labelOf(item),
+            ...result,
+          }));
     run
       .then(result => setResult(item.id, sig, result))
       .catch(err => setResult(item.id, sig, {
