@@ -121,94 +121,101 @@ function onWheel(e: WheelEvent) {
         {{ counts.items }} {{ counts.items === 1 ? 'elemento' : 'elementos' }} · {{ counts.screens }} {{ counts.screens === 1 ? 'pantalla' : 'pantallas' }}
       </span>
     </header>
-    <div
-      ref="strip"
-      v-scroll-fade-x
-      class="strip-scroll overflow-x-auto"
-      @wheel="onWheel"
-    >
-      <!-- Room around for the ring of the chosen one, the lift on hover and
+    <!-- The thumbnails scroll; «Añadir», in a column of its own beside them,
+      never moves and nothing passes under it. -->
+    <div class="flex items-stretch">
+      <div
+        ref="strip"
+        v-scroll-fade-x
+        class="strip-scroll min-w-0 flex-1 overflow-x-auto"
+        @wheel="onWheel"
+      >
+        <!-- Room around for the ring of the chosen one, the lift on hover and
         a section's name on its edge: the scroll would cut them. Every
         thumbnail on the same line, in a section or not. -->
-      <div class="flex w-max items-end gap-3 px-3.5 pt-5 pb-2">
-        <VueDraggable
-          v-model="blocks"
-          role="list"
-          class="flex items-end gap-3"
-          :group="GROUP"
-          v-bind="DRAG"
-          @end="e => emit('moved', e)"
-        >
-          <!-- One element per block (no <template>): the drag counts nodes. -->
-          <div
-            v-for="block in blocks"
-            :key="`strip-${block.key}`"
-            role="listitem"
-            :data-item-id="block.kind === 'item' ? block.entry.item.id : undefined"
-            :class="block.kind === 'section'
-              ? ['strip-section relative cursor-grab rounded-item px-2.5 pt-3 pb-2', `moment--${momentTone(block.section.moment)}`]
-              : 'pb-2'"
-            :aria-label="block.kind === 'section' ? `Sección ${block.section.title}` : undefined"
-            :title="block.kind === 'section' ? `Arrastrar la sección ${block.section.title}` : undefined"
+        <div class="flex w-max items-end gap-3 px-3.5 pt-5 pb-2">
+          <VueDraggable
+            v-model="blocks"
+            role="list"
+            class="flex items-end gap-3"
+            :group="GROUP"
+            v-bind="DRAG"
+            @end="e => emit('moved', e)"
           >
-            <template v-if="block.kind === 'section'">
-              <!-- Its name once, on the edge of its box, as a fieldset's legend:
+            <!-- One element per block (no <template>): the drag counts nodes. -->
+            <div
+              v-for="block in blocks"
+              :key="`strip-${block.key}`"
+              role="listitem"
+              :data-item-id="block.kind === 'item' ? block.entry.item.id : undefined"
+              :class="block.kind === 'section'
+                ? ['strip-section relative cursor-grab rounded-item px-2.5 pt-3 pb-2', `moment--${momentTone(block.section.moment)}`]
+                : 'pb-2'"
+              :aria-label="block.kind === 'section' ? `Sección ${block.section.title}` : undefined"
+              :title="block.kind === 'section' ? `Arrastrar la sección ${block.section.title}` : undefined"
+            >
+              <template v-if="block.kind === 'section'">
+                <!-- Its name once, on the edge of its box, as a fieldset's legend:
                 the box says they go together, the name what they are, and it
                 takes no line of its own over the strip (NN/g: common region,
                 aesthetic and minimalist design). -->
-              <span class="strip-section__name absolute -top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-default px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-(--m-label)" aria-hidden="true">{{ block.section.title }}</span>
-              <VueDraggable
-                v-model="block.items"
-                role="list"
-                class="flex min-w-16 gap-3"
-                :group="SECTION_GROUP"
-                v-bind="DRAG"
-                :empty-insert-threshold="24"
-                @end="e => emit('moved', e)"
-              >
-                <div
-                  v-for="{ entry } in block.items"
-                  :key="`strip-${entry.item.id}`"
-                  role="listitem"
-                  :data-item-id="entry.item.id"
+                <span class="strip-section__name absolute -top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-default px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-(--m-label)" aria-hidden="true">{{ block.section.title }}</span>
+                <VueDraggable
+                  v-model="block.items"
+                  role="list"
+                  class="flex min-w-16 gap-3"
+                  :group="SECTION_GROUP"
+                  v-bind="DRAG"
+                  :empty-insert-threshold="24"
+                  @end="e => emit('moved', e)"
                 >
-                  <CultoStripThumb
-                    :entry="entry"
-                    :name="nameIn(entry, block.section.title)"
-                    :position="positions.get(entry.item.id) ?? 0"
-                    :on="entry.item.id === selectedId"
-                    :tone="itemLook(entry.item).tone"
-                    :label="spokenLabel(entry)"
-                    @choose="emit('choose', entry.item.id)"
-                  />
-                </div>
-              </VueDraggable>
-            </template>
-            <CultoStripThumb
-              v-else
-              :entry="block.entry"
-              :name="name(block.entry)"
-              :position="positions.get(block.entry.item.id) ?? 0"
-              :on="block.entry.item.id === selectedId"
-              :tone="itemLook(block.entry.item).tone"
-              :label="spokenLabel(block.entry)"
-              @choose="emit('choose', block.entry.item.id)"
-            />
-          </div>
-        </VueDraggable>
-        <!-- «Añadir» after the last one: it stays at the right end (sticky)
-          while the strip scrolls, so it is always at hand. -->
-        <div v-if="addItems" class="strip-add sticky right-0 z-10 self-stretch flex items-start ps-3 pb-2">
+                  <div
+                    v-for="{ entry } in block.items"
+                    :key="`strip-${entry.item.id}`"
+                    role="listitem"
+                    :data-item-id="entry.item.id"
+                  >
+                    <CultoStripThumb
+                      :entry="entry"
+                      :name="nameIn(entry, block.section.title)"
+                      :position="positions.get(entry.item.id) ?? 0"
+                      :on="entry.item.id === selectedId"
+                      :tone="itemLook(entry.item).tone"
+                      :label="spokenLabel(entry)"
+                      @choose="emit('choose', entry.item.id)"
+                    />
+                  </div>
+                </VueDraggable>
+              </template>
+              <CultoStripThumb
+                v-else
+                :entry="block.entry"
+                :name="name(block.entry)"
+                :position="positions.get(block.entry.item.id) ?? 0"
+                :on="block.entry.item.id === selectedId"
+                :tone="itemLook(block.entry.item).tone"
+                :label="spokenLabel(block.entry)"
+                @choose="emit('choose', block.entry.item.id)"
+              />
+            </div>
+          </VueDraggable>
+        </div>
+      </div>
+      <!-- As big as a thumbnail and on its line: a frame, and its word under it. -->
+      <div v-if="addItems" class="strip-add flex shrink-0 items-end border-s border-default px-3.5 pt-5 pb-2">
+        <div class="pb-2">
           <UDropdownMenu :items="addItems" :content="{ align: 'end' }">
             <button
               type="button"
-              class="strip-add__button flex aspect-video w-32 flex-col items-center justify-center gap-1 rounded-item border-2 border-dashed border-default text-sm font-semibold text-muted transition-colors hover:border-primary hover:text-primary"
+              class="strip-add__button group flex w-32 flex-col gap-2.5 text-start"
               aria-label="Añadir al final del culto"
               title="Añadir al final del culto: himno, cita, diapositivas o una pantalla"
               data-strip-add
             >
-              <UIcon name="i-tabler-plus" class="size-6" />
-              Añadir
+              <span class="grid aspect-video w-full place-items-center rounded-tile border-2 border-dashed border-accented text-muted transition-colors group-hover:border-primary group-hover:text-primary">
+                <UIcon name="i-tabler-plus" class="size-7" />
+              </span>
+              <span class="px-0.5 text-xs leading-tight font-semibold text-muted group-hover:text-primary">Añadir</span>
             </button>
           </UDropdownMenu>
         </div>
@@ -233,10 +240,6 @@ function onWheel(e: WheelEvent) {
 }
 .strip-chosen {
   cursor: grabbing;
-}
-/* The fixed «Añadir» on its own background, so thumbnails slide under it. */
-.strip-add {
-  background: linear-gradient(to right, transparent, var(--ui-bg) 0.75rem);
 }
 .strip-section__name {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--m-seg) 30%, transparent);
