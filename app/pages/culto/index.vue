@@ -1199,11 +1199,13 @@ onMounted(() => {
         (components/culto/service-strip.vue). -->
       <CultoServiceStrip
         v-if="items.length"
-        :blocks="dragBlocks"
+        v-model:blocks="dragBlocks"
+        :add-items="addMenu(null)"
         :selected-id="selectedSection ? null : selectedId"
         :name="stripName"
         data-guia="culto-mapa"
         @choose="choose"
+        @moved="commitDrag"
       />
 
       <div
