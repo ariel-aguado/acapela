@@ -162,7 +162,7 @@ export type ScreenMoment = "welcome" | "prayer" | "sermon" | "supper" | "offerin
 export const SCREEN_MOMENT_LABELS: Record<ScreenMoment, string> = {
   welcome: "Bienvenida",
   prayer: "Oración",
-  sermon: "Predicación",
+  sermon: "Sermón",
   supper: "Santa Cena",
   offering: "Ofrenda",
   notices: "Anuncios",
@@ -439,6 +439,11 @@ export type Culto = {
    * not listed among the services until it is saved as one.
    */
   quick?: boolean;
+  /**
+   * Its loose welcome and notices screens were put in their sections (once,
+   * see normalizeCulto): undoing one of those sections afterwards stays.
+   */
+  momentSections?: 1;
 };
 
 export const SCREEN_LAYOUT_LABELS: Record<ScreenLayout, string> = {

@@ -176,6 +176,9 @@ try {
     title: "Culto de prueba",
     date: "2026-11-29",
     updatedAt: Date.now(),
+    // Already put in sections once: its welcome and notices stay loose, as
+    // the rest of this check expects (the grouping is checked on its own).
+    momentSections: 1,
     items: [
       { id: "a", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "" },
       { id: "b", kind: "hymn", songbookId: sb.id, songId: 12, notes: "Cantarlo dos veces." },
@@ -185,6 +188,19 @@ try {
     ],
   }
   await page.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'check')`)
+
+  // A service saved before: its loose welcome and notices go in their
+  // sections, once; one of each, with their screens inside.
+  {
+    const old = { ...culto, id: "antes", title: "Culto anterior" }
+    delete old.momentSections
+    await page.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([old]))}); localStorage.setItem('cultoId', 'antes')`)
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelectorAll('section[aria-label^=\"Sección\"]').length === 2", 20000)
+    const groups = await page.evaluate(`[...document.querySelectorAll('section[aria-label^="Sección"]')].map(s => s.getAttribute('aria-label') + ': ' + [...s.querySelectorAll('li[data-item-id]')].map(l => l.dataset.itemId).join(','))`)
+    check(groups.join(" | ") === "Sección Bienvenida: a | Sección Anuncios: d", `al abrir un culto guardado, la bienvenida y los anuncios quedan en su sección (${groups.join(" | ")})`)
+  }
+  await page.evaluate(`localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'check')`)
 
   // Editor
   await page.goto(`${ORIGIN}/culto`)
@@ -630,7 +646,9 @@ try {
     // A fresh device: nothing saved, then open the file.
     await page.evaluate(`localStorage.removeItem('cultos'); localStorage.removeItem('cultoId'); localStorage.removeItem('cultoTheme'); indexedDB.deleteDatabase('acapela-media')`)
     await page.goto(`${ORIGIN}/culto`)
-    await page.waitFor("document.querySelectorAll('ol li').length === 1", 15000)
+    // A new service: its sample welcome, already in its section.
+    await page.waitFor("document.querySelectorAll('li[data-item-id]').length === 1 && !!document.querySelector('section[aria-label=\"Sección Bienvenida\"] li[data-item-id]')", 15000)
+    pass("un culto nuevo empieza con la bienvenida dentro de su sección")
     const { root: r2 } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
     const { nodeId: n2 } = await page.send("DOM.querySelector", { nodeId: r2.nodeId, selector: "input[type=file][accept^='.json']" })
     await page.send("DOM.setFileInputFiles", { nodeId: n2, files: [path.join(DOWNLOADS, exported)] })

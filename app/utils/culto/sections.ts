@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 
-import type { Culto, CultoItem, CultoSection, ScreenItem } from "~~/lib/culto";
+import type { Culto, CultoItem, CultoSection, ScreenItem, ScreenMoment } from "~~/lib/culto";
 
 import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
 
@@ -69,6 +69,9 @@ export function sectionTitleFor(item: ScreenItem): string {
  * references to missing sections are dropped. Returns the same object when
  * there is nothing to change.
  */
+/** The moments whose screens always go in a section of their own. */
+const GROUPED_MOMENTS = new Set<ScreenMoment>(["welcome", "notices"]);
+
 export function normalizeCulto(culto: Culto): Culto {
   let sections = [
     ...(culto.sections ?? []),
@@ -117,6 +120,29 @@ export function normalizeCulto(culto: Culto): Culto {
     }
   }
 
+  // Once: a welcome or notices screen on its own goes in a section of its
+  // moment (they always come in one now); consecutive ones share it.
+  if (!culto.momentSections && !culto.quick) {
+    let open: { moment: ScreenMoment; id: string } | null = null;
+    items = items.map((item) => {
+      const moment = item.kind === "screen" && !item.sectionId
+        ? screenMoment(item)
+        : null;
+      if (!moment || !GROUPED_MOMENTS.has(moment)) {
+        open = null;
+        return item;
+      }
+      if (open?.moment !== moment) {
+        open = {
+          moment,
+          id: nanoid(8),
+        };
+        sections.push({ id: open.id, moment, title: SCREEN_MOMENT_LABELS[moment] });
+      }
+      return withSection(item, open.id);
+    });
+  }
+
   // References to sections that do not exist.
   const known = new Set(sections.map(s => s.id));
   items = items.map(i => i.sectionId && !known.has(i.sectionId)
@@ -138,6 +164,8 @@ export function normalizeCulto(culto: Culto): Culto {
   sections = sections.filter(s => placed.has(s.id));
 
   const next: Culto = { ...culto, items: together, sections };
+  if (!culto.quick)
+    next.momentSections = 1;
   if (!next.sections?.length)
     delete next.sections;
   return JSON.stringify(next) === JSON.stringify(culto)

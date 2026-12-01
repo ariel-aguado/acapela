@@ -29,14 +29,15 @@ async function loadMine() {
 }
 onMounted(loadMine);
 
-const input = useTemplateRef<HTMLInputElement>("input");
 const busy = ref(false);
 const error = ref("");
-async function onFiles(e: Event) {
-  const files = [
-    ...(e.target as HTMLInputElement).files ?? [],
-  ];
-  (e.target as HTMLInputElement).value = "";
+/** Photos dropped on the upload area or picked from it (Nuxt UI's UFileUpload). */
+async function onFiles(value: File | File[] | null | undefined) {
+  const files = (Array.isArray(value)
+    ? value
+    : value
+      ? [value]
+      : []).filter(f => f.type.startsWith("image/"));
   if (!files.length)
     return;
   busy.value = true;
@@ -173,26 +174,24 @@ const isSelected = (ref: string) => props.selected === ref;
       </template>
     </div>
 
-    <UButton
-      color="neutral"
-      variant="outline"
-      icon="i-tabler-upload"
-      :label="multiple ? 'Subir fotos de este dispositivo' : 'Subir una foto de este dispositivo'"
-      :loading="busy"
-      class="justify-center"
-      @click="input?.click()"
+    <!-- A new photo: dropped here or picked by tapping. It keeps its name
+      and stays in «Tus imágenes». -->
+    <UFileUpload
+      :model-value="null"
+      accept="image/*"
+      :multiple="multiple"
+      :preview="false"
+      icon="i-tabler-photo-down"
+      :label="multiple ? 'Arrastra aquí tus fotos' : 'Arrastra aquí una foto'"
+      description="o toca para elegirlas de este dispositivo"
+      :disabled="busy"
+      size="sm"
+      :ui="{ base: 'min-h-20 py-2.5' }"
+      data-picture-upload
+      @update:model-value="onFiles"
     />
     <p v-if="error" class="text-xs text-error">
       {{ error }}
     </p>
-    <input
-      ref="input"
-      type="file"
-      accept="image/*"
-      :multiple="multiple"
-      class="hidden"
-      data-picture-upload
-      @change="onFiles"
-    >
   </div>
 </template>
