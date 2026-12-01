@@ -52,6 +52,7 @@ const missingPassage = computed(() => props.entry.item.kind === "reading" && !pr
       :aria-current="selected ? 'true' : undefined"
       :aria-label="spoken"
       :title="`${title} · ${look.label}`"
+      data-order-choose
       @click="emit('choose')"
     >
       <CultoMomentTile :item="entry.item" />
@@ -67,6 +68,7 @@ const missingPassage = computed(() => props.entry.item.kind === "reading" && !pr
       type="button"
       class="flex-1 min-w-0 flex items-center gap-3 ps-1 py-2.5 text-start"
       :aria-current="selected ? 'true' : undefined"
+      data-order-choose
       @click="emit('choose')"
     >
       <CultoMomentTile :item="entry.item" />

@@ -646,6 +646,31 @@ try {
   check(logo.includes("Iglesia de Prueba"), `L muestra la pantalla del logo con el nombre («${logo.trim()}»)`)
   await shot(page, "logo")
 
+  // ---------------------------------------------------------- the editor on a phone
+  // Only the strip and the order; choosing brings a bar up in the app menu's
+  // place; «Editar» opens the element over the whole screen, with tabs, and
+  // the phone's Back closes it.
+  {
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelectorAll('li[data-item-id]').length > 0", 20000)
+    const start = await page.evaluate(`({ panels: !!document.querySelector('#c-selected'), bar: !!document.querySelector('[data-culto-bar]') })`)
+    check(!start.panels && !start.bar, "en el teléfono la página es la tira y el orden, sin ajustes ni vista previa debajo")
+    await page.evaluate(`document.querySelector('li[data-item-id] [data-order-choose]').click()`)
+    await page.waitFor("!!document.querySelector('[data-culto-bar]')", 5000)
+    const menuGone = await page.evaluate(`[...document.querySelectorAll('nav.chrome-bottom')].every(n => getComputedStyle(n).display === 'none')`)
+    check(menuGone, "al elegir uno, su barra sube en lugar del menú de la app")
+    await page.evaluate(`document.querySelector('[data-culto-bar-edit]').click()`)
+    await page.waitFor("!!document.querySelector('.culto-sheet [data-sheet-tab=settings][aria-selected=true]') && location.hash === '#editar'", 5000)
+    await page.evaluate(`document.querySelector('[data-sheet-tab=screens]').click()`)
+    await page.waitFor("document.querySelector('.culto-sheet [data-guia=culto-pantallas]')?.getBoundingClientRect().height > 0", 5000)
+    pass("«Editar» lo abre a pantalla completa, y su pestaña «Vista previa» muestra sus pantallas")
+    await page.evaluate("history.back()")
+    await page.waitFor("!document.querySelector('.culto-sheet') && !!document.querySelector('[data-culto-bar]')", 5000)
+    pass("el Atrás del teléfono lo cierra y vuelve a la barra")
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  }
+
   // ---------------------------------------------------------- a hymn from another songbook
   const other = books.find(b => b.id !== sb.id)
   if (other) {

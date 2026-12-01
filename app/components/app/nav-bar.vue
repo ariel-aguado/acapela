@@ -45,10 +45,13 @@ function goTo(id: number) {
 
 // It goes down while scrolling down, with the top bar (use-hide-on-scroll.ts).
 const { visible: chromeVisible } = useHideOnScroll();
+// The service editor's bar takes its place while something is chosen.
+const hidden = useState<boolean>("app-nav-hidden", () => false);
 </script>
 
 <template>
   <nav
+    v-show="!hidden"
     :class="{ 'chrome-away': !chromeVisible }"
     data-chrome-bottom
     class="chrome-bottom lg:hidden glass float-bottom fixed left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md h-[60px] rounded-full flex items-stretch px-1.5"
