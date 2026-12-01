@@ -305,6 +305,7 @@ const MARKDOWN_HELP: [string, string][] = [
   ["- idea", "una lista; 1. para numerarla"],
   ["**negrita**  *cursiva*", "énfasis"],
   ["> cita\n> — Salmos 91:1", "una cita con su referencia"],
+  ["<v-clicks>\n\n- uno\n- dos\n\n</v-clicks>", "cada punto aparece con un clic (una pantalla más); <v-click> para un bloque"],
   ["<!-- nota -->", "al final: nota para quien dirige"],
   ["![](media:…)", "una imagen: con «Agregar imagen», o elegida junto con el .md"],
   ["layout: cover", "entre dos ---, arriba: portada; también quote, center"],

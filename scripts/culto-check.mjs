@@ -363,6 +363,20 @@ try {
   await page.evaluate(`(() => { const t = document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea'); t.value += '\\n\\n---\\n\\n## Una más\\n\\nTexto nuevo'; t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
   await page.waitFor(`document.querySelectorAll('[data-screen] .page').length === 4`, 15000)
   pass("escribir «---» y otra diapositiva en el editor agrega una pantalla")
+  // <v-clicks> (here without blank lines around the list) and <v-click>:
+  // one more screen for each click, what comes later in its place, unseen.
+  await page.evaluate(`(() => { const t = document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea'); t.value += '\\n\\n---\\n\\n## Paso a paso\\n\\n<v-clicks>\\n- Uno\\n- Dos\\n- Tres\\n</v-clicks>\\n\\n<v-click>\\n\\nAmén\\n\\n</v-click>'; t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await page.waitFor(`document.querySelectorAll('[data-screen] .page').length === 9`, 15000)
+    .catch(async (err) => {
+      console.log("  pantallas:", await page.evaluate("document.querySelectorAll('[data-screen] .page').length"))
+      throw err
+    })
+  pass("<v-clicks> con tres puntos y un <v-click>: cinco pantallas de la misma diapositiva")
+  const clicks = await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].slice(4).map(p => [...p.querySelectorAll('.page-body > *')].filter(e => getComputedStyle(e).visibility === 'visible').length + '/' + p.querySelectorAll('.page-body > *').length)`)
+  check(clicks.join() === "0/4,1/4,2/4,3/4,4/4", `cada clic muestra uno más, los demás ya en su lugar (${clicks.join(" ")})`)
+  const clickTitle = await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].slice(4).every(p => p.querySelector('.page-title')?.innerText === 'Paso a paso' && !p.innerText.includes('v-click'))`)
+  check(clickTitle, "todas con su título y sin las etiquetas a la vista")
+  await shot(page, "markdown-clics")
   await shot(page, "markdown")
   await page.evaluate(`document.querySelectorAll('[data-screen]')[2].click()`)
   await sleep(700)

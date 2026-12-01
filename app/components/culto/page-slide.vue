@@ -297,6 +297,10 @@ onMounted(async () => {
   border-bottom: 2px solid color-mix(in srgb, currentColor 35%, transparent);
   text-align: start;
 }
+/* Comes with a later click (<v-click>): in its place, not seen yet. */
+.page-body [data-later] {
+  visibility: hidden;
+}
 /* A fixed height: measured the same before the picture arrives. */
 .page-body :where(.md-img) {
   display: block;

@@ -272,6 +272,13 @@ async function screenPages(item: ScreenItem, theme: ProjectionTheme, prefix = ""
  * text paginated like any other when it does not fit. Slides hidden in the
  * text (`hide: true`) are left out; keys go by the slide's place in the text.
  */
+/** A piece that is on the screen but not seen yet (it comes with a later click). */
+function unseen(html: string): string {
+  return /^\s*<[a-z]/i.test(html)
+    ? html.replace(/^(\s*<[a-z][\w-]*)/i, "$1 data-later")
+    : `<div data-later>${html}</div>`;
+}
+
 async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promise<Natural["screens"]> {
   const font = resolveLook(theme, item).font;
   const screens: Natural["screens"] = [];
@@ -305,17 +312,36 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       continue;
     }
     const pages = await paginatePage(base, withBreaks(page.pieces, item.breaks), font);
-    pages.forEach((p, i) => screens.push({
-      ...pageMeta(p, i),
-      natural: 0,
-      screen: {
-        ...base,
-        title: i === 0
-          ? base.title
-          : "",
-        html: p.map(piece => piece.html).join(""),
-      },
-    }));
+    pages.forEach((p, i) => {
+      // One screen for each click on it (<v-click>): what comes later is
+      // there, unseen, so the text does not move when it appears.
+      // The slide's first screen is before any click, as in Slidev; one that
+      // goes on starts with what is already seen.
+      const steps = [
+        ...new Set([
+          ...(i === 0
+            ? [0]
+            : []),
+          ...p.map(piece => piece.step ?? 0),
+        ]),
+      ].sort((a, b) => a - b);
+      const meta = pageMeta(p, i);
+      steps.forEach((step, j) => screens.push({
+        ...(j === 0
+          ? meta
+          : { key: `${meta.key}@${step}` }),
+        natural: 0,
+        screen: {
+          ...base,
+          title: i === 0
+            ? base.title
+            : "",
+          html: p.map(piece => (piece.step ?? 0) > step
+            ? unseen(piece.html)
+            : piece.html).join(""),
+        },
+      }));
+    });
   }
   return screens.map((s, i) => ({ ...s, natural: i }));
 }

@@ -16,7 +16,8 @@ import { escapeHtml } from "./screens";
 // Each slide becomes one of Acapela's designed pages (title, quote or text),
 // so it is drawn, paginated, shared and projected like any other screen,
 // with the church's look. Only what a congregation needs is taken: no Vue
-// components, code highlighting, diagrams or formulas; of raw HTML, only its text.
+// components, code highlighting, diagrams or formulas; of raw HTML, only its
+// text; <v-click> and <v-clicks>, as one more screen for each click.
 
 export type DeckMeta = Record<string, string | boolean>;
 
@@ -428,10 +429,112 @@ export function slidePage(slide: DeckSlide, idPrefix: string): SlidePage {
   };
 }
 
+// ------------------------------------------------------------ clicks
+// Slidev's <v-click> (what it wraps appears on the next click), <v-clicks>
+// (each item of what it wraps, one click after the other), <v-after> (with
+// the last click) and the same as attributes (<div v-click>). Each click is
+// one more screen of the slide: what comes later is already in its place,
+// unseen, so nothing moves when it appears.
+
+type Reveal = "once" | "each" | "after";
+type Entry = { token: Token; reveal: Reveal | null; group: number };
+
+const TAG_LINE = /^<\/?[a-z][\w-]*(?:\s[^<>]*)?>$/i;
+
+/** Tags alone on their line get blank lines around them: each one a block of its own, whatever its neighbours. */
+function padTags(content: string): string {
+  let fence = "";
+  return content.split("\n").map((line) => {
+    const f = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      if (!fence)
+        fence = f[1]![0]!;
+      else if (f[1]![0] === fence)
+        fence = "";
+    }
+    return !fence && TAG_LINE.test(line.trimEnd())
+      ? `\n${line.trimEnd()}\n`
+      : line;
+  }).join("\n");
+}
+
+const VOID_TAGS = new Set([
+  "br",
+  "hr",
+  "img",
+  "input",
+  "meta",
+  "link",
+  "source",
+  "wbr",
+  "col",
+  "area",
+  "embed",
+  "track",
+  "param",
+  "base",
+]);
+
+function revealOf(tag: string, attrs: string): Reveal | null {
+  const name = tag.toLowerCase();
+  if (name === "v-click") {
+    return /\bhide\b/.test(attrs)
+      ? null
+      : "once";
+  }
+  if (name === "v-clicks")
+    return "each";
+  if (name === "v-after")
+    return "after";
+  if (/(?:^|\s)v-clicks(?:[\s=]|$)/.test(attrs))
+    return "each";
+  if (/(?:^|\s)v-click(?:[\s=]|$)/.test(attrs))
+    return "once";
+  if (/(?:^|\s)v-after(?:[\s=]|$)/.test(attrs))
+    return "after";
+  return null;
+}
+
+/** The slide's blocks, each with the click that brings it; the tags that only open or close are left out. */
+function withReveals(tokens: Token[]): Entry[] {
+  const open: { tag: string; reveal: Reveal | null; group: number }[] = [];
+  const entries: Entry[] = [];
+  let groups = 0;
+  for (const token of tokens) {
+    const raw = token.type === "html"
+      ? token.raw.trim()
+      : "";
+    const close = /^<\/([a-z][\w-]*)\s*>$/i.exec(raw);
+    if (close) {
+      const at = open.map(o => o.tag).lastIndexOf(close[1]!.toLowerCase());
+      if (at >= 0)
+        open.length = at;
+      continue;
+    }
+    const tag = /^<([a-z][\w-]*)(\s[^<>]*)?>$/i.exec(raw);
+    if (tag) {
+      const name = tag[1]!.toLowerCase();
+      const attrs = tag[2] ?? "";
+      if (!VOID_TAGS.has(name) && !attrs.trimEnd().endsWith("/")) {
+        open.push({
+          tag: name,
+          reveal: revealOf(name, attrs),
+          group: ++groups,
+        });
+      }
+      continue;
+    }
+    const inside = open.findLast(o => o.reveal);
+    entries.push({ token, reveal: inside?.reveal ?? null, group: inside?.group ?? 0 });
+  }
+  return entries;
+}
+
 /** The slide's text as a page: a title, a quote or a body. */
 function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
-  const tokens = md.lexer(slide.content.replace(/^::\w+::\s*$/gm, ""))
-    .filter(t => t.type !== "space" && t.type !== "def" && t.type !== "hr");
+  const entries = withReveals(md.lexer(padTags(slide.content.replace(/^::\w+::\s*$/gm, "")))
+    .filter(t => t.type !== "space" && t.type !== "def" && t.type !== "hr"));
+  const tokens = entries.map(e => e.token);
   const meta = slide.meta;
   const asked = String(meta.layout ?? (slide.index === 0
     ? "cover"
@@ -479,13 +582,36 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
   }
 
   const pieces: PageItem[] = [];
-  for (const [i, token] of rest.entries()) {
+  // The click each piece shows from: one more for each <v-click> and for
+  // each item inside <v-clicks>; <v-after>, the same as the last one.
+  let click = 0;
+  let group = 0;
+  const stepOf = (entry: Entry) => {
+    if (entry.reveal === "each" || (entry.reveal === "once" && entry.group !== group)) {
+      group = entry.group;
+      return ++click;
+    }
+    return entry.reveal
+      ? click
+      : 0;
+  };
+  const add = (p: PageItem, entry: Entry) => {
+    const step = stepOf(entry);
+    pieces.push(step
+      ? { ...p, step }
+      : p);
+  };
+  const restEntries = heading
+    ? entries.slice(1)
+    : entries;
+  for (const [i, entry] of restEntries.entries()) {
+    const token = entry.token;
     const id = `${idPrefix}b${i}`;
     if (token.type === "heading") {
       const level = (token as Tokens.Heading).depth <= 2
         ? 2
         : 3;
-      pieces.push(piece(id, `<p class="md-h md-h${level}">${md.parseInline(token.text, { async: false })}</p>`, true));
+      add(piece(id, `<p class="md-h md-h${level}">${md.parseInline(token.text, { async: false })}</p>`, true), entry);
     }
     else if (token.type === "list") {
       // Each item a piece of its own, so a long list goes on to the next screen.
@@ -494,19 +620,19 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
         ? list.start
         : 1;
       list.items.forEach((li, j) => {
-        pieces.push(piece(`${id}.${j}`, md.parser([
+        add(piece(`${id}.${j}`, md.parser([
           {
             ...list,
             start: start + j,
             items: [li],
           },
-        ]).replace(/^<(ul|ol)/, "<$1 class=\"md-list\"")));
+        ]).replace(/^<(ul|ol)/, "<$1 class=\"md-list\"")), entry);
       });
     }
     else {
       const html = md.parser([token]);
       if (html.trim())
-        pieces.push(piece(id, html));
+        add(piece(id, html), entry);
     }
   }
   return {
@@ -531,8 +657,12 @@ Juan 3:16
 
 ## Primer punto
 
+<v-clicks>
+
 - Una idea, en una línea
-- Otra idea, con **énfasis**
+- Otra idea, con **énfasis**: aparece con el siguiente clic
+
+</v-clicks>
 
 <!-- Notas para quien dirige: no se proyectan. -->
 
