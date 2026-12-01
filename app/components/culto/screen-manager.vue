@@ -78,6 +78,16 @@ function cutItems(screen: ManagedScreen) {
 }
 
 const stripRef = useTemplateRef<HTMLElement>("strip");
+
+// The editor asks for one (the slide where its cursor is).
+const screenFocus = useScreenFocus();
+watch(screenFocus, (focus) => {
+  if (!focus || focus.itemId !== itemId.value || !props.entry.all.some(s => s.key === focus.key))
+    return;
+  activeKey.value = focus.key;
+  nextTick(() => stripRef.value?.querySelector<HTMLElement>(`[data-screen="${CSS.escape(focus.key)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+});
+
 function choose(screen: ManagedScreen) {
   activeKey.value = screen.key;
 }

@@ -14,6 +14,10 @@ const props = defineProps<{
   moment?: ScreenMoment | "reading";
   /** Its name ("Santa Cena"), for the heading of those. */
   momentLabel?: string;
+  /** What «Predeterminado» gives, when not the theme's (a slide gets its element's). */
+  inherited?: Background;
+  /** Where that one is changed. */
+  inheritedNote?: string;
 }>();
 const model = defineModel<Background | undefined>();
 
@@ -132,7 +136,7 @@ async function onFile(e: Event) {
 }
 
 const culto = useCultoStore();
-const inheritedThumb = useBackgroundThumb(() => culto.theme.background);
+const inheritedThumb = useBackgroundThumb(() => props.inherited ?? culto.theme.background);
 
 const preview = ref<string | null>(null);
 watchEffect(async () => {
@@ -156,7 +160,7 @@ watchEffect(async () => {
     <div v-if="kind === 'inherit'" class="flex items-center gap-3">
       <span class="h-14 aspect-video shrink-0 rounded-lg ring-1 ring-default bg-muted" :style="inheritedThumb" aria-hidden="true" />
       <p class="text-sm text-muted">
-        El mismo de todo el culto. Se cambia en ⋯ › Tema de la iglesia.
+        {{ inheritedNote ?? "El mismo de todo el culto. Se cambia en ⋯ › Tema de la iglesia." }}
       </p>
     </div>
     <!-- The gallery -->

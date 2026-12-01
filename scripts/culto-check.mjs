@@ -377,6 +377,37 @@ try {
   const clickTitle = await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].slice(4).every(p => p.querySelector('.page-title')?.innerText === 'Paso a paso' && !p.innerText.includes('v-click'))`)
   check(clickTitle, "todas con su título y sin las etiquetas a la vista")
   await shot(page, "markdown-clics")
+
+  // The slide where the cursor is, set by hand: the preview goes to it, and
+  // what is chosen is written above it, between two «---».
+  const TEXTAREA = "document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea')"
+  const stageTitle = `document.querySelector('section.stage > div.relative .page-title')?.innerText ?? ''`
+  await page.evaluate(`(() => { const t = ${TEXTAREA}; t.focus(); const at = t.value.indexOf('## Tres verdades') + 4; t.setSelectionRange(at, at); t.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true })) })()`)
+  await page.waitFor(`(document.querySelector('[data-markdown-slide]')?.innerText ?? '').includes('Tres verdades') && (${stageTitle}) === 'Tres verdades'`, 10000)
+    .catch(async (err) => {
+      console.log("  panel:", JSON.stringify(await page.evaluate(`[document.querySelector('[data-markdown-slide]')?.innerText, ${stageTitle}]`)))
+      throw err
+    })
+  pass("con el cursor en «Tres verdades», el panel y la vista previa van a esa diapositiva")
+  await page.evaluate(`document.querySelector('[data-markdown-slide] [role=radio][aria-label=Centro]').click()`)
+  await page.waitFor(`/---\\nalign: center\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
+  await page.waitFor(`!!document.querySelector('section.stage > div.relative .page--align-center')`, 10000)
+  pass("«Centro» escribe align: center arriba de ella y la vista previa la centra")
+  await page.evaluate(`[...document.querySelectorAll('[data-markdown-slide] [role=radio]')].find(b => b.innerText.trim() === 'Color' || b.textContent.trim() === 'Color')?.click() ?? [...document.querySelectorAll('[data-markdown-slide] label')].find(l => l.innerText.trim() === 'Color').click()`)
+  await page.waitFor(`/align: center\\nbackground: "#[0-9a-f]{6}"\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
+    .catch(async (err) => {
+      console.log("  texto:", JSON.stringify(await page.evaluate(`${TEXTAREA}.value.slice(0, 400)`)))
+      throw err
+    })
+  pass("un color de fondo se escribe entre comillas, como lo lee Slidev")
+  const slideScreens = await page.evaluate("document.querySelectorAll('[data-screen] .page').length")
+  await page.evaluate(`document.querySelector('[data-markdown-slide] [role=switch]').click()`)
+  await page.waitFor(`document.querySelectorAll('[data-screen] .page').length === ${slideScreens - 1} && /hide: true\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
+  pass("«No proyectar» la quita de las pantallas (hide: true)")
+  await shot(page, "markdown-panel")
+  await page.evaluate(`document.querySelector('[data-markdown-slide] [role=switch]').click()`)
+  await page.waitFor(`document.querySelectorAll('[data-screen] .page').length === ${slideScreens} && !${TEXTAREA}.value.includes('hide: true\\n---\\n\\n## Tres')`, 10000)
+  pass("y vuelve al desmarcarla, sin dejar la línea")
   await shot(page, "markdown")
   await page.evaluate(`document.querySelectorAll('[data-screen]')[2].click()`)
   await sleep(700)

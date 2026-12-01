@@ -28,6 +28,12 @@ export type DeckSlide = {
   /** The slide's Markdown, without its frontmatter or its notes. */
   content: string;
   notes: string;
+  /**
+   * Where it is in the text, by lines (end not included): its own chunk,
+   * its frontmatter's (whose closing «---» is the line at `meta.to`), and
+   * whether a «---» comes right before it all.
+   */
+  lines: { from: number; to: number; meta?: { from: number; to: number }; opened: boolean };
 };
 
 export type Deck = {
@@ -111,9 +117,11 @@ const NOTE = /<!--([\s\S]*?)-->\s*$/;
 export function parseDeck(source: string): Deck {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   // Split at «---» lines, outside fenced code.
-  const chunks: string[][] = [[]];
+  const chunks: { lines: string[]; from: number }[] = [
+    { lines: [], from: 0 },
+  ];
   let fence = "";
-  for (const line of lines) {
+  for (const [n, line] of lines.entries()) {
     const f = /^\s*(`{3,}|~{3,})/.exec(line);
     if (f) {
       if (!fence)
@@ -122,15 +130,15 @@ export function parseDeck(source: string): Deck {
         fence = "";
     }
     if (!fence && /^---\s*$/.test(line))
-      chunks.push([]);
+      chunks.push({ lines: [], from: n + 1 });
     else
-      chunks.at(-1)!.push(line);
+      chunks.at(-1)!.lines.push(line);
   }
 
   const slides: DeckSlide[] = [];
   let head: DeckMeta = {};
-  let pending: DeckMeta | null = null;
-  for (const [i, chunk] of chunks.entries()) {
+  let pending: { meta: DeckMeta; from: number; to: number } | null = null;
+  for (const [i, { lines: chunk, from }] of chunks.entries()) {
     // The text starts with «---»: the headmatter comes next.
     if (i === 0 && !chunk.some(l => l.trim()) && chunks.length > 1)
       continue;
@@ -139,7 +147,7 @@ export function parseDeck(source: string): Deck {
       ? asMeta(chunk)
       : null;
     if (meta) {
-      pending = meta;
+      pending = { meta, from, to: from + chunk.length };
       if (!slides.length)
         head = meta;
       continue;
@@ -152,7 +160,10 @@ export function parseDeck(source: string): Deck {
       content = content.slice(0, note.index);
     }
     content = content.replace(/<!--[\s\S]*?-->/g, "").trim();
-    const slideMeta = pending ?? {};
+    const slideMeta = pending?.meta ?? {};
+    const metaLines = pending
+      ? { from: pending.from, to: pending.to }
+      : undefined;
     pending = null;
     // An empty chunk between two «---» without frontmatter is nothing.
     if (!content && !notes && !Object.keys(slideMeta).length)
@@ -162,9 +173,74 @@ export function parseDeck(source: string): Deck {
       meta: slideMeta,
       content,
       notes,
+      lines: {
+        from,
+        to: from + chunk.length,
+        ...(metaLines
+          ? { meta: metaLines }
+          : {}),
+        opened: i > 0,
+      },
     });
   }
   return { head, slides };
+}
+
+/** The slide the line `line` of the text belongs to (its frontmatter and the «---» before it included). */
+export function slideAtLine(deck: Deck, line: number): DeckSlide | undefined {
+  return deck.slides.findLast(s => (s.lines.meta?.from ?? s.lines.from) - 1 <= line) ?? deck.slides[0];
+}
+
+/**
+ * The text with one frontmatter key of a slide set (or taken away, with
+ * null): the line is changed where it is, or added; a slide without a
+ * frontmatter gets one, and one left with nothing loses it. The rest of the
+ * text stays as it was written.
+ */
+export function setSlideMeta(source: string, index: number, key: string, value: string | null): string {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  const slide = parseDeck(source).slides.find(s => s.index === index);
+  if (!slide)
+    return source;
+  const line = `${key}: ${value}`;
+  const own = new RegExp(`^${key}\\s*:`, "i");
+  const meta = slide.lines.meta;
+  if (meta) {
+    const at = lines.slice(meta.from, meta.to).findIndex(l => own.test(l));
+    if (value === null) {
+      if (at < 0)
+        return source;
+      lines.splice(meta.from + at, 1);
+      // Nothing left in it: the frontmatter goes, with its closing «---»
+      // (and the opening one, at the top of the text).
+      if (!lines.slice(meta.from, meta.to - 1).some(l => l.trim())) {
+        const top = slide.index === 0 && meta.from === 1;
+        lines.splice(top
+          ? 0
+          : meta.from, meta.to - meta.from + (top
+          ? 1
+          : 0));
+      }
+    }
+    else if (at >= 0) {
+      lines[meta.from + at] = line;
+    }
+    else {
+      // After its last key, before any blank line that closes it.
+      let end = meta.to;
+      while (end > meta.from && !lines[end - 1]!.trim())
+        end--;
+      lines.splice(end, 0, line);
+    }
+    return lines.join("\n");
+  }
+  if (value === null)
+    return source;
+  // Right after the «---» that opens it, or a «---» of its own (the first one).
+  lines.splice(slide.lines.from, 0, ...(slide.lines.opened
+    ? [line, "---"]
+    : ["---", line, "---"]));
+  return lines.join("\n");
 }
 
 // ------------------------------------------------------------ pictures
@@ -367,8 +443,18 @@ function asQuote(tokens: Token[]): { title: string; reference: string } | null {
   };
 }
 
+/** A background as `background:` writes it (see slideBackground). */
+export function backgroundValue(background: Background): string {
+  switch (background.kind) {
+    case "color": return background.color;
+    case "image": return `media:${background.mediaId}`;
+    case "gallery": return background.id;
+    default: return "acapela";
+  }
+}
+
 /** `background:` as Acapela understands it; none: the element's. */
-function slideBackground(value: DeckMeta[string] | undefined): Background | undefined {
+export function slideBackground(value: DeckMeta[string] | undefined): Background | undefined {
   if (typeof value !== "string")
     return undefined;
   const v = value.trim();
@@ -385,6 +471,8 @@ function slideBackground(value: DeckMeta[string] | undefined): Background | unde
   const media = /^media:([\w-]+)$/.exec(v);
   if (media)
     return { kind: "image", mediaId: media[1]! };
+  if (v === "acapela")
+    return { kind: "acapela" };
   if (GALLERY.some(g => g.id === v))
     return { kind: "gallery", id: v };
   return undefined;

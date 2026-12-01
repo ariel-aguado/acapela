@@ -5,7 +5,7 @@ import type { Background, CultoItem, FieldStyle, ReadingMode, ScreenLayout, Scre
 
 import { GALLERY } from "~/utils/culto/backgrounds";
 import { importSlides, markdownDownload, talksFromFiles } from "~/utils/culto/import-slides";
-import { deckTitle } from "~/utils/culto/markdown";
+import { deckTitle, parseDeck, slideAtLine } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
 import { itemLook, rowTitle, screenMoment } from "~/utils/culto/moment";
 import { DEFAULT_TRANSITIONS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
@@ -212,6 +212,23 @@ async function downloadMarkdown() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// The slide where the cursor is: set by hand below the text, and shown in
+// the preview (its first screen) when the cursor goes to another one.
+const markdownSlide = ref(0);
+function followCursor(e: Event) {
+  const el = e.target as HTMLTextAreaElement;
+  const line = el.value.slice(0, el.selectionStart).split("\n").length - 1;
+  const slide = slideAtLine(parseDeck(el.value), line);
+  if (slide)
+    markdownSlide.value = slide.index;
+}
+const screenFocus = useScreenFocus();
+watch(markdownSlide, (n) => {
+  const screen = props.entry.all.find(s => s.key === `s${n}` || s.key.includes(`:s${n}:`));
+  if (screen)
+    screenFocus.value = { itemId: item.value.id, key: screen.key };
+});
 
 // The cursor when the field was left (a button takes the focus).
 let lastCursor: number | null = null;
@@ -598,6 +615,9 @@ onMounted(() => {
           :ui="{ base: 'font-mono text-sm leading-relaxed' }"
           data-markdown-text
           @blur="rememberCursor"
+          @click="followCursor"
+          @keyup="followCursor"
+          @focus="followCursor"
         />
       </UFormField>
       <div class="flex flex-wrap gap-2">
@@ -651,6 +671,7 @@ onMounted(() => {
       <p v-if="markdownMessage" class="text-xs text-warning">
         {{ markdownMessage }}
       </p>
+      <CultoMarkdownSlide v-model="markdown" :index="markdownSlide" :inherited="background" />
       <details class="rounded-xl bg-elevated/60 px-3 py-2 text-sm">
         <summary class="cursor-pointer font-medium">
           Cómo se escribe
