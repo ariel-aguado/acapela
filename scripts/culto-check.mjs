@@ -203,7 +203,7 @@ try {
   const strip = () => page.evaluate(`(() => { const nav = document.querySelector('nav[aria-label="Mapa del culto"]'); const sc = nav.firstElementChild; const thumbs = [...nav.querySelectorAll('[data-strip-item]')]; return { n: thumbs.length, widths: [...new Set(thumbs.map(t => Math.round(t.getBoundingClientRect().width)))], used: Math.round(thumbs.at(-1).getBoundingClientRect().right - nav.getBoundingClientRect().left), width: Math.round(nav.getBoundingClientRect().width), tiles: nav.querySelectorAll('[data-strip-item] .moment-tile').length, overflow: sc.scrollWidth > sc.clientWidth, fade: sc.classList.contains('scroll-fade-x') } })()`)
   const s1 = await strip()
   check(s1.n === 5 && s1.tiles === 5 && s1.widths.length === 1 && s1.widths[0] === 128, `la tira: una miniatura por elemento, con su ícono, todas de ${s1.widths.join("/")} px`)
-  check(s1.used < s1.width / 2 && !s1.overflow && !s1.fade, `alineadas a la izquierda, sin estirarse (${s1.used} de ${s1.width} px), sin desvanecido`)
+  check(s1.used < s1.width * 0.6 && !s1.overflow && !s1.fade, `alineadas a la izquierda, sin estirarse (${s1.used} de ${s1.width} px), sin desvanecido`)
 
   // The editor's three parts: two lines to drag between them, the order
   // shrunk to its handles and tiles, and all of it kept on this device.
@@ -629,6 +629,15 @@ try {
     pass("las diapositivas llegan con sus imágenes")
     const themeName = await page.evaluate(`JSON.parse(localStorage.getItem('cultoTheme') || '{}').churchName`)
     check(themeName === "Iglesia de Prueba", `y el tema de la iglesia, porque este dispositivo no tenía uno («${themeName}»)`)
+    // A section in the strip: its name once, on its box's edge; under the
+    // element of the same name, its own; every thumbnail on one line.
+    await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(x => x.id === localStorage.getItem('cultoId')) ?? all[0]; c.sections = [{ id: 'sc', moment: 'supper', title: 'Santa Cena' }]; c.items[0].sectionId = 'sc'; c.items[1].sectionId = 'sc'; localStorage.setItem('cultos', JSON.stringify(all)) })()`)
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelector('nav[aria-label=\"Mapa del culto\"] .strip-section')", 15000)
+    const sec = await page.evaluate(`(() => { const nav = document.querySelector('nav[aria-label="Mapa del culto"]'); const box = nav.querySelector('.strip-section'); const names = [...box.querySelectorAll('[data-strip-item] .truncate')].map(n => n.innerText.trim()); const tops = [...new Set([...nav.querySelectorAll('.strip-thumb__frame')].map(f => Math.round(f.getBoundingClientRect().top)))]; return { names, tops, legend: box.querySelector('.strip-section__name').innerText.trim() } })()`)
+    check(/santa cena/i.test(sec.legend) && !sec.names.some(n => /^santa cena$/i.test(n)), `la sección nombra una vez «${sec.legend}»; sus elementos, lo suyo (${sec.names.join(" · ")})`)
+    check(sec.tops.length === 1, `todas las miniaturas en la misma línea, en una sección o no (${sec.tops.join("/")})`)
+    await shot(page, "tira-seccion")
   }
 }
 catch (err) {

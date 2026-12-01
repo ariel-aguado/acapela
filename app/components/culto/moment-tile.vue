@@ -17,7 +17,7 @@ const look = computed(() => itemLook(props.item));
 <template>
   <span
     class="moment-tile shrink-0 grid place-items-center font-extrabold tabular-nums tracking-tight"
-    :class="[`moment--${look.tone}`, size === 'md' ? 'size-10 rounded-xl text-[0.95rem]' : 'size-7 rounded-lg text-[0.7rem]']"
+    :class="[`moment--${look.tone}`, size === 'md' ? 'size-10 rounded-item text-[0.95rem]' : 'size-7 rounded-tile text-[0.7rem]']"
     aria-hidden="true"
   >
     <template v-if="item.kind === 'hymn'">{{ item.songId }}</template>

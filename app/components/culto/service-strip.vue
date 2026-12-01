@@ -2,7 +2,7 @@
 import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { CultoSection } from "~~/lib/culto";
 
-import { itemLook, momentTone, spokenLabel } from "~/utils/culto/moment";
+import { itemLook, momentTone, rowTitle, spokenLabel } from "~/utils/culto/moment";
 
 // The service at a glance, above the three panels: a strip of thumbnails,
 // one per element, at a standard size from the left, that grows with the
@@ -25,6 +25,15 @@ const props = defineProps<{
 const emit = defineEmits<{ choose: [id: string] }>();
 
 const strip = useTemplateRef<HTMLElement>("strip");
+
+/** In a section, a name that would only repeat the section's («Santa Cena»
+ *  under Santa Cena) gives way to the element's own («Haced esto…»). */
+function nameIn(entry: ItemScreens, section: string) {
+  const own = props.name(entry);
+  return own.trim().toLowerCase() === section.trim().toLowerCase()
+    ? rowTitle(entry)
+    : own;
+}
 
 /** Position in the whole service, from 1. */
 const positions = computed(() => {
@@ -57,27 +66,35 @@ function onWheel(e: WheelEvent) {
 </script>
 
 <template>
-  <nav aria-label="Mapa del culto" class="rounded-2xl bg-default shadow-card py-2.5">
+  <nav aria-label="Mapa del culto" class="rounded-panel bg-default shadow-card py-1">
     <div
       ref="strip"
       v-scroll-fade-x
       class="strip-scroll overflow-x-auto"
       @wheel="onWheel"
     >
-      <div role="list" class="flex w-max items-end gap-2.5 px-3 py-1.5">
+      <!-- Room around for the ring of the chosen one, the lift on hover and
+        a section's name on its edge: the scroll would cut them. Every
+        thumbnail on the same line, in a section or not. -->
+      <div role="list" class="flex w-max items-end gap-3 px-3.5 pt-5 pb-2">
         <template v-for="block in blocks" :key="`strip-${block.key}`">
           <div
             v-if="block.kind === 'section'"
             role="listitem"
-            class="strip-section flex flex-col gap-1 rounded-2xl px-1.5 pt-1 pb-1.5"
+            class="strip-section relative rounded-item px-2.5 pt-3 pb-2"
             :class="`moment--${momentTone(block.section.moment)}`"
+            :aria-label="`Sección ${block.section.title}`"
           >
-            <span class="max-w-full truncate px-1 text-[0.68rem] font-bold uppercase tracking-wider text-(--m-label)">{{ block.section.title }}</span>
-            <div role="list" class="flex gap-2">
+            <!-- Its name once, on the edge of its box, as a fieldset's legend:
+              the box says they go together, the name what they are, and it
+              takes no line of its own over the strip (NN/g: common region,
+              aesthetic and minimalist design). -->
+            <span class="strip-section__name absolute -top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-default px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-(--m-label)" aria-hidden="true">{{ block.section.title }}</span>
+            <div role="list" class="flex gap-3">
               <div v-for="entry in block.items" :key="`strip-${entry.item.id}`" role="listitem">
                 <CultoStripThumb
                   :entry="entry"
-                  :name="name(entry)"
+                  :name="nameIn(entry, block.section.title)"
                   :position="positions.get(entry.item.id) ?? 0"
                   :on="entry.item.id === selectedId"
                   :tone="itemLook(entry.item).tone"
@@ -87,7 +104,7 @@ function onWheel(e: WheelEvent) {
               </div>
             </div>
           </div>
-          <div v-else role="listitem">
+          <div v-else role="listitem" class="pb-2">
             <CultoStripThumb
               :entry="block.entry"
               :name="name(block.entry)"
@@ -113,6 +130,9 @@ function onWheel(e: WheelEvent) {
 }
 .strip-section {
   background: color-mix(in oklab, var(--m-seg) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--m-seg) 30%, transparent);
+}
+.strip-section__name {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--m-seg) 30%, transparent);
 }
 </style>

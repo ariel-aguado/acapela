@@ -574,7 +574,7 @@ onMounted(async () => {
 <template>
   <div class="flex flex-col h-dvh pad-bar-top w-full max-w-2xl lg:max-w-7xl lg:px-4 mx-auto min-w-0">
     <!-- ===================== Search band ===================== -->
-    <div class="flex flex-col gap-2 px-4 pt-1 pb-3 bg-default border-b border-muted z-10 lg:mt-1 lg:gap-3 lg:px-6 lg:py-5 lg:rounded-2xl lg:border-0 lg:shadow-card">
+    <div class="flex flex-col gap-2 px-4 pt-1 pb-3 bg-default border-b border-muted z-10 lg:mt-1 lg:gap-3 lg:px-6 lg:py-5 lg:rounded-panel lg:border-0 lg:shadow-card">
       <label for="query" class="text-sm font-medium lg:sr-only">Número, título o una frase de la letra</label>
       <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4" data-guia="buscar-campo">
         <UInput
@@ -671,7 +671,7 @@ onMounted(async () => {
         ref="resultsRef"
         v-scroll-fade
         class="context soft-scrollbar flex-1 min-w-0 overflow-y-auto pad-bar-bottom lg:pb-2"
-        :class="hasQuery && !nothingAnywhere ? 'lg:flex-none lg:w-[30rem] lg:rounded-2xl lg:bg-default lg:shadow-card lg:p-2' : ''"
+        :class="hasQuery && !nothingAnywhere ? 'lg:flex-none lg:w-[30rem] lg:rounded-panel lg:bg-default lg:shadow-card lg:p-2' : ''"
       >
         <!-- ===================== Results ===================== -->
         <template v-if="hasQuery">
@@ -786,7 +786,7 @@ onMounted(async () => {
 
             <!-- Phone: the first hymn found, ready to sing; the rest as rows. -->
             <template v-if="!isLarge && elsewhereHits.length">
-              <div class="rounded-2xl bg-default shadow-card p-4 flex flex-col gap-3.5">
+              <div class="rounded-panel bg-default shadow-card p-4 flex flex-col gap-3.5">
                 <div class="flex items-center gap-3.5">
                   <span class="size-14 shrink-0 rounded-[1.125rem] bg-primary/10 text-primary grid place-items-center text-2xl font-extrabold tabular-nums dark:bg-lime-300/15 dark:text-lime-300">
                     {{ elsewhereHits[0]!.song.songId }}
@@ -837,7 +837,7 @@ onMounted(async () => {
                 <li v-for="hit in elsewhereHits" :key="`el-${hit.songbook.id}-${hit.song.songId}`">
                   <button
                     type="button"
-                    class="w-full flex items-center gap-3.5 rounded-2xl px-4 py-2.5 text-start"
+                    class="w-full flex items-center gap-3.5 rounded-item px-4 py-2.5 text-start"
                     :class="selectedKey === keyOf(hit.song.songId, hit.songbook.id) ? 'bg-primary/8 ring-[1.5px] ring-inset ring-primary/35' : 'hover:bg-muted'"
                     :aria-current="selectedKey === keyOf(hit.song.songId, hit.songbook.id) ? 'true' : undefined"
                     @click="selectedKey = keyOf(hit.song.songId, hit.songbook.id)"
@@ -907,7 +907,7 @@ onMounted(async () => {
               <li v-for="song in recentSongs" :key="`rm-${song.songId}`" class="shrink-0">
                 <button
                   type="button"
-                  class="w-40 text-start rounded-2xl bg-default shadow-card px-3 py-2.5 hover:bg-elevated"
+                  class="w-40 text-start rounded-panel bg-default shadow-card px-3 py-2.5 hover:bg-elevated"
                   @click="songStore.navigateToSong(song.songId)"
                 >
                   <span class="block text-lg font-bold text-primary tabular-nums leading-tight">{{ song.songId }}</span>
@@ -925,7 +925,7 @@ onMounted(async () => {
               <li v-for="song in recentSongs" :key="`rl-${song.songId}`" class="min-w-0">
                 <button
                   type="button"
-                  class="w-full text-start rounded-2xl bg-default shadow-card px-4 py-3.5 hover:bg-elevated flex flex-col gap-0.5"
+                  class="w-full text-start rounded-panel bg-default shadow-card px-4 py-3.5 hover:bg-elevated flex flex-col gap-0.5"
                   @click="songStore.navigateToSong(song.songId)"
                 >
                   <span class="text-2xl font-extrabold text-primary tabular-nums leading-tight">{{ song.songId }}</span>
@@ -966,8 +966,8 @@ onMounted(async () => {
             </div>
           </section>
 
-          <section aria-labelledby="g-all" class="lg:mt-5 lg:rounded-2xl lg:bg-default lg:shadow-card lg:px-2 lg:pb-3">
-            <div data-guia="buscar-todos" class="flex items-center justify-between gap-2 px-4 pt-4 pb-2 lg:sticky lg:top-0 lg:z-10 lg:bg-default lg:rounded-t-2xl lg:gap-4 lg:px-3 lg:pb-3">
+          <section aria-labelledby="g-all" class="lg:mt-5 lg:rounded-panel lg:bg-default lg:shadow-card lg:px-2 lg:pb-3">
+            <div data-guia="buscar-todos" class="flex items-center justify-between gap-2 px-4 pt-4 pb-2 lg:sticky lg:top-0 lg:z-10 lg:bg-default lg:rounded-t-panel lg:gap-4 lg:px-3 lg:pb-3">
               <h3 id="g-all" class="text-xs font-bold uppercase tracking-wider opacity-70 lg:shrink-0">
                 Todos los himnos
                 <span class="block font-normal normal-case tracking-normal tabular-nums">{{ songs.length }} himnos</span>
@@ -1014,7 +1014,7 @@ onMounted(async () => {
                 class="border-t border-muted scroll-mt-20"
                 :data-song-index="browseKey(song)"
               >
-                <SongItem :song class="rounded-2xl hover:bg-muted" />
+                <SongItem :song class="rounded-item hover:bg-muted" />
               </li>
             </ul>
             <div v-else class="flex">
@@ -1028,7 +1028,7 @@ onMounted(async () => {
       <!-- ===================== Desktop: the highlighted hymn ===================== -->
       <article
         v-if="isLarge && hasQuery && previewSong && selected"
-        class="flex-1 min-w-0 flex flex-col rounded-2xl bg-default shadow-card overflow-hidden"
+        class="flex-1 min-w-0 flex flex-col rounded-panel bg-default shadow-card overflow-hidden"
         :aria-label="`Vista previa del himno ${previewSong.songId}`"
       >
         <div
@@ -1039,7 +1039,7 @@ onMounted(async () => {
           Este himno es de {{ previewSongbookName }}. Se abre desde allí, sin cambiar tu himnario.
         </div>
         <header class="flex flex-wrap items-center gap-x-5 gap-y-3 px-7 pt-6 pb-5 border-b border-muted">
-          <span class="min-w-18 h-18 px-3 rounded-2xl bg-primary/10 text-primary grid place-items-center text-3xl font-extrabold tabular-nums dark:bg-lime-300/15 dark:text-lime-300">
+          <span class="min-w-18 h-18 px-3 rounded-item bg-primary/10 text-primary grid place-items-center text-3xl font-extrabold tabular-nums dark:bg-lime-300/15 dark:text-lime-300">
             {{ previewSong.songId }}
           </span>
           <div class="flex-[1_1_16rem] min-w-0">

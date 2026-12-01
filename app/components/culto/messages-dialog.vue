@@ -89,13 +89,13 @@ function remove(id: string) {
   >
     <template #body>
       <div class="flex flex-col gap-2">
-        <p v-if="!messages.length" class="rounded-xl bg-elevated px-4 py-3 text-sm text-muted">
+        <p v-if="!messages.length" class="rounded-item bg-elevated px-4 py-3 text-sm text-muted">
           Todavía no hay mensajes. Prepáralos aquí, o escríbelos durante el culto desde la consola en vivo (tecla M).
         </p>
         <div
           v-for="m in messages"
           :key="m.id"
-          class="flex items-center gap-3 rounded-xl px-3 py-2 ring-1 ring-default"
+          class="flex items-center gap-3 rounded-item px-3 py-2 ring-1 ring-default"
         >
           <UIcon :name="ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
           <button

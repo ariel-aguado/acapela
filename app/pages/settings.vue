@@ -99,7 +99,7 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
           <h2 id="s-app" class="font-medium">
             Aplicación
           </h2>
-          <div class="rounded-2xl bg-default shadow-card divide-y divide-default overflow-hidden">
+          <div class="rounded-panel bg-default shadow-card divide-y divide-default overflow-hidden">
             <!-- One install per device (use-platform.ts). In a browser on
               Android: the app, which also projects on the TV. -->
             <NuxtLink
@@ -215,7 +215,7 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
           <h2 id="s-appearance" class="font-medium">
             Apariencia
           </h2>
-          <div class="rounded-2xl bg-default shadow-card p-4 flex flex-col gap-6">
+          <div class="rounded-panel bg-default shadow-card p-4 flex flex-col gap-6">
             <AppReadingSettings />
             <AppThemeControl />
           </div>
@@ -229,10 +229,10 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
           </h2>
           <button
             type="button"
-            class="w-full flex items-center gap-3 rounded-2xl bg-default shadow-card px-4 min-h-16 py-3 text-start hover:bg-muted"
+            class="w-full flex items-center gap-3 rounded-panel bg-default shadow-card px-4 min-h-16 py-3 text-start hover:bg-muted"
             @click="showTheme = true"
           >
-            <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted ring-1 ring-(--ui-border)">
+            <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-item bg-muted ring-1 ring-(--ui-border)">
               <img
                 v-if="church.logoUrl.value"
                 :src="church.logoUrl.value"

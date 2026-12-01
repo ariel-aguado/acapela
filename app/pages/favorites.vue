@@ -368,7 +368,7 @@ function searchEverywhere() {
         </div>
 
         <!-- Several at once (computer). -->
-        <div v-if="selecting" class="mx-4 mb-2 flex flex-wrap items-center gap-2 rounded-2xl bg-primary/10 px-3 py-2 lg:mx-0">
+        <div v-if="selecting" class="mx-4 mb-2 flex flex-wrap items-center gap-2 rounded-panel bg-primary/10 px-3 py-2 lg:mx-0">
           <UCheckbox
             :model-value="allShownChosen"
             :label="`${chosen.size} ${chosen.size === 1 ? 'elegido' : 'elegidos'}`"
@@ -403,7 +403,7 @@ function searchEverywhere() {
             <li v-for="f in recentFavs" :key="f.songId" class="shrink-0">
               <button
                 type="button"
-                class="flex max-w-56 items-center gap-2 rounded-xl bg-default px-3 py-2 text-start shadow-card hover:ring-1 hover:ring-primary"
+                class="flex max-w-56 items-center gap-2 rounded-item bg-default px-3 py-2 text-start shadow-card hover:ring-1 hover:ring-primary"
                 @click="songStore.navigateToSong(f.songId)"
               >
                 <span class="font-semibold text-primary tabular-nums">{{ f.songId }}</span>
@@ -420,17 +420,17 @@ function searchEverywhere() {
               v-for="g in groups"
               :id="`fav-group-${g.key}`"
               :key="g.key"
-              class="fav-group lg:rounded-2xl lg:bg-default lg:shadow-card"
+              class="fav-group lg:rounded-panel lg:bg-default lg:shadow-card"
               :aria-label="g.label || 'Favoritos'"
             >
               <h2
                 v-if="g.label"
-                class="fav-group__head sticky z-10 border-b border-muted bg-default/95 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-muted backdrop-blur lg:rounded-t-2xl"
+                class="fav-group__head sticky z-10 border-b border-muted bg-default/95 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-muted backdrop-blur lg:rounded-t-panel"
               >
                 {{ g.label }}
                 <span class="font-semibold normal-case tracking-normal">· {{ g.songs.length }}</span>
               </h2>
-              <ul class="bg-default lg:rounded-2xl lg:p-1.5">
+              <ul class="bg-default lg:rounded-item lg:p-1.5">
                 <li
                   v-for="song in g.songs"
                   :key="song.songId"

@@ -367,7 +367,7 @@ async function onSearchKeydown(event: KeyboardEvent) {
                     <button
                       type="button"
                       data-picker-book
-                      class="w-full text-start rounded-lg px-2.5 py-1.5 text-sm"
+                      class="w-full text-start rounded-tile px-2.5 py-1.5 text-sm"
                       :class="b.id === bookId ? 'bg-primary text-inverted font-semibold' : 'hover:bg-elevated'"
                       :aria-pressed="b.id === bookId"
                       @click="pickBook(b)"
@@ -394,7 +394,7 @@ async function onSearchKeydown(event: KeyboardEvent) {
                     v-for="c in book.chapterCount"
                     :key="c"
                     type="button"
-                    class="h-9 rounded-lg text-sm tabular-nums"
+                    class="h-9 rounded-tile text-sm tabular-nums"
                     :class="c === chapter ? 'bg-primary text-inverted font-semibold' : 'hover:bg-elevated'"
                     :aria-pressed="c === chapter"
                     @click="pickChapter(c)"
@@ -423,7 +423,7 @@ async function onSearchKeydown(event: KeyboardEvent) {
                     v-for="v in verseCount"
                     :key="v"
                     type="button"
-                    class="h-9 rounded-lg text-sm tabular-nums"
+                    class="h-9 rounded-tile text-sm tabular-nums"
                     :class="v === start || v === end ? 'bg-primary text-inverted font-semibold' : inRange(v) ? 'bg-primary/15 text-highlighted' : 'hover:bg-elevated'"
                     :aria-pressed="inRange(v)"
                     @click="pickVerse(v)"

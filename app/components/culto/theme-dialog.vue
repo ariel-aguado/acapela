@@ -123,7 +123,7 @@ const logoSample = computed<Screen>(() => ({
                 v-if="logoUrl"
                 :src="logoUrl"
                 alt=""
-                class="size-16 object-contain rounded-lg ring-1 ring-default bg-muted"
+                class="size-16 object-contain rounded-tile ring-1 ring-default bg-muted"
               >
               <UButton
                 color="neutral"
@@ -202,13 +202,13 @@ const logoSample = computed<Screen>(() => ({
 
         <div class="flex flex-col gap-3">
           <span class="text-xs font-bold uppercase tracking-wider opacity-70">Así se ve</span>
-          <div class="rounded-xl overflow-hidden ring-1 ring-default">
+          <div class="rounded-item overflow-hidden ring-1 ring-default">
             <CultoScreen :screen="sample" />
           </div>
-          <div class="rounded-xl overflow-hidden ring-1 ring-default">
+          <div class="rounded-item overflow-hidden ring-1 ring-default">
             <CultoScreen :screen="hymnSample" />
           </div>
-          <div class="rounded-xl overflow-hidden ring-1 ring-default">
+          <div class="rounded-item overflow-hidden ring-1 ring-default">
             <CultoScreen :screen="logoSample" />
           </div>
           <p class="text-xs opacity-70">

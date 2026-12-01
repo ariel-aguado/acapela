@@ -1391,7 +1391,7 @@ function saveAsService() {
             <div
               ref="liveWrapRef"
               data-guia="vivo-al-aire"
-              class="live-wrap live-fit rounded-2xl overflow-hidden ring-2"
+              class="live-wrap live-fit rounded-item overflow-hidden ring-2"
               :class="black ? 'ring-inverted/40' : 'ring-error'"
               @click="isFullscreen && next()"
             >
@@ -1422,7 +1422,7 @@ function saveAsService() {
               <li v-for="{ s, at } in liveStrip" :key="s.key" class="shrink-0">
                 <button
                   type="button"
-                  class="relative block w-28 rounded-lg overflow-hidden transition-opacity"
+                  class="relative block w-28 rounded-tile overflow-hidden transition-opacity"
                   :class="at === liveIndex ? 'ring-2 ring-error' : at === nextAt ? 'outline-2 outline-dashed outline-offset-1 outline-primary' : at < liveIndex ? 'opacity-45 hover:opacity-80' : 'opacity-80 hover:opacity-100'"
                   :data-live-strip="at === liveIndex ? 'on' : undefined"
                   :aria-current="at === liveIndex ? 'true' : undefined"
@@ -1448,7 +1448,7 @@ function saveAsService() {
               tiles with an icon over the label, nothing floating in the middle. -->
             <div class="flex flex-wrap items-stretch gap-3">
               <!-- What the congregation sees: one of three. -->
-              <div class="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-elevated p-1.5 ring-1 ring-default max-sm:w-full" data-guia="vivo-congregacion">
+              <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default max-sm:w-full" data-guia="vivo-congregacion">
                 <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
                 <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
                   <button
@@ -1457,7 +1457,7 @@ function saveAsService() {
                     type="button"
                     role="radio"
                     :aria-checked="projectorMode === m.value"
-                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-xl text-sm transition-colors sm:w-24 sm:flex-none"
+                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors sm:w-24 sm:flex-none"
                     :class="projectorMode === m.value
                       ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
                       : 'text-toned hover:bg-default/70'"
@@ -1481,7 +1481,7 @@ function saveAsService() {
               <div class="flex min-w-0 items-stretch gap-3 max-sm:w-full">
                 <button
                   type="button"
-                  class="flex min-h-20 w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20"
+                  class="flex min-h-20 w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20"
                   :disabled="liveIndex <= 0"
                   @click="prev"
                 >
@@ -1494,7 +1494,7 @@ function saveAsService() {
                   goes under the label, with room between them. -->
                 <button
                   type="button"
-                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 rounded-2xl bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-none max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
+                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-none max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
                   :disabled="!upcoming.length"
                   data-guia="vivo-siguiente"
                   :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1}`}` : 'Siguiente'"
@@ -1515,7 +1515,7 @@ function saveAsService() {
                     </span>
                     <span v-else class="text-sm opacity-90">Es la última pantalla</span>
                   </span>
-                  <span v-if="nextUp" class="w-56 shrink-0 overflow-hidden rounded-lg ring-2 ring-white/70 xl:w-64 max-sm:w-full">
+                  <span v-if="nextUp" class="w-56 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 xl:w-64 max-sm:w-full">
                     <CultoScreen :screen="nextUp.s.screen" />
                   </span>
                 </button>
@@ -1554,7 +1554,7 @@ function saveAsService() {
           <div
             v-for="m in messages"
             :key="m.id"
-            class="flex items-center gap-2 rounded-xl px-2 py-1.5"
+            class="flex items-center gap-2 rounded-item px-2 py-1.5"
             :class="onAirMessage?.id === m.id ? 'bg-error/10 ring-1 ring-error/40' : 'hover:bg-elevated'"
           >
             <UIcon :name="MESSAGE_ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
@@ -1616,7 +1616,7 @@ function saveAsService() {
               <!-- A section: a band in its colour, as in the editor, with its
                    name inside. It adds no indent, so numbers, tiles and titles
                    stay aligned with the rest of the order. -->
-              <div :class="block.kind === 'section' ? ['order-band my-0.5 flex flex-col gap-1 rounded-2xl py-1', `moment--${momentTone(block.section.moment)}`] : 'contents'">
+              <div :class="block.kind === 'section' ? ['order-band my-0.5 flex flex-col gap-1 rounded-item py-1', `moment--${momentTone(block.section.moment)}`] : 'contents'">
                 <p v-if="block.kind === 'section'" class="px-3 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-(--m-label)">
                   {{ block.section.title }}
                 </p>
@@ -1627,7 +1627,7 @@ function saveAsService() {
                 >
                   <button
                     type="button"
-                    class="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm"
+                    class="w-full flex items-center gap-2 rounded-item px-3 py-2 text-start text-sm"
                     :class="[
                       entry.item.id === live?.itemId ? 'bg-primary/15 font-semibold' : 'hover:bg-elevated',
                       i < (live?.itemIndex ?? 0) ? 'opacity-55' : '',

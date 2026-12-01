@@ -21,7 +21,7 @@ const bottomOffset = computed(() => {
       <div
         v-if="toast"
         :key="toast.id"
-        class="pointer-events-auto flex items-center gap-3 w-full max-w-md rounded-xl bg-inverted text-inverted shadow-xl pl-4 pr-2 py-2"
+        class="pointer-events-auto flex items-center gap-3 w-full max-w-md rounded-item bg-inverted text-inverted shadow-xl pl-4 pr-2 py-2"
       >
         <span class="flex-1 text-sm">{{ toast.message }}</span>
         <UButton

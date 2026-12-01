@@ -90,7 +90,7 @@ export default defineAppConfig({
     },
     card: {
       slots: {
-        root: "rounded-2xl",
+        root: "rounded-panel",
         header: "px-5 pt-5 pb-0 sm:px-6 sm:pt-6",
         body: "p-5 sm:p-6",
         footer: "px-5 pb-5 pt-0 sm:px-6 sm:pb-6",
@@ -150,7 +150,7 @@ export default defineAppConfig({
     },
     textarea: {
       slots: {
-        base: "rounded-xl",
+        base: "rounded-item",
       },
     },
     inputDate: {
@@ -204,17 +204,17 @@ export default defineAppConfig({
     },
     dropdownMenu: {
       slots: {
-        content: [floating, "rounded-xl"],
+        content: [floating, "rounded-item"],
       },
     },
     popover: {
       slots: {
-        content: [floating, "rounded-xl"],
+        content: [floating, "rounded-item"],
       },
     },
     tooltip: {
       slots: {
-        content: "rounded-lg",
+        content: "rounded-tile",
       },
     },
     modal: {
@@ -224,7 +224,7 @@ export default defineAppConfig({
       variants: {
         fullscreen: {
           false: {
-            content: "rounded-2xl w-[calc(100vw-1rem)] h-[calc(100dvh-1rem)] sm:w-[calc(100vw-2rem)] sm:h-auto",
+            content: "rounded-panel w-[calc(100vw-1rem)] h-[calc(100dvh-1rem)] sm:w-[calc(100vw-2rem)] sm:h-auto",
           },
         },
         overlay: {
@@ -260,28 +260,28 @@ export default defineAppConfig({
           side: "top",
           inset: true,
           class: {
-            content: "rounded-2xl max-h-[calc(100%-1rem)] inset-x-2 top-2",
+            content: "rounded-panel max-h-[calc(100%-1rem)] inset-x-2 top-2",
           },
         },
         {
           side: "right",
           inset: true,
           class: {
-            content: "rounded-2xl w-[calc(100%-1rem)] inset-y-2 right-2",
+            content: "rounded-panel w-[calc(100%-1rem)] inset-y-2 right-2",
           },
         },
         {
           side: "bottom",
           inset: true,
           class: {
-            content: "rounded-2xl max-h-[calc(100%-1rem)] inset-x-2 bottom-2",
+            content: "rounded-panel max-h-[calc(100%-1rem)] inset-x-2 bottom-2",
           },
         },
         {
           side: "left",
           inset: true,
           class: {
-            content: "rounded-2xl w-[calc(100%-1rem)] inset-y-2 left-2",
+            content: "rounded-panel w-[calc(100%-1rem)] inset-y-2 left-2",
           },
         },
       ],
@@ -334,7 +334,7 @@ export default defineAppConfig({
     // between rows.
     table: {
       slots: {
-        th: "py-3 text-xs font-medium text-muted bg-elevated first:rounded-s-xl last:rounded-e-xl",
+        th: "py-3 text-xs font-medium text-muted bg-elevated first:rounded-s-item last:rounded-e-item",
         td: "text-default",
         tbody: "divide-default/60",
         separator: "hidden",

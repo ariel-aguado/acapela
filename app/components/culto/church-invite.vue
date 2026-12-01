@@ -11,11 +11,11 @@ const { invite, dismissInvite } = useChurch();
 <template>
   <section
     v-if="invite"
-    class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-primary/8 px-4 py-3 ring-1 ring-primary/20"
+    class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-panel bg-primary/8 px-4 py-3 ring-1 ring-primary/20"
     aria-labelledby="church-invite-title"
     data-church-invite
   >
-    <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-default text-primary shadow-card">
+    <span class="grid size-11 shrink-0 place-items-center rounded-item bg-default text-primary shadow-card">
       <UIcon name="i-tabler-building-church" class="size-6" />
     </span>
     <div class="min-w-0 flex-[1_1_18rem]">

@@ -119,7 +119,7 @@ function confirm() {
       <form class="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]" @submit.prevent="confirm">
         <div class="flex flex-col gap-2">
           <span class="text-sm font-medium">Para el día</span>
-          <UCalendar v-model="calendarDate" class="self-start rounded-xl ring-1 ring-default p-2" />
+          <UCalendar v-model="calendarDate" class="self-start rounded-item ring-1 ring-default p-2" />
         </div>
         <div class="flex min-w-0 flex-col gap-4">
           <UFormField label="Fecha">
@@ -154,7 +154,7 @@ function confirm() {
               aria-label="Nombre de la copia"
             />
           </UFormField>
-          <p class="rounded-xl bg-elevated px-3 py-2 text-sm text-muted">
+          <p class="rounded-item bg-elevated px-3 py-2 text-sm text-muted">
             {{ summary }}
           </p>
         </div>

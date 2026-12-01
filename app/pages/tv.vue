@@ -184,7 +184,7 @@ onMounted(() => songStore.getSongs());
       </p>
       <input
         v-model="typed"
-        class="tv-code w-full rounded-2xl bg-white/10 px-6 py-4 text-center font-mono text-5xl font-bold tracking-[0.3em] uppercase ring-2 ring-white/20 outline-none focus:ring-[#b9aeff]"
+        class="tv-code w-full rounded-item bg-white/10 px-6 py-4 text-center font-mono text-5xl font-bold tracking-[0.3em] uppercase ring-2 ring-white/20 outline-none focus:ring-[#b9aeff]"
         maxlength="6"
         autocomplete="off"
         autocapitalize="characters"

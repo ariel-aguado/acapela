@@ -50,7 +50,7 @@ function reset() {
     <!-- Preview: the panel covers part of the hymn on a phone. -->
     <section
       aria-label="Vista previa"
-      class="rounded-2xl bg-muted py-3 overflow-hidden"
+      class="rounded-item bg-muted py-3 overflow-hidden"
       :style="{ paddingInline: 'var(--reading-margin)' }"
     >
       <p

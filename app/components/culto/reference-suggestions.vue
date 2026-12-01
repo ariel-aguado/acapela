@@ -25,7 +25,7 @@ const active = defineModel<number>("active", { required: true });
       :key="s.key"
       role="option"
       :aria-selected="i === active"
-      class="flex min-w-0 cursor-pointer items-baseline gap-1.5 rounded-md px-1.5 py-1"
+      class="flex min-w-0 cursor-pointer items-baseline gap-1.5 rounded-tile px-1.5 py-1"
       :class="i === active ? 'bg-primary/10' : 'hover:bg-elevated'"
       @mousedown.prevent
       @mouseenter="active = i"

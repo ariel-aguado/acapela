@@ -22,7 +22,7 @@ const systemNow = computed(() => (systemDark.value ? "ahora oscuro" : "ahora cla
     <legend class="font-medium mb-3">
       Tema
     </legend>
-    <div class="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1" role="radiogroup">
+    <div class="grid grid-cols-3 gap-1 rounded-item bg-muted p-1" role="radiogroup">
       <label
         v-for="opt in options"
         :key="opt.value"

@@ -158,7 +158,7 @@ watchEffect(async () => {
     />
     <!-- The one every screen has unless it has its own. -->
     <div v-if="kind === 'inherit'" class="flex items-center gap-3">
-      <span class="h-14 aspect-video shrink-0 rounded-lg ring-1 ring-default bg-muted" :style="inheritedThumb" aria-hidden="true" />
+      <span class="h-14 aspect-video shrink-0 rounded-tile ring-1 ring-default bg-muted" :style="inheritedThumb" aria-hidden="true" />
       <p class="text-sm text-muted">
         {{ inheritedNote ?? "El mismo de todo el culto. Se cambia en ⋯ › Tema de la iglesia." }}
       </p>
@@ -184,7 +184,7 @@ watchEffect(async () => {
               :key="tile.key"
               type="button"
               role="radio"
-              class="group relative aspect-video overflow-hidden rounded-lg ring-1 ring-default"
+              class="group relative aspect-video overflow-hidden rounded-tile ring-1 ring-default"
               :class="{ 'ring-[3px] ring-primary': isChosen(tile) }"
               :aria-checked="isChosen(tile)"
               :aria-label="tile.label"
@@ -232,7 +232,7 @@ watchEffect(async () => {
         v-if="preview"
         :src="preview"
         alt=""
-        class="h-16 aspect-video object-cover rounded-lg ring-1 ring-default"
+        class="h-16 aspect-video object-cover rounded-tile ring-1 ring-default"
       >
       <UButton
         size="sm"

@@ -50,7 +50,7 @@ const phonesLink = computed(() => props.code
             <span class="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">2</span>
             <div class="flex flex-col gap-2">
               <p>Escribe este código con el control remoto:</p>
-              <p v-if="code" class="rounded-2xl bg-elevated px-5 py-3 text-center font-mono text-4xl font-bold tracking-[0.3em]" data-tv-room>
+              <p v-if="code" class="rounded-item bg-elevated px-5 py-3 text-center font-mono text-4xl font-bold tracking-[0.3em]" data-tv-room>
                 {{ code }}
               </p>
               <p v-else class="flex items-center gap-2 text-sm text-muted">
@@ -74,7 +74,7 @@ const phonesLink = computed(() => props.code
             @click="copy"
           />
         </div>
-        <p class="rounded-xl bg-elevated px-4 py-3 text-sm text-muted">
+        <p class="rounded-item bg-elevated px-4 py-3 text-sm text-muted">
           Llegan los himnos, las lecturas, las pantallas, los mensajes y el QR. Las diapositivas (PDF o imágenes) y las imágenes propias no viajan: para ellas, conecta el televisor por cable o duplica la pantalla de este dispositivo. Los teléfonos de la congregación siguen el culto en {{ phonesLink || "el enlace de la sala" }}.
         </p>
       </div>

@@ -23,7 +23,7 @@ const bottom = computed(() => route.meta.bare === true
   <Transition name="toast-slide">
     <div
       v-if="available && route.name !== 'projector'"
-      class="fixed inset-x-3 z-39 mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-2xl bg-default px-4 py-3 shadow-card ring-1 ring-default"
+      class="fixed inset-x-3 z-39 mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-panel bg-default px-4 py-3 shadow-card ring-1 ring-default"
       :style="{ bottom }"
       role="status"
       aria-live="polite"

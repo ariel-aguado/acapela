@@ -212,7 +212,7 @@ const nextTitle = computed(() => {
 </script>
 
 <template>
-  <section class="stage flex flex-col overflow-hidden rounded-2xl text-white" aria-label="Pantallas del elemento">
+  <section class="stage flex flex-col overflow-hidden rounded-item text-white" aria-label="Pantallas del elemento">
     <!-- The chosen screen, large -->
     <div v-if="active" class="relative">
       <div :class="{ 'opacity-35 grayscale': active.hidden }">
@@ -229,13 +229,13 @@ const nextTitle = computed(() => {
     <!-- No screens yet: the stage keeps its size and says what it waits
       for (NN/g: visibility of system status, empty states that guide). -->
     <div v-else class="relative grid aspect-video place-items-center p-6 text-center">
-      <div class="pointer-events-none absolute inset-3 rounded-xl border-2 border-dashed border-white/15" aria-hidden="true" />
+      <div class="pointer-events-none absolute inset-3 rounded-item border-2 border-dashed border-white/15" aria-hidden="true" />
       <p class="absolute top-3 left-3 inline-flex max-w-[85%] items-center gap-2 rounded-full bg-black/60 py-1 ps-1 pe-3.5 text-sm font-semibold">
         <CultoMomentTile :item="entry.item" size="sm" />
         <span class="truncate">{{ look.label }}</span>
       </p>
       <div class="relative flex max-w-sm flex-col items-center gap-3" aria-live="polite">
-        <span class="grid size-14 place-items-center rounded-2xl bg-white/10">
+        <span class="grid size-14 place-items-center rounded-item bg-white/10">
           <UIcon :name="waiting.icon" class="size-7" :class="{ 'animate-spin': waiting.spin }" />
         </span>
         <p class="text-lg font-semibold">
@@ -364,7 +364,7 @@ const nextTitle = computed(() => {
             v-for="screen in entry.all"
             :key="screen.key"
             type="button"
-            class="relative w-32 shrink-0 overflow-hidden rounded-lg transition-opacity"
+            class="relative w-32 shrink-0 overflow-hidden rounded-tile transition-opacity"
             :class="[
               screen.key === active?.key ? 'outline-3 outline-offset-2 outline-(--color-tangerine-400)' : 'opacity-60 hover:opacity-95',
               { grayscale: screen.hidden },
@@ -407,7 +407,7 @@ const nextTitle = computed(() => {
       <button
         v-if="next"
         type="button"
-        class="group flex w-full items-stretch gap-3 rounded-2xl bg-white/8 p-2 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
+        class="group flex w-full items-stretch gap-3 rounded-item bg-white/8 p-2 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
         :aria-label="`Siguiente: ${nextLook?.label} · ${nextTitle}`"
         @click="emit('next')"
       >
@@ -426,7 +426,7 @@ const nextTitle = computed(() => {
             <kbd class="ms-0.5 rounded border border-(--color-tangerine-950)/30 px-1 font-sans text-[0.65rem]">→</kbd>
           </span>
         </span>
-        <span class="w-[55%] max-w-80 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/15">
+        <span class="w-[55%] max-w-80 shrink-0 overflow-hidden rounded-item ring-1 ring-white/15">
           <CultoScreen v-if="next.screens[0]" :screen="next.screens[0]" />
           <span v-else class="grid aspect-video place-items-center bg-white/10">
             <CultoMomentTile :item="next.item" />

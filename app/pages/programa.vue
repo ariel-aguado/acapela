@@ -563,7 +563,7 @@ onMounted(() => useGuide().autoStart("programa"));
       </div>
 
       <template v-else>
-        <header class="program-head relative rounded-3xl px-5 py-5 pe-32 text-white">
+        <header class="program-head relative rounded-panel px-5 py-5 pe-32 text-white">
           <p v-if="program.theme.churchName" class="text-sm font-semibold text-[#f4b740]">
             {{ program.theme.churchName }}
           </p>
@@ -668,7 +668,7 @@ onMounted(() => useGuide().autoStart("programa"));
             <article
               v-if="byId.get(item.id)"
               :id="`p-${item.id}`"
-              class="program-item scroll-mt-28 rounded-3xl bg-default p-4 shadow-card"
+              class="program-item scroll-mt-28 rounded-panel bg-default p-4 shadow-card"
               :class="{ 'program-item--live': isOnAir(item.id) }"
               :data-program-item="item.kind"
               :data-on-air="isOnAir(item.id) || undefined"
@@ -740,13 +740,13 @@ onMounted(() => useGuide().autoStart("programa"));
               <!-- As projected -->
               <div v-else class="grid gap-2">
                 <template v-for="(screen, i) in byId.get(item.id)!.screens" :key="i">
-                  <div v-if="screen.type === 'image'" class="grid aspect-video place-items-center rounded-xl bg-elevated text-center text-sm text-muted">
+                  <div v-if="screen.type === 'image'" class="grid aspect-video place-items-center rounded-item bg-elevated text-center text-sm text-muted">
                     Diapositiva {{ i + 1 }}: se ve en la pantalla del templo.
                   </div>
                   <button
                     v-else
                     type="button"
-                    class="relative block w-full overflow-hidden rounded-xl text-start"
+                    class="relative block w-full overflow-hidden rounded-item text-start"
                     :class="{ 'program-screen--live': isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) }"
                     :data-on-air-screen="isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) || undefined"
                     :aria-label="`Ver a pantalla completa: ${byId.get(item.id)!.label}, pantalla ${i + 1}`"
@@ -777,7 +777,7 @@ onMounted(() => useGuide().autoStart("programa"));
           <div
             v-for="p in others"
             :key="p.id"
-            class="flex items-center gap-2 rounded-2xl bg-default py-2 ps-4 pe-2 shadow-card"
+            class="flex items-center gap-2 rounded-panel bg-default py-2 ps-4 pe-2 shadow-card"
           >
             <NuxtLink :to="{ path: '/programa', query: { id: p.id } }" class="min-w-0 flex-1">
               <span class="block truncate font-semibold">{{ p.title }}</span>
@@ -800,7 +800,7 @@ onMounted(() => useGuide().autoStart("programa"));
         <Transition name="program-message">
           <div
             v-if="shownMessage && (view === 'text' || !follow)"
-            class="program-message fixed inset-x-3 z-20 mx-auto flex max-w-md items-start gap-3 rounded-2xl bg-[#17142b] px-4 py-3 text-white shadow-lg"
+            class="program-message fixed inset-x-3 z-20 mx-auto flex max-w-md items-start gap-3 rounded-panel bg-[#17142b] px-4 py-3 text-white shadow-lg"
             role="status"
             data-program-message
           >

@@ -109,11 +109,11 @@ const counts = computed(() => {
   >
     <template #body>
       <div class="flex flex-col gap-4">
-        <div v-if="building" class="flex items-center gap-3 rounded-xl bg-elevated px-4 py-3 text-sm">
+        <div v-if="building" class="flex items-center gap-3 rounded-item bg-elevated px-4 py-3 text-sm">
           <UIcon name="i-tabler-loader-2" class="size-5 animate-spin text-primary" />
           Preparando el programa…
         </div>
-        <p v-else-if="error" class="rounded-xl bg-error/10 px-4 py-3 text-sm text-error">
+        <p v-else-if="error" class="rounded-item bg-error/10 px-4 py-3 text-sm text-error">
           No se pudo preparar el enlace: {{ error }}
         </p>
         <CultoLinkShare
@@ -149,7 +149,7 @@ const counts = computed(() => {
         </CultoLinkShare>
 
         <div class="grid gap-3 sm:grid-cols-2">
-          <div class="rounded-xl bg-elevated px-4 py-3 text-sm">
+          <div class="rounded-item bg-elevated px-4 py-3 text-sm">
             <p class="mb-1 flex items-center gap-2 font-semibold">
               <UIcon name="i-tabler-check" class="size-4 text-success" /> Va en el enlace
             </p>
@@ -157,7 +157,7 @@ const counts = computed(() => {
               El orden{{ counts.goes ? `: ${counts.goes}` : "" }}. Con el nombre de la iglesia y sus colores.
             </p>
           </div>
-          <div class="rounded-xl bg-elevated px-4 py-3 text-sm">
+          <div class="rounded-item bg-elevated px-4 py-3 text-sm">
             <p class="mb-1 flex items-center gap-2 font-semibold">
               <UIcon name="i-tabler-lock" class="size-4 text-muted" /> Se queda aquí
             </p>
@@ -168,7 +168,7 @@ const counts = computed(() => {
             </p>
           </div>
         </div>
-        <p v-if="failed.length" class="rounded-xl bg-warning/10 px-4 py-3 text-sm">
+        <p v-if="failed.length" class="rounded-item bg-warning/10 px-4 py-3 text-sm">
           No se pudo leer {{ failed.map(f => `«${f}»`).join(", ") }}: en el teléfono aparecerá solo la cita.
         </p>
         <p class="text-xs text-muted">

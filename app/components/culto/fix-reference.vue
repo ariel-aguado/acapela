@@ -152,14 +152,14 @@ function apply(show: "now" | "later" | "none") {
               · sin cambios
             </template>
           </h3>
-          <p v-if="previewEntry.status === 'error'" class="rounded-xl bg-warning/10 px-3 py-2 text-sm font-medium text-warning">
+          <p v-if="previewEntry.status === 'error'" class="rounded-item bg-warning/10 px-3 py-2 text-sm font-medium text-warning">
             {{ previewEntry.error }}
           </p>
-          <div v-else-if="previewEntry.status === 'loading' && !previewEntry.screens.length" class="grid aspect-video place-items-center rounded-xl bg-muted">
+          <div v-else-if="previewEntry.status === 'loading' && !previewEntry.screens.length" class="grid aspect-video place-items-center rounded-item bg-muted">
             <UIcon name="i-tabler-loader-2" class="size-6 animate-spin opacity-60" aria-label="Preparando" />
           </div>
           <ol v-else v-scroll-fade class="soft-scrollbar grid max-h-64 grid-cols-3 gap-2 overflow-y-auto">
-            <li v-for="(s, i) in previewEntry.screens" :key="i" class="relative overflow-hidden rounded-lg ring-1 ring-default">
+            <li v-for="(s, i) in previewEntry.screens" :key="i" class="relative overflow-hidden rounded-tile ring-1 ring-default">
               <CultoScreen :screen="s" />
               <span class="absolute bottom-1 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/70 px-1 text-[0.68rem] font-bold text-white tabular-nums">{{ i + 1 }}</span>
             </li>

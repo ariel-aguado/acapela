@@ -83,7 +83,7 @@ const ADDS = [
             </p>
 
             <!-- Inside the app: nothing to download. -->
-            <div v-if="native" class="mt-2 flex w-full max-w-md items-center gap-3 rounded-2xl bg-white/10 px-4 py-3.5 text-start">
+            <div v-if="native" class="mt-2 flex w-full max-w-md items-center gap-3 rounded-panel bg-white/10 px-4 py-3.5 text-start">
               <UIcon name="i-tabler-circle-check" class="size-7 shrink-0 text-[#9be3b0]" />
               <span>Ya estás usando la app. <template v-if="release">La última versión es la {{ release.version }}.</template></span>
             </div>
@@ -92,7 +92,7 @@ const ADDS = [
             <div v-else-if="isLarge && !ios" class="mt-3 flex items-center gap-5 rounded-[1.75rem] bg-[#221e3d] p-4">
               <!-- eslint-disable-next-line vue/no-v-html -- our own QR (uqr) -->
               <div
-                class="size-32 shrink-0 overflow-hidden rounded-2xl bg-white p-1.5 [&>svg]:size-full"
+                class="size-32 shrink-0 overflow-hidden rounded-item bg-white p-1.5 [&>svg]:size-full"
                 role="img"
                 aria-label="Código QR que abre acapela.app/android en el teléfono"
                 v-html="pageQr"
@@ -123,7 +123,7 @@ const ADDS = [
                   <span>Elige <b>Agregar a pantalla de inicio</b></span>
                 </li>
               </ol>
-              <NuxtLink to="/" class="mt-1 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#f4b740] font-bold text-[#17142b]">
+              <NuxtLink to="/" class="mt-1 flex min-h-12 items-center justify-center gap-2 rounded-item bg-[#f4b740] font-bold text-[#17142b]">
                 Ir a Acapela
               </NuxtLink>
             </div>
@@ -170,8 +170,8 @@ const ADDS = [
           Lo que suma la app
         </h2>
         <div class="grid gap-3 lg:grid-cols-3 lg:gap-5">
-          <div v-for="a in ADDS" :key="a.title" class="flex gap-4 rounded-3xl bg-default p-4 shadow-card lg:flex-col lg:p-6">
-            <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary lg:size-12"><UIcon :name="a.icon" class="size-6" /></span>
+          <div v-for="a in ADDS" :key="a.title" class="flex gap-4 rounded-panel bg-default p-4 shadow-card lg:flex-col lg:p-6">
+            <span class="grid size-11 shrink-0 place-items-center rounded-item bg-primary/10 text-primary lg:size-12"><UIcon :name="a.icon" class="size-6" /></span>
             <span class="flex flex-col gap-1">
               <b class="text-base lg:text-lg">{{ a.title }}</b>
               <span class="text-[0.95rem]/relaxed text-muted">{{ a.text }}</span>
@@ -182,7 +182,7 @@ const ADDS = [
 
       <div class="grid gap-10 lg:grid-cols-2 lg:gap-5">
         <!-- ===================== Install ===================== -->
-        <section v-if="!native && !ios" aria-labelledby="android-install" class="flex flex-col gap-4 lg:rounded-3xl lg:bg-default lg:p-7 lg:shadow-card">
+        <section v-if="!native && !ios" aria-labelledby="android-install" class="flex flex-col gap-4 lg:rounded-panel lg:bg-default lg:p-7 lg:shadow-card">
           <h2 id="android-install" class="android-h2">
             Cómo instalarla
           </h2>
@@ -193,14 +193,14 @@ const ADDS = [
                 <b>{{ s.title }}</b>
                 <span class="text-[0.95rem]/relaxed text-muted">{{ s.text }}</span>
                 <!-- Android's prompt, as it looks. -->
-                <span v-if="s.prompt" class="flex flex-col gap-2 rounded-2xl bg-default p-3.5 ring-1 ring-default lg:bg-muted" aria-hidden="true">
+                <span v-if="s.prompt" class="flex flex-col gap-2 rounded-item bg-default p-3.5 ring-1 ring-default lg:bg-muted" aria-hidden="true">
                   <span class="text-sm/snug text-muted">Por tu seguridad, no puedes instalar apps desconocidas de esta fuente en el teléfono.</span>
                   <span class="flex justify-end gap-4 text-sm font-bold text-primary"><span>Cancelar</span><span class="rounded-full bg-primary/10 px-2.5">Configuración</span></span>
                 </span>
               </span>
             </li>
           </ol>
-          <aside class="flex flex-col gap-1.5 rounded-2xl bg-[#fff7e6] p-4 text-[#5a3d00] dark:bg-[#3a2e12] dark:text-[#f4d58a]">
+          <aside class="flex flex-col gap-1.5 rounded-panel bg-[#fff7e6] p-4 text-[#5a3d00] dark:bg-[#3a2e12] dark:text-[#f4d58a]">
             <b class="flex items-center gap-2"><UIcon name="i-tabler-shield-check" class="size-5" />¿Por qué ese aviso?</b>
             <span class="text-sm/relaxed">Todavía no estamos en Google Play, y Android avisa con cualquier app que llega de fuera de la tienda. Descárgala solo desde acapela.app: cada versión va firmada con la misma clave.</span>
             <span v-if="release" class="break-all font-mono text-xs/snug opacity-80">Firma SHA-256 {{ release.certificate }}</span>
@@ -208,17 +208,17 @@ const ADDS = [
         </section>
 
         <!-- ===================== The TV ===================== -->
-        <section aria-labelledby="android-tv" class="flex flex-col gap-4 lg:rounded-3xl lg:bg-[#17142b] lg:p-7 lg:text-white">
+        <section aria-labelledby="android-tv" class="flex flex-col gap-4 lg:rounded-panel lg:bg-[#17142b] lg:p-7 lg:text-white">
           <h2 id="android-tv" class="android-h2 lg:text-white!">
             Conéctala al televisor
           </h2>
           <div class="grid grid-cols-2 gap-2.5">
-            <div class="flex flex-col gap-2 rounded-3xl bg-[#17142b] p-4 text-white lg:bg-white/8">
+            <div class="flex flex-col gap-2 rounded-item bg-[#17142b] p-4 text-white lg:bg-white/8">
               <UIcon name="i-tabler-cast" class="size-7 text-[#f4b740]" />
               <b>Sin cables</b>
               <span class="text-sm/snug text-[#d6d2ea]">En el panel rápido: <b class="text-white">Smart View</b> o <b class="text-white">Transmitir</b>, y elige el televisor.</span>
             </div>
-            <div class="flex flex-col gap-2 rounded-3xl bg-[#17142b] p-4 text-white lg:bg-white/8">
+            <div class="flex flex-col gap-2 rounded-item bg-[#17142b] p-4 text-white lg:bg-white/8">
               <UIcon name="i-tabler-plug-connected" class="size-7 text-[#f4b740]" />
               <b>Con cable</b>
               <span class="text-sm/snug text-[#d6d2ea]">Un adaptador <b class="text-white">USB-C a HDMI</b>, si tu teléfono tiene salida de video.</span>
@@ -238,7 +238,7 @@ const ADDS = [
         <h2 id="android-details" class="android-h2">
           Detalles
         </h2>
-        <dl class="grid grid-cols-[auto_1fr] rounded-3xl bg-default px-4 shadow-card">
+        <dl class="grid grid-cols-[auto_1fr] rounded-panel bg-default px-4 shadow-card">
           <template v-if="release">
             <dt class="android-dt">
               Versión
@@ -269,7 +269,7 @@ const ADDS = [
             </dd>
           </template>
         </dl>
-        <div class="flex flex-col gap-1.5 rounded-3xl bg-default p-4 shadow-card">
+        <div class="flex flex-col gap-1.5 rounded-panel bg-default p-4 shadow-card">
           <h3 class="font-bold">
             ¿Y la versión del navegador?
           </h3>
@@ -277,7 +277,7 @@ const ADDS = [
             Las dos son Acapela y tienen el mismo himnario. La app de Android suma el televisor como segunda pantalla y que el teléfono no se apague mientras proyectas. No comparten lo guardado: si preparaste cultos en el navegador, expórtalos desde Culto e impórtalos en la app.
           </p>
         </div>
-        <div class="flex flex-col gap-1.5 rounded-3xl bg-default p-4 shadow-card">
+        <div class="flex flex-col gap-1.5 rounded-panel bg-default p-4 shadow-card">
           <h3 class="font-bold">
             ¿Y en iPhone?
           </h3>

@@ -469,7 +469,7 @@ onMounted(() => {
 <template>
   <div class="flex flex-col gap-4">
     <!-- What is being edited. -->
-    <header v-if="!live" class="editor-head -mx-4 -mt-4 flex items-center gap-3 rounded-t-2xl border-b border-muted bg-default px-4 py-3">
+    <header v-if="!live" class="editor-head -mx-4 -mt-4 flex items-center gap-3 rounded-t-panel border-b border-muted bg-default px-4 py-3">
       <CultoMomentTile :item="item" />
       <div class="flex min-w-0 flex-1 flex-col">
         <h2 class="truncate font-semibold text-highlighted">
@@ -674,7 +674,7 @@ onMounted(() => {
         {{ markdownMessage }}
       </p>
       <CultoMarkdownSlide v-model="markdown" :index="markdownSlide" :inherited="background" />
-      <details class="rounded-xl bg-elevated/60 px-3 py-2 text-sm">
+      <details class="rounded-item bg-elevated/60 px-3 py-2 text-sm">
         <summary class="cursor-pointer font-medium">
           Cómo se escribe
         </summary>
@@ -715,7 +715,7 @@ onMounted(() => {
               v-if="imageUrl"
               :src="imageUrl"
               alt=""
-              class="h-16 aspect-video object-contain rounded-lg ring-1 ring-default bg-muted"
+              class="h-16 aspect-video object-contain rounded-tile ring-1 ring-default bg-muted"
             >
             <UButton
               color="neutral"
@@ -798,11 +798,11 @@ onMounted(() => {
     </template>
 
     <!-- How it looks: folded, with a summary and the background's picture. -->
-    <UCollapsible v-model:open="presentationOpen" class="editor-block flex flex-col rounded-2xl bg-elevated/50 ring-1 ring-default">
+    <UCollapsible v-model:open="presentationOpen" class="editor-block flex flex-col rounded-item bg-elevated/50 ring-1 ring-default">
       <UButton
         color="neutral"
         variant="ghost"
-        class="w-full gap-3 rounded-2xl p-4 text-start"
+        class="w-full gap-3 rounded-item p-4 text-start"
         :trailing-icon="presentationOpen ? 'i-tabler-chevron-up' : 'i-tabler-chevron-down'"
         :ui="{ trailingIcon: 'ms-auto' }"
       >
@@ -815,7 +815,7 @@ onMounted(() => {
         </span>
         <span
           v-if="item.kind !== 'slides'"
-          class="h-10 aspect-video shrink-0 rounded-md ring-1 ring-default bg-muted"
+          class="h-10 aspect-video shrink-0 rounded-tile ring-1 ring-default bg-muted"
           :style="backgroundThumb"
           aria-hidden="true"
         />

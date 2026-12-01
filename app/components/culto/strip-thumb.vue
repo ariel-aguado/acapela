@@ -21,7 +21,7 @@ const count = computed(() => props.entry.screens.length);
 <template>
   <button
     type="button"
-    class="strip-thumb group flex w-32 flex-col gap-1 text-start"
+    class="strip-thumb group flex w-32 flex-col gap-2.5 text-start"
     :class="[`moment--${tone}`, { 'strip-thumb--on': on }]"
     :aria-label="`${position}. ${label}${count ? `, ${count} ${count === 1 ? 'pantalla' : 'pantallas'}` : ''}`"
     :aria-current="on ? 'true' : undefined"
@@ -29,7 +29,7 @@ const count = computed(() => props.entry.screens.length);
     :data-strip-item="entry.item.id"
     @click="emit('choose')"
   >
-    <span class="strip-thumb__frame relative block aspect-video w-full overflow-hidden rounded-lg bg-[#17151d]">
+    <span class="strip-thumb__frame relative block aspect-video w-full overflow-hidden rounded-tile bg-[#17151d]">
       <span v-if="entry.screens[0]" class="pointer-events-none block">
         <CultoScreen :screen="entry.screens[0]" />
       </span>

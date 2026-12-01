@@ -30,7 +30,7 @@ const svg = computed(() => props.url
     <template #body>
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div
-          class="remote-qr mx-auto size-48 shrink-0 overflow-hidden rounded-xl bg-white p-1"
+          class="remote-qr mx-auto size-48 shrink-0 overflow-hidden rounded-item bg-white p-1"
           role="img"
           aria-label="Código QR para emparejar el teléfono"
           data-remote-qr
@@ -56,7 +56,7 @@ const svg = computed(() => props.url
             <span class="size-2.5 rounded-full" :class="connected ? 'bg-success' : failed ? 'bg-warning' : 'bg-inverted/30'" />
             {{ connected ? "Teléfono conectado" : failed ? "Sin conexión con el servidor de salas" : "Esperando el teléfono…" }}
           </p>
-          <p class="rounded-lg bg-warning/10 px-3 py-2 text-xs">
+          <p class="rounded-tile bg-warning/10 px-3 py-2 text-xs">
             Quien tenga este código puede pasar las pantallas: no lo muestres en el proyector.
           </p>
         </div>

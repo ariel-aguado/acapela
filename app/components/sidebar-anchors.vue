@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
   <Transition name="rail-bubble">
     <div
       v-if="dragging && activeIndex !== null && bubble"
-      class="pointer-events-none fixed top-0 z-100 min-w-14 rounded-xl bg-primary px-3.5 py-1.5 text-center text-3xl font-bold text-inverted shadow-lg will-change-transform"
+      class="pointer-events-none fixed top-0 z-100 min-w-14 rounded-item bg-primary px-3.5 py-1.5 text-center text-3xl font-bold text-inverted shadow-lg will-change-transform"
       :style="{ right: `${bubble.right}px`, transform: `translate3d(0, calc(${bubble.top}px - 50%), 0)` }"
       aria-hidden="true"
     >

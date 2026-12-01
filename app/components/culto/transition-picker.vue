@@ -124,7 +124,7 @@ function play() {
         @click="play"
       />
     </div>
-    <div v-if="effective" class="w-full max-w-72 overflow-hidden rounded-lg ring-1 ring-default">
+    <div v-if="effective" class="w-full max-w-72 overflow-hidden rounded-tile ring-1 ring-default">
       <CultoLiveScreen
         :screen="SAMPLES[sample]!"
         :screen-key="String(sample)"

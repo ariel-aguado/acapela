@@ -287,12 +287,12 @@ const OWN = [
 
         <!-- Computer: the screen as the projector draws it, and what comes next. -->
         <figure class="hidden lg:flex flex-col gap-3 m-0" aria-label="Así se ve un versículo proyectado en el culto">
-          <div class="overflow-hidden rounded-xl shadow-[0_24px_60px_-24px_rgb(0_0_0/0.8)]">
+          <div class="overflow-hidden rounded-item shadow-[0_24px_60px_-24px_rgb(0_0_0/0.8)]">
             <ProjectionSlide :slide="HERO_SLIDE" badge="En vivo" />
           </div>
-          <div class="flex items-center gap-3 rounded-2xl bg-[#221e3d] px-4 py-3" aria-hidden="true">
+          <div class="flex items-center gap-3 rounded-item bg-[#221e3d] px-4 py-3" aria-hidden="true">
             <b class="flex-1 text-[0.95rem]">Hebreos 13:15</b>
-            <span class="inline-flex h-10 items-center gap-2 rounded-xl bg-[#b9aeff] px-4 text-[0.95rem] font-bold text-[#17142b]">
+            <span class="inline-flex h-10 items-center gap-2 rounded-item bg-[#b9aeff] px-4 text-[0.95rem] font-bold text-[#17142b]">
               Siguiente <UIcon name="i-tabler-arrow-right" class="size-4" />
             </span>
           </div>
@@ -315,7 +315,7 @@ const OWN = [
           <li v-for="sb in manifest" :key="sb.id">
             <button
               type="button"
-              class="w-full flex items-center gap-3 rounded-2xl bg-default shadow-card px-4 min-h-16 text-start hover:bg-elevated disabled:opacity-60"
+              class="w-full flex items-center gap-3 rounded-panel bg-default shadow-card px-4 min-h-16 text-start hover:bg-elevated disabled:opacity-60"
               :disabled="status === 'loading'"
               @click="chooseSongbook(sb.id)"
             >
@@ -338,10 +338,10 @@ const OWN = [
         <section v-if="program" class="pt-7" aria-labelledby="home-program">
           <NuxtLink
             :to="{ path: '/programa', query: { id: program.program.id } }"
-            class="flex items-center gap-4 rounded-3xl bg-[#17142b] px-5 py-4 text-white"
+            class="flex items-center gap-4 rounded-panel bg-[#17142b] px-5 py-4 text-white"
             data-home-program
           >
-            <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#4b36c4]">
+            <span class="grid size-12 shrink-0 place-items-center rounded-item bg-[#4b36c4]">
               <UIcon name="i-tabler-list-details" class="size-6" />
             </span>
             <span class="flex min-w-0 flex-1 flex-col">
@@ -353,8 +353,8 @@ const OWN = [
           </NuxtLink>
         </section>
         <section v-if="ownCultoReady && ownCulto" class="pt-4" aria-labelledby="home-own-culto">
-          <div class="flex items-center gap-3 rounded-3xl bg-default px-4 py-3.5 shadow-card" data-home-own-culto>
-            <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <div class="flex items-center gap-3 rounded-panel bg-default px-4 py-3.5 shadow-card" data-home-own-culto>
+            <span class="grid size-11 shrink-0 place-items-center rounded-item bg-primary/10 text-primary">
               <UIcon name="i-tabler-presentation" class="size-5.5" />
             </span>
             <span class="flex min-w-0 flex-1 flex-col">
@@ -386,7 +386,7 @@ const OWN = [
             <li v-for="song in recents" :key="song.songId" class="shrink-0">
               <button
                 type="button"
-                class="w-36 text-start rounded-2xl bg-default shadow-card px-3 py-2.5 hover:bg-elevated"
+                class="w-36 text-start rounded-panel bg-default shadow-card px-3 py-2.5 hover:bg-elevated"
                 @click="songStore.navigateToSong(song.songId)"
               >
                 <span class="block text-lg font-bold text-primary tabular-nums leading-tight">{{ song.songId }}</span>
@@ -397,7 +397,7 @@ const OWN = [
         </section>
 
         <section v-if="currentSongbook" class="pt-6" aria-label="Tu himnario">
-          <NuxtLink to="/settings" class="flex items-center gap-3 rounded-2xl bg-primary/10 px-4 py-3.5 hover:bg-primary/15">
+          <NuxtLink to="/settings" class="flex items-center gap-3 rounded-panel bg-primary/10 px-4 py-3.5 hover:bg-primary/15">
             <UIcon name="i-tabler-book" class="size-5 shrink-0 text-primary" />
             <span class="flex-1 min-w-0 text-sm">
               <b>{{ currentSongbook.name }}</b>
@@ -439,7 +439,7 @@ const OWN = [
             En un culto de adoración
           </h3>
           <div class="mt-8 grid grid-cols-3 gap-4">
-            <div v-for="p in PROJECTS" :key="p.title" class="flex gap-4 rounded-3xl bg-default p-5 shadow-card">
+            <div v-for="p in PROJECTS" :key="p.title" class="flex gap-4 rounded-panel bg-default p-5 shadow-card">
               <span class="project__icon"><UIcon :name="p.icon" class="size-5.5" /></span>
               <div class="min-w-0">
                 <h4 class="font-semibold text-highlighted text-lg/snug">
@@ -450,7 +450,7 @@ const OWN = [
                 </p>
               </div>
             </div>
-            <div class="flex gap-4 rounded-3xl bg-[#17142b] p-5 text-white">
+            <div class="flex gap-4 rounded-panel bg-[#17142b] p-5 text-white">
               <span class="project__icon project__icon--gold"><UIcon name="i-tabler-plus" class="size-5.5" /></span>
               <div class="min-w-0">
                 <h4 class="font-semibold text-lg/snug">
@@ -492,7 +492,7 @@ const OWN = [
             </figure>
             <figure class="m-0 flex flex-col gap-2">
               <div class="theme-sample bg-white text-[#17142b] ring-1 ring-[#e3e0f0]">
-                <span class="size-7 rounded-md bg-[#1f5f4a]" />
+                <span class="size-7 rounded-tile bg-[#1f5f4a]" />
                 <b class="font-[Literata,Georgia,serif] text-lg">Santa Cena</b>
                 <span class="text-xs text-[#5e5a78]">«Haced esto en memoria de mí»</span>
               </div>
@@ -534,7 +534,7 @@ const OWN = [
                 <li v-for="song in recents.slice(0, 4)" :key="song.songId">
                   <button
                     type="button"
-                    class="flex min-w-32 flex-col rounded-2xl bg-white/15 px-3.5 py-2.5 text-start hover:bg-white/25"
+                    class="flex min-w-32 flex-col rounded-item bg-white/15 px-3.5 py-2.5 text-start hover:bg-white/25"
                     @click="songStore.navigateToSong(song.songId)"
                   >
                     <b class="text-lg tabular-nums">{{ song.songId }}</b>
@@ -547,7 +547,7 @@ const OWN = [
             <button
               v-else
               type="button"
-              class="self-start rounded-2xl bg-white px-5 py-3 font-bold text-[#4b36c4]"
+              class="self-start rounded-item bg-white px-5 py-3 font-bold text-[#4b36c4]"
               @click="openHymnal"
             >
               Abrir el himnario
@@ -578,7 +578,7 @@ const OWN = [
             Sin cuentas, sin nube, sin conexión
           </h3>
           <div class="mt-8 grid grid-cols-3 gap-4">
-            <div v-for="o in OWN" :key="o.title" class="rounded-3xl bg-default p-6 shadow-card">
+            <div v-for="o in OWN" :key="o.title" class="rounded-panel bg-default p-6 shadow-card">
               <h4 class="font-semibold text-highlighted text-lg/snug">
                 {{ o.title }}
               </h4>
@@ -596,8 +596,8 @@ const OWN = [
         has no install button, so the two steps are shown; elsewhere, the
         browser's own install. -->
       <section v-if="canInstall && !isInstalled && !platform.android && !platform.ios" class="pt-10 lg:pt-16" aria-label="Instalar Acapela">
-        <div class="flex items-center gap-3 rounded-3xl bg-[#4b36c4] text-white p-4">
-          <span class="grid place-items-center size-12 shrink-0 rounded-xl bg-white text-[#4b36c4]">
+        <div class="flex items-center gap-3 rounded-panel bg-[#4b36c4] text-white p-4">
+          <span class="grid place-items-center size-12 shrink-0 rounded-item bg-white text-[#4b36c4]">
             <AppBrandMark class="size-8" />
           </span>
           <span class="flex-1 min-w-0">
@@ -619,9 +619,9 @@ const OWN = [
         aria-labelledby="home-ios-install"
         data-home-ios-install
       >
-        <div class="flex flex-col gap-3 rounded-3xl bg-[#4b36c4] p-5 text-white">
+        <div class="flex flex-col gap-3 rounded-panel bg-[#4b36c4] p-5 text-white">
           <div class="flex items-center gap-3">
-            <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white text-[#4b36c4]">
+            <span class="grid size-12 shrink-0 place-items-center rounded-item bg-white text-[#4b36c4]">
               <AppBrandMark class="size-8" />
             </span>
             <span class="flex-1 min-w-0">
