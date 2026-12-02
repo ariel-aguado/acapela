@@ -237,9 +237,10 @@ export const NOTICE_KIND_LABELS: Record<NoticeKind, string> = {
 /** What an event is, by its icon: a church's usual activities. */
 export const NOTICE_EVENT_ICONS: { icon: string; label: string }[] = [
   { icon: "calendar-event", label: "Actividad" },
+  { icon: "calendar-star", label: "Evento" },
   { icon: "users-group", label: "Reunión" },
   { icon: "woman", label: "Damas" },
-  { icon: "man", label: "Caballeros" },
+  { icon: "man", label: "Varones" },
   { icon: "users", label: "Jóvenes" },
   { icon: "mood-kid", label: "Niños" },
   { icon: "book", label: "Estudio bíblico" },

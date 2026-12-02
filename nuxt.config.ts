@@ -172,6 +172,7 @@ export default defineNuxtConfig({
         "droplet",
         "tools-kitchen-2",
         "tent",
+        "calendar-star",
         "bus",
         "heart-handshake",
         "music",

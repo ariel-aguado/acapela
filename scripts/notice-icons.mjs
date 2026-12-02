@@ -13,6 +13,7 @@ const set = require("@iconify-json/tabler/icons.json");
 const NAMES = [
   // An event's kind (the template's icon picker).
   "calendar-event",
+  "calendar-star",
   "users-group",
   "woman",
   "man",
