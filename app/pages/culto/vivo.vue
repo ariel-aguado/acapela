@@ -12,7 +12,7 @@ import { PROJECTOR_WINDOW_NAME } from "~/composables/use-projector-channel";
 import { cultoWhen } from "~/stores/culto";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP } from "~/stores/presentation";
 import { resolveLook } from "~/utils/culto/look";
-import { momentTone } from "~/utils/culto/moment";
+import { itemLook, momentTone, rowTitle } from "~/utils/culto/moment";
 import { endRoom, followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
 import { blocksOf } from "~/utils/culto/sections";
 import { DEFAULT_TRANSITIONS, MESSAGE_KIND_LABELS, PROJECTION_FONTS } from "~~/lib/culto";
@@ -149,6 +149,38 @@ const liveIndex = computed(() => {
 });
 const live = computed(() => flat.value[liveIndex.value] ?? null);
 const liveEntry = computed(() => entries.value.find(e => e.item.id === live.value?.itemId) ?? null);
+
+// The order keeps the element on air in view: going forward it scrolls down
+// so the one on air and the one after it show, going back it scrolls up.
+// Only the order's own list scrolls (on a computer); never the page.
+const orderNav = useTemplateRef<HTMLElement>("orderNav");
+watch(() => live.value?.itemId, (id) => {
+  if (!id)
+    return;
+  nextTick(() => {
+    const box = orderNav.value?.parentElement;
+    const row = orderNav.value?.querySelector<HTMLElement>(`[data-order-item="${CSS.escape(id)}"]`);
+    if (!box || !row || box.scrollHeight <= box.clientHeight)
+      return;
+    const b = box.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    // A row's room on each side: the neighbour stays visible too.
+    const margin = Math.min(r.height * 1.5, b.height / 3);
+    const delta = r.top < b.top + margin
+      ? r.top - b.top - margin
+      : r.bottom > b.bottom - margin
+        ? r.bottom - b.bottom + margin
+        : 0;
+    if (delta) {
+      box.scrollBy({
+        top: delta,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      });
+    }
+  });
+}, { flush: "post", immediate: true });
 /** The element's notes, and the screen's own (a Markdown slide's <!-- note -->). */
 const liveNotes = computed(() => {
   const screen = live.value?.screen;
@@ -213,6 +245,22 @@ const upcoming = computed(() => {
 /** What → shows next: the first of `upcoming`. */
 const nextUp = computed(() => upcoming.value[0] ?? null);
 const nextAt = computed(() => nextUp.value?.at ?? -1);
+
+/** «Siguiente»'s card: the kind of what comes, its name and its screens. */
+const nextCard = computed(() => {
+  const n = nextUp.value;
+  const entry = n && entries.value[n.s.itemIndex];
+  if (!n || !entry)
+    return null;
+  return {
+    item: entry.item,
+    kind: itemLook(entry.item).label,
+    title: rowTitle(entry),
+    same: n.s.itemId === live.value?.itemId,
+    at: n.s.index + 1,
+    count: entry.screens.length,
+  };
+});
 
 function next() {
   if (showLogo.value) {
@@ -373,6 +421,7 @@ const reducedMotion = usePreferredReducedMotion();
 // order: they show by themselves when it goes on air. One at a time; each
 // leaves after its time, or with «Quitar» (X).
 const messages = computed<ScreenMessage[]>(() => liveCulto.value?.messages ?? []);
+const messagesOpen = ref(false);
 const onAirMessage = ref<{ id: string; key: string; startedAt: number } | null>(null);
 let messageTimer: ReturnType<typeof setTimeout> | null = null;
 let triggerTimers: ReturnType<typeof setTimeout>[] = [];
@@ -890,14 +939,22 @@ const messageLeft = computed(() => {
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 });
 const clock = computed(() => now.value.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }));
+/** Time since the service started, as a stopwatch: 1:05:09, 05:09 under an hour. */
 const elapsed = computed(() => {
   if (!startedAt.value)
-    return "";
-  const minutes = Math.floor((now.value.getTime() - startedAt.value) / 60000);
-  return minutes < 1
-    ? "Empezó hace un momento"
-    : `Empezó hace ${minutes} min`;
+    return "00:00";
+  const total = Math.max(0, Math.floor((now.value.getTime() - startedAt.value) / 1000));
+  const h = Math.floor(total / 3600);
+  const mm = String(Math.floor(total / 60) % 60).padStart(2, "0");
+  const ss = String(total % 60).padStart(2, "0");
+  return h
+    ? `${h}:${mm}:${ss}`
+    : `${mm}:${ss}`;
 });
+/** The stopwatch from zero (opened early to test, the service starts now). */
+function restartElapsed() {
+  startedAt.value = Date.now();
+}
 
 // ------------------------------------------------------------ keyboard
 
@@ -1395,6 +1452,92 @@ function saveAsService() {
             </span>
           </template>
           <template #actions>
+            <!-- Messages go over whatever is on air, so they live on its
+              heading: one button, red with the time left while one shows. -->
+            <UPopover v-model:open="messagesOpen" :content="{ align: 'end', sideOffset: 6 }">
+              <UButton
+                :color="onAirMessage ? 'error' : 'neutral'"
+                :variant="onAirMessage ? 'soft' : 'ghost'"
+                size="sm"
+                icon="i-tabler-message-2"
+                class="tabular-nums"
+                data-guia="vivo-mensajes"
+                :aria-label="onAirMessage ? `Mensaje en pantalla, ${messageLeft}` : `Mensajes (${messages.length})`"
+              >
+                <template v-if="onAirMessage">
+                  {{ messageLeft }}
+                </template>
+                <template v-else>
+                  Mensajes<span v-if="messages.length" class="text-muted">{{ messages.length }}</span>
+                </template>
+              </UButton>
+              <template #content>
+                <div class="flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-1 p-2">
+                  <div class="flex items-center gap-2 px-2 pb-1">
+                    <span class="flex-1 text-sm font-bold text-highlighted">Mensajes</span>
+                    <UButton
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                      icon="i-tabler-plus"
+                      @click="messagesOpen = false; newMessage()"
+                    >
+                      Nuevo <UKbd value="M" size="sm" class="kbd-hint" />
+                    </UButton>
+                  </div>
+                  <p v-if="!messages.length" class="px-2 py-1.5 text-sm text-muted">
+                    Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla.
+                  </p>
+                  <div
+                    v-for="m in messages"
+                    :key="m.id"
+                    class="flex items-center gap-2 rounded-item px-2 py-1.5"
+                    :class="onAirMessage?.id === m.id ? 'bg-error/10 ring-1 ring-error/40' : 'hover:bg-elevated'"
+                  >
+                    <UIcon :name="MESSAGE_ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
+                    <button
+                      type="button"
+                      class="flex min-w-0 flex-1 flex-col text-start"
+                      :aria-label="`Editar: ${messageLabel(m)}`"
+                      @click="messagesOpen = false; editMessage(m)"
+                    >
+                      <span class="truncate text-sm font-semibold">{{ messageLabel(m) }}</span>
+                      <span class="truncate text-xs text-muted">
+                        {{ MESSAGE_KIND_LABELS[m.kind] }}<template v-if="triggerLabel(m)"> · {{ triggerLabel(m) }}</template>
+                      </span>
+                    </button>
+                    <template v-if="onAirMessage?.id === m.id">
+                      <span class="text-xs font-bold tabular-nums text-error" role="status">{{ messageLeft }}</span>
+                      <UButton
+                        color="neutral"
+                        variant="outline"
+                        size="sm"
+                        label="Quitar"
+                        @click="hideMessage"
+                      />
+                    </template>
+                    <UButton
+                      v-else
+                      size="sm"
+                      icon="i-tabler-player-play-filled"
+                      label="Mostrar"
+                      :aria-label="`Mostrar: ${messageLabel(m)}`"
+                      @click="showMessage(m.id)"
+                    />
+                  </div>
+                </div>
+              </template>
+            </UPopover>
+            <!-- While one shows, taking it off is one click from the heading. -->
+            <UButton
+              v-if="onAirMessage"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="i-tabler-x"
+              label="Quitar mensaje"
+              @click="hideMessage"
+            />
             <UBadge
               v-if="frozen"
               color="warning"
@@ -1576,19 +1719,27 @@ function saveAsService() {
                   :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
                   @click="next"
                 >
-                  <span class="flex min-w-0 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
+                  <span class="flex min-w-0 flex-col justify-between gap-3 self-stretch py-1.5 max-sm:py-0">
                     <span class="flex items-center gap-2 text-lg font-bold">
                       <!-- One arrow: the key's, which also says how to do it. -->
                       Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
                       <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
                     </span>
-                    <span v-if="nextUp" class="flex min-w-0 items-center gap-1.5 text-sm opacity-90">
-                      <template v-if="nextUp.s.itemId !== live?.itemId">
-                        <CultoMomentTile v-if="entries[nextUp.s.itemIndex]" :item="entries[nextUp.s.itemIndex]!.item" size="sm" />
-                        <span class="truncate max-w-48">{{ entries[nextUp.s.itemIndex]?.label }}</span>
-                        <span v-if="(entries[nextUp.s.itemIndex]?.screens.length ?? 0) > 1" class="shrink-0 tabular-nums opacity-80">· {{ entries[nextUp.s.itemIndex]!.screens.length }} pantallas</span>
-                      </template>
-                      <span v-else class="tabular-nums" data-next-count>Pantalla {{ nextUp.s.index + 1 }} / {{ entries[nextUp.s.itemIndex]?.screens.length }}</span>
+                    <!-- What comes, told by its kind first (the same tile as in
+                      the order: a hymn's number, the reading's book, the
+                      supper's cup…), then its name, then how many screens. -->
+                    <span v-if="nextCard" class="flex min-w-0 items-center gap-3">
+                      <CultoMomentTile :item="nextCard.item" class="ring-2 ring-white/80" />
+                      <span class="flex min-w-0 flex-col">
+                        <span class="text-[0.7rem] font-bold uppercase tracking-wider opacity-80">
+                          {{ nextCard.same ? `Sigue · ${nextCard.kind}` : nextCard.kind }}
+                        </span>
+                        <span class="line-clamp-2 max-w-60 text-base font-semibold leading-snug">{{ nextCard.title }}</span>
+                        <span class="text-sm tabular-nums opacity-85" data-next-count>
+                          <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
+                          <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                        </span>
+                      </span>
                     </span>
                     <span v-else class="text-sm opacity-90">Es la última pantalla</span>
                   </span>
@@ -1603,67 +1754,29 @@ function saveAsService() {
       </div>
 
       <aside v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" aria-label="Culto">
-        <CultoPanel title="Hora" icon="i-tabler-clock" body-class="flex items-baseline justify-between gap-3 px-4 py-3">
-          <span class="text-4xl font-semibold tabular-nums leading-none">{{ clock }}</span>
-          <span class="text-sm text-muted">{{ elapsed }}</span>
-        </CultoPanel>
-
-        <CultoPanel
-          title="Mensajes"
-          data-guia="vivo-mensajes"
-          icon="i-tabler-message-2"
-          body-class="flex flex-col gap-1 p-2"
-        >
-          <template #actions>
-            <UButton
-              color="neutral"
-              variant="soft"
-              size="sm"
-              icon="i-tabler-plus"
-              @click="newMessage"
-            >
-              Nuevo <UKbd value="M" size="sm" class="kbd-hint" />
-            </UButton>
-          </template>
-          <p v-if="!messages.length" class="px-2 py-1.5 text-sm text-muted">
-            Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla.
-          </p>
-          <div
-            v-for="m in messages"
-            :key="m.id"
-            class="flex items-center gap-2 rounded-item px-2 py-1.5"
-            :class="onAirMessage?.id === m.id ? 'bg-error/10 ring-1 ring-error/40' : 'hover:bg-elevated'"
-          >
-            <UIcon :name="MESSAGE_ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
-            <button
-              type="button"
-              class="flex min-w-0 flex-1 flex-col text-start"
-              :aria-label="`Editar: ${messageLabel(m)}`"
-              @click="editMessage(m)"
-            >
-              <span class="truncate text-sm font-semibold">{{ messageLabel(m) }}</span>
-              <span class="truncate text-xs text-muted">
-                {{ MESSAGE_KIND_LABELS[m.kind] }}<template v-if="triggerLabel(m)"> · {{ triggerLabel(m) }}</template>
-              </span>
-            </button>
-            <template v-if="onAirMessage?.id === m.id">
-              <span class="text-xs font-bold tabular-nums text-error" role="status">{{ messageLeft }}</span>
+        <!-- The time of day and, beside it, how long the service has gone on,
+          as a stopwatch to the second. -->
+        <CultoPanel title="Hora" icon="i-tabler-clock" body-class="grid grid-cols-2 divide-x divide-muted py-3">
+          <div class="flex flex-col gap-1 px-4">
+            <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
+            <span class="text-4xl font-semibold tabular-nums leading-none">{{ clock }}</span>
+          </div>
+          <div class="flex flex-col gap-1 px-4">
+            <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
+              Transcurrido
               <UButton
                 color="neutral"
-                variant="outline"
-                size="sm"
-                label="Quitar"
-                @click="hideMessage"
+                variant="ghost"
+                size="xs"
+                square
+                icon="i-tabler-restore"
+                class="-my-1 ms-auto"
+                aria-label="Poner el cronómetro en cero"
+                title="Poner el cronómetro en cero"
+                @click="restartElapsed"
               />
-            </template>
-            <UButton
-              v-else
-              size="sm"
-              icon="i-tabler-player-play-filled"
-              label="Mostrar"
-              :aria-label="`Mostrar: ${messageLabel(m)}`"
-              @click="showMessage(m.id)"
-            />
+            </span>
+            <span class="text-4xl font-semibold tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
           </div>
         </CultoPanel>
 
@@ -1688,7 +1801,12 @@ function saveAsService() {
           <template #meta>
             {{ (live?.itemIndex ?? 0) + 1 }} de {{ entries.length }}
           </template>
-          <nav v-scroll-fade.parent aria-label="Orden del culto" class="flex flex-col gap-1">
+          <nav
+            ref="orderNav"
+            v-scroll-fade.parent
+            aria-label="Orden del culto"
+            class="flex flex-col gap-1"
+          >
             <template v-for="block in orderBlocks" :key="block.kind === 'item' ? block.item.id : `s:${block.section.id}`">
               <!-- A section: a band in its colour, as in the editor, with its
                    name inside. It adds no indent, so numbers, tiles and titles
@@ -1711,6 +1829,7 @@ function saveAsService() {
                       canFix(entry.item) ? 'pe-11' : '',
                     ]"
                     :aria-current="entry.item.id === live?.itemId ? 'step' : undefined"
+                    :data-order-item="entry.item.id"
                     :disabled="!entry.screens.length"
                     @click="goToItem(entry.item.id)"
                   >

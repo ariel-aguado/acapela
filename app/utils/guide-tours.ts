@@ -365,8 +365,8 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-mensajes",
         title: "Mensajes",
-        description: "Muestra un aviso sobre la pantalla en el momento, o prepara uno nuevo. Llega también a los teléfonos que siguen el culto y al mando.",
-        side: "left",
+        description: "Arriba de lo que está al aire: muestra un aviso sobre la pantalla en el momento, o prepara uno nuevo. Llega también a los teléfonos que siguen el culto y al mando.",
+        side: "bottom",
       },
       {
         target: "vivo-insertar",

@@ -1813,6 +1813,7 @@ const barMenu = computed(() => {
                   <CultoScreenManager
                     :entry="selected"
                     :next="nextEntry"
+                    :prev="prevEntry"
                     @next="nextEntry && (isLarge ? choose(nextEntry.item.id) : stepEditor(1))"
                     @prev="prevEntry && (isLarge ? choose(prevEntry.item.id) : stepEditor(-1))"
                     @complete="focusEditorField"
