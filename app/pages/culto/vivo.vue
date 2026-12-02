@@ -821,6 +821,24 @@ const { connected } = useProjectorSender(liveState);
 // is a second screen with its own content; the projector goes there.
 const secondScreen = useSecondScreen();
 const isLarge = useMediaQuery("(min-width: 1024px)");
+
+// On a computer, the order of the service beside the screen on air, with a
+// line between them dragged to give one more room (as in the editor); kept
+// on this device. The screen keeps the least its controls need.
+const ASIDE_WIDTH = 320;
+const ASIDE_MIN = 260;
+const STAGE_MIN = 640;
+const HANDLE = 20;
+const vivoLayout = useLocalStorage("culto-vivo-layout", { asideWidth: ASIDE_WIDTH }, { mergeDefaults: true });
+const vivoGrid = useTemplateRef<HTMLElement>("vivoGrid");
+const { width: vivoWidth } = useElementSize(vivoGrid);
+const asideMax = computed(() => Math.max(ASIDE_MIN, vivoWidth.value - 24 - HANDLE - STAGE_MIN));
+const vivoColumns = computed(() => isLarge.value
+  ? {
+      gridTemplateColumns: `minmax(0,1fr) ${HANDLE}px ${Math.min(asideMax.value, Math.max(ASIDE_MIN, vivoLayout.value.asideWidth))}px`,
+      columnGap: 0,
+    }
+  : undefined);
 /** The projector's state, read aloud (the button shows it with a dot). */
 const projectorStatus = computed(() => secondScreen.native
   ? (secondScreen.status.value.showing ? "Proyectando en el televisor" : "Sin televisor")
@@ -1429,7 +1447,12 @@ function saveAsService() {
       </div>
     </div>
 
-    <main v-else class="flex-1 grid gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_20rem] min-h-0 lg:overflow-hidden">
+    <main
+      v-else
+      ref="vivoGrid"
+      class="flex-1 grid gap-4 p-3 min-h-0 lg:overflow-hidden"
+      :style="vivoColumns"
+    >
       <div class="flex flex-col gap-3 min-w-0 min-h-0">
         <!-- On air (NN/g: one primary action, related controls together, the
           occasional ones one level down): the screen with the element's
@@ -1630,8 +1653,10 @@ function saveAsService() {
           </div>
 
           <!-- The element's screens, right under the one on air (on air in
-            red, the next one dashed, the ones shown dimmed). -->
-          <div v-if="liveStrip.length > 1" class="flex items-center gap-3 min-w-0">
+            red, the next one dashed, the ones shown dimmed). Also for an
+            element of one screen: without the strip the preview grew and
+            moved each time such an element went on air. -->
+          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0">
             <ol
               v-scroll-fade-x
               class="flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
@@ -1713,13 +1738,13 @@ function saveAsService() {
                   goes under the label, with room between them. -->
                 <button
                   type="button"
-                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-36 sm:w-[34rem] sm:flex-none sm:shrink xl:h-40 xl:w-[38rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
+                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-32 sm:w-[28rem] sm:flex-none sm:shrink xl:h-[8.5rem] xl:w-[30rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
                   :disabled="!upcoming.length"
                   data-guia="vivo-siguiente"
                   :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
                   @click="next"
                 >
-                  <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch overflow-hidden py-1.5 max-sm:py-0">
+                  <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
                     <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
                       <!-- One arrow: the key's, which also says how to do it. -->
                       Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
@@ -1743,7 +1768,7 @@ function saveAsService() {
                     </span>
                     <span v-else class="text-sm opacity-90">Es la última pantalla</span>
                   </span>
-                  <span v-if="nextUp" class="w-56 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 xl:w-64 max-sm:w-full">
+                  <span v-if="nextUp" class="w-48 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 xl:w-52 max-sm:w-full">
                     <CultoScreen :screen="nextUp.s.screen" />
                   </span>
                 </button>
@@ -1752,6 +1777,16 @@ function saveAsService() {
           </template>
         </CultoPanel>
       </div>
+
+      <CultoResizeHandle
+        v-if="isLarge"
+        v-model="vivoLayout.asideWidth"
+        label="Ancho del orden del culto"
+        :min="ASIDE_MIN"
+        :max="asideMax"
+        :initial="ASIDE_WIDTH"
+        reverse
+      />
 
       <aside v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" aria-label="Culto">
         <!-- The time of day and, beside it, how long the service has gone on,
