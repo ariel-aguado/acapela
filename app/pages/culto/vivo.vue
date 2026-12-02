@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { StorageSerializers } from "@vueuse/core";
+import { createReusableTemplate, StorageSerializers } from "@vueuse/core";
 
 import type { ShortcutGroup } from "~/components/app/shortcuts-help.vue";
 import type { InsertWhere } from "~/components/culto/insert-dialog.vue";
@@ -821,6 +821,9 @@ const { connected } = useProjectorSender(liveState);
 // is a second screen with its own content; the projector goes there.
 const secondScreen = useSecondScreen();
 const isLarge = useMediaQuery("(min-width: 1024px)");
+/** The congregation's controls (the remote, the QR, the link): in the header
+ * on a computer, under «Anterior» and «Siguiente» on a phone. */
+const [DefineCongregation, Congregation] = createReusableTemplate();
 
 // On a computer, the order of the service beside the screen on air, with a
 // line between them dragged to give one more room (as in the editor); kept
@@ -973,6 +976,31 @@ const elapsed = computed(() => {
 function restartElapsed() {
   startedAt.value = Date.now();
 }
+
+// ------------------------------------------------------------ the bar on a phone
+
+// On a phone, once the header has scrolled away, a bar of one row stays at
+// the top with the time, the projector, the link, the way to the order and
+// «Insertar» (NN/g, sticky headers: small, opaque, no motion; always there,
+// not hidden on scrolling down, since this is a console used live).
+const headerRef = useTemplateRef<HTMLElement>("headerRef");
+const headerVisible = useElementVisibility(headerRef);
+const showBar = computed(() => !isLarge.value && flat.value.length > 0 && !headerVisible.value);
+/** «Orden»: the page goes to the order, with the element on air in the middle. */
+function goToOrder() {
+  const id = live.value?.itemId;
+  const row = id
+    ? orderNav.value?.querySelector<HTMLElement>(`[data-order-item="${CSS.escape(id)}"]`)
+    : null;
+  (row ?? orderNav.value)?.scrollIntoView({
+    block: "center",
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+  });
+}
+/** The time of day and the stopwatch, small: in the header and the bar on a phone. */
+const [DefineClock, Clock] = createReusableTemplate();
 
 // ------------------------------------------------------------ keyboard
 
@@ -1191,9 +1219,177 @@ function saveAsService() {
 
 <template>
   <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-muted text-default">
+    <DefineCongregation>
+      <!-- The congregation: the remote, the QR and the link, with the phones
+      that follow the service next to them. -->
+      <div
+        v-if="!quick"
+        class="flex items-center gap-2 max-lg:w-full"
+        role="group"
+        aria-label="La congregación"
+      >
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="lg"
+          icon="i-tabler-device-mobile-cog"
+          :aria-label="remoteConnected ? 'Mando conectado' : 'Mando en el teléfono'"
+          :title="remoteConnected ? 'Mando conectado: el teléfono de quien dirige pasa las pantallas' : 'Usar el teléfono como mando'"
+          data-remote-button
+          data-guia="vivo-mando"
+          @click="openRemote()"
+        >
+          <span v-if="remoteConnected" class="size-2 rounded-full bg-success" />
+        </UButton>
+        <UButton
+          :color="showQr ? 'primary' : 'neutral'"
+          :variant="showQr ? 'soft' : 'outline'"
+          size="lg"
+          icon="i-tabler-qrcode"
+          :aria-pressed="showQr"
+          data-guia="vivo-qr"
+          :aria-label="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar el código QR en la pantalla'"
+          :title="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar en la pantalla el código QR para seguir el culto en el teléfono'"
+          @click="toggleQr"
+        >
+          <UKbd value="Q" class="kbd-hint" />
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="lg"
+          icon="i-tabler-share"
+          aria-label="Compartir el enlace del culto"
+          title="Compartir el enlace del culto: WhatsApp, copiar, el código QR"
+          data-guia="vivo-compartir"
+          data-share-button
+          @click="showShare = true"
+        />
+        <span
+          v-if="roomCode"
+          class="ms-auto inline-flex items-center gap-1.5 ps-1 text-sm font-semibold lg:ms-0"
+          :class="phones !== null ? 'text-primary' : 'opacity-60'"
+          role="status"
+          data-phones
+          :title="phones !== null ? `${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto (sala ${roomCode})` : 'Sin conexión con el servidor de salas: los teléfonos siguen con el programa, sin la marca de lo que se proyecta'"
+        >
+          <UIcon name="i-tabler-users" class="size-4" />
+          <span class="tabular-nums" aria-hidden="true">{{ phones ?? '–' }}</span>
+          <span class="text-xs font-normal text-muted lg:hidden" aria-hidden="true">{{ phones === null ? 'sin conexión' : phones === 1 ? 'sigue el culto' : 'siguen el culto' }}</span>
+          <span class="sr-only">{{ phones === null ? 'Teléfonos sin conexión' : phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
+        </span>
+      </div>
+    </DefineCongregation>
+    <DefineClock>
+      <!-- The time of day over the stopwatch; a tap offers putting it at zero. -->
+      <UPopover :content="{ align: 'start', sideOffset: 6 }">
+        <button
+          type="button"
+          class="flex shrink-0 flex-col rounded-item px-1.5 py-0.5 text-start leading-tight tabular-nums hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+          :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
+        >
+          <span class="text-sm font-bold">{{ clock }}</span>
+          <span class="flex items-center gap-1 text-xs text-muted">
+            <UIcon name="i-tabler-stopwatch" class="size-3.5" aria-hidden="true" />
+            <span role="timer">{{ elapsed }}</span>
+          </span>
+        </button>
+        <template #content>
+          <div class="flex items-center gap-3 p-3">
+            <div class="flex flex-col gap-1">
+              <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Transcurrido</span>
+              <span class="text-2xl font-semibold tabular-nums leading-none">{{ elapsed }}</span>
+            </div>
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-tabler-restore"
+              label="Poner en cero"
+              @click="restartElapsed"
+            />
+          </div>
+        </template>
+      </UPopover>
+    </DefineClock>
+    <!-- On a phone, once the header has scrolled away: one row at the top with
+      the time, the projector, the link, the order and «Insertar». -->
+    <div
+      v-if="showBar"
+      class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default px-2 pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
+      role="toolbar"
+      aria-label="Controles del culto en vivo"
+    >
+      <Clock />
+      <span class="flex-1" />
+      <UDropdownMenu
+        v-if="secondScreen.native && secondScreen.status.value.showing"
+        :items="[[{ label: 'Quitar del televisor', icon: 'i-tabler-cast-off', color: 'error', onSelect: () => secondScreen.hide() }]]"
+      >
+        <UButton
+          color="success"
+          variant="soft"
+          icon="i-tabler-cast"
+          square
+          class="relative"
+          aria-label="En el televisor"
+        >
+          <span class="absolute end-1 top-1 size-2 rounded-full bg-success" aria-hidden="true" />
+        </UButton>
+      </UDropdownMenu>
+      <UButton
+        v-else
+        color="neutral"
+        variant="outline"
+        :icon="secondScreen.native ? 'i-tabler-cast' : 'i-tabler-device-desktop-share'"
+        square
+        class="relative"
+        :aria-label="secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector')"
+        @click="openProjector"
+      >
+        <span
+          class="absolute end-1 top-1 size-2 rounded-full"
+          :class="connected ? 'bg-success' : 'bg-inverted/30'"
+          aria-hidden="true"
+        />
+      </UButton>
+      <UButton
+        v-if="!quick"
+        color="neutral"
+        variant="outline"
+        icon="i-tabler-share"
+        square
+        aria-label="Compartir el enlace del culto"
+        @click="showShare = true"
+      />
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-tabler-list-numbers"
+        :label="quick ? 'Lista' : 'Orden'"
+        :aria-label="quick ? 'Ir a la lista de lo proyectado' : 'Ir al orden del culto'"
+        @click="goToOrder"
+      />
+      <UButton
+        v-if="quick"
+        icon="i-tabler-hash"
+        label="Himno"
+        aria-label="Ir al himno"
+        @click="showGoTo = true"
+      />
+      <UButton
+        :color="quick ? 'neutral' : 'primary'"
+        :variant="quick ? 'outline' : 'solid'"
+        icon="i-tabler-plus"
+        :label="quick ? undefined : 'Insertar'"
+        :square="quick"
+        aria-label="Insertar"
+        @click="showInsert = true"
+      />
+    </div>
     <!-- The header in groups (NN/g: proximity and common region; visibility
       of system status next to the control it belongs to):
-      1. where you are: back, EN VIVO (and on a phone, nothing else);
+      1. where you are: back, EN VIVO (and on a phone the time and the
+         stopwatch, which on a computer have their panel);
       2. what is projected: the service's name and date;
       3. the projection: the projector or TV, with its state on the button,
          and «Presentar aquí»;
@@ -1201,7 +1397,7 @@ function saveAsService() {
          phones follow;
       5. the action: «Insertar» (on a phone, as wide as the thumb reaches).
       On a computer the groups flow in one bar, as before. -->
-    <header class="flex flex-wrap items-center gap-2 px-3 py-2 bg-default border-b border-default">
+    <header ref="headerRef" class="flex flex-wrap items-center gap-2 px-3 py-2 bg-default border-b border-default">
       <div class="flex w-full items-center gap-2 lg:contents">
         <UButton
           v-if="quick"
@@ -1222,6 +1418,7 @@ function saveAsService() {
           label="Editar"
         />
         <span class="flex-1 lg:hidden" />
+        <Clock v-if="!isLarge" />
         <UBadge
           color="error"
           variant="soft"
@@ -1325,65 +1522,7 @@ function saveAsService() {
           </template>
         </UButton>
       </div>
-      <!-- The congregation: the remote, the QR and the link, with the phones
-        that follow the service next to them. -->
-      <div
-        v-if="!quick"
-        class="flex items-center gap-2 max-lg:w-full"
-        role="group"
-        aria-label="La congregación"
-      >
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-device-mobile-cog"
-          :aria-label="remoteConnected ? 'Mando conectado' : 'Mando en el teléfono'"
-          :title="remoteConnected ? 'Mando conectado: el teléfono de quien dirige pasa las pantallas' : 'Usar el teléfono como mando'"
-          data-remote-button
-          data-guia="vivo-mando"
-          @click="openRemote()"
-        >
-          <span v-if="remoteConnected" class="size-2 rounded-full bg-success" />
-        </UButton>
-        <UButton
-          :color="showQr ? 'primary' : 'neutral'"
-          :variant="showQr ? 'soft' : 'outline'"
-          size="lg"
-          icon="i-tabler-qrcode"
-          :aria-pressed="showQr"
-          data-guia="vivo-qr"
-          :aria-label="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar el código QR en la pantalla'"
-          :title="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar en la pantalla el código QR para seguir el culto en el teléfono'"
-          @click="toggleQr"
-        >
-          <UKbd value="Q" class="kbd-hint" />
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-share"
-          aria-label="Compartir el enlace del culto"
-          title="Compartir el enlace del culto: WhatsApp, copiar, el código QR"
-          data-guia="vivo-compartir"
-          data-share-button
-          @click="showShare = true"
-        />
-        <span
-          v-if="roomCode"
-          class="ms-auto inline-flex items-center gap-1.5 ps-1 text-sm font-semibold lg:ms-0"
-          :class="phones !== null ? 'text-primary' : 'opacity-60'"
-          role="status"
-          data-phones
-          :title="phones !== null ? `${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto (sala ${roomCode})` : 'Sin conexión con el servidor de salas: los teléfonos siguen con el programa, sin la marca de lo que se proyecta'"
-        >
-          <UIcon name="i-tabler-users" class="size-4" />
-          <span class="tabular-nums" aria-hidden="true">{{ phones ?? '–' }}</span>
-          <span class="text-xs font-normal text-muted lg:hidden" aria-hidden="true">{{ phones === null ? 'sin conexión' : phones === 1 ? 'sigue el culto' : 'siguen el culto' }}</span>
-          <span class="sr-only">{{ phones === null ? 'Teléfonos sin conexión' : phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
-        </span>
-      </div>
+      <Congregation v-if="isLarge" />
       <!-- The action: going to a hymn (free projection) and inserting. -->
       <div class="flex w-full items-center gap-2 lg:contents">
         <!-- Free projection: going to a hymn is the usual step, as it was in
@@ -1773,6 +1912,9 @@ function saveAsService() {
                   </span>
                 </button>
               </div>
+              <!-- On a phone the congregation's controls come here, under
+                «Anterior» and «Siguiente», next to what they act on. -->
+              <Congregation v-if="!isLarge" />
             </div>
           </template>
         </CultoPanel>
@@ -1791,7 +1933,12 @@ function saveAsService() {
       <aside v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" aria-label="Culto">
         <!-- The time of day and, beside it, how long the service has gone on,
           as a stopwatch to the second. -->
-        <CultoPanel title="Hora" icon="i-tabler-clock" body-class="grid grid-cols-2 divide-x divide-muted py-3">
+        <CultoPanel
+          v-if="isLarge"
+          title="Hora"
+          icon="i-tabler-clock"
+          body-class="grid grid-cols-2 divide-x divide-muted py-3"
+        >
           <div class="flex flex-col gap-1 px-4">
             <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
             <span class="text-4xl font-semibold tabular-nums leading-none">{{ clock }}</span>
