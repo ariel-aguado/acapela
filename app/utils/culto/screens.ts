@@ -1,6 +1,6 @@
 import type { Slide } from "~/utils/slides";
 import type { VerseRow } from "~~/lib/bible";
-import type { Background, FieldStyle, Look, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
+import type { Background, FieldStyle, Look, NoticeKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
 
 import type { PageItem } from "./paginate";
 
@@ -52,6 +52,8 @@ export type Screen
     columns?: boolean;
     /** A background of its own, over its element's (a Markdown slide's `background:`). */
     background?: Background;
+    /** Made from an announcement template: its kind, for its look (.page--nt-<kind>). */
+    notice?: NoticeKind;
     look?: Look;
   }
   | {
@@ -95,7 +97,10 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   const align = screen.align
     ? ` page--align-${screen.align}`
     : "";
-  const parts = [`<div class="page page--${screen.layout}${align}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
+  const notice = screen.notice
+    ? ` page--nt page--nt-${screen.notice}`
+    : "";
+  const parts = [`<div class="page page--${screen.layout}${align}${notice}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
   if (screen.eyebrow)
     parts.push(`<p class="page-eyebrow"${fieldStyle(screen.styles?.eyebrow)}>${escapeHtml(screen.eyebrow)}</p>`);
   parts.push(`<div class="page-main">`);

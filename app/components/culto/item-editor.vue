@@ -8,7 +8,7 @@ import { importSlides, markdownDownload, talksFromFiles } from "~/utils/culto/im
 import { deckTitle, parseDeck, slideAtLine } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
 import { itemLook, rowTitle, screenMoment } from "~/utils/culto/moment";
-import { DEFAULT_TRANSITIONS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
+import { DEFAULT_TRANSITIONS, NOTICE_KIND_LABELS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
 
 // The fields of one element of the service, by kind. Every change is saved
 // at once (the store writes to this device) and the screens re-flow.
@@ -654,6 +654,23 @@ onMounted(() => {
           <CultoMarkdownGuide />
         </template>
       </USlideover>
+    </CultoEditorBlock>
+
+    <!-- An announcement from a template: its name and its fields. -->
+    <CultoEditorBlock
+      v-else-if="item.kind === 'screen' && item.notice"
+      :icon="itemLook(item).icon"
+      :title="`Anuncio · ${NOTICE_KIND_LABELS[item.notice.kind]}`"
+    >
+      <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <UFormField label="Etiqueta" help="Arriba, en letra pequeña.">
+          <UInput v-model="eyebrow" size="lg" class="w-full" />
+        </UFormField>
+        <UFormField :label="item.notice.kind === 'event' ? 'Nombre de la actividad' : 'Título'">
+          <UInput v-model="title" size="lg" class="w-full" />
+        </UFormField>
+      </div>
+      <CultoNoticeEditor :notice="item.notice" @update="n => set({ notice: n })" />
     </CultoEditorBlock>
 
     <!-- Screen -->

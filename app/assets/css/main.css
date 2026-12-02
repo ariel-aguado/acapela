@@ -173,7 +173,7 @@
 /* The name "Acapela" is set in the lyric face (Literata): the brand reads
    like a hymnal while the interface stays in Inter. */
 .wordmark {
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
   font-weight: 600;
   letter-spacing: -0.005em;
 }
@@ -188,9 +188,16 @@
   color: #fff;
 }
 
+/* The faces, by purpose (the three defaults; the others are options in
+   Ajustes and in the church's look, never removed):
+   - Inter: the interface (--font-sans, --font-display) and the projector;
+   - Literata: the lyrics (--font-lyric) and the brand (--font-brand: the
+     wordmark, the landing's titles, quotes on the screens), fixed;
+   - Atkinson Hyperlegible: the interface for low vision, by choice. */
 @theme {
   --font-display: "Inter", sans-serif;
   --font-lyric: "Literata", Georgia, "Times New Roman", serif;
+  --font-brand: "Literata", Georgia, serif;
 }
 
 /* Reading settings (see use-reading-preferences.ts, set on <html> by

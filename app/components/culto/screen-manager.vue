@@ -3,7 +3,7 @@ import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens, ManagedScreen } from "~/composables/use-culto-screens";
 
-import { itemLook } from "~/utils/culto/moment";
+import { itemLook, rowTitle } from "~/utils/culto/moment";
 
 // The screens of one element, as in SúperBiblia's screen manager (drag to
 // change their order, hide one, join it to the previous one, or start a new
@@ -16,6 +16,8 @@ const props = defineProps<{
   entry: ItemScreens;
   /** The element after this one, for «Siguiente». */
   next?: ItemScreens | null;
+  /** The element before this one, for «Anterior» (always there to go back). */
+  prev?: ItemScreens | null;
 }>();
 const emit = defineEmits<{
   /** Choose the next element. */
@@ -202,6 +204,12 @@ const waiting = computed(() => {
 const nextLook = computed(() => (props.next
   ? itemLook(props.next.item)
   : null));
+const prevLook = computed(() => (props.prev
+  ? itemLook(props.prev.item)
+  : null));
+const prevTitle = computed(() => (props.prev
+  ? rowTitle(props.prev)
+  : ""));
 const nextTitle = computed(() => {
   const n = props.next;
   if (!n)
@@ -315,7 +323,7 @@ const nextTitle = computed(() => {
           title="Restablecer orden, cortes y ocultas"
           @click="culto.resetScreens(itemId)"
         />
-        <template v-if="entry.all.length > 1">
+        <template v-if="entry.all.length > 1 || prev || next">
           <UButton
             size="xs"
             color="neutral"
@@ -323,9 +331,9 @@ const nextTitle = computed(() => {
             square
             class="bg-white/10 text-white hover:bg-white/18 disabled:bg-white/5 disabled:text-white/30 disabled:opacity-100"
             icon="i-tabler-chevron-left"
-            aria-label="Pantalla anterior"
-            :disabled="atStart"
-            @click="step(-1, false)"
+            :aria-label="atStart ? 'Elemento anterior' : 'Pantalla anterior'"
+            :disabled="atStart && !prev"
+            @click="stepAcross(-1)"
           />
           <UButton
             size="xs"
@@ -334,9 +342,9 @@ const nextTitle = computed(() => {
             square
             class="bg-white/10 text-white hover:bg-white/18 disabled:bg-white/5 disabled:text-white/30 disabled:opacity-100"
             icon="i-tabler-chevron-right"
-            aria-label="Pantalla siguiente"
-            :disabled="atEnd"
-            @click="step(1, false)"
+            :aria-label="atEnd ? 'Elemento siguiente' : 'Pantalla siguiente'"
+            :disabled="atEnd && !next"
+            @click="stepAcross(1)"
           />
         </template>
       </div>
@@ -402,13 +410,15 @@ const nextTitle = computed(() => {
       </p>
     </div>
 
-    <div v-if="next" class="px-3 pb-3">
-      <!-- The next element, as in the presenter: its own row across the
-        whole width, with its first screen large enough to read. -->
+    <!-- Back and forward through the service, as in the presenter: the next
+      element across the whole width, with its first screen large enough to
+      read, and under it a slim «Anterior», always there (even on the last
+      element), so the whole service can be walked back to its start. -->
+    <div v-if="next || prev" class="flex flex-col gap-2 px-3 pb-3">
       <button
         v-if="next"
         type="button"
-        class="group flex w-full items-stretch gap-3 rounded-item bg-white/8 p-2 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
+        class="group flex min-w-0 items-stretch gap-3 rounded-item bg-white/8 p-2 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
         :aria-label="`Siguiente: ${nextLook?.label} · ${nextTitle}`"
         @click="emit('next')"
       >
@@ -433,6 +443,18 @@ const nextTitle = computed(() => {
             <CultoMomentTile :item="next.item" />
           </span>
         </span>
+      </button>
+      <button
+        v-if="prev"
+        type="button"
+        class="flex min-w-0 items-center gap-2.5 rounded-item bg-white/8 px-3 py-2 text-start text-sm text-white/80 ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:text-white hover:ring-white/25"
+        :aria-label="`Anterior: ${prevLook?.label} · ${prevTitle}`"
+        @click="emit('prev')"
+      >
+        <UIcon name="i-tabler-arrow-left" class="size-4.5 shrink-0" aria-hidden="true" />
+        <span class="shrink-0 font-bold">Anterior</span>
+        <CultoMomentTile :item="prev.item" size="sm" />
+        <span class="min-w-0 truncate">{{ prevTitle }}</span>
       </button>
     </div>
   </section>

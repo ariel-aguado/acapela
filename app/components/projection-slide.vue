@@ -156,7 +156,7 @@ onMounted(async () => {
   left: 0;
   transform-origin: top left;
   /* The church's theme (utils/culto/look.ts), never the interface font. */
-  font-family: var(--proj-font, "Inter", sans-serif);
+  font-family: var(--proj-font, var(--font-sans));
   color: var(--proj-fg, #fff);
 }
 .projection-bg {

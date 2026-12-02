@@ -18,11 +18,11 @@ export type ReadingFont = typeof READING_FONTS[number]["value"];
 
 export const APP_FONTS = [
   { value: "inter", label: "Inter", family: "'Inter', sans-serif" },
+  { value: "atkinson", label: "Atkinson", family: "'Atkinson Hyperlegible', sans-serif" },
   { value: "sistema", label: "Sistema", family: "ui-sans-serif, system-ui, sans-serif" },
   { value: "figtree", label: "Figtree", family: "'Figtree', sans-serif" },
   { value: "roboto", label: "Roboto", family: "'Roboto', sans-serif" },
   { value: "open-sans", label: "Open Sans", family: "'Open Sans', sans-serif" },
-  { value: "atkinson", label: "Atkinson", family: "'Atkinson Hyperlegible', sans-serif" },
 ] as const;
 export type AppFont = typeof APP_FONTS[number]["value"];
 

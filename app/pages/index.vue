@@ -701,7 +701,7 @@ const OWN = [
   color: #f4b740;
 }
 .hero__title {
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
   font-weight: 700;
   font-size: clamp(2.5rem, 7vw, 4.25rem);
   line-height: 1.02;
@@ -715,7 +715,7 @@ const OWN = [
   white-space: nowrap;
 }
 .hero__sub {
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
   font-size: 1.2rem;
   line-height: 1.35;
 }
@@ -800,7 +800,7 @@ const OWN = [
 }
 .cta__title {
   display: block;
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
   font-weight: 600;
   font-size: 1.05rem;
   line-height: 1.25;
@@ -860,7 +860,7 @@ const OWN = [
 }
 .section__title {
   margin-top: 0.75rem;
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
   font-weight: 700;
   font-size: clamp(1.9rem, 3.2vw, 2.75rem);
   line-height: 1.1;

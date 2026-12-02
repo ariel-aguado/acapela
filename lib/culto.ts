@@ -17,12 +17,13 @@ export type Background
 export type ProjectionFont = "inter" | "literata" | "roboto-serif" | "merriweather" | "roboto" | "open-sans" | "figtree" | "atkinson";
 
 export const PROJECTION_FONTS: { id: ProjectionFont; label: string; css: string }[] = [
+  // The three defaults first (Inter, Literata, Atkinson), then the rest.
   { id: "inter", label: "Inter", css: "\"Inter\", sans-serif" },
+  { id: "literata", label: "Literata", css: "\"Literata\", Georgia, serif" },
+  { id: "atkinson", label: "Atkinson Hyperlegible", css: "\"Atkinson Hyperlegible\", sans-serif" },
   { id: "figtree", label: "Figtree", css: "\"Figtree\", sans-serif" },
   { id: "open-sans", label: "Open Sans", css: "\"Open Sans\", sans-serif" },
   { id: "roboto", label: "Roboto", css: "\"Roboto\", sans-serif" },
-  { id: "atkinson", label: "Atkinson Hyperlegible", css: "\"Atkinson Hyperlegible\", sans-serif" },
-  { id: "literata", label: "Literata", css: "\"Literata\", Georgia, serif" },
   { id: "roboto-serif", label: "Roboto Serif", css: "\"Roboto Serif\", Georgia, serif" },
   { id: "merriweather", label: "Merriweather", css: "\"Merriweather\", Georgia, serif" },
 ];
@@ -194,8 +195,84 @@ export type MomentPart
     reference: string;
   };
 
+/**
+ * An announcement made from a template («Anuncios»): its fields, not free
+ * text, so it is laid out with the church's look and split across screens
+ * by itself (app/utils/culto/notices.ts). Its element's eyebrow and title
+ * are its label and name; its body is made from these.
+ */
+export type EventNotice = {
+  kind: "event";
+  /** A Tabler icon of NOTICE_EVENT_ICONS. */
+  icon: string;
+  /** yyyy-mm-dd; empty until chosen. */
+  date: string;
+  /** yyyy-mm-dd, for an event of several days (a camp, a retreat). */
+  endDate?: string;
+  /** "18:00", or free text ("Después del culto"). */
+  time?: string;
+  place?: string;
+  detail?: string;
+};
+/** People to pray for, grouped by what for. */
+export type PrayerNotice = {
+  kind: "prayer";
+  groups: { id: string; reason: string; icon?: string; names: string }[];
+};
+/** Birthdays and wedding anniversaries of the week. */
+export type BirthdayNotice = {
+  kind: "birthdays";
+  /** date: "mm-dd". */
+  people: { id: string; name: string; date: string; anniversary?: boolean }[];
+};
+export type Notice = EventNotice | PrayerNotice | BirthdayNotice;
+export type NoticeKind = Notice["kind"];
+
+export const NOTICE_KIND_LABELS: Record<NoticeKind, string> = {
+  event: "Evento",
+  prayer: "Oración",
+  birthdays: "Cumpleaños",
+};
+
+/** What an event is, by its icon: a church's usual activities. */
+export const NOTICE_EVENT_ICONS: { icon: string; label: string }[] = [
+  { icon: "calendar-event", label: "Actividad" },
+  { icon: "calendar-star", label: "Evento" },
+  { icon: "users-group", label: "Reunión" },
+  { icon: "woman", label: "Damas" },
+  { icon: "man", label: "Varones" },
+  { icon: "users", label: "Jóvenes" },
+  { icon: "mood-kid", label: "Niños" },
+  { icon: "book", label: "Estudio bíblico" },
+  { icon: "pray", label: "Oración" },
+  { icon: "moon-stars", label: "Vigilia" },
+  { icon: "flame", label: "Ayuno" },
+  { icon: "droplet", label: "Bautismo" },
+  { icon: "tools-kitchen-2", label: "Compartir" },
+  { icon: "tent", label: "Campamento" },
+  { icon: "bus", label: "Salida" },
+  { icon: "heart-handshake", label: "Visitas" },
+  { icon: "music", label: "Canto" },
+  { icon: "school", label: "Escuela" },
+  { icon: "building-church", label: "Culto especial" },
+  { icon: "gift", label: "Celebración" },
+];
+
+/** What people are prayed for, with an icon each; free text is also fine. */
+export const PRAYER_REASONS: { icon: string; label: string }[] = [
+  { icon: "stethoscope", label: "Salud" },
+  { icon: "home", label: "Familia" },
+  { icon: "plane", label: "Viaje" },
+  { icon: "briefcase", label: "Trabajo" },
+  { icon: "baby-carriage", label: "Embarazo" },
+  { icon: "school", label: "Estudios" },
+  { icon: "heart", label: "Consuelo" },
+];
+
 export type ScreenItem = ItemBase & {
   kind: "screen";
+  /** Made from an announcement template: its body comes from here. */
+  notice?: Notice;
   layout: ScreenLayout;
   moment?: ScreenMoment;
   /** How its text lines up; none: centred for a title, to the left otherwise. */

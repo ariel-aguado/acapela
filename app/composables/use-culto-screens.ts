@@ -8,6 +8,7 @@ import type { Song } from "~~/lib/types";
 import { drawDiagrams } from "~/utils/culto/diagram";
 import { resolveLook } from "~/utils/culto/look";
 import { parseDeck, slidePage } from "~/utils/culto/markdown";
+import { noticePieces } from "~/utils/culto/notices";
 import { paginate } from "~/utils/culto/paginate";
 import { passageKey } from "~/utils/culto/program";
 import { PAGE_BODY_PX, renderPage, textPieces, versePieces } from "~/utils/culto/screens";
@@ -255,13 +256,21 @@ async function screenPages(item: ScreenItem, theme: ProjectionTheme, prefix = ""
     align: item.align,
     styles: item.styles,
   };
-  if (item.layout !== "text" || !item.body.trim()) {
+  // An announcement made from a template: its body from its fields.
+  const pieces = item.notice
+    ? noticePieces(item.notice, `${item.id}:${prefix}`)
+    : item.layout === "text" && item.body.trim()
+      ? textPieces(item.body, `${item.id}:${prefix}`)
+      : [];
+  if (!pieces.length) {
     return [
       { key: `${prefix}p0`, screen: base, natural: 0 },
     ];
   }
+  if (item.notice)
+    base.notice = item.notice.kind;
   const font = resolveLook(theme, item).font;
-  const pages = await paginatePage(base, withBreaks(textPieces(item.body, `${item.id}:${prefix}`), item.breaks), font);
+  const pages = await paginatePage(base, withBreaks(pieces, item.breaks), font);
   return pages.map((page, i) => ({
     ...pageMeta(page, i),
     natural: i,

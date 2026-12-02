@@ -1,7 +1,7 @@
 import type { CultoItem, ScreenItem, ScreenMoment, SectionMoment } from "~~/lib/culto";
 
 import { normalizeLyric } from "~/utils/lyric-match";
-import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
+import { NOTICE_KIND_LABELS, SCREEN_MOMENT_LABELS } from "~~/lib/culto";
 
 /**
  * How an element of a service is told apart in its order, in three layers
@@ -37,6 +37,12 @@ const SCREEN_LOOK: Record<ScreenMoment, { tone: MomentTone; icon: string }> = {
   other: { tone: "plain", icon: "i-tabler-presentation" },
 };
 
+const NOTICE_TILE_ICONS = {
+  event: "i-tabler-calendar-event",
+  prayer: "i-tabler-pray",
+  birthdays: "i-tabler-cake",
+} as const;
+
 /** Words that give a screen's moment away, for screens without one. */
 const CLUES: [ScreenMoment, RegExp][] = [
   ["supper", /santa cena|cena del senor|memoria de mi/],
@@ -68,6 +74,13 @@ export function itemLook(item: CultoItem): ItemLook {
     case "markdown":
       return { label: "Diapositivas", tone: "plain", icon: "i-tabler-markdown" };
     default: {
+      // An announcement from a template: by its kind (an event by its own icon).
+      if (item.notice) {
+        const icon = item.notice.kind === "event"
+          ? `i-tabler-${item.notice.icon || "calendar-event"}`
+          : NOTICE_TILE_ICONS[item.notice.kind];
+        return { label: NOTICE_KIND_LABELS[item.notice.kind], tone: "plain", icon };
+      }
       const moment = screenMoment(item);
       const look = SCREEN_LOOK[moment];
       const label = moment === "other"

@@ -133,7 +133,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   color: var(--proj-fg, #fff);
-  font-family: var(--proj-font, "Inter", sans-serif);
+  font-family: var(--proj-font, var(--font-sans));
   text-shadow: var(--proj-shadow, var(--proj-outline));
 }
 /* The outline is in em: each text works it out with its own size (on .page
@@ -195,7 +195,7 @@ onMounted(async () => {
   font-size: 140px;
 }
 .page--quote .page-title {
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
   font-weight: 600;
   font-size: 110px;
 }
@@ -292,7 +292,7 @@ onMounted(async () => {
   margin-bottom: 0.42em;
   padding-inline-start: 0.6em;
   border-inline-start: 0.12em solid var(--proj-accent, currentColor);
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
 }
 .page-body code {
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -401,5 +401,184 @@ onMounted(async () => {
   font-size: 32px;
   font-weight: 600;
   opacity: 0.8;
+}
+/* Announcements made from a template (app/utils/culto/notices.ts): pieces
+   of a text page, drawn here over the church's letter and accent. Sizes in
+   em of the body's letter, so «Tamaño de letra» scales them too. */
+/* The accent as a background under white text: darkened, since a church's
+   accent may be white (the default) or light. */
+.page--nt {
+  --nt-accent-ink: color-mix(in oklab, var(--proj-accent, #715de3) 45%, #17142b);
+}
+.nt-ico {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* An event: the screen is its own, so larger than a text page; a calendar
+   leaf beside its kind, time and place. */
+.page--nt-event .page-title {
+  font-size: 104px;
+  line-height: 1.1;
+}
+.page--nt-event .page-body {
+  font-size: calc(var(--page-body, 62px) * 1.3);
+}
+.page--nt-event .page-body .nt-event {
+  gap: 1.1em;
+}
+.page-body .nt-event {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin-bottom: 0.5em;
+}
+.page-body .nt-cal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 3.6em;
+  overflow: hidden;
+  border-radius: 0.35em;
+  background: #fff;
+  color: #17142b;
+  box-shadow: 0 0.25em 0.8em rgb(0 0 0 / 0.35);
+  text-shadow: none;
+  line-height: 1;
+}
+.page-body .nt-cal-month {
+  align-self: stretch;
+  padding: 0.22em 0.4em 0.18em;
+  background: var(--nt-accent-ink);
+  color: #fff;
+  font-size: 0.62em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.page-body .nt-cal-day {
+  padding: 0.12em 0.3em 0;
+  font-size: 2.1em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.page-body .nt-cal--range .nt-cal-day {
+  font-size: 1.5em;
+  padding-top: 0.25em;
+}
+.page-body .nt-cal-week {
+  padding: 0.1em 0.4em 0.45em;
+  font-size: 0.5em;
+  font-weight: 600;
+  opacity: 0.7;
+}
+/* No day yet: the event's icon on the leaf, in the darkened accent (the
+   accent itself may be white, like the leaf). */
+.page-body .nt-cal--icon {
+  justify-content: center;
+  min-height: 3.6em;
+  color: var(--nt-accent-ink);
+}
+.page-body .nt-cal--icon .nt-ico {
+  width: 2em;
+  height: 2em;
+}
+.page-body .nt-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2em;
+}
+.page-body .nt-info > p {
+  margin: 0;
+}
+.page-body .nt-kind,
+.page-body .nt-line,
+.page-body .nt-reason,
+.page-body .nt-person {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.page-body .nt-kind {
+  align-self: flex-start;
+  margin-bottom: 0.15em !important;
+  padding: 0.18em 0.6em 0.18em 0.45em;
+  border-radius: 999px;
+  background: var(--nt-accent-ink);
+  color: #fff;
+  font-size: 0.6em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.page-body .nt-line .nt-ico {
+  color: var(--proj-accent, currentColor);
+}
+.page-body .nt-detail {
+  font-size: 0.8em;
+  font-weight: 500;
+}
+/* Dark on white, or white on the accent: no outline inside. */
+.page-body .nt-cal *,
+.page-body .nt-kind,
+.page-body .nt-kind * {
+  text-shadow: none;
+}
+/* People to pray for: each reason with its names after it. */
+.page-body .nt-group {
+  margin-bottom: 0.45em;
+}
+.page-body .nt-reason {
+  margin: 0 0 0.12em;
+  color: var(--proj-accent, inherit);
+  font-size: 0.72em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.page-body .nt-group.cont .nt-reason::after {
+  content: "(sigue)";
+  opacity: 0.7;
+  font-size: 0.8em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.page-body .nt-names {
+  margin: 0;
+}
+.page-body .nt-name {
+  white-space: nowrap;
+}
+.page-body .nt-name:not(:last-child)::after {
+  content: " ·";
+  opacity: 0.6;
+}
+/* Birthdays: the day, a cake (a heart for a wedding), the name. */
+.page-body .nt-person {
+  margin: 0 0 0.3em;
+}
+.page-body .nt-person .nt-ico {
+  color: var(--proj-accent, currentColor);
+}
+.page-body .nt-pdate {
+  flex-shrink: 0;
+  min-width: 3.4em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.page-body .nt-pname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

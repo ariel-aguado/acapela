@@ -123,7 +123,7 @@ watch(shownKey, () => {
   background: #fff;
   color: #17142b;
   box-shadow: 0 1cqw 3cqw rgb(0 0 0 / 0.35);
-  font-family: Inter, sans-serif;
+  font-family: var(--font-sans);
 }
 .live-qr__code {
   width: 15cqw;
