@@ -1719,7 +1719,7 @@ function saveAsService() {
                   :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
                   @click="next"
                 >
-                  <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch overflow-hidden py-1.5 max-sm:py-0">
+                  <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
                     <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
                       <!-- One arrow: the key's, which also says how to do it. -->
                       Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
