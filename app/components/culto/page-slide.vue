@@ -133,7 +133,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   color: var(--proj-fg, #fff);
-  font-family: var(--proj-font, "Inter", sans-serif);
+  font-family: var(--proj-font, var(--font-sans));
   text-shadow: var(--proj-shadow, var(--proj-outline));
 }
 /* The outline is in em: each text works it out with its own size (on .page
@@ -195,7 +195,7 @@ onMounted(async () => {
   font-size: 140px;
 }
 .page--quote .page-title {
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
   font-weight: 600;
   font-size: 110px;
 }
@@ -292,7 +292,7 @@ onMounted(async () => {
   margin-bottom: 0.42em;
   padding-inline-start: 0.6em;
   border-inline-start: 0.12em solid var(--proj-accent, currentColor);
-  font-family: "Literata", Georgia, serif;
+  font-family: var(--font-brand);
 }
 .page-body code {
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;

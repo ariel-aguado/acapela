@@ -17,12 +17,13 @@ export type Background
 export type ProjectionFont = "inter" | "literata" | "roboto-serif" | "merriweather" | "roboto" | "open-sans" | "figtree" | "atkinson";
 
 export const PROJECTION_FONTS: { id: ProjectionFont; label: string; css: string }[] = [
+  // The three defaults first (Inter, Literata, Atkinson), then the rest.
   { id: "inter", label: "Inter", css: "\"Inter\", sans-serif" },
+  { id: "literata", label: "Literata", css: "\"Literata\", Georgia, serif" },
+  { id: "atkinson", label: "Atkinson Hyperlegible", css: "\"Atkinson Hyperlegible\", sans-serif" },
   { id: "figtree", label: "Figtree", css: "\"Figtree\", sans-serif" },
   { id: "open-sans", label: "Open Sans", css: "\"Open Sans\", sans-serif" },
   { id: "roboto", label: "Roboto", css: "\"Roboto\", sans-serif" },
-  { id: "atkinson", label: "Atkinson Hyperlegible", css: "\"Atkinson Hyperlegible\", sans-serif" },
-  { id: "literata", label: "Literata", css: "\"Literata\", Georgia, serif" },
   { id: "roboto-serif", label: "Roboto Serif", css: "\"Roboto Serif\", Georgia, serif" },
   { id: "merriweather", label: "Merriweather", css: "\"Merriweather\", Georgia, serif" },
 ];
