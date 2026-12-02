@@ -6,7 +6,7 @@ import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { BibleBook } from "~~/lib/bible";
-import type { Culto, CultoItem, CultoSection, ScreenItem, SectionMoment } from "~~/lib/culto";
+import type { Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment } from "~~/lib/culto";
 
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
 import { fetchBooks } from "~/utils/bible/books";
@@ -14,6 +14,7 @@ import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
 import { deckTitle, MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
 import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
+import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
 
@@ -720,6 +721,32 @@ function placeSection(title: string, template: Omit<ScreenItem, "id">, target: T
   placeInSection(culto.newScreen(template), template.moment ?? "other", title, target);
 }
 
+/**
+ * An announcement from a template: in the «Anuncios» section asked for, or
+ * the service's first one, or a new one where it is added.
+ */
+function placeNotice(kind: NoticeKind, target: Target) {
+  const item = culto.newScreen(noticeTemplate(kind));
+  if (target && "section" in target) {
+    place(item, target);
+    return;
+  }
+  const notices = sections.value.find(s => s.moment === "notices");
+  if (notices && !target) {
+    place(item, { section: notices.id });
+    return;
+  }
+  placeInSection(item, "notices", "Anuncios", target);
+}
+
+function noticeItems(target: Target) {
+  return NOTICE_TEMPLATES.map(t => ({
+    label: t.label,
+    icon: t.icon,
+    onSelect: () => placeNotice(t.kind, target),
+  }));
+}
+
 /** «Himnos»: the hymn is picked first, and comes in a section of its own. */
 function pickHymnSectionFor(target: Target) {
   pickHymnFor(target);
@@ -811,6 +838,10 @@ function addMenu(target: Target) {
         onSelect: () => place(culto.newScreen(), target),
       },
     ],
+    [
+      { label: "Anuncio", type: "label" as const },
+      ...noticeItems(target),
+    ],
   ];
 }
 
@@ -820,6 +851,10 @@ function addReading() {
 
 const screenMenu = [
   templateItems(null),
+  [
+    { label: "Anuncio", type: "label" as const },
+    ...noticeItems(null),
+  ],
   [
     {
       label: "Pantalla en blanco",
@@ -1005,7 +1040,16 @@ async function stepSection(id: string, delta: -1 | 1) {
 /** «Añadir a Santa Cena»: a screen of its moment, a passage, a hymn, slides… */
 function sectionMenu(section: CultoSection) {
   const target: Target = { section: section.id };
+  const notices = section.moment === "notices"
+    ? [
+        [
+          { label: "Plantillas de anuncios", type: "label" as const },
+          ...noticeItems(target),
+        ],
+      ]
+    : [];
   return [
+    ...notices,
     [
       {
         label: "Pantalla",
@@ -1771,6 +1815,7 @@ const barMenu = computed(() => {
                   :key="selectedSection.id"
                   :section="selectedSection"
                   @remove="removeSection(selectedSection)"
+                  @add-notice="kind => placeNotice(kind, { section: selectedSection!.id })"
                 />
                 <CultoItemEditor
                   v-else
