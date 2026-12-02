@@ -1630,8 +1630,10 @@ function saveAsService() {
           </div>
 
           <!-- The element's screens, right under the one on air (on air in
-            red, the next one dashed, the ones shown dimmed). -->
-          <div v-if="liveStrip.length > 1" class="flex items-center gap-3 min-w-0">
+            red, the next one dashed, the ones shown dimmed). Also for an
+            element of one screen: without the strip the preview grew and
+            moved each time such an element went on air. -->
+          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0">
             <ol
               v-scroll-fade-x
               class="flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
