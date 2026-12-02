@@ -248,7 +248,7 @@ export const NOTICE_EVENT_ICONS: { icon: string; label: string }[] = [
   { icon: "moon-stars", label: "Vigilia" },
   { icon: "flame", label: "Ayuno" },
   { icon: "droplet", label: "Bautismo" },
-  { icon: "tools-kitchen-2", label: "Convivio" },
+  { icon: "tools-kitchen-2", label: "Compartir" },
   { icon: "tent", label: "Campamento" },
   { icon: "bus", label: "Salida" },
   { icon: "heart-handshake", label: "Visitas" },

@@ -479,10 +479,12 @@ onMounted(async () => {
   font-weight: 600;
   opacity: 0.7;
 }
+/* No day yet: the event's icon on the leaf, in the darkened accent (the
+   accent itself may be white, like the leaf). */
 .page-body .nt-cal--icon {
   justify-content: center;
   min-height: 3.6em;
-  color: var(--proj-accent, #715de3);
+  color: var(--nt-accent-ink);
 }
 .page-body .nt-cal--icon .nt-ico {
   width: 2em;
