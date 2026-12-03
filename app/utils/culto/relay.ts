@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { renderSVG } from "uqr";
 
-import type { ScreenMessage } from "~~/lib/culto";
+import type { CultoItemKind, ScreenMessage } from "~~/lib/culto";
 
 // The room relay (relay/server.mjs, at acapela.app/sala): the live console
 // publishes the service's program and what is on air; the congregation's
@@ -13,6 +13,8 @@ export type Room = {
   token: string;
   /** The paired remote's key, if a phone was paired. */
   control?: string;
+  /** SúperBiblia's lectern key, if one was paired (see «the lectern» below). */
+  atril?: string;
 };
 
 /**
@@ -81,6 +83,10 @@ export function roomUrl(code: string): string {
 export class RoomTakenError extends Error {}
 
 async function call(path: string, room: Room, method: "PUT" | "POST", body: unknown): Promise<number> {
+  return (await callJson(path, room, method, body)).listeners ?? 0;
+}
+
+async function callJson(path: string, room: Room, method: "PUT" | "POST", body: unknown): Promise<{ listeners?: number; fresh?: boolean }> {
   const res = await fetch(`${relayBase()}/${room.code}${path}`, {
     method,
     headers: {
@@ -93,8 +99,7 @@ async function call(path: string, room: Room, method: "PUT" | "POST", body: unkn
     throw new RoomTakenError("taken");
   if (!res.ok)
     throw new Error(`relay ${res.status}`);
-  const data = await res.json() as { listeners?: number };
-  return data.listeners ?? 0;
+  return await res.json() as { listeners?: number; fresh?: boolean };
 }
 
 /** Publishes the program; how many phones are listening. */
@@ -247,9 +252,100 @@ export function followRemote(code: string, on: {
   return () => source.close();
 }
 
-// AES-GCM with a key derived from the remote's key (SHA-256).
-async function aesKey(key: string): Promise<CryptoKey> {
-  const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`acapela-mando:${key}`));
+// ------------------------------------------------------------ the lectern
+// SúperBiblia presenting the sermon («el atril»): a second remote, beside
+// the phone's, that may only show screens of the «Sermón» section, by
+// element and screen (never «next»: a lost or repeated tap would leave the
+// two out of step). The console publishes the section's screens encrypted
+// with the lectern's key, so the lectern can tie its own screens to them.
+
+/** One screen of the sermon, as the lectern sees it. */
+export type AtrilScreen = {
+  /** The screen's key in its element (the console's `screenKey`). */
+  key: string;
+  title: string;
+  /** Its text, short (none for a picture). */
+  text: string;
+  /** A small picture of a slide brought from a PDF or an image (a data: URL). */
+  thumb?: string;
+  /** The preacher's screen it goes with (`atril:` of its Markdown slide), on the slide's first screen. */
+  anchor?: string;
+};
+
+export type AtrilItem = {
+  itemId: string;
+  label: string;
+  kind: CultoItemKind;
+  /** The SúperBiblia sermon it came from (`sermon:` of its Markdown). */
+  sermon?: string;
+  screens: AtrilScreen[];
+};
+
+/** What only the paired lectern reads (encrypted). */
+export type AtrilState = {
+  /** The service's id: the lectern's ties are for this service. */
+  cultoId: string;
+  title: string;
+  items: AtrilItem[];
+  /** The operator took control: the lectern's requests are not followed. */
+  paused: boolean;
+};
+
+export type AtrilCommand = "show" | "hello";
+
+/** SúperBiblia's address (its lectern page opens the link). */
+export function superbibliaOrigin(): string {
+  try {
+    const own = localStorage.getItem("superbibliaOrigin");
+    if (own && /^https?:\/\/\S+$/.test(own))
+      return own.replace(/\/+$/, "");
+  }
+  catch {}
+  // Acapela's staging pairs with SúperBiblia's staging (each one tries the other's new things).
+  return window.location.hostname === "staging.acapela.app"
+    ? "https://staging.superbiblia.app"
+    : "https://superbiblia.app";
+}
+
+/**
+ * The lectern's link: SúperBiblia's /atril with the room, the relay and,
+ * after «#», the key (it never reaches a server).
+ */
+export function atrilUrl(code: string, key: string): string {
+  return `${superbibliaOrigin()}/atril?sala=${code}&relay=${encodeURIComponent(relayBase())}#k=${key}`;
+}
+
+/**
+ * Pairs the lectern with the room, limited to these elements (a new key
+ * unpairs the previous one). True when the relay has no screens for it yet
+ * (a new key, or the relay restarted): publish them.
+ */
+export async function pairAtril(room: Room, key: string, items: string[]): Promise<boolean> {
+  return !!(await callJson("/atril", room, "PUT", { key, items })).fresh;
+}
+
+export async function publishAtril(room: Room, key: string, state: AtrilState): Promise<void> {
+  await call("/atril/estado", room, "PUT", { sealed: await seal(key, state, "atril") });
+}
+
+/** The lectern's requests, on the console's channel. */
+export function followAtril(code: string, on: {
+  cmd?: (cmd: AtrilCommand, itemId: string, key: string) => void;
+}): () => void {
+  const source = new EventSource(`${relayBase()}/${code}/mando/eventos`);
+  source.addEventListener("atril", (e) => {
+    try {
+      const data = JSON.parse((e as MessageEvent).data) as { cmd: AtrilCommand; itemId: string; key: string };
+      on.cmd?.(data.cmd, data.itemId, data.key);
+    }
+    catch {}
+  });
+  return () => source.close();
+}
+
+// AES-GCM with a key derived from the remote's (or the lectern's) key (SHA-256).
+async function aesKey(key: string, purpose: "mando" | "atril" = "mando"): Promise<CryptoKey> {
+  const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`acapela-${purpose}:${key}`));
   return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
@@ -259,9 +355,9 @@ function b64(bytes: Uint8Array): string {
   return btoa(text);
 }
 
-export async function seal(key: string, value: unknown): Promise<string> {
+export async function seal(key: string, value: unknown, purpose: "mando" | "atril" = "mando"): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(key), new TextEncoder().encode(JSON.stringify(value))));
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(key, purpose), new TextEncoder().encode(JSON.stringify(value))));
   const out = new Uint8Array(iv.length + data.length);
   out.set(iv);
   out.set(data, iv.length);

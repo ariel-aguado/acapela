@@ -84,11 +84,22 @@ export function useProgramShare() {
     return room;
   }
 
+  /** A new lectern key for SúperBiblia (it unpairs the previous lectern once sent). */
+  function newAtril(cultoId: string): Room {
+    const room = {
+      ...roomFor(cultoId),
+      atril: newKey(),
+    };
+    rooms.value = { ...rooms.value, [cultoId]: room };
+    return room;
+  }
+
   return {
     build,
     roomFor,
     hasRoom,
     publish,
     newControl,
+    newAtril,
   };
 }

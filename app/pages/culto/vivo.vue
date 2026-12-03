@@ -807,6 +807,29 @@ function publishRemoteState() {
 }
 watch([showLogo, showQr], publishRemoteState);
 
+// ------------------------------------------------------------ the lectern
+// SúperBiblia presenting the sermon: it shows screens of the «Sermón»
+// section (see use-atril.ts).
+const atril = useAtril({
+  culto: () => liveCulto.value ?? null,
+  enabled: () => !quick.value,
+  entries,
+  flat,
+  roomCode,
+  ensureRoom: async () => {
+    const c = liveCulto.value;
+    if (!c)
+      return;
+    if (!roomCode.value) {
+      share.roomFor(c.id);
+      syncRoom();
+    }
+    await publishProgramToRoom();
+  },
+  show: goTo,
+});
+const { connected: atrilConnected, paused: atrilPaused } = atril;
+
 const liveState = computed<ProjectorState>(() => ({
   screen: onAir.value,
   black: black.value,
@@ -1007,7 +1030,7 @@ const [DefineClock, Clock] = createReusableTemplate();
 function blocked(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-  return typing || showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || showShare.value || showTv.value || e.ctrlKey || e.metaKey || e.altKey;
+  return typing || showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || atril.open.value || showShare.value || showTv.value || e.ctrlKey || e.metaKey || e.altKey;
 }
 function keys(list: string[], run: () => void) {
   onKeyStroke(list, (e) => {
@@ -1173,6 +1196,7 @@ onMounted(() => {
     remoteKey.value = share.roomFor(c.id).control ?? null;
     pairRemoteNow();
   }
+  atril.resume();
 });
 
 function leave() {
@@ -1240,6 +1264,18 @@ function saveAsService() {
           @click="openRemote()"
         >
           <span v-if="remoteConnected" class="size-2 rounded-full bg-success" />
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="lg"
+          icon="i-tabler-presentation"
+          :aria-label="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: el control es tuyo' : 'SúperBiblia lleva el sermón') : 'Conectar con SúperBiblia'"
+          :title="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: tomaste el control del sermón' : 'SúperBiblia lleva el sermón: quien predica pasa las diapositivas') : 'Que quien predica pase las diapositivas del sermón desde SúperBiblia'"
+          data-atril-button
+          @click="atril.openAtril()"
+        >
+          <span v-if="atrilConnected" class="size-2 rounded-full" :class="atrilPaused ? 'bg-warning' : 'bg-success'" />
         </UButton>
         <UButton
           :color="showQr ? 'primary' : 'neutral'"
@@ -2095,6 +2131,17 @@ function saveAsService() {
       :connected="remoteConnected"
       :failed="remoteFailed"
       @rotate="openRemote(true)"
+    />
+    <CultoAtrilDialog
+      v-model:open="atril.open.value"
+      :url="atril.link.value"
+      :connected="atrilConnected"
+      :failed="atril.failed.value"
+      :paused="atrilPaused"
+      :items="atril.scopeItems.value"
+      :screens="atril.screenCount.value"
+      @rotate="atril.openAtril(true)"
+      @toggle-paused="atril.togglePaused()"
     />
     <CultoMessageDialog
       v-model:open="showMessageDialog"

@@ -1,0 +1,441 @@
+// SúperBiblia's lectern («el atril», pnpm pwa:check:atril, after pnpm
+// generate, with SúperBiblia running: SUPERBIBLIA_ORIGIN, by default its dev
+// server at http://[::1]:3001). Acapela as in production (static build,
+// the room relay behind /sala) and SúperBiblia, each in a tab of a headless
+// Chrome. Before the service, from the editor, the lectern pairs and ties
+// its screens (by hand and with «Sugerir»), with Acapela closed; then live:
+// its anchors move the console, with precedence; «Anterior», «Tomar el
+// control», «Enviar ahora», the slides of a PDF as small pictures, the
+// relay refusing other elements and other keys, «Código nuevo», and the
+// bar on a phone. Then the audience slides («La cara del auditorio»):
+// written in SúperBiblia from the sermon, exported as a .zip with a
+// picture, opened here in «Sermón» (again: replaced), and tied to the
+// preacher's screens with no one choosing. SHOTS=<folder> keeps screenshots.
+import { spawn } from "node:child_process"
+import { createReadStream, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { stat } from "node:fs/promises"
+import { createServer, request } from "node:http"
+import os from "node:os"
+import path from "node:path"
+import process from "node:process"
+import { setTimeout as sleep } from "node:timers/promises"
+
+const SHOTS = process.env.SHOTS
+const PORT = 3270
+const ACAPELA = `http://localhost:${PORT}`
+const SB = (process.env.SUPERBIBLIA_ORIGIN ?? "http://[::1]:3001").replace(/\/+$/, "")
+const PUBLIC = path.resolve(".output/public")
+const RELAY_PORT = PORT + 5
+const relayProcess = spawn(process.execPath, ["relay/server.mjs"], { env: { ...process.env, PORT: String(RELAY_PORT) }, stdio: "ignore" })
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".webp": "image/webp" }
+
+let failures = 0
+const pass = m => console.log(`✓ ${m}`)
+const fail = (m) => { failures++; console.log(`✗ ${m}`) }
+const check = (ok, m) => ok ? pass(m) : fail(m)
+
+function proxy(req, res) {
+  const up = request({ host: "127.0.0.1", port: RELAY_PORT, path: req.url, method: req.method, headers: req.headers }, (r) => {
+    res.writeHead(r.statusCode ?? 502, r.headers)
+    r.pipe(res)
+  })
+  up.on("error", () => res.writeHead(502).end())
+  req.pipe(up)
+  res.on("close", () => up.destroy())
+}
+const server = createServer(async (req, res) => {
+  if (req.url?.startsWith("/sala"))
+    return proxy(req, res)
+  const urlPath = decodeURIComponent(new URL(req.url, ACAPELA).pathname)
+  let file = path.join(PUBLIC, urlPath)
+  if (urlPath.endsWith("/"))
+    file = path.join(file, "index.html")
+  if (!await stat(file).then(s => s.isFile()).catch(() => false)) {
+    if (path.extname(urlPath))
+      return res.writeHead(404).end()
+    file = path.join(PUBLIC, "200.html")
+  }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream" })
+  createReadStream(file).pipe(res)
+}).listen(PORT)
+
+const PROFILE = path.join(os.tmpdir(), "pwa-chrome-validation-atril")
+rmSync(PROFILE, { recursive: true, force: true })
+const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--window-size=1280,900", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage", `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT + 1}`, "--remote-allow-origins=*", "about:blank"], { stdio: "ignore" })
+
+async function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl)
+  let id = 0
+  const pending = new Map()
+  ws.addEventListener("message", (e) => {
+    const msg = JSON.parse(e.data)
+    if (msg.method === "Runtime.exceptionThrown")
+      console.log("  [page]", (msg.params.exceptionDetails?.exception?.description ?? "").slice(0, 300))
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id)
+      pending.delete(msg.id)
+      msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result)
+    }
+  })
+  await new Promise(r => ws.addEventListener("open", r, { once: true }))
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const msgId = ++id
+    pending.set(msgId, { resolve, reject })
+    ws.send(JSON.stringify({ id: msgId, method, params }))
+  })
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails)
+      throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result.value
+  }
+  const waitFor = async (expression, ms = 30000) => {
+    const end = Date.now() + ms
+    while (Date.now() < end) {
+      const v = await evaluate(expression).catch(() => null)
+      if (v)
+        return v
+      await sleep(250)
+    }
+    throw new Error(`timeout esperando: ${expression}`)
+  }
+  const goto = async (url) => {
+    await send("Page.bringToFront")
+    await send("Page.navigate", { url })
+    await sleep(600)
+    await waitFor("document.readyState === 'complete'", 120000)
+  }
+  await send("Page.enable")
+  await send("Runtime.enable")
+  return { send, evaluate, waitFor, goto }
+}
+async function newPage(url, width = 1440, height = 900) {
+  const ctx = await fetch(`http://localhost:${PORT + 1}/json/version`).then(r => r.json())
+  const browser = await connect(ctx.webSocketDebuggerUrl).catch(() => null)
+  void browser
+  const target = await fetch(`http://localhost:${PORT + 1}/json/new?about:blank`, { method: "PUT" }).then(r => r.json())
+  const page = await connect(target.webSocketDebuggerUrl)
+  await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
+  await page.goto(url)
+  return page
+}
+async function shot(page, name) {
+  if (!SHOTS)
+    return
+  await page.send("Page.bringToFront")
+  await sleep(300)
+  const s = await page.send("Page.captureScreenshot", { format: "png" })
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(s.data, "base64"))
+}
+async function key(page, k, code, vk) {
+  await page.send("Page.bringToFront")
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk })
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk })
+  await sleep(500)
+}
+const right = p => key(p, "ArrowRight", "ArrowRight", 39)
+const left = p => key(p, "ArrowLeft", "ArrowLeft", 37)
+const live = p => p.evaluate("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ')")
+
+try {
+  for (let i = 0; i < 40; i++) {
+    if (await fetch(`http://localhost:${PORT + 1}/json/version`).then(r => r.ok).catch(() => false))
+      break
+    await sleep(250)
+  }
+  const songs = await fetch(`${ACAPELA}/songs/manifest.json`).then(r => r.json())
+  const sb = (songs.songbooks ?? songs)[0]
+  const d = new Date()
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+  const culto = {
+    id: "atril",
+    title: "Culto del atril",
+    date: today,
+    time: "10:00",
+    updatedAt: 1000,
+    sections: [{ id: "ser", moment: "sermon", title: "Sermón" }],
+    items: [
+      { id: "h", kind: "hymn", songbookId: sb.id, songId: 12 },
+      { id: "w", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "FUERA-DEL-SERMON", body: "", reference: "" },
+      { id: "md", kind: "markdown", title: "El nuevo nacimiento", sectionId: "ser", markdown: "# DIAPO-UNO\n\nJuan 3:1-8\n\n---\n\n# DIAPO-DOS\n\nLo que no basta\n\n---\n\n# DIAPO-TRES\n\nDe agua y del Espíritu" },
+      // A slide brought from a PDF: its picture stays on this computer.
+      { id: "pdf", kind: "slides", title: "Mapa de Judea", sectionId: "ser", pages: ["pdf-1"] },
+    ],
+  }
+  // ------------------------------------------------------------ Acapela
+  const pc = await newPage(`${ACAPELA}/`)
+  await pc.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'atril'); localStorage.setItem('superbibliaOrigin', ${JSON.stringify(SB)}); localStorage.setItem('cultoTheme', JSON.stringify({ churchName: 'Iglesia de Prueba', background: { kind: 'acapela' }, accent: '#ffffff', font: 'inter' }))`)
+  await pc.evaluate(`(async () => {
+    const canvas = new OffscreenCanvas(1280, 720)
+    const g = canvas.getContext("2d")
+    g.fillStyle = "#2d6a4f"; g.fillRect(0, 0, 1280, 720)
+    g.fillStyle = "#fff"; g.font = "120px sans-serif"; g.fillText("MAPA", 420, 400)
+    const blob = await canvas.convertToBlob({ type: "image/png" })
+    const db = await new Promise((resolve, reject) => { const r = indexedDB.open("acapela-media", 1); r.onupgradeneeded = () => r.result.createObjectStore("media", { keyPath: "id" }); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
+    await new Promise((resolve, reject) => { const tx = db.transaction("media", "readwrite"); tx.objectStore("media").put({ id: "pdf-1", blob, name: "mapa", createdAt: Date.now() }); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error) })
+    db.close()
+  })()`)
+
+  // Before the service, from the editor.
+  await pc.goto(`${ACAPELA}/culto`)
+  await pc.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
+  await pc.evaluate("document.querySelector('[data-guia=culto-menu]').click()")
+  await pc.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes('Conectar con SúperBiblia'))", 10000)
+  await pc.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(i => i.innerText.includes('Conectar con SúperBiblia')).click()")
+  const link = await pc.waitFor("document.querySelector('[data-atril-qr]')?.getAttribute('data-atril-link')", 20000)
+  check(link.startsWith(`${SB}/atril?sala=`) && link.includes("relay=") && /#k=\S{16,}$/.test(link), `el editor del culto ofrece «Conectar con SúperBiblia»: QR con la sala, el servidor y la clave tras el «#»`)
+  check(await pc.evaluate("document.querySelector('[role=dialog]').innerText.includes('4 diapositivas') && !!document.querySelector('[data-atril-before]') && !document.querySelector('[data-atril-pause]')"), "cuenta las 4 diapositivas de la sección «Sermón» y explica que pasan al iniciar el culto")
+  await shot(pc, "1-acapela-dialogo")
+  const code = /sala=([A-Z2-9]{6})/.exec(link)[1]
+  const key32 = /#k=(\S+)$/.exec(link)[1]
+
+  // ------------------------------------------------------------ SúperBiblia
+  const sbp = await newPage(`${SB}/`, 1280, 800)
+  const sermon = {
+    id: "s-atril",
+    title: "El nuevo nacimiento",
+    template: "expositiva",
+    passage: { bookId: 43, chapter: 3, verses: [1, 2, 3, 4, 5, 6, 7, 8] },
+    tags: [],
+    context: {},
+    introduction: { gancho: "Un maestro de Israel llega de noche a ver a Jesús." },
+    conclusion: { resumen: "¿Has nacido otra vez?" },
+    observations: "",
+    subject: "",
+    theme: "",
+    proposition: "Hay que nacer otra vez",
+    propositionKind: null,
+    transition: "",
+    keyword: "",
+    divisions: [
+      { id: "d1", title: "Lo que no basta", verses: [1, 2], statement: "La religión no basta.", explanation: "", illustration: "", application: "", notes: [], references: [] },
+      { id: "d2", title: "De agua y del Espíritu", verses: [5], statement: "Dios hace la obra.", explanation: "", illustration: "", application: "", notes: [], references: [] },
+    ],
+    checks: [],
+    reviewedStages: [],
+    propositionAtDivisions: null,
+    createdAt: 1,
+    updatedAt: 1,
+  }
+  await sbp.evaluate(`localStorage.setItem('superbible:sermons', ${JSON.stringify(JSON.stringify([sermon]))})`)
+  await sbp.goto(link)
+  await sbp.waitFor("document.querySelector('[data-atril-summary]')?.innerText.includes('4 diapositivas')", 30000)
+  pass("SúperBiblia abre el enlace y recibe, descifradas, las 4 diapositivas del sermón")
+  check(await sbp.evaluate("!location.hash && !location.search"), "la clave sale de la barra de direcciones")
+  await shot(sbp, "2-superbiblia-atril")
+  await pc.waitFor("document.querySelector('[data-atril-status]')?.innerText.includes('SúperBiblia conectado')", 30000)
+  pass("el editor dice «SúperBiblia conectado»")
+  // Acapela closed until the service.
+  await pc.goto("about:blank")
+
+  // Fuera del sermón: el relay no lo acepta.
+  const out = await fetch(`http://127.0.0.1:${RELAY_PORT}/sala/${code}/atril`, { method: "POST", headers: { "authorization": `Bearer ${key32}`, "content-type": "application/json" }, body: JSON.stringify({ cmd: "show", itemId: "w", key: "0" }) })
+  check(out.status === 409, "el relay rechaza pedir un elemento fuera de la sección «Sermón» (409)")
+  const wrong = await fetch(`http://127.0.0.1:${RELAY_PORT}/sala/${code}/atril`, { method: "POST", headers: { "authorization": `Bearer ${"x".repeat(32)}`, "content-type": "application/json" }, body: JSON.stringify({ cmd: "show", itemId: "md", key: "0" }) })
+  check(wrong.status === 403, "y una clave que no es la del atril (403)")
+
+  // ------------------------------------------------------------ presentar
+  await sbp.goto(`${SB}/sermones/s-atril?modo=predicar&presentar=1`)
+  await sbp.waitFor("document.querySelector('.sp-root [data-acapela-button]')", 60000)
+  pass("la presentación muestra «Acapela» en la barra")
+  await sbp.evaluate("document.querySelector('[aria-label=Pantallas]').click()")
+  await sbp.waitFor("document.querySelectorAll('[data-acapela-anchor]').length > 3", 15000)
+  const slideCount = await sbp.evaluate("document.querySelectorAll('[data-acapela-anchor]').length")
+  pass(`el gestor muestra «Elegir diapositiva» en las ${slideCount} pantallas`)
+  async function anchor(i, label) {
+    await sbp.evaluate(`document.querySelectorAll('[data-acapela-anchor]')[${i}].click()`)
+    await sbp.waitFor("document.querySelector('[data-acapela-picker] .sp-pick')", 10000)
+    await sbp.evaluate(`[...document.querySelectorAll('[data-acapela-picker] .sp-pick')].find(b => b.innerText.includes(${JSON.stringify(label)})).click()`)
+    await sleep(300)
+  }
+  check(await sbp.evaluate("JSON.parse(localStorage.getItem('superbible:acapela-atril-state')).state.items.length === 2"), "las diapositivas quedan guardadas en SúperBiblia: se eligen con Acapela cerrado")
+  // «Sugerir», and undo it.
+  await sbp.evaluate("document.querySelector('[data-acapela-suggest]').click()")
+  const suggested = await sbp.waitFor("document.querySelector('[data-acapela-suggest-note]')?.innerText", 5000)
+  const tied = await sbp.evaluate("[...document.querySelectorAll('[data-acapela-anchor]')].map(b => b.innerText.trim())")
+  check(/3 diapositivas sugeridas/.test(suggested) && tied.some(t => t.startsWith("D2")) && tied.some(t => t.startsWith("D3")), `«Sugerir diapositivas» propone por el texto: ${tied.filter(t => /^D\d/.test(t)).join(", ")}`)
+  await shot(sbp, "3a-superbiblia-sugerir")
+  await sbp.evaluate("[...document.querySelectorAll('.sp-overview-bar button')].find(b => b.innerText.trim() === 'Deshacer').click()")
+  await sleep(300)
+  check(await sbp.evaluate("![...document.querySelectorAll('[data-acapela-anchor]')].some(b => /^D\\d/.test(b.innerText.trim()))"), "«Deshacer» quita lo sugerido")
+  await sbp.evaluate("document.querySelectorAll('[data-acapela-anchor]')[0].click()")
+  await sbp.waitFor("document.querySelector('[data-acapela-picker] .sp-pick')", 10000)
+  check(await sbp.evaluate("document.querySelector('[data-acapela-picker] img.sp-pick-img')?.src.startsWith('data:image/')"), "la diapositiva del PDF llega como miniatura")
+  await sbp.evaluate("document.querySelector('[data-acapela-picker] .sp-picker-head button').click()")
+  await sleep(200)
+  await anchor(0, "DIAPO-UNO")
+  await sbp.evaluate("document.querySelectorAll('[data-acapela-anchor]')[2].click()")
+  await sbp.waitFor("document.querySelector('[data-acapela-picker] .sp-pick')", 10000)
+  await shot(sbp, "3-superbiblia-elegir")
+  await sbp.evaluate(`[...document.querySelectorAll('[data-acapela-picker] .sp-pick')].find(b => b.innerText.includes('DIAPO-DOS')).click()`)
+  await sleep(300)
+  await anchor(slideCount - 1, "DIAPO-TRES")
+  check(await sbp.evaluate("document.querySelectorAll('[data-acapela-anchor]')[1].innerText.includes('Sigue D1')"), "una pantalla sin ancla dice qué diapositiva sigue (Sigue D1)")
+  await shot(sbp, "4-superbiblia-gestor")
+  await sbp.evaluate("[...document.querySelectorAll('.sp-overview-bar button')].find(b => b.innerText.includes('Cerrar')).click()")
+  await sleep(400)
+
+  // ------------------------------------------------------------ live
+  await pc.goto(`${ACAPELA}/culto/vivo`)
+  await pc.waitFor("document.querySelector('[data-atril-button] .rounded-full')", 40000)
+  pass("al iniciar el culto, la consola vuelve a emparejar el mismo código y ve a SúperBiblia")
+  await sbp.waitFor("JSON.parse(localStorage.getItem('superbible:acapela-atril-state'))?.state.items[0].screens.length === 3", 20000)
+  pass("y le publica las diapositivas ya medidas (nunca a medias)")
+
+  check(!(await live(pc)).includes("El nuevo nacimiento"), "elegir diapositivas no mueve Acapela")
+  // Primer movimiento: la pantalla 2 sigue al ancla de la 1 → D1.
+  await right(sbp)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 1 de 3')", 10000)
+  pass("«Siguiente» en SúperBiblia pone DIAPO-UNO al aire en Acapela")
+  await right(sbp)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 2 de 3')", 10000)
+  pass("al llegar a la pantalla con ancla, DIAPO-DOS")
+  // El operador se va a otra parte del culto.
+  await pc.evaluate("[...document.querySelectorAll('[data-order-item=\"w\"] button, [data-order-item=\"w\"]')].find(Boolean)?.click()")
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('FUERA-DEL-SERMON')", 10000)
+  pass("el operador pasa a otro elemento (fuera del sermón)")
+  for (let i = 2; i < slideCount - 1; i++)
+    await right(sbp)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 3 de 3')", 10000)
+  pass("el orador tiene precedencia: su ancla lleva Acapela de vuelta al sermón (DIAPO-TRES)")
+  await shot(pc, "5-acapela-al-aire")
+  await left(sbp)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 2 de 3')", 10000)
+  pass("«Anterior» en SúperBiblia vuelve Acapela a la diapositiva del ancla vigente (DIAPO-DOS)")
+
+  // Tomar el control.
+  await pc.evaluate("document.querySelector('[data-atril-button]').click()")
+  await pc.waitFor("document.querySelector('[data-atril-pause]')", 10000)
+  await pc.evaluate("document.querySelector('[data-atril-pause]').click()")
+  await sleep(800)
+  await right(sbp)
+  await sleep(1500)
+  check((await live(pc)).includes("Pantalla 2 de 3"), "con «Tomar el control», SúperBiblia no pasa las diapositivas")
+  await sbp.evaluate("document.querySelector('[data-acapela-button]').click()")
+  await sbp.waitFor("document.querySelector('[data-acapela-panel]')?.innerText.includes('tomó el control')", 10000)
+  pass("la presentación avisa que el operador tomó el control")
+  await shot(sbp, "6-superbiblia-panel")
+  await pc.evaluate("document.querySelector('[data-atril-pause]').click()")
+  await sleep(800)
+  await sbp.evaluate("[...document.querySelectorAll('[data-acapela-panel] button')].find(b => b.innerText.includes('Enviar ahora')).click()")
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 3 de 3')", 10000)
+  pass("devuelto el control, «Enviar ahora» pone la diapositiva vigente (DIAPO-TRES)")
+
+  // Código nuevo: el atril queda desconectado.
+  await pc.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.includes('Código nuevo')).click()")
+  await sbp.waitFor("document.querySelector('[data-acapela-panel]')?.innerText.includes('otro código')", 15000)
+  pass("«Código nuevo» en Acapela desconecta a SúperBiblia")
+
+  // Teléfono: la barra sigue en una fila.
+  await sbp.evaluate("[...document.querySelectorAll('[data-acapela-panel] button')].find(b => b.innerText.trim() === 'Cerrar')?.click()")
+  await sbp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+  await sleep(1200)
+  check(await sbp.evaluate("(() => { const b = document.querySelector('.sp-bar'); const r = [...b.querySelectorAll('button')].map(x => x.getBoundingClientRect()).filter(x => x.width > 0); return r.every(x => x.right <= innerWidth + 1 && x.left >= -1) && Math.max(...r.map(x => x.top + x.height / 2)) - Math.min(...r.map(x => x.top + x.height / 2)) < 3 })()"), "en el teléfono (390 px) la barra cabe en una fila (Acapela, dentro de Ajustes)")
+  await shot(sbp, "7-superbiblia-telefono")
+  // The preaching mode says it, and opens the presentation.
+  await sbp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+  await sbp.goto(`${SB}/sermones/s-atril?modo=predicar`)
+  const line = await sbp.waitFor("document.querySelector('[data-acapela-workshop]')?.innerText", 20000)
+  check(/3 elegidas a mano/.test(line), `el modo predicación lo dice: «${line.replace(/\s+/g, " ").trim()}»`)
+  await shot(sbp, "8-superbiblia-predicacion")
+  // Respaldo: las anclas quedan en los ajustes del sermón.
+  check(await sbp.evaluate("Object.keys(JSON.parse(localStorage.getItem('superbible:presentation-overrides'))['s-atril'].acapela).length === 3"), "las 3 anclas quedan guardadas con el sermón (van al respaldo)")
+
+  // ------------------------------------------------------------ audience
+  // The preacher writes the audience slides in SúperBiblia, exports them,
+  // and Acapela opens them in «Sermón»: each one knows its screen.
+  await sbp.evaluate("document.querySelector('[data-acapela-workshop]').click()")
+  await sbp.waitFor("document.querySelector('[data-audience-editor]')", 30000)
+  pass("«Diapositivas para el auditorio» abre «Pantallas › Auditorio»")
+  await sbp.evaluate("document.querySelector('[data-audience-draft]').click()")
+  const drafted = await sbp.waitFor("document.querySelector('[data-audience-status]')?.innerText.match(/(\\d+) diapositivas armadas/)?.[1]", 5000)
+  const rail = await sbp.evaluate("[...document.querySelectorAll('[data-audience-screen]')].map(b => b.innerText.replace(/\\s+/g, ' ').trim())")
+  check(drafted === "6" && rail.filter(t => /D\d · /.test(t)).length === 6, `«Empezar desde el sermón» arma 6 diapositivas, cada una con su pantalla: ${rail.join(" | ")}`)
+  await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
+  await sbp.waitFor("document.querySelector('[data-audience-preview]')?.innerText.includes('Hay que nacer otra vez')", 5000)
+  pass("la vista muestra la diapositiva de la pantalla elegida (la proposición, como cita)")
+  await shot(sbp, "9-superbiblia-auditorio")
+  const picture = path.join(os.tmpdir(), "atril-foto.png")
+  writeFileSync(picture, Buffer.from((await sbp.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 320, height: 180, scale: 1 } })).data, "base64"))
+  const files = async (page, selector, list) => {
+    const { root } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
+    const { nodeId } = await page.send("DOM.querySelector", { nodeId: root.nodeId, selector })
+    await page.send("DOM.setFileInputFiles", { nodeId, files: list })
+  }
+  await files(sbp, "[data-audience-editor] input[type=file]", [picture])
+  await sbp.waitFor("document.querySelector('[data-audience-text]').value.includes('](media:')", 10000)
+  pass("«Agregar imagen» la guarda en este dispositivo y la nombra en el texto (media:)")
+  const downloads = path.join(os.tmpdir(), "atril-descargas")
+  rmSync(downloads, { recursive: true, force: true })
+  mkdirSync(downloads)
+  await sbp.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads })
+  await sleep(800)
+  await sbp.evaluate("document.querySelector('[data-audience-export]').click()")
+  let zipName = ""
+  for (let i = 0; i < 40 && !zipName; i++) {
+    await sleep(250)
+    zipName = readdirSync(downloads).find(f => f.endsWith(".zip")) ?? ""
+  }
+  check(zipName === "El nuevo nacimiento.zip", `«Exportar a Acapela» da un .zip con el texto y su imagen («${zipName}»)`)
+  await shot(sbp, "10-superbiblia-exportar")
+  await sbp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+  await sleep(1000)
+  check(await sbp.evaluate("[...document.querySelectorAll('[data-audience-editor] button, [data-audience-editor] select, [data-audience-status]')].filter(x => !x.closest('.ae-rail')).map(x => x.getBoundingClientRect()).filter(x => x.width > 0).every(x => x.left >= -1 && x.right <= innerWidth + 1)"), "en el teléfono (390 px) el editor cabe a lo ancho (vista o texto, y la barra abajo)")
+  await shot(sbp, "10b-superbiblia-auditorio-telefono")
+  await sbp.evaluate("[...document.querySelectorAll('.ae-tabs button')].find(b => b.innerText.includes('Texto')).click()")
+  await sleep(400)
+  await shot(sbp, "10c-superbiblia-auditorio-texto")
+  await sbp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+
+  // Acapela opens it: in «Sermón», and the same sermon again replaces it.
+  await pc.goto(`${ACAPELA}/culto`)
+  await pc.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
+  const importSelector = "input[type=file][accept*='.md'][accept*='pdf']"
+  await files(pc, importSelector, [path.join(downloads, zipName)])
+  const ours = "JSON.parse(localStorage.getItem('cultos')).find(c => c.id === 'atril').items.filter(i => i.kind === 'markdown' && i.markdown.includes('sermon: s-atril'))"
+  await pc.waitFor(`${ours}.length === 1`, 15000)
+  check(await pc.evaluate(`${ours}[0].sectionId === 'ser' && ${ours}[0].markdown.includes('](media:') && ${ours}[0].markdown.includes('atril: proposition')`), "Acapela lo abre en la sección «Sermón», con su imagen y la pantalla de cada diapositiva")
+  await shot(pc, "11-acapela-importado")
+  await files(pc, importSelector, [path.join(downloads, zipName)])
+  await pc.waitFor("document.body.innerText.includes('Se reemplazaron las diapositivas')", 15000)
+  check(await pc.evaluate(`${ours}.length === 1`), "abrirlo otra vez reemplaza las de ese sermón (con «Deshacer»), no las duplica")
+
+  // Live: the anchors come from the text, with no one choosing.
+  await pc.goto(`${ACAPELA}/culto/vivo`)
+  await pc.waitFor("document.querySelector('[data-atril-button]')", 30000)
+  await pc.evaluate("document.querySelector('[data-atril-button]').click()")
+  const link2 = await pc.waitFor("document.querySelector('[data-atril-qr]')?.getAttribute('data-atril-link')", 20000)
+  await pc.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+  await sbp.goto(link2)
+  await sbp.waitFor("document.querySelector('[data-atril-summary]')", 30000)
+  await sbp.evaluate("(() => { const all = JSON.parse(localStorage.getItem('superbible:presentation-overrides')); delete all['s-atril'].acapela; localStorage.setItem('superbible:presentation-overrides', JSON.stringify(all)) })()")
+  await sbp.waitFor("JSON.parse(localStorage.getItem('superbible:acapela-atril-state'))?.state.items.some(i => i.sermon === 's-atril' && i.screens.some(s => s.anchor === 'proposition'))", 20000)
+  pass("la consola publica al atril la pantalla de cada diapositiva (anchor) y el sermón")
+  await sbp.goto(`${SB}/sermones/s-atril?modo=predicar&presentar=1`)
+  await sbp.waitFor("document.querySelector('.sp-root [data-acapela-button]')", 60000)
+  await sbp.evaluate("document.querySelector('[aria-label=Pantallas]').click()")
+  await sbp.waitFor("document.querySelectorAll('[data-acapela-anchor]').length > 3", 15000)
+  const auto = await sbp.evaluate("[...document.querySelectorAll('[data-acapela-anchor]')].map(b => b.innerText.trim())")
+  check(auto.filter(t => /^D\d/.test(t)).length === 6, `sin elegir nada, 6 pantallas ya tienen su diapositiva: ${auto.join(" | ")}`)
+  await shot(sbp, "12-superbiblia-anclas-solas")
+  await sbp.evaluate("[...document.querySelectorAll('.sp-overview-bar button')].find(b => b.innerText.includes('Cerrar')).click()")
+  await sleep(400)
+  for (let i = 0; i < 3; i++)
+    await right(sbp)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').includes('Hay que nacer otra vez')", 10000)
+  pass("al llegar a la proposición, Acapela proyecta la diapositiva que escribió el predicador")
+}
+catch (err) {
+  fail(err.message)
+}
+finally {
+  chrome.kill()
+  relayProcess.kill()
+  server.close()
+  await sleep(1000)
+  rmSync(PROFILE, { recursive: true, force: true })
+  rmSync(path.join(os.tmpdir(), "atril-descargas"), { recursive: true, force: true })
+  rmSync(path.join(os.tmpdir(), "atril-foto.png"), { force: true })
+  console.log(failures ? `\n${failures} falla(s)` : "\nTodo bien")
+  process.exit(failures ? 1 : 0)
+}

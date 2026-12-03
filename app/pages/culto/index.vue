@@ -12,11 +12,12 @@ import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/store
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
-import { deckTitle, MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
+import { deckTitle, MARKDOWN_TEMPLATE, parseDeck } from "~/utils/culto/markdown";
 import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
+import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
 
 // Preparing a service: its order (hymns, readings, screens), each element's
 // fields and a preview of the screens it becomes. Works the same on a phone
@@ -33,7 +34,7 @@ const route = useRoute();
 const router = useRouter();
 
 const items = computed<CultoItem[]>(() => current.value?.items ?? []);
-const { entries } = useCultoScreens(items);
+const { entries, flat } = useCultoScreens(items);
 
 const selectedId = ref<string | null>(null);
 const selected = computed(() => entries.value.find(e => e.item.id === selectedId.value) ?? null);
@@ -333,6 +334,38 @@ const isBlank = computed(() => {
 const showTheme = ref(false);
 const showMessages = ref(false);
 const showShare = ref(false);
+
+// SúperBiblia's lectern, paired before the service (see use-atril.ts): whoever
+// preaches can tie their screens to the sermon's slides ahead of time; the
+// slides only change once the service is live (the same key carries on).
+const programShare = useProgramShare();
+const atrilRoom = ref<string | null>(null);
+const atril = useAtril({
+  culto: () => current.value ?? null,
+  enabled: () => true,
+  entries,
+  flat,
+  roomCode: atrilRoom,
+  ensureRoom: async () => {
+    const c = current.value;
+    if (!c)
+      return;
+    atrilRoom.value = programShare.roomFor(c.id).code;
+    try {
+      const { encoded } = await programShare.build(c);
+      const { room } = await programShare.publish(c.id, encoded, c.updatedAt);
+      atrilRoom.value = room.code;
+    }
+    catch {}
+  },
+  show: () => {},
+});
+watch(() => current.value?.id, (id) => {
+  atrilRoom.value = id && programShare.hasRoom(id)
+    ? programShare.roomFor(id).code
+    : null;
+  atril.resume();
+}, { immediate: true });
 /** How many messages show by themselves with each element. */
 const messagesByItem = computed(() => {
   const counts: Record<string, number> = {};
@@ -514,6 +547,11 @@ const cultoMenu = computed(() => [
       icon: "i-tabler-users",
       onSelect: () => (showShare.value = true),
     },
+    {
+      label: "Conectar con SúperBiblia…",
+      icon: "i-tabler-presentation",
+      onSelect: () => atril.openAtril(),
+    },
   ],
   [
     {
@@ -655,9 +693,14 @@ async function onSlidesFiles(e: Event) {
     // out, a PDF still becomes slides.
     const { talks, rest } = await talksFromFiles(chosen);
     for (const talk of talks) {
-      place(culto.newMarkdown(deckTitle(talk.markdown) || titleFromFiles([
+      const title = deckTitle(talk.markdown) || titleFromFiles([
         new File([], talk.name),
-      ]), talk.markdown), target);
+      ]);
+      const sermon = parseDeck(talk.markdown).head.sermon;
+      if (typeof sermon === "string" && sermon)
+        placeSermonTalk(title, talk.markdown, sermon, target);
+      else
+        place(culto.newMarkdown(title, talk.markdown), target);
       if (talk.missing.length) {
         toast(`Faltan ${talk.missing.length === 1
           ? "una imagen"
@@ -714,6 +757,33 @@ function placeInSection(item: CultoItem, moment: SectionMoment, title: string, t
     : undefined;
   culto.createSection(moment, title, [item], index);
   done(item.id, target);
+}
+
+/**
+ * Slides written in SúperBiblia for a sermon (`sermon:` in their
+ * headmatter): they go to the «Sermón» section, made if there is none, since
+ * that is what the lectern passes. The same sermon's slides, already here,
+ * are replaced in their place (with «Deshacer»), so a new version is never
+ * left beside the old one.
+ */
+function placeSermonTalk(title: string, markdown: string, sermon: string, target: Target) {
+  const same = items.value.find(i => i.kind === "markdown" && parseDeck(i.markdown).head.sermon === sermon);
+  if (same?.kind === "markdown") {
+    const before = { title: same.title, markdown: same.markdown };
+    culto.updateItem(same.id, { title, markdown } as Partial<CultoItem>);
+    selectedId.value = same.id;
+    toast(`Se reemplazaron las diapositivas de «${title}» con las que llegaron.`, {
+      label: "Deshacer",
+      run: () => culto.updateItem(same.id, before as Partial<CultoItem>),
+    }, 10000);
+    return;
+  }
+  const item = culto.newMarkdown(title, markdown);
+  const section = (culto.current?.sections ?? []).find(s => s.moment === "sermon");
+  if (section)
+    place(item, { section: section.id });
+  else
+    placeInSection(item, "sermon", SCREEN_MOMENT_LABELS.sermon, target);
 }
 
 /** A central moment's template: a section with its title screen. */
@@ -1880,6 +1950,17 @@ const barMenu = computed(() => {
     <CultoThemeDialog v-model:open="showTheme" />
     <CultoMessagesDialog v-model:open="showMessages" :entries="entries" />
     <CultoShareDialog v-model:open="showShare" />
+    <CultoAtrilDialog
+      v-model:open="atril.open.value"
+      :url="atril.link.value"
+      :connected="atril.connected.value"
+      :failed="atril.failed.value"
+      :paused="false"
+      :live="false"
+      :items="atril.scopeItems.value"
+      :screens="atril.screenCount.value"
+      @rotate="atril.openAtril(true)"
+    />
     <CultoListDialog v-model:open="showList" @duplicate="startDuplicate" />
     <CultoDuplicateDialog v-model:open="showDuplicate" :source="duplicateSource" @done="onDuplicated" />
     <input

@@ -82,6 +82,11 @@ const META_KEYS = new Set([
   "css",
   "src",
   "zoom",
+  // SúperBiblia (its audience slides, app/utils/audienceDeck there): the
+  // sermon they come from (headmatter) and the preacher's screen each one
+  // goes with (the lectern, see use-atril.ts).
+  "sermon",
+  "atril",
 ].map(k => k.toLowerCase()));
 
 const META_LINE = /^([\w-]+)\s*:(.*)$/;

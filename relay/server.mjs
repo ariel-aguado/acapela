@@ -14,12 +14,19 @@
 //   PUT  /sala/:code/mando          Bearer token  {key}        pairs a remote (a new key unpairs the old)
 //   POST /sala/:code/mando          Bearer key    {cmd, itemId} a command from the presenter's phone
 //   PUT  /sala/:code/mando/estado   Bearer token  {sealed}     the remote's private state, encrypted with its key
-//   GET  /sala/:code/mando/eventos                 Server-Sent Events: cmd {...}, privado {sealed}, reset, fin {at}
+//   GET  /sala/:code/mando/eventos                 Server-Sent Events: cmd {...}, atril {...}, privado {sealed}, reset, fin {at}
+//   PUT  /sala/:code/atril          Bearer token  {key, items}  pairs SúperBiblia's lectern, limited to those elements
+//   POST /sala/:code/atril          Bearer key    {cmd, itemId, key} «show» a screen of the sermon, or «hello»
+//   PUT  /sala/:code/atril/estado   Bearer token  {sealed}     the sermon's screens, encrypted with the lectern's key
+//   GET  /sala/:code/atril/eventos                 Server-Sent Events: privado {sealed}, reset, fin {at}
 //   GET  /sala/healthz
 // The first PUT to a code claims it with its token; only that token
 // publishes there afterwards. Codes and tokens are made by the console.
 // The remote's key travels to the phone after the «#» of its pairing link:
 // the relay only keeps its hash, and the notes it relays are encrypted.
+// The lectern («atril») is SúperBiblia presenting the sermon: a second
+// remote, beside the phone's, that may only show screens of the elements
+// the console allowed (the «Sermón» section), by element and screen.
 // When the console ends the service, the phones and the remote are told
 // («fin»; also to those that connect afterwards) until it goes on air again.
 //
@@ -37,10 +44,19 @@ const MAX_ROOMS = 2000;
 const MAX_CLIENTS = 10000;
 const MAX_ROOM_CLIENTS = 1500;
 const MAX_BODY = 512 * 1024;
+/** The lectern's state carries small pictures of the sermon's slides. */
+const MAX_ATRIL_BODY = 4 * 1024 * 1024;
+const MAX_ATRIL_ITEMS = 200;
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
-const ORIGINS = [/^https:\/\/(?:www\.|staging\.)?acapela\.app$/, /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/, /^https:\/\/localhost$/];
+const ORIGINS = [
+  /^https:\/\/(?:www\.|staging\.)?acapela\.app$/,
+  // SúperBiblia's lectern.
+  /^https:\/\/(?:www\.|staging\.)?superbiblia\.app$/,
+  /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/,
+  /^https:\/\/localhost$/,
+];
 
-/** @type {Map<string, {hash: Buffer | null, control: Buffer | null, program: string | null, rev: number, now: object | null, sealed: string | null, ended: number | null, clients: Set<import("node:http").ServerResponse>, mando: Set<import("node:http").ServerResponse>, touched: number}>} */
+/** @type {Map<string, {hash: Buffer | null, control: Buffer | null, atril: Buffer | null, atrilItems: Set<string>, atrilSealed: string | null, program: string | null, rev: number, now: object | null, sealed: string | null, ended: number | null, clients: Set<import("node:http").ServerResponse>, mando: Set<import("node:http").ServerResponse>, atrilClients: Set<import("node:http").ServerResponse>, touched: number}>} */
 const rooms = new Map();
 let clients = 0;
 
@@ -56,6 +72,9 @@ function room(code, create = false) {
     r = {
       hash: null,
       control: null,
+      atril: null,
+      atrilItems: new Set(),
+      atrilSealed: null,
       program: null,
       rev: 0,
       now: null,
@@ -63,6 +82,7 @@ function room(code, create = false) {
       ended: null,
       clients: new Set(),
       mando: new Set(),
+      atrilClients: new Set(),
       touched: Date.now(),
     };
     rooms.set(code, r);
@@ -79,7 +99,7 @@ function sweep(pressed = false) {
     ? 60 * 60 * 1000
     : ROOM_TTL_MS;
   for (const [code, r] of rooms) {
-    if (!r.clients.size && !r.mando.size && now - r.touched > limit)
+    if (!r.clients.size && !r.mando.size && !r.atrilClients.size && now - r.touched > limit)
       rooms.delete(code);
   }
 }
@@ -93,6 +113,12 @@ function bearer(req) {
 function remoteAuthorized(r, req) {
   const key = bearer(req);
   return !!key && !!r.control && timingSafeEqual(r.control, sha(key));
+}
+
+/** The paired lectern's key. */
+function atrilAuthorized(r, req) {
+  const key = bearer(req);
+  return !!key && !!r.atril && timingSafeEqual(r.atril, sha(key));
 }
 
 const COMMANDS = new Set([
@@ -135,13 +161,13 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function readBody(req) {
+function readBody(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on("data", (c) => {
       size += c.length;
-      if (size > MAX_BODY) {
+      if (size > max) {
         reject(Object.assign(new Error("too large"), { status: 413 }));
         req.destroy();
         return;
@@ -180,6 +206,10 @@ function listen(req, res, code, channel = "clients") {
   if (channel === "mando") {
     if (r.sealed)
       res.write(`event: privado\ndata: ${JSON.stringify({ sealed: r.sealed })}\n\n`);
+  }
+  else if (channel === "atrilClients") {
+    if (r.atrilSealed)
+      res.write(`event: privado\ndata: ${JSON.stringify({ sealed: r.atrilSealed })}\n\n`);
   }
   else {
     if (r.program)
@@ -266,6 +296,67 @@ const server = createServer(async (req, res) => {
       return listen(req, res, code);
     if (req.method === "GET" && action === "mando/eventos")
       return listen(req, res, code, "mando");
+    if (req.method === "GET" && action === "atril/eventos")
+      return listen(req, res, code, "atrilClients");
+    if (req.method === "PUT" && action === "atril") {
+      const body = await readBody(req);
+      if (typeof body.key !== "string" || !/^\S{16,128}$/.test(body.key))
+        return json(res, 400, { error: "bad key" });
+      if (!Array.isArray(body.items) || body.items.length > MAX_ATRIL_ITEMS || !body.items.every(i => typeof i === "string" && i.length <= 64))
+        return json(res, 400, { error: "bad items" });
+      const r = room(code, true);
+      if (!r)
+        return json(res, 503, { error: "full" });
+      if (!authorized(r, req))
+        return json(res, 403, { error: "taken" });
+      const fresh = sha(body.key);
+      // A new key, or the relay restarted: the console publishes the screens again.
+      const changed = !r.atril || !timingSafeEqual(r.atril, fresh);
+      if (changed) {
+        // Only another key unpairs the lectern; the first one (or the same
+        // key again after the relay restarted) is not a reset.
+        if (r.atril)
+          send(r, "reset", {}, r.atrilClients);
+        r.atril = fresh;
+        r.atrilSealed = null;
+      }
+      r.atrilItems = new Set(body.items);
+      return json(res, 200, { ok: true, fresh: changed || !r.atrilSealed });
+    }
+    if (req.method === "POST" && action === "atril") {
+      const r = room(code);
+      if (!r || !atrilAuthorized(r, req))
+        return json(res, 403, { error: "not paired" });
+      const body = await readBody(req);
+      if (body.cmd !== "show" && body.cmd !== "hello")
+        return json(res, 400, { error: "bad command" });
+      const itemId = typeof body.itemId === "string"
+        ? body.itemId.slice(0, 64)
+        : "";
+      // Only the sermon's elements: never another part of the service.
+      if (body.cmd === "show" && !r.atrilItems.has(itemId))
+        return json(res, 409, { error: "out of scope" });
+      send(r, "atril", {
+        cmd: body.cmd,
+        itemId,
+        key: typeof body.key === "string"
+          ? body.key.slice(0, 128)
+          : "",
+        at: Date.now(),
+      }, r.mando);
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === "PUT" && action === "atril/estado") {
+      const body = await readBody(req, MAX_ATRIL_BODY);
+      const r = room(code);
+      if (!r || !authorized(r, req))
+        return json(res, 403, { error: "taken" });
+      if (typeof body.sealed !== "string" || body.sealed.length > MAX_ATRIL_BODY)
+        return json(res, 400, { error: "bad state" });
+      r.atrilSealed = body.sealed;
+      send(r, "privado", { sealed: r.atrilSealed }, r.atrilClients);
+      return json(res, 200, { ok: true });
+    }
     if (req.method === "PUT" && action === "mando") {
       const body = await readBody(req);
       if (typeof body.key !== "string" || !/^\S{16,128}$/.test(body.key))
@@ -355,6 +446,7 @@ const server = createServer(async (req, res) => {
       r.now = null;
       send(r, "fin", { at: r.ended });
       send(r, "fin", { at: r.ended }, r.mando);
+      send(r, "fin", { at: r.ended }, r.atrilClients);
       return json(res, 200, { listeners: r.clients.size });
     }
     return json(res, 404, { error: "not found" });
@@ -371,6 +463,7 @@ for (const signal of ["SIGTERM", "SIGINT"]) {
       for (const res of [
         ...r.clients,
         ...r.mando,
+        ...r.atrilClients,
       ])
         res.end();
     }
