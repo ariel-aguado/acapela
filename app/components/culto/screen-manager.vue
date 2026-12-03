@@ -411,21 +411,21 @@ const nextTitle = computed(() => {
     </div>
 
     <!-- Back and forward through the service, as in the presenter: the next
-      element across the whole width, with its first screen large enough to
-      read, and under it a slim «Anterior», always there (even on the last
+      element across the whole width, with its first screen small (enough to
+      tell what comes, not to read every line: the screen above is the work), and under it a slim «Anterior», always there (even on the last
       element), so the whole service can be walked back to its start. -->
     <div v-if="next || prev" class="flex flex-col gap-2 px-3 pb-3">
       <button
         v-if="next"
         type="button"
-        class="group flex min-w-0 items-stretch gap-3 rounded-item bg-white/8 p-2 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
+        class="group flex min-w-0 items-stretch gap-3 rounded-item bg-white/8 p-1.5 text-start ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:ring-white/25"
         :aria-label="`Siguiente: ${nextLook?.label} · ${nextTitle}`"
         @click="emit('next')"
       >
-        <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 py-1 ps-1.5">
+        <span class="flex min-w-0 flex-1 flex-col justify-between gap-1.5 py-0.5 ps-1.5">
           <span class="min-w-0">
             <span class="block text-[0.68rem] font-semibold uppercase tracking-wider text-white/60">{{ nextLook?.label }}</span>
-            <span class="mt-1 flex min-w-0 items-start gap-2">
+            <span class="mt-0.5 flex min-w-0 items-start gap-2">
               <CultoMomentTile :item="next.item" size="sm" class="mt-0.5 shrink-0" />
               <span class="line-clamp-2 text-[0.95rem] font-semibold leading-snug">{{ nextTitle }}</span>
             </span>
@@ -437,7 +437,7 @@ const nextTitle = computed(() => {
             <kbd class="ms-0.5 rounded border border-(--color-tangerine-950)/30 px-1 font-sans text-[0.65rem]">→</kbd>
           </span>
         </span>
-        <span class="w-[55%] max-w-80 shrink-0 overflow-hidden rounded-item ring-1 ring-white/15">
+        <span class="w-[42%] max-w-56 shrink-0 self-center overflow-hidden rounded-item ring-1 ring-white/15">
           <CultoScreen v-if="next.screens[0]" :screen="next.screens[0]" />
           <span v-else class="grid aspect-video place-items-center bg-white/10">
             <CultoMomentTile :item="next.item" />
