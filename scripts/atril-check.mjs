@@ -370,7 +370,7 @@ try {
   // La barra: Orador | Auditorio es un interruptor; «Agregar», un botón
   // dividido (lo demás en su menú); la tira, con miniaturas.
   {
-    check(await sbp.evaluate("document.querySelectorAll('.ae-rail .ae-thumb .as-slide').length === 6 && document.querySelector('[data-face-auditorio]').getAttribute('aria-pressed') === 'true'"), "la tira muestra cada diapositiva en miniatura, y el interruptor dice «Auditorio»")
+    check(await sbp.evaluate("document.querySelectorAll('.ae-rail .ae-thumb .as-slide').length === 6 && !document.querySelector('[data-audience-editor] [data-face-orador]')"), "la tira muestra cada diapositiva en miniatura, y no hay salto a la vista del orador")
     await sbp.evaluate("document.querySelector('[data-audience-add-menu]').click()")
     await sleep(300)
     const items = await sbp.evaluate("[...document.querySelectorAll('.ae-menu [role=menuitem]')].map(b => b.querySelector('b').innerText)")
@@ -386,21 +386,22 @@ try {
     await sbp.evaluate("document.querySelector('[data-audience-complete]').click()")
     await sleep(200)
     check(await sbp.evaluate("!document.querySelector('.ae-menu') && /ya tienen diapositiva/.test(document.querySelector('[data-audience-status]').innerText)"), "«Completar desde el sermón» desde el menú: no hay nada que agregar")
-    // «Orador» muestra la presentación en la pantalla de la diapositiva
-    // elegida (la proposición); G y «Auditorio» vuelven a esa diapositiva.
+    // «Tu pantalla»: la del orador con la que va la diapositiva elegida, en
+    // el mismo editor; cambia con la tira y se pliega (queda en los ajustes).
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
-    await sbp.evaluate("document.querySelector('[data-face-orador]').click()")
-    await sbp.waitFor("!document.querySelector('[data-audience-editor]') && !document.querySelector('.sp-overview') && document.querySelector('.sp-root')", 5000)
-    await sleep(500)
-    const speaker = await sbp.evaluate("document.querySelector('.sp-root').innerText.includes('Hay que nacer otra vez')")
-    await shot(sbp, "9d-superbiblia-orador")
-    await sbp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "g", code: "KeyG", windowsVirtualKeyCode: 71, text: "g" })
-    await sbp.waitFor("document.querySelector('[data-face-auditorio]')", 5000)
-    await sbp.evaluate("document.querySelector('[data-face-auditorio]').click()")
-    await sbp.waitFor("document.querySelector('[data-audience-editor]')", 5000)
+    const peekProp = await sbp.evaluate("(document.querySelector('[data-audience-speaker]')?.innerText ?? '').includes('Hay que nacer otra vez') && document.querySelector('[data-audience-speaker]').innerText.includes('Proposición')")
+    await shot(sbp, "9d-superbiblia-tu-pantalla")
+    await sbp.evaluate("document.querySelector('[data-audience-screen=\"reading\"]').click()")
     await sleep(300)
-    check(speaker && await sbp.evaluate("document.querySelector('.ae-pair.ae-on')?.dataset.audienceScreen === 'proposition'"), "«Orador» muestra la presentación en la pantalla de la diapositiva elegida; G y «Auditorio» vuelven a esa misma diapositiva")
+    const peekRead = await sbp.evaluate("document.querySelector('[data-audience-speaker]').innerText.includes('Lectura')")
+    await sbp.evaluate("document.querySelector('[data-audience-speaker-toggle]').click()")
+    await sleep(200)
+    const folded = await sbp.evaluate("document.querySelector('[data-audience-speaker-toggle]').getAttribute('aria-expanded') === 'false' && JSON.parse(localStorage.getItem('superbible:presentation-settings')).audienceSpeaker === false")
+    await sbp.evaluate("document.querySelector('[data-audience-speaker-toggle]').click()")
+    await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
+    await sleep(300)
+    check(peekProp && peekRead && folded, "«Tu pantalla» muestra en el editor la pantalla del orador de la diapositiva elegida, cambia con la tira y se pliega")
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
   }
