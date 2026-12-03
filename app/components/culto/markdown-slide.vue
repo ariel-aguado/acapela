@@ -2,13 +2,13 @@
 import type { Background, TextAlign } from "~~/lib/culto";
 
 import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
-import { appendToSlide, backgroundValue, parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
+import { appendToSlide, backgroundValue, parseDeck, setSlideMeta, slideBackground, slidePage } from "~/utils/culto/markdown";
 import { mediaUrl } from "~/utils/culto/media";
 
 // The slide where the cursor is, set by hand instead of written: its
 // layout, its picture, its alignment, its background and whether it is
 // projected. Each choice is written in the slide's frontmatter (layout:,
-// image:, align:, background:, hide:), so the text stays the only source
+// image:, align:, heading:, background:, hide:), so the text stays the only source
 // and still opens in Slidev.
 const props = defineProps<{
   /** The slide's index (DeckSlide.index). */
@@ -103,6 +103,24 @@ const ALIGNS: { label: string; value: TextAlign | "auto"; icon: string }[] = [
 ];
 const align = computed(() => typeof meta.value.align === "string" && ALIGNS.some(a => a.value === meta.value.align)
   ? meta.value.align
+  : "auto");
+
+// ------------------------------------------------------------ title
+// Where the title of a text slide goes (`heading:`): at the top on the
+// left, or together with the text in the middle. Only with a title.
+const HEADINGS: { label: string; value: "auto" | "top" | "middle" }[] = [
+  { label: "Automático", value: "auto" },
+  { label: "Arriba a la izquierda", value: "top" },
+  { label: "Con el texto", value: "middle" },
+];
+const hasHeading = computed(() => {
+  if (!slide.value)
+    return false;
+  const page = slidePage(slide.value, "h:");
+  return page.layout === "text" && !!page.title;
+});
+const headingPlace = computed(() => meta.value.heading === "top" || meta.value.heading === "middle"
+  ? meta.value.heading
   : "auto");
 
 // ------------------------------------------------------------ background
@@ -201,6 +219,22 @@ const hidden = computed({
           role="radio"
           :aria-checked="align === a.value"
           @click="setMeta(['align', a.value === 'auto' ? null : a.value])"
+        />
+      </UFieldGroup>
+    </UFormField>
+
+    <UFormField v-if="hasHeading" label="Título" help="Arriba a la izquierda, o junto al texto, los dos en el medio.">
+      <UFieldGroup role="radiogroup" aria-label="Dónde va el título">
+        <UButton
+          v-for="h in HEADINGS"
+          :key="h.value"
+          color="neutral"
+          :variant="headingPlace === h.value ? 'solid' : 'outline'"
+          :label="h.label"
+          role="radio"
+          :aria-checked="headingPlace === h.value"
+          :data-slide-heading="h.value"
+          @click="setMeta(['heading', h.value === 'auto' ? null : h.value])"
         />
       </UFieldGroup>
     </UFormField>

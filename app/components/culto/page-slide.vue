@@ -207,6 +207,21 @@ onMounted(async () => {
 .page--text .page-title {
   font-size: 72px;
 }
+/* The title of a text page (a Markdown slide's `heading:`): at the top on
+   the left, whatever the text's alignment; or together with the text, the
+   two in the middle (the body no longer takes the rest of the height). */
+.page--heading-top .page-title,
+.page--heading-top .page-eyebrow {
+  align-self: flex-start;
+  text-align: start;
+}
+.page--text.page--heading-middle .page-main {
+  justify-content: center;
+  padding-top: 0;
+}
+.page--text.page--heading-middle .page-body {
+  flex: 0 1 auto;
+}
 .page--text .page-reference {
   font-size: 40px;
 }

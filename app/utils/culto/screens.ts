@@ -44,6 +44,8 @@ export type Screen
     gallery?: string;
     /** Chosen alignment of the text; none: the layout's own. */
     align?: TextAlign;
+    /** Where the title of a text page goes (a Markdown slide's `heading:`); none: at the top, with the text's alignment. */
+    heading?: "top" | "middle";
     /** A style of their own for some of the texts. */
     styles?: Partial<Record<TextField, FieldStyle>>;
     /** For whoever leads, while it is on air (a Markdown slide's); never drawn. */
@@ -97,10 +99,13 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   const align = screen.align
     ? ` page--align-${screen.align}`
     : "";
+  const heading = screen.heading
+    ? ` page--heading-${screen.heading}`
+    : "";
   const notice = screen.notice
     ? ` page--nt page--nt-${screen.notice}`
     : "";
-  const parts = [`<div class="page page--${screen.layout}${align}${notice}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
+  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
   if (screen.eyebrow)
     parts.push(`<p class="page-eyebrow"${fieldStyle(screen.styles?.eyebrow)}>${escapeHtml(screen.eyebrow)}</p>`);
   parts.push(`<div class="page-main">`);

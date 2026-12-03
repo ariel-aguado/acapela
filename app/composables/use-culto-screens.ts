@@ -317,6 +317,9 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       counter: "",
       scale: item.scale ?? 1,
       align: page.align,
+      ...(page.heading
+        ? { heading: page.heading }
+        : {}),
       ...(page.mediaId
         ? { mediaId: page.mediaId }
         : {}),

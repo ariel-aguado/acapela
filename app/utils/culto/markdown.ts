@@ -52,6 +52,7 @@ const META_KEYS = new Set([
   "disabled",
   "eyebrow",
   "align",
+  "heading",
   "class",
   "background",
   "transition",
@@ -422,6 +423,8 @@ const TITLE_LAYOUTS = new Set([
   "statement",
 ]);
 const ALIGNS = new Set(["start", "center", "end"]);
+export type HeadingPlace = "top" | "middle";
+const HEADINGS = new Set(["top", "middle"]);
 const ATTRIBUTION = /^\s*(?:[—–]|--|-)\s*/;
 
 export type SlidePage = {
@@ -436,6 +439,8 @@ export type SlidePage = {
   title: string;
   reference: string;
   align?: TextAlign;
+  /** Where the title of a text slide goes (`heading:`): top, at the top on the left; middle, together with the text in the middle. None: at the top, with the text's alignment. */
+  heading?: HeadingPlace;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
   pieces: PageItem[]; /** Two columns instead of `pieces` (two-cols, image-left, image-right): each paginates on its own. */
   columns?: [PageItem[], PageItem[]];
@@ -787,7 +792,16 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
   const eyebrow = typeof meta.eyebrow === "string"
     ? meta.eyebrow
     : "";
-  const base = { eyebrow, align };
+  const headingPlace = typeof meta.heading === "string" && HEADINGS.has(meta.heading)
+    ? meta.heading as HeadingPlace
+    : undefined;
+  const base = {
+    eyebrow,
+    align,
+    ...(headingPlace
+      ? { heading: headingPlace }
+      : {}),
+  };
   const make = pieceMaker();
 
   // Two columns (two-cols, two-cols-header): what comes before «::right::»

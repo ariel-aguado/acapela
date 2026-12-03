@@ -301,6 +301,7 @@ export const GUIDE_KEYS: { key: string; values: string; what: string }[] = [
   { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto o dos columnas." },
   { key: "image", values: "un nombre de la galería (lampara) o de tus imágenes (media:sembrador)", what: "La imagen de los diseños de imagen." },
   { key: "align", values: "start · center · end", what: "El texto a la izquierda, al centro o a la derecha." },
+  { key: "heading", values: "top · middle", what: "El título arriba a la izquierda, o junto al texto, los dos en el medio." },
   { key: "background", values: "un color (#1b1a22) o un nombre de la galería", what: "Su propio fondo, en vez del de la iglesia." },
   { key: "eyebrow", values: "un texto corto", what: "Una línea pequeña sobre el título." },
   { key: "hide", values: "true", what: "Se queda en el texto, pero no se proyecta." },
