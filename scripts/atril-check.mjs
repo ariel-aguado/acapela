@@ -355,6 +355,45 @@ try {
   await sbp.waitFor("document.querySelector('[data-audience-preview]')?.innerText.includes('Hay que nacer otra vez')", 5000)
   pass("la vista muestra la diapositiva de la pantalla elegida (la proposición, como cita)")
   check(await sbp.evaluate("document.querySelector('[data-audience-screen-select]').value === 'proposition'"), "«Va con la pantalla del orador» muestra la pantalla de la diapositiva")
+  // Con el cursor en el texto, un toque real en otra pantalla de la tira
+  // la elige a ella (antes quedaba la anterior: el foco leía el cursor viejo).
+  {
+    await sbp.evaluate("(() => { const t = document.querySelector('[data-audience-text]'); t.focus(); const i = t.value.indexOf('Hay que nacer'); t.setSelectionRange(i, i) })()")
+    const at = await sbp.evaluate("(() => { const q = document.querySelector('[data-audience-screen=\"reading\"]').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 } })()")
+    await sbp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: at.x, y: at.y, button: "left", clickCount: 1 })
+    await sbp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: at.x, y: at.y, button: "left", clickCount: 1 })
+    await sleep(500)
+    check(await sbp.evaluate("(() => { const t = document.querySelector('[data-audience-text]'); const before = t.value.slice(0, t.selectionStart); return document.querySelector('.ae-pair.ae-on')?.dataset.audienceScreen === 'reading' && /atril: reading[^]*$/.test(before) && !/atril: proposition/.test(before.slice(before.lastIndexOf('atril: reading'))) && !!document.querySelector('[data-audience-band]') })()"), "tocar una pantalla en la tira la elige a ella y lleva el cursor (y la franja) a su diapositiva")
+    await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
+    await sleep(300)
+  }
+  // La barra: Orador | Auditorio es un interruptor; «Agregar», un botón
+  // dividido (lo demás en su menú); la tira, con miniaturas.
+  {
+    check(await sbp.evaluate("document.querySelectorAll('.ae-rail .ae-thumb .as-slide').length === 6 && document.querySelector('[data-face-auditorio]').getAttribute('aria-pressed') === 'true'"), "la tira muestra cada diapositiva en miniatura, y el interruptor dice «Auditorio»")
+    await sbp.evaluate("document.querySelector('[data-audience-add-menu]').click()")
+    await sleep(300)
+    const items = await sbp.evaluate("[...document.querySelectorAll('.ae-menu [role=menuitem]')].map(b => b.querySelector('b').innerText)")
+    const focused = await sbp.evaluate("document.activeElement?.getAttribute('role') === 'menuitem' && document.querySelector('[data-audience-add-menu]').getAttribute('aria-expanded') === 'true'")
+    await shot(sbp, "9-superbiblia-agregar")
+    await sbp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 })
+    const second = await sbp.evaluate("document.activeElement?.hasAttribute('data-audience-add-image')")
+    await sbp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+    await sleep(200)
+    check(items.join(" | ") === "Nueva diapositiva | Imagen en esta diapositiva | Completar desde el sermón" && focused && second && await sbp.evaluate("!document.querySelector('.ae-menu') && document.activeElement?.hasAttribute('data-audience-add-menu')"), `el menú de «Agregar» ofrece ${items.join(", ")}; se recorre con las flechas y Escape lo cierra`)
+    await sbp.evaluate("document.querySelector('[data-audience-add-menu]').click()")
+    await sleep(200)
+    await sbp.evaluate("document.querySelector('[data-audience-complete]').click()")
+    await sleep(200)
+    check(await sbp.evaluate("!document.querySelector('.ae-menu') && /ya tienen diapositiva/.test(document.querySelector('[data-audience-status]').innerText)"), "«Completar desde el sermón» desde el menú: no hay nada que agregar")
+    await sbp.evaluate("document.querySelector('[data-face-orador]').click()")
+    await sbp.waitFor("!document.querySelector('[data-audience-editor]') && document.querySelector('[data-face-orador]')?.getAttribute('aria-pressed') === 'true'", 5000)
+    await sbp.evaluate("document.querySelector('[data-face-auditorio]').click()")
+    await sbp.waitFor("document.querySelector('[data-audience-editor]')", 5000)
+    pass("«Orador | Auditorio» cambia de vista y vuelve")
+    await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
+    await sleep(300)
+  }
   check(await sbp.evaluate("document.querySelector('[data-audience-preview]').dataset.background === 'palabra-lampara' && document.querySelector('[data-audience-text]').value.includes('background: libro-abierto')"), "el borrador propone fondos de la galería de Acapela, por su nombre (la lámpara para la proposición)")
   await sbp.evaluate("document.querySelector('[data-audience-gallery=background] [data-audience-gallery-toggle]').click()")
   await sbp.waitFor("document.querySelectorAll('[data-audience-gallery-item]').length > 20", 5000)
