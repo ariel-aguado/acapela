@@ -235,13 +235,14 @@ try {
   check(orderAfter - orderBefore === 64, `el separador del orden lo ensancha desde el teclado (${orderBefore} → ${orderAfter} px)`)
   const settingsBox = "[data-editor-grid] section#c-selected > div > div"
   const previewBox = "[data-editor-grid] section#c-selected > div > div:last-child"
-  const preview0 = await widthOf(previewBox)
-  check(preview0 === 340 && await widthOf(settingsBox) > preview0, `los ajustes se llevan el ancho; la vista previa, lo justo (${await widthOf(settingsBox)} / ${preview0} px)`)
+  const leftOf = sel => page.evaluate(`Math.round(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect().left)`)
   const settingsBefore = await widthOf(settingsBox)
+  const preview0 = await widthOf(previewBox)
+  check(settingsBefore === 400 && preview0 > settingsBefore && await leftOf(previewBox) < await leftOf(settingsBox), `la vista previa en el centro, con el ancho; los ajustes a la derecha (${preview0} / ${settingsBefore} px)`)
   await page.evaluate(`document.querySelectorAll('[data-resize-handle]')[1].focus()`)
   for (let i = 0; i < 2; i++) await key(page, "ArrowLeft", "ArrowLeft", 37)
   const settingsAfter = await widthOf(settingsBox)
-  check(settingsBefore - settingsAfter === 32, `el de la vista previa la ensancha hacia la izquierda, y los ajustes ceden (${settingsBefore} → ${settingsAfter} px)`)
+  check(settingsAfter - settingsBefore === 32, `el de los ajustes los ensancha hacia la izquierda, y la vista previa cede (${settingsBefore} → ${settingsAfter} px)`)
   await page.evaluate(`document.querySelector('[data-order-compact]').click()`)
   await sleep(400)
   const compact = await page.evaluate(`(() => { const o = document.querySelector('.c-order'); return { w: Math.round(o.getBoundingClientRect().width), text: [...o.querySelectorAll('ol li')].some(l => /pantalla/.test(l.innerText)), handles: o.querySelectorAll('ol li .cursor-grab').length, tiles: o.querySelectorAll('ol li .moment-tile').length, options: !!o.querySelector('[data-add-options]'), plus: !!o.querySelector('.insert-line') } })()`)
@@ -341,7 +342,9 @@ try {
   await page.waitFor("document.querySelectorAll('ol li').length === 6", 20000)
   await page.waitFor("!document.querySelector('[aria-label=Preparando]')", 30000)
   const labels = () => page.evaluate(`[...document.querySelectorAll('ol li')].map(l => l.innerText.split('\\n').find(t => t.trim() && !/^\\d+$/.test(t.trim()))?.trim())`)
-  const center = sel => page.evaluate(`(() => { const r = ${sel}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+  // Brought into the window first: the preview in the middle is taller, and its
+  // strip may start under the window's edge.
+  const center = sel => page.evaluate(`(() => { ${sel}.scrollIntoView({ block: 'nearest' }); const r = ${sel}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
   // Just inside the top-left corner: dropping there puts it before.
   const corner = sel => page.evaluate(`(() => { const r = ${sel}.getBoundingClientRect(); return { x: r.x + 12, y: r.y + 6 } })()`)
   async function drag(from, to) {

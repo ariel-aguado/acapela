@@ -53,8 +53,8 @@ const nextEntry = computed(() => {
     : null;
 });
 
-// On a computer the three parts are side by side (order, settings,
-// preview); on a phone or a tablet held upright only the strip and the order
+// On a computer the three parts are side by side (order, preview,
+// settings); on a phone or a tablet held upright only the strip and the order
 // are on the page, and the chosen element opens on a view of its own.
 const isLarge = useMediaQuery("(min-width: 1024px)");
 
@@ -81,19 +81,20 @@ watch([items, isLarge], ([list, large]) => {
 // the element was out of view.
 const isWide = useMediaQuery("(min-width: 1280px)");
 
-// On a computer the three parts (order, settings, preview) are split by two
+// On a computer the three parts (order, preview, settings) are split by two
 // lines dragged to give each the room it needs, and the order shrinks to its
-// handles and tiles; kept on this device. The settings are where the work is
-// done (texts, Markdown slides): a wide screen gives its room to them, and the
-// preview keeps the least it needs to be read.
+// handles and tiles; kept on this device. As in the editors people know
+// (slides on the left, the slide in the middle, its inspector on the right),
+// the preview is the work itself: it takes the middle and the room a wide
+// screen has; the settings are a column on the right.
 const ORDER_WIDTH = 352;
-const PREVIEW_WIDTH = 340;
-const PREVIEW_MIN = 300;
-const SETTINGS_MIN = 360;
+const SETTINGS_WIDTH = 400;
+const SETTINGS_MIN = 340;
+const PREVIEW_MIN = 360;
 const GUTTER = 20;
 const editorLayout = useLocalStorage("culto-editor-layout", {
   orderWidth: ORDER_WIDTH,
-  previewWidth: PREVIEW_WIDTH,
+  settingsWidth: SETTINGS_WIDTH,
   orderCompact: false,
 }, { mergeDefaults: true });
 const orderCompact = computed({
@@ -109,7 +110,7 @@ const { width: selectedWidth } = useElementSize(selectedGrid);
 const orderMax = computed(() => Math.max(260, editorWidth.value - GUTTER - (isWide.value
   ? SETTINGS_MIN + GUTTER + PREVIEW_MIN
   : 360)));
-const previewMax = computed(() => Math.max(PREVIEW_MIN, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - SETTINGS_MIN));
+const settingsMax = computed(() => Math.max(SETTINGS_MIN, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - PREVIEW_MIN));
 const clampWidth = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const editorColumns = computed(() => !isLarge.value
   ? undefined
@@ -117,7 +118,7 @@ const editorColumns = computed(() => !isLarge.value
     ? { gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: `${GUTTER}px` }
     : { gridTemplateColumns: `${clampWidth(editorLayout.value.orderWidth, 260, orderMax.value)}px auto minmax(0,1fr)`, columnGap: 0 });
 const selectedColumns = computed(() => isWide.value
-  ? { gridTemplateColumns: `minmax(0,1fr) auto ${clampWidth(editorLayout.value.previewWidth, PREVIEW_MIN, previewMax.value)}px`, columnGap: 0 }
+  ? { gridTemplateColumns: `minmax(0,1fr) auto ${clampWidth(editorLayout.value.settingsWidth, SETTINGS_MIN, settingsMax.value)}px`, columnGap: 0 }
   : undefined);
 
 // One under the other, the chosen element's settings and then its screens
@@ -1879,6 +1880,7 @@ const barMenu = computed(() => {
                 v-show="isLarge || editorTab === 'settings' || selectedSection"
                 ref="selectedSettings"
                 class="min-w-0 rounded-panel p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]"
+                :class="{ 'order-3': isWide }"
               >
                 <CultoSectionEditor
                   v-if="selectedSection"
@@ -1896,22 +1898,26 @@ const barMenu = computed(() => {
               </div>
               <CultoResizeHandle
                 v-if="isWide"
-                v-model="editorLayout.previewWidth"
-                label="Ancho de la vista previa"
-                :min="PREVIEW_MIN"
-                :max="previewMax"
-                :initial="PREVIEW_WIDTH"
+                v-model="editorLayout.settingsWidth"
+                label="Ancho de los ajustes"
+                :min="SETTINGS_MIN"
+                :max="settingsMax"
+                :initial="SETTINGS_WIDTH"
+                class="order-2"
                 reverse
               />
-              <!-- The screens (the preview), on the right, stay at the top while
-              the settings beside them scroll. -->
+              <!-- The screens (the preview), in the middle on a wide screen
+              (before the settings by `order`; on a phone the settings come
+              first), stay at the top while the settings beside them scroll;
+              no taller than the window lets them be, so all of it stays in
+              sight. -->
               <!-- Sticky 1rem from the window's top: the page box has the bar's
               height as top padding, but the bar goes up with the page. -->
               <div
                 v-show="isLarge || (editorTab === 'screens' && !selectedSection)"
                 ref="selectedScreens"
                 class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
-                :class="{ 'sticky top-[calc(1rem-var(--bar-top))] z-10': isWide }"
+                :class="{ 'order-1 sticky top-[calc(1rem-var(--bar-top))] z-10 mx-auto w-full max-w-[max(24rem,calc((100dvh-22rem)*16/9))]': isWide }"
               >
                 <p v-if="selected.status === 'error' && selected.all.length" class="rounded-item bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
                   {{ selected.error }}
