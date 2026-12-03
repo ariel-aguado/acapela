@@ -354,6 +354,7 @@ try {
   await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
   await sbp.waitFor("document.querySelector('[data-audience-preview]')?.innerText.includes('Hay que nacer otra vez')", 5000)
   pass("la vista muestra la diapositiva de la pantalla elegida (la proposición, como cita)")
+  check(await sbp.evaluate("document.querySelector('[data-audience-screen-select]').value === 'proposition'"), "«Va con la pantalla del orador» muestra la pantalla de la diapositiva")
   check(await sbp.evaluate("document.querySelector('[data-audience-preview]').dataset.background === 'palabra-lampara' && document.querySelector('[data-audience-text]').value.includes('background: libro-abierto')"), "el borrador propone fondos de la galería de Acapela, por su nombre (la lámpara para la proposición)")
   await sbp.evaluate("document.querySelector('[data-audience-gallery=background] [data-audience-gallery-toggle]').click()")
   await sbp.waitFor("document.querySelectorAll('[data-audience-gallery-item]').length > 20", 5000)
@@ -399,6 +400,10 @@ try {
   await sleep(400)
   await shot(sbp, "10c-superbiblia-auditorio-texto")
   await sbp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+  await sleep(400)
+  await sbp.evaluate("document.querySelector('[data-audience-editor] [aria-label=Cerrar]').click()")
+  await sbp.waitFor("!document.querySelector('.sp-root') && document.querySelector('[data-acapela-workshop]')", 10000)
+  check(await sbp.evaluate("!location.search.includes('presentar')"), "cerrar el editor vuelve al modo predicación, sin abrir la presentación del orador")
 
   // Acapela opens it: in «Sermón», and the same sermon again replaces it.
   await pc.goto(`${ACAPELA}/culto`)
