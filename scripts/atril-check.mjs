@@ -386,22 +386,21 @@ try {
     await sbp.evaluate("document.querySelector('[data-audience-complete]').click()")
     await sleep(200)
     check(await sbp.evaluate("!document.querySelector('.ae-menu') && /ya tienen diapositiva/.test(document.querySelector('[data-audience-status]').innerText)"), "«Completar desde el sermón» desde el menú: no hay nada que agregar")
-    // «Tu pantalla»: la del orador con la que va la diapositiva elegida, en
-    // el mismo editor; cambia con la tira y se pliega (queda en los ajustes).
-    await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
-    await sleep(300)
-    const peekProp = await sbp.evaluate("(document.querySelector('[data-audience-speaker]')?.innerText ?? '').includes('Hay que nacer otra vez') && document.querySelector('[data-audience-speaker]').innerText.includes('Proposición')")
-    await shot(sbp, "9d-superbiblia-tu-pantalla")
-    await sbp.evaluate("document.querySelector('[data-audience-screen=\"reading\"]').click()")
-    await sleep(300)
-    const peekRead = await sbp.evaluate("document.querySelector('[data-audience-speaker]').innerText.includes('Lectura')")
-    await sbp.evaluate("document.querySelector('[data-audience-speaker-toggle]').click()")
-    await sleep(200)
-    const folded = await sbp.evaluate("document.querySelector('[data-audience-speaker-toggle]').getAttribute('aria-expanded') === 'false' && JSON.parse(localStorage.getItem('superbible:presentation-settings')).audienceSpeaker === false")
-    await sbp.evaluate("document.querySelector('[data-audience-speaker-toggle]').click()")
-    await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
-    await sleep(300)
-    check(peekProp && peekRead && folded, "«Tu pantalla» muestra en el editor la pantalla del orador de la diapositiva elegida, cambia con la tira y se pliega")
+    // La tira muestra cada pantalla del orador tal como se ve, con la
+    // diapositiva del auditorio que va con ella en la esquina.
+    const strip = await sbp.evaluate(`(() => {
+      const item = k => document.querySelector('[data-audience-screen="' + k + '"]')
+      const prop = item('proposition')
+      return {
+        screens: document.querySelectorAll('.ae-rail .ae-pair .st').length === document.querySelectorAll('.ae-rail .ae-pair').length,
+        prop: prop.querySelector('.st').innerText.includes('Hay que nacer otra vez') && !!prop.querySelector('.ae-thumb .as-slide'),
+        inset: (() => { const s = prop.querySelector('.st').getBoundingClientRect(), t = prop.querySelector('.ae-thumb').getBoundingClientRect(); return t.right <= s.right && t.bottom <= s.bottom && t.width < s.width / 2 })(),
+        wide: Math.round(document.querySelector('.ae-rail').getBoundingClientRect().width) === 320,
+        noPeek: !document.querySelector('[data-audience-speaker]'),
+      }
+    })()`)
+    await shot(sbp, "9d-superbiblia-tira-del-orador")
+    check(Object.values(strip).every(Boolean), `la tira (320 px) muestra cada pantalla del orador, con su diapositiva del auditorio en la esquina ${JSON.stringify(strip)}`)
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
   }
@@ -441,7 +440,7 @@ try {
     await drag(h2, -50)
     const [, text1] = await widths()
     const saved = await sbp.evaluate("JSON.parse(localStorage.getItem('superbible:presentation-settings'))")
-    check(rail1 === rail0 + 80 && text1 === textMid + 50 && saved.audienceRail === rail1 && saved.audienceText === text1, `las dos guías ajustan la tira (${rail0}→${rail1}) y el texto (${textMid}→${text1}), y quedan en los ajustes (van al respaldo)`)
+    check(rail1 === rail0 + 80 && text1 === textMid + 50 && saved.audienceScreens === rail1 && saved.audienceText === text1, `las dos guías ajustan la tira (${rail0}→${rail1}) y el texto (${textMid}→${text1}), y quedan en los ajustes (van al respaldo)`)
     await sbp.evaluate("document.querySelectorAll('[data-resize-handle]').forEach(h => h.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))")
     await sleep(300)
     const [rail2, text2] = await widths()
