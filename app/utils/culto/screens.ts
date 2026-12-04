@@ -2,6 +2,8 @@ import type { Slide } from "~/utils/slides";
 import type { VerseRow } from "~~/lib/bible";
 import type { Background, FieldStyle, Look, NoticeKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
 
+import { PROJECTION_FONTS } from "~~/lib/culto";
+
 import type { PageItem } from "./paginate";
 
 import { GALLERY, galleryUrl } from "./backgrounds";
@@ -44,6 +46,8 @@ export type Screen
     gallery?: string;
     /** Chosen alignment of the text; none: the layout's own. */
     align?: TextAlign;
+    /** Where the title of a text page goes (a Markdown slide's `heading:`); none: at the top, with the text's alignment. */
+    heading?: "top" | "middle";
     /** A style of their own for some of the texts. */
     styles?: Partial<Record<TextField, FieldStyle>>;
     /** For whoever leads, while it is on air (a Markdown slide's); never drawn. */
@@ -88,6 +92,12 @@ function fieldStyle(style: FieldStyle | undefined): string {
     css.push(`text-align:${style.align}`, `align-self:${SELF[style.align]}`);
   if (style.scale && style.scale !== 1)
     css.push(`zoom:${style.scale}`);
+  const font = style.font && PROJECTION_FONTS.find(f => f.id === style.font)?.css;
+  if (font)
+    css.push(`font-family:${font.replaceAll("\"", "'")}`);
+  // Only a colour that is one: a hex or the theme's accent (never other CSS).
+  if (style.color && /^(?:#[0-9a-f]{6}|var\(--proj-accent, #[0-9a-f]{6}\))$/i.test(style.color))
+    css.push(`color:${style.color}`);
   return css.length
     ? ` style="${css.join(";")}"`
     : "";
@@ -97,10 +107,13 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   const align = screen.align
     ? ` page--align-${screen.align}`
     : "";
+  const heading = screen.heading
+    ? ` page--heading-${screen.heading}`
+    : "";
   const notice = screen.notice
     ? ` page--nt page--nt-${screen.notice}`
     : "";
-  const parts = [`<div class="page page--${screen.layout}${align}${notice}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
+  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
   if (screen.eyebrow)
     parts.push(`<p class="page-eyebrow"${fieldStyle(screen.styles?.eyebrow)}>${escapeHtml(screen.eyebrow)}</p>`);
   parts.push(`<div class="page-main">`);

@@ -6,6 +6,7 @@ import type { CultoItem, MarkdownItem, MomentPart, ProjectionTheme, ReadingItem,
 import type { Song } from "~~/lib/types";
 
 import { drawDiagrams } from "~/utils/culto/diagram";
+import { toFieldStyle } from "~/utils/culto/line-style";
 import { resolveLook } from "~/utils/culto/look";
 import { parseDeck, slidePage } from "~/utils/culto/markdown";
 import { noticePieces } from "~/utils/culto/notices";
@@ -302,10 +303,11 @@ function unseen(html: string): string {
 async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promise<Natural["screens"]> {
   const font = resolveLook(theme, item).font;
   const screens: Natural["screens"] = [];
-  for (const slide of parseDeck(item.markdown).slides) {
+  const deck = parseDeck(item.markdown);
+  for (const slide of deck.slides) {
     if (slide.meta.hide === true || slide.meta.disabled === true)
       continue;
-    const page = slidePage(slide, `${item.id}:s${slide.index}:`);
+    const page = slidePage(slide, `${item.id}:s${slide.index}:`, deck.head);
     const base: PageScreen = {
       type: "page",
       layout: page.layout,
@@ -317,6 +319,17 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       counter: "",
       scale: item.scale ?? 1,
       align: page.align,
+      ...(page.heading
+        ? { heading: page.heading }
+        : {}),
+      ...(page.styles
+        ? {
+            styles: Object.fromEntries(Object.entries(page.styles).map(([line, style]) => [
+              line,
+              toFieldStyle(style),
+            ])),
+          }
+        : {}),
       ...(page.mediaId
         ? { mediaId: page.mediaId }
         : {}),

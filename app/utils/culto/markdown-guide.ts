@@ -165,7 +165,7 @@ La fe viene por el oír.
       title: "Imágenes",
       intro: [
         "Una diapositiva puede llevar una imagen de dos lugares: **de la galería de Acapela**, que ya viene con la app, o **una foto tuya**, de tu computadora o tu teléfono.",
-        "Hay dos botones que hacen todo por ti. «Agregar imagen», bajo el texto, pone la imagen dentro de la diapositiva, donde está el cursor. «Elegir imagen», en el panel de la diapositiva, aparece al elegir el diseño «Imagen», «Imagen a la izquierda» o «Imagen a la derecha». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
+        "Hay dos botones que hacen todo por ti. «Imagen en esta diapositiva», en la flecha junto a «Nueva diapositiva», pone la imagen al final del texto de la diapositiva elegida. «Elegir imagen», en «Ajustes», aparece al elegir el diseño «Imagen», «Imagen a la izquierda» o «Imagen a la derecha». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
         "Cada imagen tiene un nombre, y con ese nombre la puedes escribir tú mismo: después de `image:`, arriba de la diapositiva, o entre los paréntesis de `![]()`, dentro del texto.",
         "Las de la galería se llaman como aparecen más abajo, por ejemplo `lampara` o `copa-y-pan`. Cuando subes una foto tuya, Acapela le da un nombre sacado del nombre del archivo: de «Sembrador.jpg» sale `media:sembrador`. Si ya tienes otra con ese nombre, la nueva se llama `media:sembrador-2`. Por eso conviene que el archivo tenga un nombre que diga lo que muestra.",
         "La foto queda guardada en «Tus imágenes», con su nombre y un botón para copiarlo, así la usas en otra diapositiva, o en el culto de la semana que viene, sin volver a subirla.",
@@ -211,7 +211,7 @@ Haced esto en memoria de mí.`,
       icon: "i-tabler-columns-2",
       title: "Dos columnas",
       intro: [
-        "Elige «Dos columnas» en el panel de la diapositiva (o escribe `layout: two-cols` arriba, como en el ejemplo). Después, una línea con `::right::` sola empieza la columna de la derecha.",
+        "Elige «Dos columnas» en «Ajustes» (o escribe `layout: two-cols` arriba, como en el ejemplo). Después, una línea con `::right::` sola empieza la columna de la derecha.",
         "Un título al principio queda arriba, sobre las dos columnas.",
       ],
       examples: [
@@ -278,7 +278,7 @@ mindmap
       icon: "i-tabler-adjustments-horizontal",
       title: "El diseño y el fondo de cada diapositiva",
       intro: [
-        "Bajo el texto, el panel de la diapositiva donde está el cursor te deja elegir su diseño, su alineación, su fondo o que no se proyecte. Lo que eliges allí, Acapela lo escribe arriba de la diapositiva, entre dos líneas `---`. Puedes cambiarlo en el panel o en el texto: es lo mismo.",
+        "«Ajustes», arriba de la vista, abre un panel con la diapositiva donde está el cursor: su diseño, su alineación, su fondo, sus letras o que no se proyecte. Lo que eliges allí, Acapela lo escribe arriba de la diapositiva, entre dos líneas `---`, y la vista lo muestra enseguida. Puedes cambiarlo en el panel o en el texto: es lo mismo.",
       ],
       examples: [
         {
@@ -301,6 +301,9 @@ export const GUIDE_KEYS: { key: string; values: string; what: string }[] = [
   { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto o dos columnas." },
   { key: "image", values: "un nombre de la galería (lampara) o de tus imágenes (media:sembrador)", what: "La imagen de los diseños de imagen." },
   { key: "align", values: "start · center · end", what: "El texto a la izquierda, al centro o a la derecha." },
+  { key: "heading", values: "top · middle", what: "El título arriba a la izquierda, o junto al texto, los dos en el medio." },
+  { key: "style-title", values: "fuente · color · tamaño (literata gold xl)", what: "Las letras del título de esta diapositiva; también style-eyebrow, style-body y style-reference. Fuentes: inter, literata, atkinson, merriweather, figtree, open-sans, roboto, roboto-serif; colores: light, accent, gold, soft, sky o #rrggbb; tamaños: s, m, l, xl." },
+  { key: "deck-style-title", values: "lo mismo", what: "En el encabezado de la primera diapositiva: las letras del título en todas (deck-style-eyebrow, deck-style-body, deck-style-reference). Una diapositiva con style-title manda sobre esto." },
   { key: "background", values: "un color (#1b1a22) o un nombre de la galería", what: "Su propio fondo, en vez del de la iglesia." },
   { key: "eyebrow", values: "un texto corto", what: "Una línea pequeña sobre el título." },
   { key: "hide", values: "true", what: "Se queda en el texto, pero no se proyecta." },

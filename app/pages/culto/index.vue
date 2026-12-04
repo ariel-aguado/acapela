@@ -12,11 +12,12 @@ import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/store
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
-import { deckTitle, MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
+import { deckTitle, MARKDOWN_TEMPLATE, parseDeck } from "~/utils/culto/markdown";
 import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
+import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
 
 // Preparing a service: its order (hymns, readings, screens), each element's
 // fields and a preview of the screens it becomes. Works the same on a phone
@@ -33,7 +34,7 @@ const route = useRoute();
 const router = useRouter();
 
 const items = computed<CultoItem[]>(() => current.value?.items ?? []);
-const { entries } = useCultoScreens(items);
+const { entries, flat } = useCultoScreens(items);
 
 const selectedId = ref<string | null>(null);
 const selected = computed(() => entries.value.find(e => e.item.id === selectedId.value) ?? null);
@@ -52,8 +53,8 @@ const nextEntry = computed(() => {
     : null;
 });
 
-// On a computer the three parts are side by side (order, settings,
-// preview); on a phone or a tablet held upright only the strip and the order
+// On a computer the three parts are side by side (order, preview,
+// settings); on a phone or a tablet held upright only the strip and the order
 // are on the page, and the chosen element opens on a view of its own.
 const isLarge = useMediaQuery("(min-width: 1024px)");
 
@@ -80,19 +81,20 @@ watch([items, isLarge], ([list, large]) => {
 // the element was out of view.
 const isWide = useMediaQuery("(min-width: 1280px)");
 
-// On a computer the three parts (order, settings, preview) are split by two
+// On a computer the three parts (order, preview, settings) are split by two
 // lines dragged to give each the room it needs, and the order shrinks to its
-// handles and tiles; kept on this device. The settings are where the work is
-// done (texts, Markdown slides): a wide screen gives its room to them, and the
-// preview keeps the least it needs to be read.
+// handles and tiles; kept on this device. As in the editors people know
+// (slides on the left, the slide in the middle, its inspector on the right),
+// the preview is the work itself: it takes the middle and the room a wide
+// screen has; the settings are a column on the right.
 const ORDER_WIDTH = 352;
-const PREVIEW_WIDTH = 340;
-const PREVIEW_MIN = 300;
-const SETTINGS_MIN = 360;
+const SETTINGS_WIDTH = 400;
+const SETTINGS_MIN = 340;
+const PREVIEW_MIN = 360;
 const GUTTER = 20;
 const editorLayout = useLocalStorage("culto-editor-layout", {
   orderWidth: ORDER_WIDTH,
-  previewWidth: PREVIEW_WIDTH,
+  settingsWidth: SETTINGS_WIDTH,
   orderCompact: false,
 }, { mergeDefaults: true });
 const orderCompact = computed({
@@ -108,7 +110,7 @@ const { width: selectedWidth } = useElementSize(selectedGrid);
 const orderMax = computed(() => Math.max(260, editorWidth.value - GUTTER - (isWide.value
   ? SETTINGS_MIN + GUTTER + PREVIEW_MIN
   : 360)));
-const previewMax = computed(() => Math.max(PREVIEW_MIN, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - SETTINGS_MIN));
+const settingsMax = computed(() => Math.max(SETTINGS_MIN, (selectedWidth.value || editorWidth.value - editorLayout.value.orderWidth - GUTTER) - GUTTER - PREVIEW_MIN));
 const clampWidth = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const editorColumns = computed(() => !isLarge.value
   ? undefined
@@ -116,7 +118,7 @@ const editorColumns = computed(() => !isLarge.value
     ? { gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: `${GUTTER}px` }
     : { gridTemplateColumns: `${clampWidth(editorLayout.value.orderWidth, 260, orderMax.value)}px auto minmax(0,1fr)`, columnGap: 0 });
 const selectedColumns = computed(() => isWide.value
-  ? { gridTemplateColumns: `minmax(0,1fr) auto ${clampWidth(editorLayout.value.previewWidth, PREVIEW_MIN, previewMax.value)}px`, columnGap: 0 }
+  ? { gridTemplateColumns: `minmax(0,1fr) auto ${clampWidth(editorLayout.value.settingsWidth, SETTINGS_MIN, settingsMax.value)}px`, columnGap: 0 }
   : undefined);
 
 // One under the other, the chosen element's settings and then its screens
@@ -333,6 +335,38 @@ const isBlank = computed(() => {
 const showTheme = ref(false);
 const showMessages = ref(false);
 const showShare = ref(false);
+
+// SúperBiblia's lectern, paired before the service (see use-atril.ts): whoever
+// preaches can tie their screens to the sermon's slides ahead of time; the
+// slides only change once the service is live (the same key carries on).
+const programShare = useProgramShare();
+const atrilRoom = ref<string | null>(null);
+const atril = useAtril({
+  culto: () => current.value ?? null,
+  enabled: () => true,
+  entries,
+  flat,
+  roomCode: atrilRoom,
+  ensureRoom: async () => {
+    const c = current.value;
+    if (!c)
+      return;
+    atrilRoom.value = programShare.roomFor(c.id).code;
+    try {
+      const { encoded } = await programShare.build(c);
+      const { room } = await programShare.publish(c.id, encoded, c.updatedAt);
+      atrilRoom.value = room.code;
+    }
+    catch {}
+  },
+  show: () => {},
+});
+watch(() => current.value?.id, (id) => {
+  atrilRoom.value = id && programShare.hasRoom(id)
+    ? programShare.roomFor(id).code
+    : null;
+  atril.resume();
+}, { immediate: true });
 /** How many messages show by themselves with each element. */
 const messagesByItem = computed(() => {
   const counts: Record<string, number> = {};
@@ -514,6 +548,11 @@ const cultoMenu = computed(() => [
       icon: "i-tabler-users",
       onSelect: () => (showShare.value = true),
     },
+    {
+      label: "Conectar con SúperBiblia…",
+      icon: "i-tabler-presentation",
+      onSelect: () => atril.openAtril(),
+    },
   ],
   [
     {
@@ -655,9 +694,14 @@ async function onSlidesFiles(e: Event) {
     // out, a PDF still becomes slides.
     const { talks, rest } = await talksFromFiles(chosen);
     for (const talk of talks) {
-      place(culto.newMarkdown(deckTitle(talk.markdown) || titleFromFiles([
+      const title = deckTitle(talk.markdown) || titleFromFiles([
         new File([], talk.name),
-      ]), talk.markdown), target);
+      ]);
+      const sermon = parseDeck(talk.markdown).head.sermon;
+      if (typeof sermon === "string" && sermon)
+        placeSermonTalk(title, talk.markdown, sermon, target);
+      else
+        place(culto.newMarkdown(title, talk.markdown), target);
       if (talk.missing.length) {
         toast(`Faltan ${talk.missing.length === 1
           ? "una imagen"
@@ -714,6 +758,33 @@ function placeInSection(item: CultoItem, moment: SectionMoment, title: string, t
     : undefined;
   culto.createSection(moment, title, [item], index);
   done(item.id, target);
+}
+
+/**
+ * Slides written in SúperBiblia for a sermon (`sermon:` in their
+ * headmatter): they go to the «Sermón» section, made if there is none, since
+ * that is what the lectern passes. The same sermon's slides, already here,
+ * are replaced in their place (with «Deshacer»), so a new version is never
+ * left beside the old one.
+ */
+function placeSermonTalk(title: string, markdown: string, sermon: string, target: Target) {
+  const same = items.value.find(i => i.kind === "markdown" && parseDeck(i.markdown).head.sermon === sermon);
+  if (same?.kind === "markdown") {
+    const before = { title: same.title, markdown: same.markdown };
+    culto.updateItem(same.id, { title, markdown } as Partial<CultoItem>);
+    selectedId.value = same.id;
+    toast(`Se reemplazaron las diapositivas de «${title}» con las que llegaron.`, {
+      label: "Deshacer",
+      run: () => culto.updateItem(same.id, before as Partial<CultoItem>),
+    }, 10000);
+    return;
+  }
+  const item = culto.newMarkdown(title, markdown);
+  const section = (culto.current?.sections ?? []).find(s => s.moment === "sermon");
+  if (section)
+    place(item, { section: section.id });
+  else
+    placeInSection(item, "sermon", SCREEN_MOMENT_LABELS.sermon, target);
 }
 
 /** A central moment's template: a section with its title screen. */
@@ -1809,6 +1880,7 @@ const barMenu = computed(() => {
                 v-show="isLarge || editorTab === 'settings' || selectedSection"
                 ref="selectedSettings"
                 class="min-w-0 rounded-panel p-4 bg-default shadow-card scroll-mt-[calc(var(--bar-top)+3.75rem)]"
+                :class="{ 'order-3': isWide }"
               >
                 <CultoSectionEditor
                   v-if="selectedSection"
@@ -1826,22 +1898,26 @@ const barMenu = computed(() => {
               </div>
               <CultoResizeHandle
                 v-if="isWide"
-                v-model="editorLayout.previewWidth"
-                label="Ancho de la vista previa"
-                :min="PREVIEW_MIN"
-                :max="previewMax"
-                :initial="PREVIEW_WIDTH"
+                v-model="editorLayout.settingsWidth"
+                label="Ancho de los ajustes"
+                :min="SETTINGS_MIN"
+                :max="settingsMax"
+                :initial="SETTINGS_WIDTH"
+                class="order-2"
                 reverse
               />
-              <!-- The screens (the preview), on the right, stay at the top while
-              the settings beside them scroll. -->
+              <!-- The screens (the preview), in the middle on a wide screen
+              (before the settings by `order`; on a phone the settings come
+              first), stay at the top while the settings beside them scroll;
+              no taller than the window lets them be, so all of it stays in
+              sight. -->
               <!-- Sticky 1rem from the window's top: the page box has the bar's
               height as top padding, but the bar goes up with the page. -->
               <div
                 v-show="isLarge || (editorTab === 'screens' && !selectedSection)"
                 ref="selectedScreens"
                 class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
-                :class="{ 'sticky top-[calc(1rem-var(--bar-top))] z-10': isWide }"
+                :class="{ 'order-1 sticky top-[calc(1rem-var(--bar-top))] z-10 mx-auto w-full max-w-[max(24rem,calc((100dvh-22rem)*16/9))]': isWide }"
               >
                 <p v-if="selected.status === 'error' && selected.all.length" class="rounded-item bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
                   {{ selected.error }}
@@ -1880,6 +1956,17 @@ const barMenu = computed(() => {
     <CultoThemeDialog v-model:open="showTheme" />
     <CultoMessagesDialog v-model:open="showMessages" :entries="entries" />
     <CultoShareDialog v-model:open="showShare" />
+    <CultoAtrilDialog
+      v-model:open="atril.open.value"
+      :url="atril.link.value"
+      :connected="atril.connected.value"
+      :failed="atril.failed.value"
+      :paused="false"
+      :live="false"
+      :items="atril.scopeItems.value"
+      :screens="atril.screenCount.value"
+      @rotate="atril.openAtril(true)"
+    />
     <CultoListDialog v-model:open="showList" @duplicate="startDuplicate" />
     <CultoDuplicateDialog v-model:open="showDuplicate" :source="duplicateSource" @done="onDuplicated" />
     <input

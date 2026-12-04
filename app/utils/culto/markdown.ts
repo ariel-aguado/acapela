@@ -4,10 +4,12 @@ import { Marked } from "marked";
 
 import type { Background, ScreenLayout, TextAlign } from "~~/lib/culto";
 
+import type { LineStyle, StyleLine } from "./line-style";
 import type { PageItem } from "./paginate";
 
 import { galleryByName, galleryName, galleryUrl } from "./backgrounds";
 import { diagramPlaceholder } from "./diagram";
+import { slideLineStyles, STYLE_KEYS } from "./line-style";
 import { escapeHtml } from "./screens";
 
 // Slides written in Markdown, as in Slidev (sli.dev): the whole talk in one
@@ -52,6 +54,7 @@ const META_KEYS = new Set([
   "disabled",
   "eyebrow",
   "align",
+  "heading",
   "class",
   "background",
   "transition",
@@ -82,6 +85,13 @@ const META_KEYS = new Set([
   "css",
   "src",
   "zoom",
+  // SúperBiblia (its audience slides, app/utils/audienceDeck there): the
+  // sermon they come from (headmatter) and the preacher's screen each one
+  // goes with (the lectern, see use-atril.ts).
+  "sermon",
+  "atril",
+  // The letters of each line (line-style.ts).
+  ...STYLE_KEYS,
 ].map(k => k.toLowerCase()));
 
 const META_LINE = /^([\w-]+)\s*:(.*)$/;
@@ -417,6 +427,8 @@ const TITLE_LAYOUTS = new Set([
   "statement",
 ]);
 const ALIGNS = new Set(["start", "center", "end"]);
+export type HeadingPlace = "top" | "middle";
+const HEADINGS = new Set(["top", "middle"]);
 const ATTRIBUTION = /^\s*(?:[—–]|--|-)\s*/;
 
 export type SlidePage = {
@@ -431,6 +443,10 @@ export type SlidePage = {
   title: string;
   reference: string;
   align?: TextAlign;
+  /** Where the title of a text slide goes (`heading:`): top, at the top on the left; middle, together with the text in the middle. None: at the top, with the text's alignment. */
+  heading?: HeadingPlace;
+  /** Font, colour and size of some of its lines (`style-title:`, over the deck's `deck-style-title:`). */
+  styles?: Partial<Record<StyleLine, LineStyle>>;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
   pieces: PageItem[]; /** Two columns instead of `pieces` (two-cols, image-left, image-right): each paginates on its own. */
   columns?: [PageItem[], PageItem[]];
@@ -509,9 +525,28 @@ export function slideBackground(value: DeckMeta[string] | undefined): Background
 
 const IMAGE_LAYOUTS = new Set(["image", "image-left", "image-right"]);
 
+/** The lines a page shows, the ones «Letras» can change (the same as SúperBiblia's). */
+export function pageLines(page: SlidePage): StyleLine[] {
+  const lines: StyleLine[] = [];
+  if (page.layout === "image")
+    return lines;
+  if (page.eyebrow && page.layout !== "quote")
+    lines.push("eyebrow");
+  if (page.title || page.layout === "title")
+    lines.push("title");
+  if (page.layout === "text" && (page.columns || page.pieces.length))
+    lines.push("body");
+  if (page.reference && page.layout !== "text")
+    lines.push("reference");
+  return lines;
+}
+
 /** One slide as a designed page. `idPrefix` keeps its pieces apart from the other slides'. */
-export function slidePage(slide: DeckSlide, idPrefix: string): SlidePage {
+export function slidePage(slide: DeckSlide, idPrefix: string, head: DeckMeta = {}): SlidePage {
   const page = slideText(slide, idPrefix);
+  const styles = slideLineStyles(head, slide.meta);
+  if (Object.keys(styles).length)
+    page.styles = styles;
   const background = slideBackground(slide.meta.background);
   if (background)
     page.background = background;
@@ -782,7 +817,16 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
   const eyebrow = typeof meta.eyebrow === "string"
     ? meta.eyebrow
     : "";
-  const base = { eyebrow, align };
+  const headingPlace = typeof meta.heading === "string" && HEADINGS.has(meta.heading)
+    ? meta.heading as HeadingPlace
+    : undefined;
+  const base = {
+    eyebrow,
+    align,
+    ...(headingPlace
+      ? { heading: headingPlace }
+      : {}),
+  };
   const make = pieceMaker();
 
   // Two columns (two-cols, two-cols-header): what comes before «::right::»
