@@ -217,9 +217,13 @@ export default defineAppConfig({
         content: "rounded-tile",
       },
     },
+    // Modals, side panels and drawers above everything fixed on the page,
+    // such as a phone's element sheet (culto-sheet, z-40): beneath it, its
+    // backdrop took every touch and the app seemed frozen.
     modal: {
       slots: {
-        content: "bg-default ring-0 shadow-float divide-y divide-default",
+        overlay: "z-50",
+        content: "z-50 bg-default ring-0 shadow-float divide-y divide-default",
       },
       variants: {
         fullscreen: {
@@ -250,10 +254,16 @@ export default defineAppConfig({
         },
       ],
     },
+    drawer: {
+      slots: {
+        overlay: "z-50",
+        content: "z-50",
+      },
+    },
     slideover: {
       slots: {
-        overlay,
-        content: "bg-default ring-0 shadow-float divide-none",
+        overlay: [overlay, "z-50"],
+        content: "z-50 bg-default ring-0 shadow-float divide-none",
       },
       compoundVariants: [
         {
