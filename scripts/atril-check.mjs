@@ -354,11 +354,11 @@ try {
   await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
   await sbp.waitFor("document.querySelector('[data-audience-preview]')?.innerText.includes('Hay que nacer otra vez')", 5000)
   pass("la vista muestra la diapositiva de la pantalla elegida (la proposición, como cita)")
-  // «Ajustes»: en la esquina de la diapositiva elegida en el texto abre un
-  // panel al lado; la vista queda a la vista, y Escape lo cierra (no al editor).
+  // «Ajustes», un solo botón arriba de la vista, abre un panel al lado; la
+  // vista queda a la vista, y Escape lo cierra (no al editor).
   {
-    const corner = await sbp.waitFor("(() => { const b = document.querySelector('[data-audience-settings=band]'); const a = document.querySelector('.ae-area').getBoundingClientRect(); const r = b?.getBoundingClientRect(); return r && r.top >= a.top && r.bottom <= a.bottom && r.right <= a.right })()", 5000)
-    await sbp.evaluate("document.querySelector('[data-audience-settings=band]').click()")
+    const corner = await sbp.evaluate("document.querySelectorAll('[data-audience-settings]').length === 1 && !!document.querySelector('.ae-view-head [data-audience-settings=view]')")
+    await sbp.evaluate("document.querySelector('[data-audience-settings=view]').click()")
     await sbp.waitFor("document.querySelector('[data-audience-settings-panel] [data-audience-layout]')", 5000)
     const layout = await sbp.evaluate(`(() => {
       const panel = document.querySelector('[data-audience-settings-panel]').getBoundingClientRect()
@@ -372,7 +372,7 @@ try {
     const closed = await sbp.evaluate("!document.querySelector('[data-audience-settings-panel]') && !!document.querySelector('[data-audience-editor]')")
     await sbp.evaluate("document.querySelector('[data-audience-settings=view]').click()")
     const reopened = await sbp.waitFor("!!document.querySelector('[data-audience-settings-panel]') && document.querySelector('[data-audience-settings=view]').getAttribute('aria-expanded') === 'true'", 5000)
-    check(corner && layout.apart && layout.overText && layout.focus && layout.inView && closed && reopened, `«Ajustes» en la esquina de la diapositiva abre el panel al lado del texto, la vista sigue a la vista, y Escape lo cierra ${JSON.stringify({ corner, ...layout, closed, reopened })}`)
+    check(corner && layout.apart && layout.overText && layout.focus && layout.inView && closed && reopened, `«Ajustes», solo arriba de la vista, abre el panel al lado del texto, la vista sigue a la vista, y Escape lo cierra ${JSON.stringify({ single: corner, ...layout, closed, reopened })}`)
     await shot(sbp, "8b-superbiblia-ajustes")
   }
   check(await sbp.evaluate("document.querySelector('[data-audience-screen-select]').value === 'proposition'"), "«Va con la diapositiva del orador» muestra la que corresponde")
