@@ -113,7 +113,7 @@ async function copy(key: string, code: string) {
         </li>
       </ul>
       <p class="text-sm text-muted">
-        No tienes que memorizar nada: el diseño, las imágenes y el fondo de cada diapositiva se eligen con botones, bajo el texto.
+        No tienes que memorizar nada: el diseño, las imágenes, el fondo y las letras de cada diapositiva se eligen con botones, en «Ajustes», mirando la vista.
       </p>
     </section>
 

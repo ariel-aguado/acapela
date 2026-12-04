@@ -15,6 +15,8 @@ const props = defineProps<{
   index: number;
   /** The element's background, which a slide without its own has. */
   inherited?: Background;
+  /** Inside the editor's «Ajustes» panel: without its own frame. */
+  bare?: boolean;
 }>();
 const markdown = defineModel<string>({ required: true });
 
@@ -156,7 +158,8 @@ const hidden = computed({
 <template>
   <section
     v-if="slide"
-    class="flex flex-col gap-4 rounded-item p-3 ring-1 ring-default"
+    class="flex flex-col gap-4"
+    :class="bare ? '' : 'rounded-item p-3 ring-1 ring-default'"
     data-markdown-slide
     :aria-label="`Diapositiva ${deck.slides.indexOf(slide) + 1} de ${deck.slides.length}`"
   >

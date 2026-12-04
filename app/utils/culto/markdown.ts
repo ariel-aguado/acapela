@@ -525,6 +525,22 @@ export function slideBackground(value: DeckMeta[string] | undefined): Background
 
 const IMAGE_LAYOUTS = new Set(["image", "image-left", "image-right"]);
 
+/** The lines a page shows, the ones «Letras» can change (the same as SúperBiblia's). */
+export function pageLines(page: SlidePage): StyleLine[] {
+  const lines: StyleLine[] = [];
+  if (page.layout === "image")
+    return lines;
+  if (page.eyebrow && page.layout !== "quote")
+    lines.push("eyebrow");
+  if (page.title || page.layout === "title")
+    lines.push("title");
+  if (page.layout === "text" && (page.columns || page.pieces.length))
+    lines.push("body");
+  if (page.reference && page.layout !== "text")
+    lines.push("reference");
+  return lines;
+}
+
 /** One slide as a designed page. `idPrefix` keeps its pieces apart from the other slides'. */
 export function slidePage(slide: DeckSlide, idPrefix: string, head: DeckMeta = {}): SlidePage {
   const page = slideText(slide, idPrefix);

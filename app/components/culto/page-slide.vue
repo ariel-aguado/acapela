@@ -68,13 +68,16 @@ async function loadMedia() {
 // Diagrams: the same SVG is on several screens at once (the stage, the
 // strip, the projector); each copy gets ids of its own, or their arrows
 // would point at another copy's.
+// Its own prefix (useId), or two copies on the same page (the strip and the
+// slide editor) numbered theirs the same.
+const uid = useId().replace(/\W/g, "");
 let copies = 0;
 function ownDiagramIds() {
   for (const svg of stageRef.value?.querySelectorAll<SVGSVGElement>(".md-diagram > svg[id]") ?? []) {
     if (svg.dataset.own)
       continue;
     const id = svg.id;
-    const own = `${id}-c${++copies}`;
+    const own = `${id}-${uid}c${++copies}`;
     svg.outerHTML = svg.outerHTML.replaceAll(id, own).replace(/^<svg/, "<svg data-own=\"1\"");
   }
 }
