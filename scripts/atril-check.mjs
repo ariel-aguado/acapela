@@ -354,6 +354,27 @@ try {
   await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
   await sbp.waitFor("document.querySelector('[data-audience-preview]')?.innerText.includes('Hay que nacer otra vez')", 5000)
   pass("la vista muestra la diapositiva de la pantalla elegida (la proposición, como cita)")
+  // «Ajustes»: en la esquina de la diapositiva elegida en el texto abre un
+  // panel al lado; la vista queda a la vista, y Escape lo cierra (no al editor).
+  {
+    const corner = await sbp.waitFor("(() => { const b = document.querySelector('[data-audience-settings=band]'); const a = document.querySelector('.ae-area').getBoundingClientRect(); const r = b?.getBoundingClientRect(); return r && r.top >= a.top && r.bottom <= a.bottom && r.right <= a.right })()", 5000)
+    await sbp.evaluate("document.querySelector('[data-audience-settings=band]').click()")
+    await sbp.waitFor("document.querySelector('[data-audience-settings-panel] [data-audience-layout]')", 5000)
+    const layout = await sbp.evaluate(`(() => {
+      const panel = document.querySelector('[data-audience-settings-panel]').getBoundingClientRect()
+      const view = document.querySelector('[data-audience-preview]').getBoundingClientRect()
+      const text = document.querySelector('.ae-text').getBoundingClientRect()
+      return { apart: view.right <= panel.left + 1, overText: Math.abs(panel.left - text.left) < 2 && Math.abs(panel.width - text.width) < 2, focus: document.activeElement?.id === 'ae-h-settings', inView: !document.querySelector('.ae-view [data-audience-layout]') }
+    })()`)
+    await sbp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+    await sbp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+    await sleep(200)
+    const closed = await sbp.evaluate("!document.querySelector('[data-audience-settings-panel]') && !!document.querySelector('[data-audience-editor]')")
+    await sbp.evaluate("document.querySelector('[data-audience-settings=view]').click()")
+    const reopened = await sbp.waitFor("!!document.querySelector('[data-audience-settings-panel]') && document.querySelector('[data-audience-settings=view]').getAttribute('aria-expanded') === 'true'", 5000)
+    check(corner && layout.apart && layout.overText && layout.focus && layout.inView && closed && reopened, `«Ajustes» en la esquina de la diapositiva abre el panel al lado del texto, la vista sigue a la vista, y Escape lo cierra ${JSON.stringify({ corner, ...layout, closed, reopened })}`)
+    await shot(sbp, "8b-superbiblia-ajustes")
+  }
   check(await sbp.evaluate("document.querySelector('[data-audience-screen-select]').value === 'proposition'"), "«Va con la diapositiva del orador» muestra la que corresponde")
   // Con el cursor en el texto, un toque real en otra pantalla de la tira
   // la elige a ella (antes quedaba la anterior: el foco leía el cursor viejo).
@@ -564,6 +585,7 @@ try {
   await sbp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
   await sleep(1000)
   check(await sbp.evaluate("[...document.querySelectorAll('[data-audience-editor] button, [data-audience-editor] select, [data-audience-status]')].filter(x => !x.closest('.ae-rail')).map(x => x.getBoundingClientRect()).filter(x => x.width > 0).every(x => x.left >= -1 && x.right <= innerWidth + 1)"), "en el teléfono (390 px) el editor cabe a lo ancho (vista o texto, y la barra abajo)")
+  check(await sbp.evaluate("(() => { const p = document.querySelector('[data-audience-settings-panel]')?.getBoundingClientRect(); const v = document.querySelector('[data-audience-preview]')?.getBoundingClientRect(); return !!p && !!v && v.height > 0 && v.bottom <= p.top + 1 })()"), "en el teléfono, los ajustes van en una hoja abajo y la vista queda arriba, a la vista")
   await shot(sbp, "10b-superbiblia-auditorio-telefono")
   await sbp.evaluate("[...document.querySelectorAll('.ae-tabs button')].find(b => b.innerText.includes('Texto')).click()")
   await sleep(400)
