@@ -336,7 +336,7 @@ try {
   await sbp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
   await sbp.goto(`${SB}/sermones/s-atril?modo=predicar`)
   const line = await sbp.waitFor("document.querySelector('[data-acapela-workshop]')?.innerText", 20000)
-  check(/3 elegidas a mano/.test(line), `el modo predicación lo dice: «${line.replace(/\s+/g, " ").trim()}»`)
+  check(/3 elegidas a mano/.test(line), `el modo predicación lo dice: «${line.replace(/\\s+/g, " ").trim()}»`)
   await shot(sbp, "8-superbiblia-predicacion")
   // Respaldo: las anclas quedan en los ajustes del sermón.
   check(await sbp.evaluate("Object.keys(JSON.parse(localStorage.getItem('superbible:presentation-overrides'))['s-atril'].acapela).length === 3"), "las 3 anclas quedan guardadas con el sermón (van al respaldo)")
@@ -395,11 +395,25 @@ try {
         screens: document.querySelectorAll('.ae-rail .ae-pair .st').length === document.querySelectorAll('.ae-rail .ae-pair').length,
         prop: prop.querySelector('.st').innerText.includes('Hay que nacer otra vez') && !!prop.querySelector('.ae-thumb .as-slide'),
         inset: (() => { const s = prop.querySelector('.st').getBoundingClientRect(), t = prop.querySelector('.ae-thumb').getBoundingClientRect(); return t.right <= s.right && t.bottom <= s.bottom && t.width < s.width / 2 })(),
-        thirds: (() => { const w = ['.ae-rail', '.ae-view', '.ae-text'].map(q => document.querySelector(q).getBoundingClientRect().width); return Math.max(...w) - Math.min(...w) <= 2 })(),
+        thirds: (() => { const w = ['.ae-rail-col', '.ae-view', '.ae-text'].map(q => document.querySelector(q).getBoundingClientRect().width); return Math.max(...w) - Math.min(...w) <= 2 })(),
         noPeek: !document.querySelector('[data-audience-speaker]'),
       }
     })()`)
     await shot(sbp, "9d-superbiblia-tira-del-orador")
+    const heads = await sbp.evaluate(`(() => {
+      const t = k => document.querySelector('[data-audience-head="' + k + '"]')
+      const tops = ['rail', 'view', 'text'].map(k => Math.round(t(k).getBoundingClientRect().top))
+      return {
+        titles: ['rail', 'view', 'text'].map(k => t(k).querySelector('h2').innerText.trim()).join(' | '),
+        rail: document.querySelector('[data-audience-count="rail"]').innerText.trim().replace(/\\s+/g, " "),
+        text: document.querySelector('[data-audience-count="text"]').innerText.trim().replace(/\\s+/g, " "),
+        view: document.querySelector('[data-audience-count="view"]').innerText.trim().replace(/\\s+/g, " "),
+        aligned: Math.max(...tops) - Math.min(...tops) <= 1,
+        slides: document.querySelectorAll('.ae-rail .ae-pair').length + '/' + document.querySelectorAll('.ae-rail .ae-thumb').length,
+      }
+    })()`)
+    const [nScreens, nOwn] = heads.slides.split('/')
+    check(heads.titles === "Pantallas del orador | Vista del auditorio | Diapositivas" && heads.rail === `${nScreens} · ${nOwn} con diapositiva` && heads.text === "6 definidas" && heads.aligned && /^Diapositiva \d+ de 6$/.test(heads.view), `las tres partes tienen su título a la misma altura, y los contadores dicen «${heads.rail}», «${heads.view}» y «${heads.text}» ${JSON.stringify(heads)}`)
     check(Object.values(strip).every(Boolean), `las tres partes empiezan del mismo ancho, y la tira muestra cada pantalla del orador, con su diapositiva del auditorio en la esquina ${JSON.stringify(strip)}`)
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
