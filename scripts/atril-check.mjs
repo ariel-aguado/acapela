@@ -395,12 +395,12 @@ try {
         screens: document.querySelectorAll('.ae-rail .ae-pair .st').length === document.querySelectorAll('.ae-rail .ae-pair').length,
         prop: prop.querySelector('.st').innerText.includes('Hay que nacer otra vez') && !!prop.querySelector('.ae-thumb .as-slide'),
         inset: (() => { const s = prop.querySelector('.st').getBoundingClientRect(), t = prop.querySelector('.ae-thumb').getBoundingClientRect(); return t.right <= s.right && t.bottom <= s.bottom && t.width < s.width / 2 })(),
-        wide: Math.round(document.querySelector('.ae-rail').getBoundingClientRect().width) === 320,
+        thirds: (() => { const w = ['.ae-rail', '.ae-view', '.ae-text'].map(q => document.querySelector(q).getBoundingClientRect().width); return Math.max(...w) - Math.min(...w) <= 2 })(),
         noPeek: !document.querySelector('[data-audience-speaker]'),
       }
     })()`)
     await shot(sbp, "9d-superbiblia-tira-del-orador")
-    check(Object.values(strip).every(Boolean), `la tira (320 px) muestra cada pantalla del orador, con su diapositiva del auditorio en la esquina ${JSON.stringify(strip)}`)
+    check(Object.values(strip).every(Boolean), `las tres partes empiezan del mismo ancho, y la tira muestra cada pantalla del orador, con su diapositiva del auditorio en la esquina ${JSON.stringify(strip)}`)
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
   }
@@ -437,10 +437,10 @@ try {
     await drag(hs[0], 80)
     const [rail1, textMid] = await widths()
     const h2 = await sbp.evaluate("(() => { const r = document.querySelectorAll('[data-resize-handle]')[1].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()")
-    await drag(h2, -50)
+    await drag(h2, 50)
     const [, text1] = await widths()
     const saved = await sbp.evaluate("JSON.parse(localStorage.getItem('superbible:presentation-settings'))")
-    check(rail1 === rail0 + 80 && text1 === textMid + 50 && saved.audienceScreens === rail1 && saved.audienceText === text1, `las dos guías ajustan la tira (${rail0}→${rail1}) y el texto (${textMid}→${text1}), y quedan en los ajustes (van al respaldo)`)
+    check(rail1 === rail0 + 80 && text1 === textMid - 50 && saved.audienceStrip === rail1 && saved.audienceText === text1, `las dos guías ajustan la tira (${rail0}→${rail1}) y el texto (${textMid}→${text1}), y quedan en los ajustes (van al respaldo)`)
     await sbp.evaluate("document.querySelectorAll('[data-resize-handle]').forEach(h => h.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))")
     await sleep(300)
     const [rail2, text2] = await widths()
