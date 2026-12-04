@@ -4,10 +4,12 @@ import { Marked } from "marked";
 
 import type { Background, ScreenLayout, TextAlign } from "~~/lib/culto";
 
+import type { LineStyle, StyleLine } from "./line-style";
 import type { PageItem } from "./paginate";
 
 import { galleryByName, galleryName, galleryUrl } from "./backgrounds";
 import { diagramPlaceholder } from "./diagram";
+import { slideLineStyles, STYLE_KEYS } from "./line-style";
 import { escapeHtml } from "./screens";
 
 // Slides written in Markdown, as in Slidev (sli.dev): the whole talk in one
@@ -88,6 +90,8 @@ const META_KEYS = new Set([
   // goes with (the lectern, see use-atril.ts).
   "sermon",
   "atril",
+  // The letters of each line (line-style.ts).
+  ...STYLE_KEYS,
 ].map(k => k.toLowerCase()));
 
 const META_LINE = /^([\w-]+)\s*:(.*)$/;
@@ -441,6 +445,8 @@ export type SlidePage = {
   align?: TextAlign;
   /** Where the title of a text slide goes (`heading:`): top, at the top on the left; middle, together with the text in the middle. None: at the top, with the text's alignment. */
   heading?: HeadingPlace;
+  /** Font, colour and size of some of its lines (`style-title:`, over the deck's `deck-style-title:`). */
+  styles?: Partial<Record<StyleLine, LineStyle>>;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
   pieces: PageItem[]; /** Two columns instead of `pieces` (two-cols, image-left, image-right): each paginates on its own. */
   columns?: [PageItem[], PageItem[]];
@@ -520,8 +526,11 @@ export function slideBackground(value: DeckMeta[string] | undefined): Background
 const IMAGE_LAYOUTS = new Set(["image", "image-left", "image-right"]);
 
 /** One slide as a designed page. `idPrefix` keeps its pieces apart from the other slides'. */
-export function slidePage(slide: DeckSlide, idPrefix: string): SlidePage {
+export function slidePage(slide: DeckSlide, idPrefix: string, head: DeckMeta = {}): SlidePage {
   const page = slideText(slide, idPrefix);
+  const styles = slideLineStyles(head, slide.meta);
+  if (Object.keys(styles).length)
+    page.styles = styles;
   const background = slideBackground(slide.meta.background);
   if (background)
     page.background = background;

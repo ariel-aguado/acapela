@@ -302,6 +302,8 @@ export const GUIDE_KEYS: { key: string; values: string; what: string }[] = [
   { key: "image", values: "un nombre de la galería (lampara) o de tus imágenes (media:sembrador)", what: "La imagen de los diseños de imagen." },
   { key: "align", values: "start · center · end", what: "El texto a la izquierda, al centro o a la derecha." },
   { key: "heading", values: "top · middle", what: "El título arriba a la izquierda, o junto al texto, los dos en el medio." },
+  { key: "style-title", values: "fuente · color · tamaño (literata gold xl)", what: "Las letras del título de esta diapositiva; también style-eyebrow, style-body y style-reference. Fuentes: inter, literata, atkinson, merriweather, figtree, open-sans, roboto, roboto-serif; colores: light, accent, gold, soft, sky o #rrggbb; tamaños: s, m, l, xl." },
+  { key: "deck-style-title", values: "lo mismo", what: "En el encabezado de la primera diapositiva: las letras del título en todas (deck-style-eyebrow, deck-style-body, deck-style-reference). Una diapositiva con style-title manda sobre esto." },
   { key: "background", values: "un color (#1b1a22) o un nombre de la galería", what: "Su propio fondo, en vez del de la iglesia." },
   { key: "eyebrow", values: "un texto corto", what: "Una línea pequeña sobre el título." },
   { key: "hide", values: "true", what: "Se queda en el texto, pero no se proyecta." },

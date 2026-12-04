@@ -2,6 +2,8 @@ import type { Slide } from "~/utils/slides";
 import type { VerseRow } from "~~/lib/bible";
 import type { Background, FieldStyle, Look, NoticeKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
 
+import { PROJECTION_FONTS } from "~~/lib/culto";
+
 import type { PageItem } from "./paginate";
 
 import { GALLERY, galleryUrl } from "./backgrounds";
@@ -90,6 +92,12 @@ function fieldStyle(style: FieldStyle | undefined): string {
     css.push(`text-align:${style.align}`, `align-self:${SELF[style.align]}`);
   if (style.scale && style.scale !== 1)
     css.push(`zoom:${style.scale}`);
+  const font = style.font && PROJECTION_FONTS.find(f => f.id === style.font)?.css;
+  if (font)
+    css.push(`font-family:${font.replaceAll("\"", "'")}`);
+  // Only a colour that is one: a hex or the theme's accent (never other CSS).
+  if (style.color && /^(?:#[0-9a-f]{6}|var\(--proj-accent, #[0-9a-f]{6}\))$/i.test(style.color))
+    css.push(`color:${style.color}`);
   return css.length
     ? ` style="${css.join(";")}"`
     : "";

@@ -149,8 +149,11 @@ export type TextAlign = "start" | "center" | "end";
 
 /** The texts of a screen that can have a style of their own. */
 export type TextField = "eyebrow" | "title" | "reference" | "body";
-/** A text's own style, over the screen's: its alignment and size (1 = as the layout makes it). */
-export type FieldStyle = { align?: TextAlign; scale?: number };
+/**
+ * A text's own style, over the screen's: its alignment, size (1 = as the
+ * layout makes it), letter (one of PROJECTION_FONTS) and colour (CSS).
+ */
+export type FieldStyle = { align?: TextAlign; scale?: number; font?: ProjectionFont; color?: string };
 
 /**
  * Which moment of the service a screen is: it decides how the screen is told

@@ -481,6 +481,41 @@ try {
     const none = await sbp.evaluate("!document.querySelector('[data-audience-heading]')")
     check(top && middle && none, "«Título» pone el título arriba a la izquierda o junto al texto (heading:), y no aparece donde no hay título (la cita)")
   }
+  // «Letras»: fuente, color y tamaño de cada línea, para toda la
+  // presentación (arriba, en la primera) o solo para una diapositiva.
+  {
+    await sbp.evaluate("document.querySelector('[data-audience-screen=\"div.d1.h\"]').click()")
+    await sbp.waitFor("document.querySelector('[data-audience-letters]')", 5000)
+    await sbp.evaluate("document.querySelector('[data-letters-line=eyebrow]').click()")
+    await sbp.evaluate("document.querySelector('[data-audience-preview] [data-line=title]').click()")
+    await sleep(200)
+    const picked = await sbp.evaluate("document.querySelector('[data-letters-line=title]').getAttribute('aria-checked') === 'true' && document.querySelector('[data-audience-preview] [data-line=title]').hasAttribute('data-picked')")
+    for (const sel of ["[data-letters-font=literata]", "[data-letters-color=gold]", "[data-letters-size=l]"]) {
+      await sbp.evaluate(`document.querySelector('${sel}').click()`)
+      await sleep(250)
+    }
+    const deckWide = await sbp.evaluate(`(() => {
+      const t = document.querySelector('[data-audience-text]').value
+      const title = getComputedStyle(document.querySelector('[data-audience-preview] [data-line=title]'))
+      const cover = document.querySelector('.ae-rail .ae-thumb [data-line=title]')
+      return /deck-style-title: literata gold l/.test(t) && t.indexOf('deck-style-title') < t.indexOf('atril: div.d1.h')
+        && title.fontFamily.includes('Literata') && title.zoom === '1.3' && title.color === 'rgb(232, 196, 106)'
+        && !!cover && getComputedStyle(cover).fontFamily.includes('Literata')
+    })()`)
+    await sbp.evaluate("document.querySelector('[data-letters-scope=slide]').click()")
+    await sbp.evaluate("document.querySelector('[data-letters-size=xl]').click()")
+    await sleep(300)
+    const own = await sbp.evaluate(`(() => {
+      const t = document.querySelector('[data-audience-text]').value
+      return /atril: div\\.d1\\.h[\\s\\S]*?style-title: xl/.test(t) && !/deck-style-title: literata gold xl/.test(t)
+        && getComputedStyle(document.querySelector('[data-audience-preview] [data-line=title]')).zoom === '1.65'
+        && !!document.querySelector('[data-audience-screen="div.d1.h"] .ae-own-letters')
+    })()`)
+    await shot(sbp, "9e-superbiblia-letras")
+    check(picked && deckWide && own, `«Letras»: el título se elige tocándolo, Literata dorada grande para toda la presentación, y Enorme solo en «I · Lo que no basta» (picked ${picked}, todas ${deckWide}, propia ${own})`)
+    await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
+    await sleep(300)
+  }
   check(await sbp.evaluate("document.querySelector('[data-audience-preview]').dataset.background === 'palabra-lampara' && document.querySelector('[data-audience-text]').value.includes('background: libro-abierto')"), "el borrador propone fondos de la galería de Acapela, por su nombre (la lámpara para la proposición)")
   await sbp.evaluate("document.querySelector('[data-audience-gallery=background] [data-audience-gallery-toggle]').click()")
   await sbp.waitFor("document.querySelectorAll('[data-audience-gallery-item]').length > 20", 5000)
@@ -571,6 +606,8 @@ try {
   await right(sbp)
   await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').includes('Lo que no basta')", 10000)
   check(await pc.evaluate("!!document.getElementById('v-live')?.parentElement?.querySelector('.page--heading-top .page-title')"), "y en la división, Acapela pone el título arriba a la izquierda, como lo eligió (heading: top)")
+  const projected = await pc.evaluate("(() => { const t = document.getElementById('v-live')?.parentElement?.querySelector('.page--heading-top .page-title'); if (!t) return ''; const c = getComputedStyle(t); return [c.fontFamily.includes('Literata'), c.zoom, c.color].join(' ') })()")
+  check(projected === "true 1.65 rgb(232, 196, 106)", `y la proyecta con sus letras: Literata, dorada y enorme (${projected})`)
 }
 catch (err) {
   fail(err.message)
