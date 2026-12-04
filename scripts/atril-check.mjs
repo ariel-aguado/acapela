@@ -354,7 +354,7 @@ try {
   await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
   await sbp.waitFor("document.querySelector('[data-audience-preview]')?.innerText.includes('Hay que nacer otra vez')", 5000)
   pass("la vista muestra la diapositiva de la pantalla elegida (la proposición, como cita)")
-  check(await sbp.evaluate("document.querySelector('[data-audience-screen-select]').value === 'proposition'"), "«Va con la pantalla del orador» muestra la pantalla de la diapositiva")
+  check(await sbp.evaluate("document.querySelector('[data-audience-screen-select]').value === 'proposition'"), "«Va con la diapositiva del orador» muestra la que corresponde")
   // Con el cursor en el texto, un toque real en otra pantalla de la tira
   // la elige a ella (antes quedaba la anterior: el foco leía el cursor viejo).
   {
@@ -385,7 +385,7 @@ try {
     await sleep(200)
     await sbp.evaluate("document.querySelector('[data-audience-complete]').click()")
     await sleep(200)
-    check(await sbp.evaluate("!document.querySelector('.ae-menu') && /ya tienen diapositiva/.test(document.querySelector('[data-audience-status]').innerText)"), "«Completar desde el sermón» desde el menú: no hay nada que agregar")
+    check(await sbp.evaluate("!document.querySelector('.ae-menu') && /ya tienen su diapositiva del auditorio/.test(document.querySelector('[data-audience-status]').innerText)"), "«Completar desde el sermón» desde el menú: no hay nada que agregar")
     // La tira muestra cada pantalla del orador tal como se ve, con la
     // diapositiva del auditorio que va con ella en la esquina.
     const strip = await sbp.evaluate(`(() => {
@@ -413,7 +413,7 @@ try {
       }
     })()`)
     const [nScreens, nOwn] = heads.slides.split('/')
-    check(heads.titles === "Pantallas del orador | Vista del auditorio | Diapositivas" && heads.rail === `${nScreens} · ${nOwn} con diapositiva` && heads.text === "6 definidas" && heads.aligned && /^Diapositiva \d+ de 6$/.test(heads.view), `las tres partes tienen su título a la misma altura, y los contadores dicen «${heads.rail}», «${heads.view}» y «${heads.text}» ${JSON.stringify(heads)}`)
+    check(heads.titles === "Diapositivas del orador | Vista del auditorio | Diapositivas del auditorio" && heads.rail === `${nScreens} · ${nOwn} con la del auditorio` && heads.text === "6 definidas" && heads.aligned && /^Diapositiva \d+ de 6$/.test(heads.view), `las tres partes tienen su título a la misma altura, y los contadores dicen «${heads.rail}», «${heads.view}» y «${heads.text}» ${JSON.stringify(heads)}`)
     check(Object.values(strip).every(Boolean), `las tres partes empiezan del mismo ancho, y la tira muestra cada pantalla del orador, con su diapositiva del auditorio en la esquina ${JSON.stringify(strip)}`)
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
@@ -487,6 +487,14 @@ try {
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"div.d1.h\"]').click()")
     await sbp.waitFor("document.querySelector('[data-audience-letters]')", 5000)
     await sbp.evaluate("document.querySelector('[data-letters-line=eyebrow]').click()")
+    // Una línea que la diapositiva no tiene se marca, y se avisa.
+    const absentOk = await sbp.evaluate(`(() => {
+      const has = !!document.querySelector('[data-audience-preview] [data-line=eyebrow]')
+      const marked = document.querySelector('[data-letters-line=eyebrow]').hasAttribute('data-absent')
+      const note = !!document.querySelector('[data-letters-absent]')
+      return has ? !marked && !note : marked && note
+    })()`)
+    check(absentOk, "«Letras» marca y avisa cuando la diapositiva no tiene la línea elegida")
     await sbp.evaluate("document.querySelector('[data-audience-preview] [data-line=title]').click()")
     await sleep(200)
     const picked = await sbp.evaluate("document.querySelector('[data-letters-line=title]').getAttribute('aria-checked') === 'true' && document.querySelector('[data-audience-preview] [data-line=title]').hasAttribute('data-picked')")
