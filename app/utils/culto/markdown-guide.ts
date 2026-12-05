@@ -165,7 +165,7 @@ La fe viene por el oír.
       title: "Imágenes",
       intro: [
         "Una diapositiva puede llevar una imagen de dos lugares: **de la galería de Acapela**, que ya viene con la app, o **una foto tuya**, de tu computadora o tu teléfono.",
-        "Hay dos botones que hacen todo por ti. «Imagen en esta diapositiva», en la flecha junto a «Nueva diapositiva», pone la imagen al final del texto de la diapositiva elegida. «Elegir imagen», en «Ajustes», aparece al elegir el diseño «Imagen», «Imagen a la izquierda» o «Imagen a la derecha». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
+        "Hay dos botones que hacen todo por ti. «Imagen en esta diapositiva», en «Agregar», pone la imagen al final del texto de la diapositiva elegida. «Elegir imagen», en «Ajustes», aparece al elegir el diseño «Imagen», «Imagen a la izquierda» o «Imagen a la derecha». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
         "Cada imagen tiene un nombre, y con ese nombre la puedes escribir tú mismo: después de `image:`, arriba de la diapositiva, o entre los paréntesis de `![]()`, dentro del texto.",
         "Las de la galería se llaman como aparecen más abajo, por ejemplo `lampara` o `copa-y-pan`. Cuando subes una foto tuya, Acapela le da un nombre sacado del nombre del archivo: de «Sembrador.jpg» sale `media:sembrador`. Si ya tienes otra con ese nombre, la nueva se llama `media:sembrador-2`. Por eso conviene que el archivo tenga un nombre que diga lo que muestra.",
         "La foto queda guardada en «Tus imágenes», con su nombre y un botón para copiarlo, así la usas en otra diapositiva, o en el culto de la semana que viene, sin volver a subirla.",
