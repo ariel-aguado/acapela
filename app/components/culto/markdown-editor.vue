@@ -222,6 +222,29 @@ const rail = computed(() => deck.value.slides.map((s) => {
     atril: atrilName(s.meta),
   };
 }));
+/**
+ * The strip in groups, as the sections in the service's strip: from a slide
+ * that says its speaker's screen (`atril: División 1`) up to the next one,
+ * in a box with that name on its edge; the slides before any, loose (NN/g:
+ * common region, the same mark for a group in the whole app).
+ */
+const railBlocks = computed(() => {
+  const blocks: { key: string; name: string; items: typeof rail.value }[] = [];
+  for (const item of rail.value) {
+    const last = blocks.at(-1);
+    if (item.atril || !last) {
+      blocks.push({
+        key: `b${item.index}`,
+        name: item.atril,
+        items: [item],
+      });
+    }
+    else {
+      last.items.push(item);
+    }
+  }
+  return blocks;
+});
 const viewScreens = computed(() => slide.value
   ? screensOf(slide.value.index)
   : []);
@@ -620,7 +643,7 @@ const shownHeight = computed(() => railHeight.value || savedHeight.value);
 /** Only the names: the strip, a row of capsules. */
 const namesOnly = computed(() => shownHeight.value < RAIL_SMALL - 30);
 // What is not the thumbnail: the name, the margins and the border.
-const THUMB_EXTRA = 46;
+const THUMB_EXTRA = 70;
 const railStyle = computed(() => ({
   "--rail-h": `${shownHeight.value}px`,
   "--thumb-w": `${Math.max(64, Math.round((shownHeight.value - THUMB_EXTRA) * 16 / 9))}px`,
@@ -840,29 +863,39 @@ function doneWriting() {
           </span>
         </header>
         <nav v-scroll-fade class="me-rail" aria-labelledby="me-h-rail">
-          <button
-            v-for="item in rail"
-            :key="item.index"
-            type="button"
-            class="me-pair"
-            :class="{ 'me-on': item.index === slideIndex, 'me-hidden': item.hidden }"
-            :aria-current="item.index === slideIndex ? 'true' : undefined"
-            :data-markdown-rail-slide="item.index"
-            @click="goToSlide(item.index, !phone)"
+          <div
+            v-for="block in railBlocks"
+            :key="block.key"
+            :class="block.name && !namesOnly ? 'me-group' : 'me-loose'"
+            :role="block.name ? 'group' : undefined"
+            :aria-label="block.name || undefined"
+            :data-markdown-group="block.name || undefined"
           >
-            <span class="me-pair-name"><b>{{ item.n }}</b>{{ item.atril || item.title }}</span>
-            <span class="me-thumb">
-              <CultoScreen v-if="item.screen" :screen="item.screen" />
-              <span v-else class="me-thumb-none">{{ item.hidden ? 'No se proyecta' : 'Preparando…' }}</span>
-              <span
-                v-if="item.letters"
-                class="me-own-letters"
-                title="Letras propias"
-                aria-hidden="true"
-              >Aa</span>
-              <span v-if="item.pages > 1" class="me-pages">{{ item.pages }} pantallas</span>
-            </span>
-          </button>
+            <span v-if="block.name && !namesOnly" class="me-group-tag" aria-hidden="true">{{ block.name }}</span>
+            <button
+              v-for="item in block.items"
+              :key="item.index"
+              type="button"
+              class="me-pair"
+              :class="{ 'me-on': item.index === slideIndex, 'me-hidden': item.hidden }"
+              :aria-current="item.index === slideIndex ? 'true' : undefined"
+              :data-markdown-rail-slide="item.index"
+              @click="goToSlide(item.index, !phone)"
+            >
+              <span class="me-pair-name"><b>{{ item.n }}</b>{{ namesOnly ? item.atril || item.title : item.title }}</span>
+              <span class="me-thumb">
+                <CultoScreen v-if="item.screen" :screen="item.screen" />
+                <span v-else class="me-thumb-none">{{ item.hidden ? 'No se proyecta' : 'Preparando…' }}</span>
+                <span
+                  v-if="item.letters"
+                  class="me-own-letters"
+                  title="Letras propias"
+                  aria-hidden="true"
+                >Aa</span>
+                <span v-if="item.pages > 1" class="me-pages">{{ item.pages }} pantallas</span>
+              </span>
+            </button>
+          </div>
           <p v-if="!rail.length" class="me-note me-rail-empty">
             Aquí aparece cada diapositiva cuando escribas el texto.
           </p>
@@ -1113,6 +1146,7 @@ function doneWriting() {
           />
         </div>
         <CultoMarkdownVerse v-if="verseOpen" @insert="insertVerse" @close="closeVerse" />
+        <CultoMarkdownToolbar v-if="!phone" :target="area" />
         <div class="me-area">
           <div
             v-if="band"
@@ -1137,6 +1171,7 @@ function doneWriting() {
           />
         </div>
         <!-- Focus mode: over the keyboard, just what is needed. -->
+        <CultoMarkdownToolbar v-if="focusMode" docked :target="area" />
         <div v-if="focusMode" class="me-accessory" data-markdown-accessory>
           <div class="me-seg" role="tablist" aria-label="Ver">
             <button
@@ -1461,6 +1496,40 @@ function doneWriting() {
   border: 1.5px solid transparent;
   font-size: 13px;
   line-height: 1.3;
+}
+/* A group, as a section in the service's strip: a soft box with its name
+   on the edge. */
+.me-loose {
+  display: contents;
+}
+.me-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 14px 4px 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ui-primary) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-primary) 22%, transparent);
+}
+.me-group-tag {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ui-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-primary) 30%, transparent);
+  color: var(--ui-primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .me-pair:hover {
   background: var(--ui-bg-elevated);
@@ -1950,7 +2019,16 @@ function doneWriting() {
     flex-direction: row;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 6px 12px 4px;
+    padding: 14px 12px 4px;
+  }
+  .me-group {
+    flex-direction: row;
+    flex: none;
+    margin-top: 0;
+    padding: 12px 4px 4px;
+  }
+  .me-grid[data-names] .me-rail {
+    padding-top: 4px;
   }
   .me-pair {
     flex: none;

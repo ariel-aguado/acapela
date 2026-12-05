@@ -5,7 +5,7 @@ import type { Background, CultoItem, FieldStyle, ReadingMode, ScreenLayout, Scre
 
 import { GALLERY } from "~/utils/culto/backgrounds";
 import { importSlides } from "~/utils/culto/import-slides";
-import { parseDeck } from "~/utils/culto/markdown";
+import { parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
 import { itemLook, rowTitle, screenMoment } from "~/utils/culto/moment";
 import { DEFAULT_TRANSITIONS, NOTICE_KIND_LABELS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
@@ -166,6 +166,46 @@ const background = computed({
   get: () => item.value.background,
   set: (value: Background | undefined) => set({ background: value }),
 });
+
+// Slides in Markdown: the element's background is for the slides without
+// one of their own (`background:` in the text). Said under it, with how
+// many have their own, so changing it never seems to do nothing (NN/g:
+// visibility of system status); and one button to use it in all of them,
+// which takes their own out of the text (with «Deshacer»).
+const ownBackgrounds = computed(() => {
+  const it = item.value;
+  if (it.kind !== "markdown")
+    return null;
+  const slides = parseDeck(it.markdown).slides.filter(s => s.meta.hide !== true && s.meta.disabled !== true);
+  return {
+    own: slides.filter(s => slideBackground(s.meta.background)).length,
+    total: slides.length,
+  };
+});
+const { show: toast } = useUndoToast();
+function backgroundForAll() {
+  const it = item.value;
+  if (it.kind !== "markdown")
+    return;
+  const before = it.markdown;
+  let text = before;
+  let n = 0;
+  for (const s of parseDeck(before).slides.reverse()) {
+    if (s.meta.background === undefined)
+      continue;
+    text = setSlideMeta(text, s.index, "background", null);
+    n++;
+  }
+  if (!n)
+    return;
+  set({ markdown: text } as Partial<CultoItem>);
+  toast(`${n === 1
+    ? "Una diapositiva dejó"
+    : `${n} diapositivas dejaron`} su propio fondo: ahora todas usan este.`, {
+    label: "Deshacer",
+    run: () => set({ markdown: before } as Partial<CultoItem>),
+  }, 10000);
+}
 
 // Image layout: the picture.
 const imageInput = useTemplateRef<HTMLInputElement>("image");
@@ -710,7 +750,11 @@ onMounted(() => {
               </button>
             </div>
           </UFormField>
-          <UFormField v-if="item.kind !== 'hymn'" :label="`Tamaño de letra · ${scalePercent} %`">
+          <UFormField
+            v-if="item.kind !== 'hymn'"
+            :label="`Tamaño de letra · ${scalePercent} %`"
+            :help="item.kind === 'markdown' ? 'Para todas sus diapositivas, sobre lo que cada una tenga.' : undefined"
+          >
             <USlider
               v-model="scalePercent"
               :min="60"
@@ -725,6 +769,29 @@ onMounted(() => {
               :moment="backgroundMoment?.moment"
               :moment-label="backgroundMoment?.label"
             />
+            <div
+              v-if="ownBackgrounds?.own"
+              class="mt-3 flex flex-col items-start gap-2 rounded-item bg-warning/10 px-3 py-2.5 text-sm text-default"
+              data-own-backgrounds
+            >
+              <p class="text-pretty">
+                <template v-if="ownBackgrounds.own === ownBackgrounds.total">
+                  Las {{ ownBackgrounds.total }} diapositivas tienen su propio fondo en el texto: este no se ve en ninguna.
+                </template>
+                <template v-else>
+                  {{ ownBackgrounds.own }} de {{ ownBackgrounds.total }} diapositivas tienen su propio fondo en el texto: este se ve en las otras {{ ownBackgrounds.total - ownBackgrounds.own }}.
+                </template>
+              </p>
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-tabler-photo-check"
+                label="Usar este fondo en todas"
+                data-own-backgrounds-clear
+                @click="backgroundForAll"
+              />
+            </div>
           </UFormField>
           <UFormField label="Transición" help="Al entrar a este elemento y entre sus pantallas.">
             <CultoTransitionPicker
