@@ -14,6 +14,13 @@ import { appendToSlide, MARKDOWN_TEMPLATE, pageLines, parseDeck, setSlideMeta, s
 // left takes the cursor to its text. «Ajustes» (layout, picture, alignment,
 // background, letters) opens in a panel over the text, so the view stays in
 // sight while it changes.
+//
+// Proposal «La mesa despejada»: the same editor as SúperBiblia's
+// (SermonAudienceEditor.vue), with the same parts, names and order; only
+// the look changes. The strip small (on a phone and a tablet, with a grip
+// of three heights), one row of tools, arrows in the view, «Agregar» in a
+// sheet from below on a phone and, writing on a phone, the text with
+// almost the whole screen (focus mode).
 const props = defineProps<{
   /** The element's screens, as they are projected. */
   entry: ItemScreens;
@@ -29,6 +36,9 @@ const slideIndex = defineModel<number>("slide", { default: 0 });
 const area = useTemplateRef<HTMLTextAreaElement>("area");
 const deck = computed(() => parseDeck(text.value));
 const slide = computed(() => deck.value.slides.find(s => s.index === slideIndex.value) ?? null);
+const phone = useMediaQuery("(max-width: 640px)");
+/** On a phone, the view or the text (both do not fit). */
+const phoneTab = ref<"view" | "text">("view");
 
 /** The screens a slide becomes (more than one if its text does not fit). */
 function screensOf(index: number) {
@@ -50,6 +60,23 @@ function slideTitle(index: number): string {
       : "Vacía")).replace(/[*_`\\]/g, "").trim().slice(0, 60);
 }
 const isHidden = (meta: Record<string, unknown>) => meta.hide === true || meta.disabled === true;
+/**
+ * The speaker's screen a slide goes with, as SúperBiblia writes it
+ * (`atril: División 1`); old keys («div.…», «title») are not shown.
+ */
+function atrilName(meta: Record<string, unknown>): string {
+  const value = typeof meta.atril === "string"
+    ? meta.atril.trim()
+    : "";
+  return value && !value.includes(".") && !["title", "reading", "proposition"].includes(value)
+    ? value
+    : "";
+}
+/** A slide's name: its speaker's screen, or its title. */
+function slideName(index: number): string {
+  const s = deck.value.slides.find(x => x.index === index);
+  return (s && atrilName(s.meta)) || slideTitle(index);
+}
 
 // ------------------------------------------------------------ where it is
 function followCursor() {
@@ -111,8 +138,12 @@ function lineTop(el: HTMLTextAreaElement, line: number): number {
   return top;
 }
 
-/** The cursor at the start of a slide's text, in sight. */
-function goToSlide(index: number) {
+/**
+ * The cursor at the start of a slide's text, in sight. With `focus` the
+ * text takes the focus (from the strip); without it (the view's arrows)
+ * the focus stays where it is and the phone's keyboard does not open.
+ */
+function goToSlide(index: number, focus = true) {
   const s = deck.value.slides.find(x => x.index === index);
   const el = area.value;
   slideIndex.value = index;
@@ -125,7 +156,10 @@ function goToSlide(index: number) {
   // The cursor before the focus: on taking it, the text reads where the
   // cursor is (followCursor) and would otherwise choose the slide before.
   el.setSelectionRange(pos, pos);
-  el.focus({ preventScroll: true });
+  if (focus)
+    el.focus({ preventScroll: true });
+  if (!el.clientHeight)
+    return;
   const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 24;
   el.scrollTo({
     top: Math.max(0, lineTop(el, firstLine(index) ?? 0) - lineHeight * 1.5),
@@ -145,7 +179,7 @@ function measureBand() {
   const from = s
     ? firstLine(s.index)
     : null;
-  if (!el || !s || from === null || deck.value.slides.length < 2) {
+  if (!el || !s || from === null || deck.value.slides.length < 2 || !el.clientWidth) {
     band.value = null;
     return;
   }
@@ -169,9 +203,9 @@ watch(slideIndex, (index) => {
 
 onMounted(() => {
   if (slide.value)
-    nextTick(() => goToSlide(slide.value!.index));
+    nextTick(() => goToSlide(slide.value!.index, false));
   else if (deck.value.slides.length)
-    goToSlide(deck.value.slides[0]!.index);
+    goToSlide(deck.value.slides[0]!.index, false);
 });
 
 /** Per slide: its first screen, how many it takes and its marks. */
@@ -185,11 +219,56 @@ const rail = computed(() => deck.value.slides.map((s) => {
     pages: screens.length,
     hidden: isHidden(s.meta),
     letters: hasOwnLineStyle(s.meta),
+    atril: atrilName(s.meta),
   };
 }));
 const viewScreens = computed(() => slide.value
   ? screensOf(slide.value.index)
   : []);
+
+// ------------------------------------------------------------ one to another
+// In the view: arrows, swiping over the slide or ← → (NN/g: the state in
+// sight, without going back to the strip to see the next one).
+const at = computed(() => deck.value.slides.findIndex(s => s.index === slideIndex.value));
+function step(by: number, focus = false) {
+  const next = deck.value.slides[at.value + by];
+  if (next)
+    goToSlide(next.index, focus);
+}
+let swipe: { x: number; y: number } | null = null;
+let swiped = false;
+function onStageDown(e: PointerEvent) {
+  swipe = { x: e.clientX, y: e.clientY };
+}
+function onStageUp(e: PointerEvent) {
+  if (!swipe)
+    return;
+  const dx = e.clientX - swipe.x;
+  const dy = e.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) < 48 || Math.abs(dy) > Math.abs(dx) * 0.6)
+    return;
+  swiped = true;
+  setTimeout(() => (swiped = false), 0);
+  step(dx < 0
+    ? 1
+    : -1);
+}
+// Swiping with the mouse does not choose a line of «Letras».
+function onStageClick(e: MouseEvent) {
+  if (swiped)
+    e.stopPropagation();
+}
+function onViewKeys(e: KeyboardEvent) {
+  if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey)
+    return;
+  if ((e.target as HTMLElement).closest("input, textarea, select, [role=radiogroup], [role=tablist], [role=separator]"))
+    return;
+  e.preventDefault();
+  step(e.key === "ArrowRight"
+    ? 1
+    : -1);
+}
 
 // ------------------------------------------------------------ this slide
 /** Keys of its frontmatter set, keeping the text's cursor where it was. */
@@ -217,19 +296,51 @@ function setLetters(key: string, value: string | null, wholeDeck: boolean) {
     : slide.value?.index);
 }
 // ------------------------------------------------------------ actions
+// The notices («Plantilla puesta…», «Cita insertada») show a while over the
+// bar, with «Deshacer» when it can be undone; then they go on their own.
 const note = ref("");
 const undo = shallowRef<string | null>(null);
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+watch(note, (value) => {
+  clearTimeout(noteTimer);
+  if (value) {
+    noteTimer = setTimeout(() => {
+      note.value = "";
+      undo.value = null;
+    }, undo.value !== null
+      ? 10000
+      : 5000);
+  }
+});
+onBeforeUnmount(() => clearTimeout(noteTimer));
+/** A new slide after the chosen one (or at the end), ready to write its title. */
 function newSlide() {
-  const body = text.value.replace(/\s+$/, "");
-  text.value = `${body}${body
-    ? "\n\n---\n\n"
-    : ""}## `;
+  const next = slide.value
+    ? deck.value.slides[at.value + 1]
+    : undefined;
+  let cursor: number;
+  if (next) {
+    const lines = text.value.split("\n");
+    const from = firstLine(next.index)!;
+    const before = lines.slice(0, from).join("\n").replace(/\s+$/, "");
+    text.value = `${before}\n\n---\n\n## \n\n${lines.slice(from).join("\n")}`;
+    cursor = before.length + "\n\n---\n\n## ".length;
+  }
+  else {
+    const body = text.value.replace(/\s+$/, "");
+    text.value = `${body}${body
+      ? "\n\n---\n\n"
+      : ""}## `;
+    cursor = text.value.length;
+  }
+  phoneTab.value = "text";
   nextTick(() => {
     const el = area.value!;
     el.focus();
-    el.setSelectionRange(text.value.length, text.value.length);
-    el.scrollTop = el.scrollHeight;
+    el.setSelectionRange(cursor, cursor);
     followCursor();
+    const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 24;
+    el.scrollTop = Math.max(0, lineTop(el, text.value.slice(0, cursor).split("\n").length - 1) - lineHeight * 3);
   });
 }
 function useTemplate() {
@@ -246,8 +357,9 @@ function undoChange() {
   note.value = "";
 }
 
-// «Agregar»: a split button. The frequent one in sight (new slide); the
-// arrow opens the rest (NN/g: nothing frequent hidden in a menu).
+// «Agregar»: one button; on a phone it opens a sheet from below, the whole
+// width, on a computer a menu beside it (NN/g: each option with its
+// description, wholly in sight).
 const addOpen = ref(false);
 const addMenu = useTemplateRef<HTMLElement>("addMenu");
 const addToggle = useTemplateRef<HTMLButtonElement>("addToggle");
@@ -279,11 +391,11 @@ function onAddFocusOut(e: FocusEvent) {
 }
 function menuKeys(e: KeyboardEvent) {
   const items = menuItems();
-  const at = items.indexOf(document.activeElement as HTMLButtonElement);
-  const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[e.key];
-  if (step) {
+  const now = items.indexOf(document.activeElement as HTMLButtonElement);
+  const by = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[e.key];
+  if (by) {
     e.preventDefault();
-    items[(at + step + items.length) % items.length]?.focus();
+    items[(now + by + items.length) % items.length]?.focus();
   }
   else if (e.key === "Home" || e.key === "End") {
     e.preventDefault();
@@ -383,8 +495,6 @@ const counts = computed(() => {
     ? ` · ${hidden} sin proyectar`
     : ""}`;
 });
-/** On a phone, the view or the text (both do not fit). */
-const phoneTab = ref<"view" | "text">("view");
 
 // ------------------------------------------------------------ Bible quote
 // «Cita bíblica»: looked up, it goes where the text's cursor was (or is copied).
@@ -452,14 +562,13 @@ function insertVerse(markdown: string) {
 
 // ------------------------------------------------------------ the guides
 // On a computer, two guides (as in the service editor): between the strip
-// and the view, and between the view and the text. At first (0) the three
-// parts are as wide; dragging a guide fixes its own in px, and a double
-// click shares them out equally again.
-const layout = useLocalStorage("markdown-editor-layout", { rail: 0, text: 0 });
+// and the view, and between the view and the text. The strip starts small;
+// dragging a guide fixes its own in px, and a double click puts it back.
+const layout = useLocalStorage("markdown-editor-layout", { rail: 0, text: 0, railHeight: 0 }, { mergeDefaults: true });
 const grid = useTemplateRef<HTMLElement>("grid");
 const textBox = useTemplateRef<HTMLElement>("textBox");
 const railBox = useTemplateRef<HTMLElement>("railBox");
-const { width: gridWidth } = useElementSize(grid);
+const { width: gridWidth, height: gridHeight } = useElementSize(grid);
 const { width: textNow } = useElementSize(textBox, undefined, { box: "border-box" });
 const { width: railNow } = useElementSize(railBox, undefined, { box: "border-box" });
 const wide = useMediaQuery("(min-width: 1001px)");
@@ -487,15 +596,101 @@ const textWidth = computed({
     layout.value = { ...layout.value, text: v };
   },
 });
+
+// ------------------------------------------------------------ the grip
+// On a phone and a tablet the strip goes on top, sideways, with a grip
+// below that leaves it at three heights: only the names, small (the one at
+// first) and large. Dragged, it follows the finger and on letting go it
+// stays at the nearest height; a double tap, the small one. It is kept on
+// this device.
+const RAIL_NAMES = 52;
+const RAIL_SMALL = 116;
+const railLarge = computed(() => Math.max(RAIL_SMALL + 40, Math.min(300, Math.round(gridHeight.value * 0.45))));
+const railSizes = computed(() => [RAIL_NAMES, RAIL_SMALL, railLarge.value]);
+const railHeight = ref(0);
+function nearest(value: number) {
+  return railSizes.value.reduce((best, v) => Math.abs(v - value) < Math.abs(best - value)
+    ? v
+    : best);
+}
+const savedHeight = computed(() => layout.value.railHeight
+  ? nearest(layout.value.railHeight)
+  : RAIL_SMALL);
+const shownHeight = computed(() => railHeight.value || savedHeight.value);
+/** Only the names: the strip, a row of capsules. */
+const namesOnly = computed(() => shownHeight.value < RAIL_SMALL - 30);
+// What is not the thumbnail: the name, the margins and the border.
+const THUMB_EXTRA = 46;
+const railStyle = computed(() => ({
+  "--rail-h": `${shownHeight.value}px`,
+  "--thumb-w": `${Math.max(64, Math.round((shownHeight.value - THUMB_EXTRA) * 16 / 9))}px`,
+}));
 const gridStyle = computed(() => wide.value
   ? {
       gridTemplateColumns: `${layout.value.rail
         ? `${railWidth.value}px`
-        : "minmax(0, 0.8fr)"} auto minmax(0, 1.1fr) auto ${layout.value.text
+        : "minmax(200px, 0.55fr)"} auto minmax(0, 1.2fr) auto ${layout.value.text
         ? `${textWidth.value}px`
-        : "minmax(0, 1.1fr)"}`,
+        : "minmax(0, 1fr)"}`,
     }
-  : undefined);
+  : railStyle.value);
+let gripFrom: { y: number; h: number; moved: boolean } | null = null;
+let lastTap = 0;
+function onGripDown(e: PointerEvent) {
+  if (e.button !== 0)
+    return;
+  e.preventDefault();
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  gripFrom = { y: e.clientY, h: shownHeight.value, moved: false };
+}
+function onGripMove(e: PointerEvent) {
+  if (!gripFrom)
+    return;
+  const dy = e.clientY - gripFrom.y;
+  if (Math.abs(dy) > 4)
+    gripFrom.moved = true;
+  railHeight.value = within(gripFrom.h + dy, RAIL_NAMES, railLarge.value);
+}
+function onGripUp() {
+  if (!gripFrom)
+    return;
+  const { moved } = gripFrom;
+  gripFrom = null;
+  if (!moved) {
+    railHeight.value = 0;
+    // A double tap: the small one.
+    if (Date.now() - lastTap < 350)
+      setRailHeight(RAIL_SMALL);
+    lastTap = Date.now();
+    return;
+  }
+  setRailHeight(nearest(railHeight.value));
+}
+function setRailHeight(value: number) {
+  railHeight.value = 0;
+  layout.value = {
+    ...layout.value,
+    railHeight: value === RAIL_SMALL
+      ? 0
+      : value,
+  };
+  nextTick(() => document.querySelector(`[data-markdown-rail-slide="${slideIndex.value}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+}
+function onGripKey(e: KeyboardEvent) {
+  const sizes = railSizes.value;
+  const now = sizes.indexOf(savedHeight.value);
+  const next = ({
+    ArrowUp: now - 1,
+    ArrowDown: now + 1,
+    Home: 0,
+    End: sizes.length - 1,
+  } as Record<string, number>)[e.key];
+  if (next === undefined)
+    return;
+  e.preventDefault();
+  e.stopPropagation();
+  setRailHeight(sizes[Math.min(sizes.length - 1, Math.max(0, next))]!);
+}
 
 // ------------------------------------------------------------ settings
 // The chosen slide's settings (layout, background, letters…) in a panel
@@ -523,7 +718,6 @@ function onSettingsEscape(e: KeyboardEvent) {
   e.stopPropagation();
   closeSettings();
 }
-const phone = useMediaQuery("(max-width: 640px)");
 // On a phone the settings go with the view: open, the view is seen; going
 // to the text closes them.
 watch(phone, (small) => {
@@ -533,6 +727,9 @@ watch(phone, (small) => {
 watch(phoneTab, (tab) => {
   if (phone.value && tab === "text" && settingsOpen.value)
     settingsOpen.value = false;
+  // The text was hidden: it is taken to the chosen slide.
+  if (tab === "text" && slide.value)
+    nextTick(() => goToSlide(slide.value!.index, false));
 });
 // The panel goes over the text: where the text is in the grid is measured.
 const textRect = ref<{ top: number; left: number; width: number; height: number } | null>(null);
@@ -574,23 +771,71 @@ function onPick(e: MouseEvent) {
   if (!settingsOpen.value)
     openSettings();
 }
+
+// ------------------------------------------------------------ focus mode
+// On a phone, writing: the strip folds into a capsule with the arrows, the
+// bottom bar goes and over the keyboard stay Vista/Texto, «Cita bíblica»
+// and «Listo». The editor follows the height the keyboard leaves
+// (visualViewport), so what is below stays just over it.
+const textFocused = ref(false);
+function onTextFocusIn() {
+  textFocused.value = true;
+}
+function onTextFocusOut(e: FocusEvent) {
+  if (!textBox.value?.contains(e.relatedTarget as Node | null))
+    textFocused.value = false;
+}
+const focusMode = computed(() => phone.value && phoneTab.value === "text" && textFocused.value);
+const visible = ref<{ top: number; height: number } | null>(null);
+function measureVisible() {
+  const vv = window.visualViewport;
+  visible.value = vv
+    ? { top: vv.offsetTop, height: vv.height }
+    : null;
+}
+watch(focusMode, (on) => {
+  if (on)
+    measureVisible();
+  nextTick(measureBand);
+});
+useEventListener(() => focusMode.value
+  ? window.visualViewport
+  : null, "resize", measureVisible);
+useEventListener(() => focusMode.value
+  ? window.visualViewport
+  : null, "scroll", measureVisible);
+const rootStyle = computed(() => focusMode.value && visible.value
+  ? { top: `${visible.value.top}px`, height: `${visible.value.height}px` }
+  : undefined);
+function doneWriting() {
+  area.value?.blur();
+  verseOpen.value = false;
+  textFocused.value = false;
+}
 </script>
 
 <template>
-  <div class="me" data-markdown-editor @keydown.esc="onSettingsEscape">
+  <div
+    class="me"
+    :class="{ 'me-focus': focusMode }"
+    :style="rootStyle"
+    data-markdown-editor
+    @keydown.esc="onSettingsEscape"
+  >
     <div
       ref="grid"
       class="me-grid"
       :data-tab="phoneTab"
       :data-settings="settingsOpen ? '' : undefined"
+      :data-names="namesOnly ? '' : undefined"
       :style="gridStyle"
     >
       <section ref="railBox" class="me-col me-rail-col" aria-labelledby="me-h-rail">
-        <header class="me-head">
+        <header class="me-head me-rail-head">
           <h2 id="me-h-rail">
             Diapositivas
           </h2>
-          <span class="me-count" data-markdown-count="rail">
+          <span class="me-count" data-markdown-count="rail" :title="counts">
             <b>{{ rail.length }}</b>
           </span>
         </header>
@@ -603,9 +848,9 @@ function onPick(e: MouseEvent) {
             :class="{ 'me-on': item.index === slideIndex, 'me-hidden': item.hidden }"
             :aria-current="item.index === slideIndex ? 'true' : undefined"
             :data-markdown-rail-slide="item.index"
-            @click="goToSlide(item.index)"
+            @click="goToSlide(item.index, !phone)"
           >
-            <span class="me-pair-name"><b>{{ item.n }}</b>{{ item.title }}</span>
+            <span class="me-pair-name"><b>{{ item.n }}</b>{{ item.atril || item.title }}</span>
             <span class="me-thumb">
               <CultoScreen v-if="item.screen" :screen="item.screen" />
               <span v-else class="me-thumb-none">{{ item.hidden ? 'No se proyecta' : 'Preparando…' }}</span>
@@ -624,26 +869,96 @@ function onPick(e: MouseEvent) {
         </nav>
       </section>
 
+      <div
+        class="me-grip"
+        role="separator"
+        aria-orientation="horizontal"
+        tabindex="0"
+        aria-label="Alto de la tira de diapositivas"
+        :aria-valuemin="RAIL_NAMES"
+        :aria-valuemax="railLarge"
+        :aria-valuenow="shownHeight"
+        :aria-valuetext="namesOnly ? 'Solo los nombres' : shownHeight > RAIL_SMALL ? 'Grande' : 'Chica'"
+        title="Arrastra para dar más lugar arriba o abajo; doble toque, como al principio"
+        data-markdown-grip
+        @pointerdown="onGripDown"
+        @pointermove="onGripMove"
+        @pointerup="onGripUp"
+        @pointercancel="onGripUp"
+        @keydown="onGripKey"
+      >
+        <span aria-hidden="true" />
+      </div>
+
       <CultoResizeHandle
         v-model="railWidth"
-        class="me-handle"
-        label="Ancho de la lista de diapositivas"
+        class="me-handle me-handle-rail"
+        label="Ancho de la tira de diapositivas"
         :min="RAIL.min"
         :max="railMax"
         :initial="third"
       />
+
+      <!-- On a phone: one row of tools. -->
+      <div class="me-tools">
+        <div class="me-seg" role="tablist" aria-label="Ver">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="phoneTab === 'view'"
+            data-markdown-tab="view"
+            @click="phoneTab = 'view'"
+          >
+            Vista
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="phoneTab === 'text'"
+            data-markdown-tab="text"
+            @click="phoneTab = 'text'"
+          >
+            Texto
+          </button>
+        </div>
+        <UButton
+          color="neutral"
+          :variant="verseOpen ? 'soft' : 'outline'"
+          icon="i-tabler-book"
+          size="lg"
+          aria-label="Cita bíblica"
+          title="Cita bíblica"
+          :aria-expanded="verseOpen"
+          data-markdown-verse-open="tools"
+          @mousedown.prevent
+          @click="verseOpen ? (verseOpen = false) : openVerse()"
+        />
+        <UButton
+          v-if="slide"
+          color="neutral"
+          :variant="settingsOpen ? 'soft' : 'outline'"
+          icon="i-tabler-adjustments-horizontal"
+          size="lg"
+          aria-label="Ajustes"
+          title="Ajustes"
+          aria-controls="me-settings"
+          :aria-expanded="settingsOpen"
+          data-markdown-settings="tools"
+          @click="settingsOpen ? closeSettings() : openSettings($event)"
+        />
+      </div>
 
       <div
         v-scroll-fade
         class="me-view"
         role="region"
         aria-labelledby="me-h-view"
+        @keydown="onViewKeys"
       >
         <header class="me-head me-view-head">
           <h2 id="me-h-view">
             Vista
           </h2>
-          <span v-if="slide" class="me-count" data-markdown-count="view">Diapositiva <b>{{ position(slide.index) }}</b> de {{ deck.slides.length }}</span>
           <UButton
             v-if="slide"
             color="neutral"
@@ -657,26 +972,6 @@ function onPick(e: MouseEvent) {
             @click="settingsOpen ? closeSettings() : openSettings($event)"
           />
         </header>
-        <div class="me-tabs me-seg" role="tablist" aria-label="Ver">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="phoneTab === 'view'"
-            :aria-checked="phoneTab === 'view'"
-            @click="phoneTab = 'view'"
-          >
-            Vista
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="phoneTab === 'text'"
-            :aria-checked="phoneTab === 'text'"
-            @click="phoneTab = 'text'"
-          >
-            Texto
-          </button>
-        </div>
         <template v-if="slide">
           <div
             v-for="(s, i) in viewScreens"
@@ -684,6 +979,10 @@ function onPick(e: MouseEvent) {
             class="me-stage"
             :data-pick="letterLine"
             data-markdown-preview
+            @pointerdown="onStageDown"
+            @pointerup="onStageUp"
+            @pointercancel="swipe = null"
+            @click.capture="onStageClick"
             @click="onPick"
           >
             <span v-if="viewScreens.length > 1" class="me-stage-n">Pantalla {{ i + 1 }} de {{ viewScreens.length }}</span>
@@ -692,7 +991,36 @@ function onPick(e: MouseEvent) {
           <div v-if="!viewScreens.length" class="me-stage me-stage-none">
             {{ isHidden(slide.meta) ? 'Esta diapositiva no se proyecta: está marcada «No proyectar» en Ajustes.' : entry.status === 'error' ? entry.error : 'Preparando la vista…' }}
           </div>
-          <p class="me-note">
+          <div class="me-nav" data-markdown-nav>
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-tabler-chevron-left"
+              size="lg"
+              aria-label="Diapositiva anterior"
+              :disabled="at <= 0"
+              data-markdown-prev
+              @click="step(-1)"
+            />
+            <p class="me-nav-at" aria-live="polite" data-markdown-at>
+              <b>{{ Math.max(1, at + 1) }} de {{ deck.slides.length }}</b>
+              <span>{{ slideName(slide.index) }}</span>
+            </p>
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-tabler-chevron-right"
+              size="lg"
+              aria-label="Diapositiva siguiente"
+              :disabled="at >= deck.slides.length - 1"
+              data-markdown-next
+              @click="step(1)"
+            />
+          </div>
+          <div v-if="deck.slides.length > 1 && deck.slides.length <= 24" class="me-dots" aria-hidden="true">
+            <i v-for="(s, i) in deck.slides" :key="s.index" :class="{ 'me-dot-on': i === at }" />
+          </div>
+          <p class="me-note me-tip">
             <template v-if="viewScreens.length > 1">
               Su texto no cabe en una pantalla: sigue en {{ viewScreens.length }}.
             </template>
@@ -730,7 +1058,7 @@ function onPick(e: MouseEvent) {
 
       <CultoResizeHandle
         v-model="textWidth"
-        class="me-handle"
+        class="me-handle me-handle-text"
         label="Ancho del texto"
         reverse
         :min="TEXT_MIN"
@@ -738,12 +1066,16 @@ function onPick(e: MouseEvent) {
         :initial="third"
       />
 
-      <div ref="textBox" class="me-text">
-        <header class="me-head">
+      <div
+        ref="textBox"
+        class="me-text"
+        @focusin="onTextFocusIn"
+        @focusout="onTextFocusOut"
+      >
+        <header class="me-head me-text-head">
           <h2 id="me-h-text">
             Texto
           </h2>
-          <span class="me-count" data-markdown-count="text">Markdown</span>
           <UButton
             color="neutral"
             :variant="verseOpen ? 'soft' : 'outline'"
@@ -756,7 +1088,30 @@ function onPick(e: MouseEvent) {
             @click="verseOpen ? (verseOpen = false) : openVerse()"
           />
         </header>
-        <label for="me-markdown" class="me-text-hint">Cada «---» solo en una línea empieza otra diapositiva</label>
+        <!-- Focus mode: the strip, folded into a capsule with its arrows. -->
+        <div v-if="focusMode && deck.slides.length" class="me-capsule" data-markdown-capsule>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-tabler-chevron-left"
+            size="lg"
+            aria-label="Diapositiva anterior"
+            :disabled="at <= 0"
+            @pointerdown.prevent
+            @click="step(-1, true)"
+          />
+          <span>{{ Math.max(1, at + 1) }} de {{ deck.slides.length }}<template v-if="slide"> · {{ slideName(slide.index) }}</template></span>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-tabler-chevron-right"
+            size="lg"
+            aria-label="Diapositiva siguiente"
+            :disabled="at >= deck.slides.length - 1"
+            @pointerdown.prevent
+            @click="step(1, true)"
+          />
+        </div>
         <CultoMarkdownVerse v-if="verseOpen" @insert="insertVerse" @close="closeVerse" />
         <div class="me-area">
           <div
@@ -772,11 +1127,50 @@ function onPick(e: MouseEvent) {
             v-model="text"
             v-scroll-fade
             spellcheck="true"
+            aria-label="Texto de las diapositivas, en Markdown"
+            placeholder="Escribe aquí. Cada «---» solo en una línea empieza otra diapositiva."
             data-markdown-text
             @click="followCursor"
             @keyup="followCursor"
             @focus="followCursor"
             @scroll="scrollTop = ($event.target as HTMLTextAreaElement).scrollTop"
+          />
+        </div>
+        <!-- Focus mode: over the keyboard, just what is needed. -->
+        <div v-if="focusMode" class="me-accessory" data-markdown-accessory>
+          <div class="me-seg" role="tablist" aria-label="Ver">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="false"
+              @pointerdown.prevent
+              @click="doneWriting(); phoneTab = 'view'"
+            >
+              Vista
+            </button>
+            <button type="button" role="tab" :aria-selected="true">
+              Texto
+            </button>
+          </div>
+          <UButton
+            color="neutral"
+            :variant="verseOpen ? 'soft' : 'outline'"
+            icon="i-tabler-book"
+            size="lg"
+            aria-label="Cita bíblica"
+            title="Cita bíblica"
+            :aria-expanded="verseOpen"
+            @pointerdown.prevent
+            @click="verseOpen ? (verseOpen = false) : openVerse()"
+          />
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="lg"
+            label="Listo"
+            data-markdown-done
+            @pointerdown.prevent
+            @click="doneWriting"
           />
         </div>
       </div>
@@ -840,53 +1234,62 @@ function onPick(e: MouseEvent) {
     >
 
     <div class="me-bar">
-      <p class="me-status" role="status" data-markdown-status>
-        {{ note || counts }}<template v-if="undo !== null">
-          <button
-            type="button"
-            class="me-link"
-            data-markdown-undo
-            @click="undoChange"
-          >
-            Deshacer
-          </button>
-        </template>
+      <p
+        v-if="note"
+        class="me-toast"
+        role="status"
+        data-markdown-status
+      >
+        <span>{{ note }}</span>
+        <button
+          v-if="undo !== null"
+          type="button"
+          class="me-link"
+          data-markdown-undo
+          @click="undoChange"
+        >
+          Deshacer
+        </button>
       </p>
       <div class="me-add" @focusout="onAddFocusOut" @keydown.esc="onAddEscape">
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-tabler-plus"
-          class="me-add-main"
-          aria-label="Nueva diapositiva"
-          data-markdown-new
-          @click="newSlide"
-        >
-          <span class="me-label">Nueva diapositiva</span>
-        </UButton>
         <button
           ref="addToggle"
           type="button"
-          class="me-add-more"
-          aria-label="Más formas de agregar"
+          class="me-add-btn"
           aria-haspopup="menu"
           :aria-expanded="addOpen"
           data-markdown-add-menu
           @click="toggleAdd"
         >
-          <UIcon name="i-tabler-chevron-up" class="size-5" />
+          <UIcon name="i-tabler-plus" class="size-5" />
+          <span>Agregar</span>
         </button>
+        <div
+          v-if="addOpen"
+          class="me-menu-dim"
+          aria-hidden="true"
+          @click="closeAdd(true)"
+        />
         <div
           v-if="addOpen"
           ref="addMenu"
           class="me-menu"
           role="menu"
           aria-label="Agregar"
+          data-markdown-add-sheet
           @keydown="menuKeys"
         >
-          <button type="button" role="menuitem" @click="fromMenu(newSlide)">
+          <p class="me-menu-title" aria-hidden="true">
+            Agregar
+          </p>
+          <button
+            type="button"
+            role="menuitem"
+            data-markdown-new
+            @click="fromMenu(newSlide)"
+          >
             <UIcon name="i-tabler-plus" class="size-5" />
-            <span><b>Nueva diapositiva</b><small>Al final del texto</small></span>
+            <span><b>Nueva diapositiva</b><small>{{ slide && at < deck.slides.length - 1 ? 'Después de la que estás viendo' : 'Al final' }}</small></span>
           </button>
           <button
             type="button"
@@ -914,10 +1317,11 @@ function onPick(e: MouseEvent) {
       </div>
       <UButton
         color="neutral"
-        variant="ghost"
+        variant="outline"
         icon="i-tabler-help-circle"
-        class="me-compact"
+        class="me-guide-btn"
         aria-label="Cómo se escribe"
+        data-markdown-guide-open
         @click="guideOpen = true"
       >
         <span class="me-label">Cómo se escribe</span>
@@ -942,8 +1346,8 @@ function onPick(e: MouseEvent) {
     <USlideover
       v-model:open="guideOpen"
       side="right"
-      title="Diapositivas en Markdown"
-      description="Cómo escribir las diapositivas del sermón, paso a paso."
+      title="Cómo se escribe"
+      description="Las diapositivas en Markdown, paso a paso."
       :ui="{ content: 'max-w-3xl' }"
     >
       <template #body>
@@ -959,16 +1363,37 @@ function onPick(e: MouseEvent) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  color: var(--ui-text);
+  background: var(--ui-bg);
 }
 .me-grid {
   position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.1fr) auto minmax(0, 1.1fr);
+  grid-template-columns: minmax(200px, 0.55fr) auto minmax(0, 1.2fr) auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "rail hrail view htext text";
 }
-/* The headers of the three parts, at the same height: title and counter. */
+.me-rail-col {
+  grid-area: rail;
+}
+.me-handle-rail {
+  grid-area: hrail;
+}
+.me-view {
+  grid-area: view;
+}
+.me-handle-text {
+  grid-area: htext;
+}
+.me-text {
+  grid-area: text;
+}
+.me-grip,
+.me-tools {
+  display: none;
+}
+/* Los encabezados de las partes, a la misma altura: título y lo suyo. */
 .me-head {
   box-sizing: border-box;
   display: flex;
@@ -980,6 +1405,7 @@ function onPick(e: MouseEvent) {
 .me-head h2 {
   margin: 0;
   min-width: 0;
+  flex: 1;
   font-size: 15px;
   font-weight: 650;
   color: var(--ui-text-highlighted);
@@ -989,7 +1415,6 @@ function onPick(e: MouseEvent) {
 }
 .me-count {
   flex: none;
-  margin-inline-end: auto;
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--ui-bg-elevated);
@@ -1019,13 +1444,10 @@ function onPick(e: MouseEvent) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 6px 14px 14px;
+  padding: 4px 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-.me-rail-empty {
-  padding: 8px 2px;
+  gap: 6px;
 }
 .me-pair {
   all: unset;
@@ -1033,9 +1455,9 @@ function onPick(e: MouseEvent) {
   cursor: pointer;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  padding: 8px;
-  border-radius: 12px;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
   border: 1.5px solid transparent;
   font-size: 13px;
   line-height: 1.3;
@@ -1054,63 +1476,66 @@ function onPick(e: MouseEvent) {
   opacity: 0.55;
 }
 .me-pair-name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--ui-text-highlighted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .me-pair-name b {
   color: var(--ui-text-muted);
   margin-inline-end: 6px;
 }
+/* The thumbnail: a fixed 16:9 frame; the slide fills it. */
 .me-thumb {
   position: relative;
   display: block;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 7px;
   pointer-events: none;
 }
 .me-thumb-none {
   display: grid;
   place-items: center;
   height: 100%;
+  box-sizing: border-box;
   border: 1px dashed var(--ui-border-accented);
-  border-radius: 8px;
+  border-radius: 7px;
   color: var(--ui-text-muted);
   font-size: 12px;
 }
-.me-own-letters,
-.me-pages {
+.me-rail-empty {
+  padding: 8px 2px;
+}
+.me-pages,
+.me-own-letters {
   position: absolute;
-  top: 4px;
+  top: 3px;
   padding: 0 5px;
   border-radius: 6px;
   background: rgb(0 0 0 / 0.6);
   font-size: 11px;
   font-weight: 700;
 }
-.me-own-letters {
-  right: 4px;
-  color: #f29a5c;
-}
 .me-pages {
-  left: 4px;
+  right: 3px;
   color: #fff;
+}
+.me-own-letters {
+  left: 3px;
+  color: #f29a5c;
 }
 .me-view {
   overflow-y: auto;
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-.me-tabs {
-  display: none !important;
+  gap: 10px;
 }
 .me-stage {
   position: relative;
   flex: none;
+  touch-action: pan-y;
 }
 .me-stage-n {
   display: block;
@@ -1145,11 +1570,6 @@ function onPick(e: MouseEvent) {
 .me-stage[data-pick="body"] .page-body {
   outline-color: #f29a5c;
 }
-.me-note {
-  margin: 0;
-  font-size: 14px;
-  color: var(--ui-text-muted);
-}
 .me-empty {
   display: grid;
   gap: 12px;
@@ -1159,11 +1579,61 @@ function onPick(e: MouseEvent) {
   flex-wrap: wrap;
   gap: 8px;
 }
+.me-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.me-nav-at {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--ui-text-highlighted);
+}
+.me-nav-at span {
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--ui-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.me-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+.me-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--ui-border);
+  transition: width var(--motion-chrome, 200ms) var(--ease-chrome, ease);
+}
+.me-dots i.me-dot-on {
+  width: 16px;
+  background: var(--ui-primary);
+}
+.me-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ui-text-muted);
+}
+.me-tip {
+  font-size: 13px;
+  text-align: center;
+}
+/* «Ajustes», arriba de la vista: junto a lo que cambia. */
 .me-settings-btn,
 .me-verse-btn {
   flex: none;
 }
-/* The settings panel: over the text, without covering the view or the strip. */
+/* El panel de ajustes: encima del texto, sin tapar la vista ni la tira. */
 .me-drawer {
   position: absolute;
   z-index: 6;
@@ -1172,7 +1642,7 @@ function onPick(e: MouseEvent) {
   min-height: 0;
   background: var(--ui-bg);
   border-inline-start: 1px solid var(--ui-border);
-  box-shadow: -12px 0 32px rgb(0 0 0 / 0.25);
+  box-shadow: -12px 0 32px rgb(0 0 0 / 0.35);
 }
 .me-drawer h2:focus {
   outline: none;
@@ -1180,17 +1650,16 @@ function onPick(e: MouseEvent) {
 .me-drawer-close {
   flex: none;
   margin-inline-start: auto;
+  width: 40px;
+  padding: 0;
 }
 .me-drawer-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 4px 16px 20px;
-  display: grid;
-  align-content: start;
-  gap: 14px;
 }
-/* Choices side by side, as one control (radios). */
+/* «Cómo se escribe»: encima de todo el editor. */
 .me-seg {
   display: flex;
   flex-wrap: wrap;
@@ -1206,7 +1675,7 @@ function onPick(e: MouseEvent) {
   cursor: pointer;
   flex: 1 1 auto;
   min-height: 38px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 9px;
   display: grid;
   place-items: center;
@@ -1217,39 +1686,63 @@ function onPick(e: MouseEvent) {
 .me-seg button:hover {
   color: var(--ui-text-highlighted);
 }
-.me-seg button[aria-checked="true"] {
+.me-seg button:is([aria-checked="true"], [aria-selected="true"]) {
   background: var(--ui-text-highlighted);
   color: var(--ui-bg);
-  font-weight: 600;
+  font-weight: 650;
 }
 .me-seg button:focus-visible {
   outline: 3px solid var(--ui-primary);
   outline-offset: 2px;
 }
+/* Abajo, en una fila: agregar, la guía y la acción principal. */
 .me-bar {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--ui-border);
 }
-.me-status {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
+.me-download {
+  margin-inline-start: auto;
+}
+/* Los avisos: un rato sobre la barra, con «Deshacer» si se puede. */
+.me-toast {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(100% + 8px);
+  z-index: 9;
+  margin: 0 auto;
+  max-width: 560px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--ui-text-highlighted);
+  color: var(--ui-bg);
   font-size: 14px;
-  color: var(--ui-text-muted);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.me-toast span {
+  flex: 1;
+}
+.me-toast .me-link {
+  color: var(--ui-primary);
+  filter: brightness(0.8);
 }
 .me-link {
   all: unset;
   cursor: pointer;
-  margin-inline-start: 6px;
   color: var(--ui-primary);
-  font-weight: 600;
+  font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
-  padding: 10px 2px;
+  padding: 10px 6px;
 }
 .me-link:focus-visible {
   outline: 3px solid var(--ui-primary);
@@ -1259,45 +1752,53 @@ function onPick(e: MouseEvent) {
   position: relative;
   display: inline-flex;
 }
-.me-add-main {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-.me-add-more {
+.me-add-btn {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  display: grid;
-  place-items: center;
-  min-width: 40px;
-  border-radius: 0 var(--ui-radius, 6px) var(--ui-radius, 6px) 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius, 6px);
   box-shadow: inset 0 0 0 1px var(--ui-border-accented);
-  margin-inline-start: -1px;
-  color: var(--ui-text);
+  color: var(--ui-text-highlighted);
+  font-size: 14px;
+  font-weight: 500;
 }
-.me-add-more:hover {
+.me-add-btn:hover {
   background: var(--ui-bg-elevated);
 }
-.me-add-more:focus-visible {
+.me-add-btn:focus-visible {
   outline: 3px solid var(--ui-primary);
+  outline-offset: 2px;
 }
-.me-add-more[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 1px var(--ui-primary);
+.me-add-btn[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--ui-primary);
   background: color-mix(in srgb, var(--ui-primary) 14%, transparent);
 }
+.me-menu-dim {
+  display: none;
+}
+/* En la computadora: un menú junto al botón, hacia arriba y a la derecha
+   (el botón queda a la izquierda: así no se sale de la pantalla). */
 .me-menu {
   position: absolute;
   bottom: calc(100% + 8px);
-  inset-inline-end: 0;
-  z-index: 5;
-  width: min(330px, calc(100vw - 24px));
+  inset-inline-start: 0;
+  z-index: 10;
+  width: min(340px, calc(100vw - 24px));
   padding: 6px;
   display: grid;
   gap: 2px;
   border-radius: 14px;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.3);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+}
+.me-menu-title {
+  display: none;
 }
 .me-menu button {
   all: unset;
@@ -1306,7 +1807,7 @@ function onPick(e: MouseEvent) {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 10px 12px;
   border-radius: 10px;
   color: var(--ui-text-highlighted);
@@ -1340,11 +1841,6 @@ function onPick(e: MouseEvent) {
   flex-direction: column;
   min-height: 0;
 }
-.me-text-hint {
-  padding: 0 16px 4px;
-  font-size: 13px;
-  color: var(--ui-text-muted);
-}
 .me-area {
   position: relative;
   flex: 1;
@@ -1360,8 +1856,8 @@ function onPick(e: MouseEvent) {
   border-inline-start: 3px solid var(--ui-primary);
   pointer-events: none;
   transition:
-    top 200ms ease,
-    height 200ms ease;
+    top var(--motion-chrome, 200ms) var(--ease-chrome, ease),
+    height var(--motion-chrome, 200ms) var(--ease-chrome, ease);
 }
 .me-text textarea {
   position: relative;
@@ -1379,100 +1875,251 @@ function onPick(e: MouseEvent) {
   padding: 8px 14px 14px;
   overflow-y: auto;
 }
+.me-text textarea::placeholder {
+  color: var(--ui-text-muted);
+}
 .me-text textarea:focus-visible {
   outline: 3px solid var(--ui-primary);
   outline-offset: -3px;
 }
+.me-capsule,
+.me-accessory {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.me-capsule {
+  margin: 8px 12px 4px;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--ui-bg-elevated);
+  border: 1px solid var(--ui-border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text-highlighted);
+}
+.me-capsule span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.me-accessory {
+  padding: 6px 10px;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+}
+.me-accessory .me-seg {
+  margin-inline-end: auto;
+}
 @media (prefers-reduced-motion: reduce) {
-  .me-band {
+  .me-band,
+  .me-dots i {
     transition: none;
   }
 }
+/* La tableta y el teléfono: la tira arriba, de lado, con su agarre. */
 @media (max-width: 1000px) {
   .me-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "rail rail"
+      "grip grip"
+      "view text";
   }
   .me-handle {
-    display: none !important;
+    display: none;
   }
   .me-view {
     border-inline-end: 1px solid var(--ui-border);
   }
-  .me-rail-col {
-    grid-column: 1 / -1;
-    border-bottom: 1px solid var(--ui-border);
+  .me-rail-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .me-rail-col .me-head {
-    min-height: 40px;
-    padding-block: 4px 0;
+  .me-rail-col {
+    height: var(--rail-h);
   }
   .me-rail {
     flex-direction: row;
     overflow-x: auto;
     overflow-y: hidden;
+    padding: 6px 12px 4px;
   }
   .me-pair {
     flex: none;
-    width: 200px;
+    width: calc(var(--thumb-w) + 11px);
+    align-content: start;
+  }
+  /* Solo los nombres: cápsulas. */
+  .me-grid[data-names] .me-thumb {
+    display: none;
+  }
+  .me-grid[data-names] .me-rail {
+    align-items: center;
+    padding-block: 4px;
+  }
+  .me-grid[data-names] .me-pair {
+    width: auto;
+    max-width: 200px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border-color: var(--ui-border);
+  }
+  .me-grid[data-names] .me-pair.me-on {
+    border-color: var(--ui-primary);
+  }
+  .me-grip {
+    grid-area: grip;
+    display: grid;
+    place-items: center;
+    height: 22px;
+    border-top: 1px solid var(--ui-border);
+    border-bottom: 1px solid var(--ui-border);
+    cursor: row-resize;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+  }
+  .me-grip span {
+    width: 40px;
+    height: 5px;
+    border-radius: 5px;
+    background: var(--ui-text-muted);
+    opacity: 0.55;
+  }
+  .me-grip:hover span,
+  .me-grip:focus-visible span,
+  .me-grip:active span {
+    background: var(--ui-primary);
+    opacity: 1;
+  }
+  .me-grip:focus-visible {
+    outline: 3px solid var(--ui-primary);
+    outline-offset: -3px;
   }
 }
 @media (max-width: 640px) {
   .me-grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "rail"
+      "grip"
+      "tools"
+      "work";
   }
-  /* On a phone, a sheet below: the view stays above, in sight. */
-  .me-drawer {
-    position: fixed;
-    inset: auto 0 0;
-    height: 55dvh;
-    border-inline-start: 0;
-    border-top: 1px solid var(--ui-border);
-    border-radius: 18px 18px 0 0;
-    box-shadow: 0 -12px 32px rgb(0 0 0 / 0.3);
-  }
-  /* With the sheet open, the view goes up (the strip and the tabs hide). */
-  .me-grid[data-settings] .me-rail-col,
-  .me-grid[data-settings] .me-tabs {
-    display: none !important;
-  }
-  .me-tabs {
-    display: flex !important;
+  .me-view,
+  .me-text {
+    grid-area: work;
   }
   .me-view {
     border-inline-end: 0;
   }
-  .me-grid[data-tab="view"] .me-text,
-  .me-grid[data-tab="text"] .me-view > :not(.me-tabs) {
+  /* Una sola fila de herramientas: Vista | Texto, Cita bíblica, Ajustes. */
+  .me-tools {
+    grid-area: tools;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 4px;
+  }
+  .me-tools .me-seg {
+    margin-inline-end: auto;
+  }
+  .me-view-head,
+  .me-text-head {
     display: none;
   }
-  .me-grid[data-tab="text"] {
-    grid-template-rows: auto auto minmax(0, 1fr);
+  .me-view {
+    padding-top: 8px;
   }
+  .me-grid[data-tab="view"] .me-text,
   .me-grid[data-tab="text"] .me-view {
-    overflow: visible;
+    display: none;
+  }
+  /* En el teléfono, una hoja abajo: la vista queda arriba, a la vista. */
+  .me-drawer {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    height: 58dvh;
+    border-inline-start: 0;
+    border-top: 1px solid var(--ui-border);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -12px 32px rgb(0 0 0 / 0.45);
+  }
+  /* Con la hoja abierta, la vista sube arriba (la tira se esconde). */
+  .me-grid[data-settings] :is(.me-rail-col, .me-grip) {
+    display: none;
   }
   .me-text textarea {
     font-size: 16px;
   }
-  .me-pair {
-    width: 132px;
-  }
-  /* The notice above; below, in one row: add, guide and download. */
-  .me-bar {
-    gap: 6px;
-    padding: 8px 10px;
-  }
-  .me-status {
-    flex-basis: 100%;
-  }
-  .me-label,
-  .me-long {
+  .me .me-label,
+  .me .me-long {
     display: none;
   }
-  .me-download {
-    flex: 1;
-    justify-content: center;
+  .me .me-bar {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  /* «Agregar»: una hoja desde abajo, a todo el ancho. */
+  .me-menu-dim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: rgb(0 0 0 / 0.5);
+  }
+  .me-menu {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    width: auto;
+    max-height: 80dvh;
+    overflow-y: auto;
+    padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -12px 32px rgb(0 0 0 / 0.45);
+  }
+  .me-menu::before {
+    content: "";
+    justify-self: center;
+    width: 40px;
+    height: 5px;
+    border-radius: 5px;
+    margin-bottom: 4px;
+    background: var(--ui-text-muted);
+    opacity: 0.5;
+  }
+  .me-menu-title {
+    display: block;
+    margin: 0 12px 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ui-text-highlighted);
+  }
+  /* Modo enfoque: escribiendo, el texto se queda con la pantalla. */
+  .me.me-focus {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100dvh;
+    z-index: 30;
+  }
+  .me-focus :is(.me-rail-col, .me-grip, .me-tools, .me-bar) {
+    display: none;
+  }
+  .me-focus .me-grid {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "work";
   }
 }
 </style>
