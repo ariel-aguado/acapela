@@ -26,6 +26,15 @@ export const APP_FONTS = [
 ] as const;
 export type AppFont = typeof APP_FONTS[number]["value"];
 
+// Where a stanza's number and «Coro» go: in a column to the left of the
+// lyric, or on a line of their own above it, which leaves the whole width
+// to the lyric (for large letters on a small phone).
+export const STANZA_LABEL_LAYOUTS = [
+  { value: "margen", label: "Al margen", hint: "Número a la izquierda" },
+  { value: "encima", label: "Encima", hint: "Todo el ancho" },
+] as const;
+export type StanzaLabelLayout = typeof STANZA_LABEL_LAYOUTS[number]["value"];
+
 export const STEP_MIN = 0;
 export const STEP_MAX = 4;
 /** Same progressions as main.css. */
@@ -39,7 +48,9 @@ export function useReadingPreferences() {
   const lineHeightStep = useLocalStorage<number>("acapela:reading-line-height-step", 1);
   const marginStep = useLocalStorage<number>("acapela:reading-margin-step", 1);
   const appFont = useLocalStorage<AppFont>("acapela:app-font", "inter");
+  const stanzaLabels = useLocalStorage<StanzaLabelLayout>("acapela:stanza-labels", "margen");
   return {
+    stanzaLabels,
     readingFont,
     lineHeightStep,
     marginStep,

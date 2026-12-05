@@ -253,9 +253,7 @@ onMounted(() => useGuide().autoStart("cantar"));
                       :data-block="bi"
                       :aria-label="blockLabel(block) || undefined"
                     >
-                      <span class="hymn-block__label" aria-hidden="true">
-                        {{ block.kind === 'chorus' ? 'Coro' : block.number }}
-                      </span>
+                      <span class="hymn-block__label" aria-hidden="true">{{ block.kind === 'chorus' ? 'Coro' : block.number }}</span>
                       <div class="hymn-block__text min-w-0" v-html="block.html" />
                     </section>
                   </template>

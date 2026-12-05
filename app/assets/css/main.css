@@ -540,6 +540,32 @@ html[data-reading-margin="4"] {
   padding-inline-start: calc(var(--lyric-size) * 2.9);
 }
 
+/* «Encima» in the reading settings (data-stanza-labels on <html>): the
+   number and «Coro» on a line of their own above the stanza, and the
+   hymn's number before its title, so the lyric keeps the whole width when
+   the letter is large on a small phone. */
+html[data-stanza-labels="encima"] .hymn-block {
+  display: block;
+}
+html[data-stanza-labels="encima"] .hymn-block__label {
+  display: block;
+  line-height: 1.4;
+  margin-bottom: 0.1em;
+}
+html[data-stanza-labels="encima"] .hymn-block__label:empty {
+  display: none;
+}
+html[data-stanza-labels="encima"] .hymn-title {
+  display: block;
+}
+/* Vue drops the space between the two spans. */
+html[data-stanza-labels="encima"] .hymn-title__no {
+  margin-inline-end: 0.3em;
+}
+html[data-stanza-labels="encima"] .hymn-head__sub {
+  padding-inline-start: 0;
+}
+
 /* Thin scrollbars with round ends (no square system bar) everywhere: the
    window, panels, lists and menus, as in Superbiblia. `.soft-scrollbar`
    adds a margin at both ends that keeps the bar off its card's rounded
