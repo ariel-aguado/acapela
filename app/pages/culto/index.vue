@@ -1189,6 +1189,13 @@ function choose(id: string) {
 // screens without closing, and ‹ › go to the element before or after.
 type EditorTab = "settings" | "screens";
 const editorTab = ref<EditorTab>("settings");
+/**
+ * On a phone, «Vista previa» takes the rest of the screen: the stage down
+ * to the bottom, with «Siguiente» at its foot, the same size from one
+ * element to the next (NN/g: a stable layout; the primary content uses the
+ * room the small screen has, no false floor half way down).
+ */
+const phoneScreens = computed(() => !isLarge.value && editorTab.value === "screens" && !selectedSection.value);
 const editorOpen = computed(() => !isLarge.value && route.hash === "#editar" && !!selected.value);
 function openEditor(tab: EditorTab) {
   editorTab.value = selectedSectionId.value
@@ -1855,8 +1862,10 @@ const barMenu = computed(() => {
             </nav>
             <div
               ref="selectedGrid"
-              class="grid grid-cols-[minmax(0,1fr)] gap-5 items-start"
-              :class="{ 'culto-sheet__body min-h-0 flex-1 content-start overflow-y-auto overscroll-contain px-3 pt-3': !isLarge }"
+              :class="[
+                phoneScreens ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1fr)] gap-5 items-start',
+                { 'culto-sheet__body min-h-0 flex-1 content-start overflow-y-auto overscroll-contain px-3 pt-3': !isLarge },
+              ]"
               :style="selectedColumns"
             >
               <!-- The screen being edited, small and always in view over the
@@ -1864,7 +1873,7 @@ const barMenu = computed(() => {
               <button
                 v-if="!isLarge && !selectedSection && editorTab === 'settings' && miniScreen"
                 type="button"
-                class="sticky top-0 z-10 -mx-3 -mt-3 flex items-center gap-3 bg-(--ui-bg-muted)/95 px-3 py-2.5 text-start backdrop-blur"
+                class="sticky -top-3 z-10 -mx-3 -mt-3 flex items-center gap-3 bg-(--ui-bg-muted) px-3 pt-3 pb-2.5 text-start shadow-[0_6px_10px_-8px_rgb(0_0_0/0.25)]"
                 data-sheet-mini
                 @click="editorTab = 'screens'"
               >
@@ -1917,7 +1926,7 @@ const barMenu = computed(() => {
                 v-show="isLarge || (editorTab === 'screens' && !selectedSection)"
                 ref="selectedScreens"
                 class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
-                :class="{ 'order-1 sticky top-[calc(1rem-var(--bar-top))] z-10 mx-auto w-full max-w-[max(24rem,calc((100dvh-22rem)*16/9))]': isWide }"
+                :class="{ 'flex-1': phoneScreens, 'order-1 sticky top-[calc(1rem-var(--bar-top))] z-10 mx-auto w-full max-w-[max(24rem,calc((100dvh-22rem)*16/9))]': isWide }"
               >
                 <p v-if="selected.status === 'error' && selected.all.length" class="rounded-item bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
                   {{ selected.error }}
@@ -1925,13 +1934,15 @@ const barMenu = computed(() => {
                 <CultoPanel
                   title="Pantallas"
                   icon="i-tabler-device-desktop"
-                  body-class="p-3"
+                  :body-class="phoneScreens ? 'p-3 flex flex-1 flex-col' : 'p-3'"
+                  :class="{ 'flex-1': phoneScreens }"
                   data-guia="culto-pantallas"
                 >
                   <template #meta>
                     {{ looks.get(selected.item.id)?.label }}
                   </template>
                   <CultoScreenManager
+                    :class="{ 'flex-1': phoneScreens }"
                     :entry="selected"
                     :next="nextEntry"
                     :prev="prevEntry"

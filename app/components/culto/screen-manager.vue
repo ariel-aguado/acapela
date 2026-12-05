@@ -414,7 +414,7 @@ const nextTitle = computed(() => {
       element across the whole width, with its first screen small (enough to
       tell what comes, not to read every line: the screen above is the work), and under it a slim «Anterior», always there (even on the last
       element), so the whole service can be walked back to its start. -->
-    <div v-if="next || prev" class="flex flex-col gap-2 px-3 pb-3">
+    <div v-if="next || prev" class="mt-auto flex flex-col gap-2 px-3 pb-3">
       <button
         v-if="next"
         type="button"
