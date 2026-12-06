@@ -100,6 +100,37 @@ watch(() => props.selectedId, (id) => {
   nextTick(() => revealInline(strip.value, strip.value?.querySelector(`[data-strip-item="${CSS.escape(id)}"]`), 16, true));
 });
 
+// On the desktop, a button in each faded edge that still has more: a mouse
+// without a sideways wheel can't otherwise reach what is past it (the
+// scrollbar is hidden). It moves the strip by most of its width, keeping a
+// thumbnail of the view before as context. On the phone, the swipe.
+const canPrev = ref(false);
+const canNext = ref(false);
+function measure() {
+  const el = strip.value;
+  if (!el)
+    return;
+  canPrev.value = el.scrollLeft > 4;
+  canNext.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+}
+function page(dir: -1 | 1) {
+  const el = strip.value;
+  if (el)
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 120), behavior: "smooth" });
+}
+let resize: ResizeObserver | undefined;
+onMounted(() => {
+  measure();
+  resize = new ResizeObserver(measure);
+  if (strip.value) {
+    resize.observe(strip.value);
+    const row = strip.value.firstElementChild;
+    if (row)
+      resize.observe(row);
+  }
+});
+onBeforeUnmount(() => resize?.disconnect());
+
 // A mouse wheel (up and down only) moves it sideways.
 function onWheel(e: WheelEvent) {
   const el = strip.value;
@@ -124,82 +155,111 @@ function onWheel(e: WheelEvent) {
     <!-- The thumbnails scroll; «Añadir», in a column of its own beside them,
       never moves and nothing passes under it. -->
     <div class="flex items-stretch">
-      <div
-        ref="strip"
-        v-scroll-fade-x
-        class="strip-scroll min-w-0 flex-1 overflow-x-auto"
-        @wheel="onWheel"
-      >
-        <!-- Room around for the ring of the chosen one, the lift on hover and
+      <div class="relative min-w-0 flex-1">
+        <div
+          ref="strip"
+          v-scroll-fade-x
+          class="strip-scroll overflow-x-auto"
+          @wheel="onWheel"
+          @scroll.passive="measure"
+        >
+          <!-- Room around for the ring of the chosen one, the lift on hover and
         a section's name on its edge: the scroll would cut them. Every
         thumbnail on the same line, in a section or not. -->
-        <div class="flex w-max items-end gap-3 px-3.5 pt-5 pb-2">
-          <VueDraggable
-            v-model="blocks"
-            role="list"
-            class="flex items-end gap-3"
-            :group="GROUP"
-            v-bind="DRAG"
-            @end="e => emit('moved', e)"
-          >
-            <!-- One element per block (no <template>): the drag counts nodes. -->
-            <div
-              v-for="block in blocks"
-              :key="`strip-${block.key}`"
-              role="listitem"
-              :data-item-id="block.kind === 'item' ? block.entry.item.id : undefined"
-              :class="block.kind === 'section'
-                ? ['strip-section relative cursor-grab rounded-item px-2.5 pt-3 pb-2', `moment--${momentTone(block.section.moment)}`]
-                : 'pb-2'"
-              :aria-label="block.kind === 'section' ? `Sección ${block.section.title}` : undefined"
-              :title="block.kind === 'section' ? `Arrastrar la sección ${block.section.title}` : undefined"
+          <div class="flex w-max items-end gap-3 px-3.5 pt-5 pb-2">
+            <VueDraggable
+              v-model="blocks"
+              role="list"
+              class="flex items-end gap-3"
+              :group="GROUP"
+              v-bind="DRAG"
+              @end="e => emit('moved', e)"
             >
-              <template v-if="block.kind === 'section'">
-                <!-- Its name once, on the edge of its box, as a fieldset's legend:
+              <!-- One element per block (no <template>): the drag counts nodes. -->
+              <div
+                v-for="block in blocks"
+                :key="`strip-${block.key}`"
+                role="listitem"
+                :data-item-id="block.kind === 'item' ? block.entry.item.id : undefined"
+                :class="block.kind === 'section'
+                  ? ['strip-section relative cursor-grab rounded-item px-2.5 pt-3 pb-2', `moment--${momentTone(block.section.moment)}`]
+                  : 'pb-2'"
+                :aria-label="block.kind === 'section' ? `Sección ${block.section.title}` : undefined"
+                :title="block.kind === 'section' ? `Arrastrar la sección ${block.section.title}` : undefined"
+              >
+                <template v-if="block.kind === 'section'">
+                  <!-- Its name once, on the edge of its box, as a fieldset's legend:
                 the box says they go together, the name what they are, and it
                 takes no line of its own over the strip (NN/g: common region,
                 aesthetic and minimalist design). -->
-                <span class="strip-section__name absolute -top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-default px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-(--m-label)" aria-hidden="true">{{ block.section.title }}</span>
-                <VueDraggable
-                  v-model="block.items"
-                  role="list"
-                  class="flex min-w-16 gap-3"
-                  :group="SECTION_GROUP"
-                  v-bind="DRAG"
-                  :empty-insert-threshold="24"
-                  @end="e => emit('moved', e)"
-                >
-                  <div
-                    v-for="{ entry } in block.items"
-                    :key="`strip-${entry.item.id}`"
-                    role="listitem"
-                    :data-item-id="entry.item.id"
+                  <span class="strip-section__name absolute -top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-default px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-(--m-label)" aria-hidden="true">{{ block.section.title }}</span>
+                  <VueDraggable
+                    v-model="block.items"
+                    role="list"
+                    class="flex min-w-16 gap-3"
+                    :group="SECTION_GROUP"
+                    v-bind="DRAG"
+                    :empty-insert-threshold="24"
+                    @end="e => emit('moved', e)"
                   >
-                    <CultoStripThumb
-                      :entry="entry"
-                      :name="nameIn(entry, block.section.title)"
-                      :position="positions.get(entry.item.id) ?? 0"
-                      :on="entry.item.id === selectedId"
-                      :tone="itemLook(entry.item).tone"
-                      :label="spokenLabel(entry)"
-                      @choose="emit('choose', entry.item.id)"
-                    />
-                  </div>
-                </VueDraggable>
-              </template>
-              <CultoStripThumb
-                v-else
-                :entry="block.entry"
-                :name="name(block.entry)"
-                :position="positions.get(block.entry.item.id) ?? 0"
-                :on="block.entry.item.id === selectedId"
-                :tone="itemLook(block.entry.item).tone"
-                :label="spokenLabel(block.entry)"
-                @choose="emit('choose', block.entry.item.id)"
-              />
-            </div>
-          </VueDraggable>
+                    <div
+                      v-for="{ entry } in block.items"
+                      :key="`strip-${entry.item.id}`"
+                      role="listitem"
+                      :data-item-id="entry.item.id"
+                    >
+                      <CultoStripThumb
+                        :entry="entry"
+                        :name="nameIn(entry, block.section.title)"
+                        :position="positions.get(entry.item.id) ?? 0"
+                        :on="entry.item.id === selectedId"
+                        :tone="itemLook(entry.item).tone"
+                        :label="spokenLabel(entry)"
+                        @choose="emit('choose', entry.item.id)"
+                      />
+                    </div>
+                  </VueDraggable>
+                </template>
+                <CultoStripThumb
+                  v-else
+                  :entry="block.entry"
+                  :name="name(block.entry)"
+                  :position="positions.get(block.entry.item.id) ?? 0"
+                  :on="block.entry.item.id === selectedId"
+                  :tone="itemLook(block.entry.item).tone"
+                  :label="spokenLabel(block.entry)"
+                  @choose="emit('choose', block.entry.item.id)"
+                />
+              </div>
+            </VueDraggable>
+          </div>
         </div>
+        <!-- Over the faded edges, outside the scroll (its mask would fade them
+        too); desktop only, and only on the side that has more. -->
+        <UButton
+          v-if="canPrev"
+          icon="i-tabler-chevron-left"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="strip-nav absolute start-1.5 top-1/2 z-10 hidden -translate-y-1/2 rounded-full shadow-card lg:inline-flex"
+          aria-label="Ver los elementos anteriores"
+          title="Anteriores"
+          data-strip-prev
+          @click="page(-1)"
+        />
+        <UButton
+          v-if="canNext"
+          icon="i-tabler-chevron-right"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="strip-nav absolute end-1.5 top-1/2 z-10 hidden -translate-y-1/2 rounded-full shadow-card lg:inline-flex"
+          aria-label="Ver los elementos siguientes"
+          title="Siguientes"
+          data-strip-next
+          @click="page(1)"
+        />
       </div>
       <!-- As big as a thumbnail and on its line: a frame, and its word under
         it. On the phone, a thin one (the + alone, as tall as a thumbnail), so
