@@ -221,7 +221,7 @@ try {
   check(s1.n === 5 && s1.tiles === 5 && s1.widths.length === 1 && s1.widths[0] === 128, `la tira: una miniatura por elemento, con su ícono, todas de ${s1.widths.join("/")} px`)
   check(s1.used < s1.width * 0.6 && !s1.overflow && !s1.fade, `alineadas a la izquierda, sin estirarse (${s1.used} de ${s1.width} px), sin desvanecido`)
   const stripHead = await page.evaluate(`document.querySelector('#strip-title')?.parentElement.innerText.replace(/\\s+/g, " ").trim()`)
-  check(/^Mapa del culto 5 elementos · \d+ pantallas$/.test(stripHead), `la tira tiene su encabezado con lo que lleva («${stripHead}»)`)
+  check(/^Mapa del culto 5 elementos · \d+ pantallas Todas las pantallas$/.test(stripHead), `la tira tiene su encabezado con lo que lleva («${stripHead}»)`)
 
   // The editor's three parts: two lines to drag between them, the order
   // shrunk to its handles and tiles, and all of it kept on this device.

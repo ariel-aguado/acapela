@@ -510,6 +510,7 @@ function announceLeave(made: Culto, previous: Culto | null, how: "new" | "copy")
 const showNew = ref(false);
 const showSaveTemplate = ref(false);
 /** The latest service, to repeat it: the newest by its day. */
+const showGrid = ref(false);
 const lastCulto = computed(() => culto.sorted[0] ?? null);
 function createNew() {
   showNew.value = true;
@@ -1579,6 +1580,7 @@ const barMenu = computed(() => {
         :name="stripName"
         data-guia="culto-mapa"
         @choose="choose"
+        @grid="showGrid = true"
         @moved="commitDrag"
       />
 
@@ -2086,6 +2088,13 @@ const barMenu = computed(() => {
       @rotate="atril.openAtril(true)"
     />
     <CultoListDialog v-model:open="showList" @duplicate="startDuplicate" />
+    <CultoScreensGrid
+      v-model:open="showGrid"
+      :entries="entries"
+      :selected-id="selectedSection ? null : selectedId"
+      :name="stripName"
+      @choose="choose"
+    />
     <CultoSaveTemplateDialog
       v-model:open="showSaveTemplate"
       :source="current"

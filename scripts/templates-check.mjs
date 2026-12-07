@@ -302,6 +302,34 @@ try {
   await shot(page, "5-barra-1024")
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
 
+  // Every screen at once (the grid), and a screen's look given to the rest.
+  const look = made.items.find(i => i.background)?.background
+  await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(c => c.id === 'antes'); c.items[0].background = ${JSON.stringify(look)}; localStorage.setItem('cultos', JSON.stringify(all)) })()`)
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-strip-grid]')", 10000)
+  await page.evaluate("document.querySelector('[data-strip-grid]').click()")
+  await page.waitFor("document.querySelectorAll('[data-screens-grid] [data-grid-item]').length === 2", 10000)
+  await sleep(600)
+  const grid = await page.evaluate("({ items: document.querySelectorAll('[data-grid-item]').length, thumbs: document.querySelectorAll('[data-grid-item] li button').length, strip: Number(document.querySelector('[data-strip-count]').innerText.match(/(\\d+) pantalla/)[1]) })")
+  check(grid.items === 2 && grid.thumbs === grid.strip, `«Todas las pantallas» muestra cada pantalla del culto (${JSON.stringify(grid)})`)
+  await shot(page, "6-cuadricula")
+  await page.evaluate("document.querySelector('[data-grid-item=\"b\"] li button').click()")
+  await page.waitFor("!document.querySelector('[data-screens-grid]')", 5000)
+  check(await page.evaluate("document.querySelector('[data-strip-item=\"b\"]')?.getAttribute('aria-current') === 'true'"), "una pantalla de la cuadrícula elige su elemento")
+  await page.evaluate("document.querySelector('[data-strip-item=\"a\"]').click()")
+  await sleep(400)
+  await page.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.trim().startsWith('Presentación')).click()")
+  await page.waitFor("document.querySelector('[data-copy-style]')", 5000)
+  await page.evaluate("document.querySelector('[data-copy-style]').click()")
+  await page.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.startsWith('Todo el culto (1)'))", 5000)
+  await page.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(m => m.innerText.startsWith('Todo el culto')).click()")
+  await sleep(400)
+  const styled = (await stored()).find(c => c.id === "antes").items
+  check(JSON.stringify(styled[1].background) === JSON.stringify(look), `«Usar este estilo en… Todo el culto» le da al himno el fondo de la pantalla (${JSON.stringify(styled[1].background)})`)
+  await page.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Deshacer').click()")
+  await sleep(400)
+  check(!(await stored()).find(c => c.id === "antes").items[1].background, "«Deshacer» lo deja como estaba")
+
   // Markdown: a click on the same slide keeps the screen and only what
   // comes with it appears, with the slide's `animate:`; ==marker== and
   // [word]{.dorado}.

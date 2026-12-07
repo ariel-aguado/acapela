@@ -36,6 +36,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   choose: [id: string];
+  /** «Todas las pantallas»: the grid of every screen. */
+  grid: [];
   /** A drag ended: the order as it is now in `blocks`. */
   moved: [event: { item?: HTMLElement }];
 }>();
@@ -151,6 +153,17 @@ function onWheel(e: WheelEvent) {
       <span class="text-xs text-muted tabular-nums" data-strip-count>
         {{ counts.items }} {{ counts.items === 1 ? 'elemento' : 'elementos' }} · {{ counts.screens }} {{ counts.screens === 1 ? 'pantalla' : 'pantallas' }}
       </span>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        class="ms-auto"
+        icon="i-tabler-layout-grid"
+        label="Todas las pantallas"
+        title="Ver todas las pantallas del culto a la vez"
+        data-strip-grid
+        @click="emit('grid')"
+      />
     </header>
     <!-- The thumbnails scroll; «Añadir», in a column of its own beside them,
       never moves and nothing passes under it. -->

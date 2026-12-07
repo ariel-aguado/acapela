@@ -8,6 +8,7 @@ import { importSlides } from "~/utils/culto/import-slides";
 import { parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
 import { itemLook, rowTitle, screenMoment } from "~/utils/culto/moment";
+import { sameStyle } from "~/utils/culto/style-copy";
 import { DEFAULT_TRANSITIONS, NOTICE_KIND_LABELS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
 
 // The fields of one element of the service, by kind. Every change is saved
@@ -328,6 +329,69 @@ function setStyle(field: TextField, value: FieldStyle | undefined) {
 }
 
 const presentationOpen = ref(false);
+
+// ------------------------------------------------------------ copy the style
+// «Usar este estilo en…»: this element's background, transition, size and
+// alignment given to the others of its kind, of its section or of the
+// whole service (style-copy.ts); each count says how many would change.
+const KIND_ALL: Record<CultoItem["kind"], string> = {
+  hymn: "Todos los himnos",
+  screen: "Todas las pantallas",
+  reading: "Todas las lecturas",
+  markdown: "Todas las presentaciones de texto",
+  slides: "Todas las diapositivas importadas",
+};
+function styleTargets(filter: (i: CultoItem) => boolean): string[] {
+  return (culto.current?.items ?? [])
+    .filter(i => i.id !== item.value.id && filter(i) && !sameStyle(item.value, i))
+    .map(i => i.id);
+}
+function giveStyle(ids: string[]) {
+  const before = culto.applyStyle(item.value.id, ids);
+  if (before.length) {
+    toast(`Estilo usado en ${before.length} ${before.length === 1
+      ? "elemento"
+      : "elementos"}`, {
+      label: "Deshacer",
+      run: () => culto.restoreItems(before),
+    });
+  }
+}
+const styleMenu = computed(() => {
+  const own = item.value;
+  const section = own.sectionId
+    ? sections.value.find(s => s.id === own.sectionId)
+    : undefined;
+  const options = [
+    {
+      label: KIND_ALL[own.kind],
+      icon: "i-tabler-copy",
+      ids: styleTargets(i => i.kind === own.kind),
+    },
+    ...(section
+      ? [
+          {
+            label: `Toda la sección «${section.title}»`,
+            icon: "i-tabler-stack-2",
+            ids: styleTargets(i => i.sectionId === section.id),
+          },
+        ]
+      : []),
+    {
+      label: "Todo el culto",
+      icon: "i-tabler-list-details",
+      ids: styleTargets(() => true),
+    },
+  ];
+  return [
+    options.map(o => ({
+      label: `${o.label} (${o.ids.length})`,
+      icon: o.icon,
+      disabled: !o.ids.length,
+      onSelect: () => giveStyle(o.ids),
+    })),
+  ];
+});
 const backgroundName = computed(() => {
   const b = background.value;
   if (!b)
@@ -801,6 +865,19 @@ onMounted(() => {
               label="Transición de este elemento"
             />
           </UFormField>
+          <div v-if="!live" class="flex flex-wrap items-center gap-2 border-t border-default pt-4">
+            <UDropdownMenu :items="styleMenu">
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-tabler-brush"
+                trailing-icon="i-tabler-chevron-down"
+                label="Usar este estilo en…"
+                data-copy-style
+              />
+            </UDropdownMenu>
+            <span class="text-xs text-muted text-pretty">El fondo, la transición, el tamaño y la alineación.</span>
+          </div>
         </div>
       </template>
     </UCollapsible>

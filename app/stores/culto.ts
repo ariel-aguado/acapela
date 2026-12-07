@@ -6,6 +6,7 @@ import type { Culto, CultoItem, CultoSection, HymnItem, MarkdownItem, MessageKin
 import { screenMoment } from "~/utils/culto/moment";
 import { completes } from "~/utils/culto/pending";
 import { assignSections, normalizeCulto, sectionTitleFor, stepItem, stepSection } from "~/utils/culto/sections";
+import { styleFor } from "~/utils/culto/style-copy";
 import { fromTemplate, templateOf } from "~/utils/culto/templates";
 import { DEFAULT_THEME, MESSAGE_TEMPLATES } from "~~/lib/culto";
 
@@ -468,6 +469,41 @@ export const useCultoStore = defineStore("culto", () => {
     });
   }
 
+  /**
+   * The look of one element given to others (style-copy.ts), in one change.
+   * Returns them as they were, for «Deshacer» (restoreItems).
+   */
+  function applyStyle(sourceId: string, targetIds: string[]): CultoItem[] {
+    const culto = current.value;
+    const source = culto?.items.find(i => i.id === sourceId);
+    if (!culto || !source)
+      return [];
+    const ids = new Set(targetIds.filter(id => id !== sourceId));
+    const before = culto.items.filter(i => ids.has(i.id));
+    save({
+      ...culto,
+      items: culto.items.map(i => ids.has(i.id)
+        ? {
+            ...i,
+            ...styleFor(source, i),
+          } as CultoItem
+        : i),
+    });
+    return before;
+  }
+
+  /** Elements put back as they were (by id). */
+  function restoreItems(saved: CultoItem[]) {
+    const culto = current.value;
+    if (!culto)
+      return;
+    const byId = new Map(saved.map(i => [i.id, i]));
+    save({
+      ...culto,
+      items: culto.items.map(i => byId.get(i.id) ?? i),
+    });
+  }
+
   function removeItem(itemId: string) {
     const culto = current.value;
     if (culto) {
@@ -842,6 +878,8 @@ export const useCultoStore = defineStore("culto", () => {
     patch,
     addItem,
     updateItem,
+    applyStyle,
+    restoreItems,
     removeItem,
     moveItem,
     setOrder,
