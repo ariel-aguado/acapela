@@ -541,6 +541,19 @@ try {
   await page.evaluate("document.querySelector('[data-markdown-rail-new]').click()")
   await page.waitFor("document.querySelector('[data-model-tab=mine]')", 5000)
   pass("el modelo propio aparece en «Mis modelos»")
+
+  // «Diapositivas» under the order: a grid with the templates themselves.
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-add-slides]')", 30000)
+  await page.evaluate("document.querySelector('[data-add-slides]').click()")
+  await page.waitFor("document.querySelector('[data-add-grid] [data-add-tile]')", 5000)
+  await shot(page, "10-diapositivas-grilla")
+  const slideTiles = await page.evaluate("[...document.querySelectorAll('[data-add-grid] [data-add-tile]')].map(t => t.innerText.trim())")
+  check(["Predicación", "Estudio bíblico", "Santa Cena", "Mi predicación", "Ver todas", "En blanco", "Subir archivo"].every(x => slideTiles.includes(x)) && !(await page.evaluate("!!document.querySelector('[role=menuitem]')")), `«Diapositivas» abre una grilla con las plantillas, la propia y las otras formas (${slideTiles.length})`)
+  await page.evaluate("[...document.querySelectorAll('[data-add-grid] [data-add-tile]')].find(t => t.innerText.trim() === 'Estudio bíblico').click()")
+  await page.waitFor("document.querySelector('[data-wizard-detail]')", 5000)
+  const startedIn = await page.evaluate("document.querySelector('[role=dialog] h2')?.innerText.trim()")
+  check(startedIn === "Estudio bíblico", `una plantilla de la grilla abre el asistente directo en ella (${startedIn})`)
   page.close()
 }
 catch (e) {

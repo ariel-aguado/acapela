@@ -240,8 +240,8 @@ try {
   // A ready-made screen from the menu, after this element.
   await openInsert()
   await page.evaluate("document.querySelector('[data-insert-kind=screen]').click()")
-  await page.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.includes('Oración'))", 5000)
-  await page.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(m => m.innerText.includes('Oración')).click()")
+  await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('Oración'))", 5000)
+  await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.includes('Oración')).click()")
   await page.waitFor("document.querySelector('[data-insert-editor]') && document.querySelector('[role=dialog]').innerText.includes('Diseño')", 5000)
   pass("una pantalla preparada se abre con su diseño, textos y fondo")
   await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length > 0", 10000)

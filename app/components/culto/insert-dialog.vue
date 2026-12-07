@@ -3,7 +3,7 @@ import type { CultoItem } from "~~/lib/culto";
 
 import { SCREEN_TEMPLATES } from "~/stores/culto";
 import { MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
-import { itemLook } from "~/utils/culto/moment";
+import { itemLook, MOMENT_TINTS } from "~/utils/culto/moment";
 
 // Live insertion during the service, in two ways:
 // - quick: type a hymn number, a Bible reference or any text, Enter.
@@ -158,12 +158,15 @@ const screenMenu = computed(() => [
   SCREEN_TEMPLATES.map(t => ({
     label: t.label,
     icon: itemLook({ ...t.item, id: "" }).icon,
+    tint: MOMENT_TINTS[t.item.moment ?? "other"] ?? "gray",
     onSelect: () => edit(culto.newScreen(t.item, { inserted: true })),
   })),
   [
     {
-      label: "Pantalla en blanco",
+      label: "En blanco",
       icon: "i-tabler-file",
+      tint: "gray",
+      description: "Una pantalla en blanco",
       onSelect: () => edit(culto.newScreen(undefined, { inserted: true })),
     },
   ],
@@ -395,7 +398,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
               data-insert-kind="reading"
               @click="newReading"
             />
-            <UDropdownMenu :items="screenMenu">
+            <CultoAddGrid :items="screenMenu" label="Insertar una pantalla" :content="{ align: 'start' }">
               <UButton
                 color="neutral"
                 variant="outline"
@@ -404,7 +407,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
                 trailing-icon="i-tabler-chevron-down"
                 data-insert-kind="screen"
               />
-            </UDropdownMenu>
+            </CultoAddGrid>
             <UButton
               color="neutral"
               variant="outline"

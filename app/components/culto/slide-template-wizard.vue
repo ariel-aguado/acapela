@@ -11,9 +11,11 @@ import { buildDeck, joinSlides, placeholderCount, SLIDE_TEMPLATE_KIND_LABELS, te
 // slides in a strip (each one can be left out) and its looks; and a short
 // form (title, passage, who preaches, the points) that fills it. What is
 // left empty stays as a text to change, counted in «Por completar».
-defineProps<{
+const props = defineProps<{
   /** «En blanco» too (adding a new element; not when replacing a text). */
   blank?: boolean;
+  /** Opens in this template (chosen in a grid) instead of the gallery. */
+  start?: string;
 }>();
 const emit = defineEmits<{
   use: [result: { markdown: string; background?: Background; title: string }];
@@ -54,13 +56,6 @@ const fill = reactive<Required<SlideFill>>({
 });
 const hasPoints = computed(() => !!chosen.value?.models.some(x => x.each === "point"));
 
-watch(open, (value) => {
-  if (value) {
-    chosen.value = null;
-    filter.value = "all";
-  }
-});
-
 function choose(t: SlideTemplate) {
   chosen.value = t;
   lookId.value = t.looks[0]?.id ?? "";
@@ -73,6 +68,19 @@ function choose(t: SlideTemplate) {
     points: ["", ""],
   });
 }
+
+watch(open, (value) => {
+  if (!value)
+    return;
+  filter.value = "all";
+  const start = props.start
+    ? all.value.find(t => t.id === props.start)
+    : undefined;
+  if (start)
+    choose(start);
+  else
+    chosen.value = null;
+});
 
 function backgroundOf(name: string | undefined): Background | undefined {
   const g = name

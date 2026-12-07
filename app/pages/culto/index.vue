@@ -14,7 +14,7 @@ import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
 import { deckTitle, parseDeck } from "~/utils/culto/markdown";
-import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
+import { itemLook, MOMENT_TINTS, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { pendingOf } from "~/utils/culto/pending";
 import { blocksOf } from "~/utils/culto/sections";
@@ -884,8 +884,11 @@ function pickSlidesFor(target: Target) {
 
 /** Slides written here, in Markdown: from a template (the wizard), or blank. */
 const showSlideWizard = ref(false);
+/** The template the wizard opens in (one chosen in the grid); none: its gallery. */
+const slideWizardStart = ref("");
 const slideWizardTarget = ref<Target>(null);
-function writeSlidesFor(target: Target) {
+function writeSlidesFor(target: Target, start = "") {
+  slideWizardStart.value = start;
   slideWizardTarget.value = target;
   showSlideWizard.value = true;
 }
@@ -897,32 +900,54 @@ function onSlideWizard(result: { markdown: string; background?: Background; titl
     : {}), target);
 }
 
-const slidesMenu = [
+// «Diapositivas»: the templates themselves (each one opens the wizard in
+// it), and the other ways: blank, or from a file.
+const { all: slideTemplates } = useSlideTemplates();
+const SLIDE_KIND_TINTS: Record<string, string> = {
+  sermon: "blue",
+  study: "amber",
+  kids: "lime",
+  notices: "pink",
+  celebration: "wine",
+};
+const slidesMenu = computed(() => [
   [
+    { label: "Plantillas", type: "label" as const },
+    ...slideTemplates.value.map(t => ({
+      label: t.label,
+      icon: t.icon,
+      tint: t.own
+        ? "gray"
+        : SLIDE_KIND_TINTS[t.kind] ?? "indigo",
+      description: t.description,
+      onSelect: () => writeSlidesFor(null, t.id),
+    })),
     {
-      label: "Desde una plantilla",
-      icon: "i-tabler-markdown",
+      label: "Ver todas",
+      icon: "i-tabler-layout-grid",
+      tint: "indigo",
+      description: "La galería de plantillas, con sus portadas",
       onSelect: () => writeSlidesFor(null),
     },
+  ],
+  [
+    { label: "Otras formas", type: "label" as const },
     {
-      label: "Desde un archivo (PDF, imágenes, .md o .zip)",
+      label: "En blanco",
+      icon: "i-tabler-file",
+      tint: "gray",
+      description: "Escribirlas desde cero, en Markdown",
+      onSelect: () => place(culto.newMarkdown("", ""), null),
+    },
+    {
+      label: "Subir archivo",
       icon: "i-tabler-file-upload",
+      tint: "orange",
+      description: "Desde un archivo: PDF, imágenes, .md o .zip",
       onSelect: () => pickSlidesFor(null),
     },
   ],
-];
-
-/** Each kind's colour in «Añadir»'s grid (components/culto/add-grid.vue). */
-const MOMENT_TINTS: Record<string, string> = {
-  welcome: "amber",
-  prayer: "sky",
-  supper: "wine",
-  offering: "lime",
-  sermon: "blue",
-  notices: "pink",
-  farewell: "teal",
-  other: "gray",
-};
+]);
 
 function templateItems(target: Target) {
   const screens: { label: string; icon: string; tint: string; description?: string; onSelect: () => void }[] = SCREEN_TEMPLATES.map(t => ({
@@ -1861,7 +1886,7 @@ const barMenu = computed(() => {
                     trailing-icon="i-tabler-chevron-down"
                   />
                 </CultoAddGrid>
-                <UDropdownMenu :items="slidesMenu">
+                <CultoAddGrid :items="slidesMenu" label="Agregar diapositivas" :content="{ align: 'start' }">
                   <UButton
                     color="neutral"
                     variant="outline"
@@ -1871,7 +1896,7 @@ const barMenu = computed(() => {
                     :loading="!!importing"
                     data-add-slides
                   />
-                </UDropdownMenu>
+                </CultoAddGrid>
               </div>
               <p class="text-xs opacity-60">
                 Lo nuevo se agrega al final del orden.
@@ -2131,7 +2156,12 @@ const barMenu = computed(() => {
       :source="current"
       @saved="(name: string) => toast(`Se guardó la plantilla «${name}». Está en «Nuevo culto».`)"
     />
-    <CultoSlideTemplateWizard v-model:open="showSlideWizard" blank @use="onSlideWizard" />
+    <CultoSlideTemplateWizard
+      v-model:open="showSlideWizard"
+      blank
+      :start="slideWizardStart"
+      @use="onSlideWizard"
+    />
     <CultoNewDialog
       v-model:open="showNew"
       :last="lastCulto"

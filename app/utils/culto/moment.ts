@@ -136,3 +136,15 @@ export function screenMomentOf(moment: SectionMoment): ScreenMoment {
     ? "other"
     : moment;
 }
+
+/** Each moment's colour in «Añadir»'s grid (components/culto/add-grid.vue). */
+export const MOMENT_TINTS: Record<string, string> = {
+  welcome: "amber",
+  prayer: "sky",
+  supper: "wine",
+  offering: "lime",
+  sermon: "blue",
+  notices: "pink",
+  farewell: "teal",
+  other: "gray",
+};

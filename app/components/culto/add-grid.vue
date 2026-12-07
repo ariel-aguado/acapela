@@ -101,7 +101,7 @@ function move(event: KeyboardEvent) {
   <UPopover
     v-model:open="open"
     :content="content"
-    :ui="{ content: 'add-grid-panel rounded-panel bg-default/85 p-3 shadow-[var(--shadow-float)] ring-1 ring-default backdrop-blur-md' }"
+    :ui="{ content: 'add-grid-panel rounded-panel bg-default/95 p-3 shadow-[var(--shadow-float)] ring-1 ring-default backdrop-blur-md' }"
   >
     <slot :open="open" />
     <template #content>
