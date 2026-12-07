@@ -106,7 +106,12 @@ const textFields: { field: TextField; label: string; name: string; help?: string
     help: "Arriba, en letra pequeña: «Santa Cena», «Anuncios»…",
   },
   { field: "title", label: "Título", name: "el título" },
-  { field: "reference", label: "Referencia o subtítulo", name: "la referencia" },
+  {
+    field: "reference",
+    label: "Referencia o subtítulo",
+    name: "la referencia",
+    help: "Una cita se completa sola: «1jn 1.3» y Enter → «1 Juan 1:3».",
+  },
   {
     field: "body",
     label: "Texto",
@@ -757,6 +762,11 @@ onMounted(() => {
                   <AppClearButton :label="`Borrar ${f.name}`" @clear="fieldModels[f.field].value = ''" />
                 </template>
               </UTextarea>
+              <CultoReferenceInput
+                v-else-if="f.field === 'reference'"
+                v-model="fieldModels[f.field].value"
+                :clear-label="`Borrar ${f.name}`"
+              />
               <UInput
                 v-else
                 v-model="fieldModels[f.field].value"

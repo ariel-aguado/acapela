@@ -233,6 +233,14 @@ watch(selected, (id) => {
           :aria-label="current.label"
           data-element-field
         />
+        <CultoReferenceInput
+          v-else-if="current.kind === 'reference'"
+          v-model="field"
+          :placeholder="hint ?? '1 Juan 1:3'"
+          :aria-label="current.label"
+          clear-label="Borrar la referencia"
+          data-element-field
+        />
         <UInput
           v-else
           v-model="field"

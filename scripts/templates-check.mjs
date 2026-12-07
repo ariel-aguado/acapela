@@ -372,6 +372,24 @@ try {
   await sleep(900)
   const onScreen = await page.evaluate("({ focused: !!document.activeElement?.closest('[data-text-field=title]'), bar: !!document.querySelector('[data-floating-style]') })")
   check(onScreen.focused && !onScreen.bar, `«Escribir» lleva al campo del título, listo para escribir (${JSON.stringify(onScreen)})`)
+  // «Referencia o subtítulo»: a short reference is completed as in the passage search.
+  await page.evaluate("(() => { const i = document.querySelector('[data-text-field=reference] input'); i.focus(); i.select() })()")
+  await page.send("Input.insertText", { text: "1JN 1.3" })
+  await page.waitFor("document.querySelector('[data-text-field=reference] [role=listbox] [role=option]')", 10000)
+  const refOptions = await page.evaluate("[...document.querySelectorAll('[data-text-field=reference] [role=option] b')].map(b => b.innerText)")
+  await shot(page, "7b-referencia")
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 })
+  await sleep(600)
+  const refDone = await page.evaluate("({ value: document.querySelector('[data-text-field=reference] input').value, list: !!document.querySelector('[data-text-field=reference] [role=listbox]') })")
+  const refStored = (await stored()).find(c => c.id === "antes").items[0].reference
+  check(refDone.value === "1 Juan 1:3" && refStored === "1 Juan 1:3" && !refDone.list, `«Referencia o subtítulo»: «1JN 1.3» y Enter la escribe completa (${refOptions.join(" | ")} → ${refDone.value})`)
+  await page.evaluate("(() => { const i = document.querySelector('[data-text-field=reference] input'); i.focus(); i.select() })()")
+  await page.send("Input.insertText", { text: "Bienvenidos a casa" })
+  await sleep(600)
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 })
+  await sleep(300)
+  const subtitle = await page.evaluate("document.querySelector('[data-text-field=reference] input').value")
+  check(subtitle === "Bienvenidos a casa", `un subtítulo que no es una cita queda como se escribió (${subtitle})`)
 
   // Markdown: a click on the same slide keeps the screen and only what
   // comes with it appears, with the slide's `animate:`; ==marker== and
