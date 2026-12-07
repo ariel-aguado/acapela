@@ -385,5 +385,6 @@ export const GUIDE_SHEET: [code: string, what: string][] = [
   ["![](copa-y-pan)", "Una imagen de la galería dentro del texto"],
   ["![](media:sembrador)", "Una foto tuya, por su nombre (en «Tus imágenes»)"],
   ["::right::", "Empieza la columna de la derecha"],
+  ["[[texto]]", "Un texto de ejemplo de una plantilla, por cambiar"],
   ["```mermaid … ```", "Un diagrama"],
 ];

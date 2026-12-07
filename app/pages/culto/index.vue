@@ -7,13 +7,13 @@ import { VueDraggable } from "vue-draggable-plus";
 import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
 import type { BibleBook } from "~~/lib/bible";
-import type { Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment, TextField } from "~~/lib/culto";
+import type { Background, Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment, TextField } from "~~/lib/culto";
 
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
-import { deckTitle, MARKDOWN_TEMPLATE, parseDeck } from "~/utils/culto/markdown";
+import { deckTitle, parseDeck } from "~/utils/culto/markdown";
 import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { pendingOf } from "~/utils/culto/pending";
@@ -882,15 +882,25 @@ function pickSlidesFor(target: Target) {
   slidesInput.value?.click();
 }
 
-/** Slides written here, in Markdown: a new talk with an example of each kind of slide. */
+/** Slides written here, in Markdown: from a template (the wizard), or blank. */
+const showSlideWizard = ref(false);
+const slideWizardTarget = ref<Target>(null);
 function writeSlidesFor(target: Target) {
-  place(culto.newMarkdown("", MARKDOWN_TEMPLATE), target);
+  slideWizardTarget.value = target;
+  showSlideWizard.value = true;
+}
+function onSlideWizard(result: { markdown: string; background?: Background; title: string }) {
+  const target = slideWizardTarget.value;
+  slideWizardTarget.value = null;
+  place(culto.newMarkdown(result.title, result.markdown, result.background
+    ? { background: result.background }
+    : {}), target);
 }
 
 const slidesMenu = [
   [
     {
-      label: "Escribirlas en Markdown",
+      label: "Desde una plantilla",
       icon: "i-tabler-markdown",
       onSelect: () => writeSlidesFor(null),
     },
@@ -952,10 +962,10 @@ function basicTiles(target: Target) {
       onSelect: () => place(culto.newReading("", bible.currentId), target),
     },
     {
-      label: "Escribir diapositivas",
-      icon: "i-tabler-markdown",
+      label: "Diapositivas",
+      icon: "i-tabler-presentation-analytics",
       tint: "indigo",
-      description: "Diapositivas escritas aquí, en Markdown",
+      description: "Desde una plantilla ya diseñada, para rellenar, o en blanco",
       onSelect: () => writeSlidesFor(target),
     },
     {
@@ -2121,6 +2131,7 @@ const barMenu = computed(() => {
       :source="current"
       @saved="(name: string) => toast(`Se guardó la plantilla «${name}». Está en «Nuevo culto».`)"
     />
+    <CultoSlideTemplateWizard v-model:open="showSlideWizard" blank @use="onSlideWizard" />
     <CultoNewDialog
       v-model:open="showNew"
       :last="lastCulto"

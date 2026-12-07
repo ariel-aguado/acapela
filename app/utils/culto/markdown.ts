@@ -96,6 +96,8 @@ const META_KEYS = new Set([
   // the whole talk's in the headmatter.
   "animate",
   "deck-animate",
+  // The slide template it was made from (slide-templates.ts).
+  "template",
   // The letters of each line (line-style.ts).
   ...STYLE_KEYS,
 ].map(k => k.toLowerCase()));
@@ -386,6 +388,27 @@ const md = new Marked({
   gfm: true,
   breaks: true,
   extensions: [
+    // A text to change (`[[like this]]`, slide-templates.ts): its words as
+    // they are, marked so the editor can show it dashed.
+    {
+      name: "placeholder",
+      level: "inline",
+      start: (src: string) => src.indexOf("[["),
+      tokenizer(src: string) {
+        const m = /^\[\[([^[\]\n]+)\]\]/.exec(src);
+        return m
+          ? {
+              type: "placeholder",
+              raw: m[0],
+              text: m[1]!,
+              tokens: this.lexer.inlineTokens(m[1]!),
+            }
+          : undefined;
+      },
+      renderer(token) {
+        return `<span class="md-ph">${this.parser.parseInline(token.tokens ?? [])}</span>`;
+      },
+    },
     {
       name: "mark",
       level: "inline",
@@ -910,7 +933,7 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
     ? meta.align as TextAlign
     : undefined;
   const eyebrow = typeof meta.eyebrow === "string"
-    ? meta.eyebrow
+    ? meta.eyebrow.replace(/\[\[([^[\]\n]+)\]\]/g, "$1")
     : "";
   const headingPlace = typeof meta.heading === "string" && HEADINGS.has(meta.heading)
     ? meta.heading as HeadingPlace

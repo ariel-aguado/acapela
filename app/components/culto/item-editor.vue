@@ -629,6 +629,7 @@ onMounted(() => {
             :entry="entry"
             :title="title"
             :inherited="background"
+            @background="b => background = b"
           />
         </template>
       </UModal>

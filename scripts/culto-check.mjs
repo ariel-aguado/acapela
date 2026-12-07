@@ -251,7 +251,7 @@ try {
   await page.evaluate(`document.querySelector('[data-add-options]').click()`)
   await page.waitFor(`[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('Cita bíblica'))`, 5000)
   const options = await page.evaluate(`[...document.querySelectorAll('[data-add-tile]')].map(m => m.innerText.trim())`)
-  check(["Himno", "Cita bíblica", "Escribir diapositivas", "Subir diapositivas", "En blanco"].every(o => options.includes(o)), `«Opciones» trae todo lo que se puede agregar, en una grilla (${options.length})`)
+  check(["Himno", "Cita bíblica", "Diapositivas", "Subir diapositivas", "En blanco"].every(o => options.includes(o)), `«Opciones» trae todo lo que se puede agregar, en una grilla (${options.length})`)
   await key(page, "Escape", "Escape", 27)
   await shot(page, "editor-encogido")
   await page.goto(`${ORIGIN}/culto`)

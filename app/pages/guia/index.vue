@@ -95,7 +95,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo escribo diapositivas en Markdown?",
-    content: "En el culto, «Diapositivas» y luego «Escribirlas en Markdown». Es un solo texto, y unas pocas marcas lo convierten en diapositivas: --- empieza otra, # hace un título, - una lista y > una cita. La guía «Diapositivas en Markdown», aquí arriba, lo explica paso a paso con ejemplos.",
+    content: "En el culto, «Añadir» y luego «Diapositivas»: elige una plantilla ya diseñada (predicación, estudio, niños, anuncios…), rellena el título, el pasaje y los puntos, y queda lista para cambiar lo que falte. Por dentro es un solo texto, y unas pocas marcas lo convierten en diapositivas: --- empieza otra, # hace un título, - una lista y > una cita. La guía «Diapositivas en Markdown», aquí arriba, lo explica paso a paso con ejemplos.",
   },
   {
     label: "¿Puedo insertar algo que no estaba preparado?",

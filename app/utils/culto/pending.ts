@@ -1,5 +1,7 @@
 import type { CultoItem } from "~~/lib/culto";
 
+import { placeholderCount } from "~/utils/culto/slide-templates";
+
 // Lo que falta completar de un culto: los huecos de su plantilla y los
 // que se ven solos (un himno sin número, una lectura sin cita). Se muestra
 // en el orden (punteado) y en «Por completar».
@@ -12,6 +14,15 @@ export function pendingOf(item: CultoItem): string | null {
     return item.todo ?? "Elegir la lectura";
   if (item.kind === "hymn" || item.kind === "reading")
     return null;
+  // Slides from a template: its texts to change (`[[…]]`).
+  if (item.kind === "markdown") {
+    const n = placeholderCount(item.markdown);
+    if (n) {
+      return `Cambiar ${n} ${n === 1
+        ? "texto de ejemplo"
+        : "textos de ejemplo"} de las diapositivas`;
+    }
+  }
   return item.todo?.trim() || null;
 }
 
