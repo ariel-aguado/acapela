@@ -14,6 +14,7 @@ import { SCALE_MAX, SCALE_MIN, SCALE_STEP } from "~/stores/presentation";
 import { resolveLook } from "~/utils/culto/look";
 import { itemLook, momentTone, rowTitle } from "~/utils/culto/moment";
 import { endRoom, followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
+import { withMarks, wordAtPoint } from "~/utils/culto/screens";
 import { blocksOf } from "~/utils/culto/sections";
 import { DEFAULT_TRANSITIONS, MESSAGE_KIND_LABELS, PROJECTION_FONTS } from "~~/lib/culto";
 
@@ -392,11 +393,26 @@ const logoScreen = computed<Screen>(() => ({
   mediaId: culto.theme.logoId,
   look: resolveLook(culto.theme),
 }));
-const onAir = computed(() => showLogo.value
+const onAirBase = computed(() => showLogo.value
   ? logoScreen.value
   : frozen.value
     ? frozen.value.screen
     : live.value?.screen ?? null);
+
+// ------------------------------------------------------------ highlighting
+// «Resaltar» (H): the operator touches a word on the screen on air and the
+// room sees it under a marker's stroke (again: it goes). Only for this
+// screen: the next one comes clean. Another click of the same slide
+// (<v-click>, «@2») keeps them.
+const highlighting = ref(false);
+const marks = ref<string[]>([]);
+const onAir = computed(() => withMarks(onAirBase.value, marks.value));
+function toggleMark(word: string) {
+  const w = word.toLocaleLowerCase("es");
+  marks.value = marks.value.includes(w)
+    ? marks.value.filter(m => m !== w)
+    : [...marks.value, w];
+}
 
 // The transition of each change: the element's own, or the theme's between
 // its screens or when a new element begins; the logo, a short fade.
@@ -933,6 +949,14 @@ onBeforeUnmount(() => clearTimeout(hintTimer));
 
 const SWIPE_PX = 60;
 let press: { x: number; y: number; id: number } | null = null;
+/** «Resaltar»: the word touched on the screen on air, marked or unmarked. */
+function onLiveClick(e: MouseEvent) {
+  if (!highlighting.value || isFullscreen.value || black.value)
+    return;
+  const word = wordAtPoint(e.clientX, e.clientY);
+  if (word)
+    toggleMark(word);
+}
 function onLiveDown(e: PointerEvent) {
   if (!isFullscreen.value || !e.isPrimary)
     return;
@@ -1086,6 +1110,14 @@ keys(["c", "C"], () => fix(live.value?.itemId));
 keys(["m", "M"], newMessage);
 keys(["x", "X"], hideMessage);
 keys(["q", "Q"], toggleQr);
+keys(["h", "H"], () => (highlighting.value = !highlighting.value));
+onKeyStroke("Escape", () => {
+  highlighting.value = false;
+});
+// Another screen comes clean (another click of the same slide does not).
+watch(() => onAirKey.value.replace(/@\d+$/, ""), () => {
+  marks.value = [];
+});
 
 const serviceShortcuts: ShortcutGroup[] = [
   {
@@ -1129,6 +1161,10 @@ const serviceShortcuts: ShortcutGroup[] = [
   {
     title: "Pantalla",
     items: [
+      {
+        keys: ["H"],
+        label: "Resaltar: tocar una palabra de lo que está al aire la marca en la pantalla",
+      },
       {
         keys: ["B"],
         label: "Pantalla en negro / volver",
@@ -1802,6 +1838,29 @@ function saveAsService() {
               </template>
             </UPopover>
             <UButton
+              :color="highlighting ? 'primary' : 'neutral'"
+              :variant="highlighting ? 'soft' : 'outline'"
+              size="sm"
+              icon="i-tabler-highlight"
+              :aria-pressed="highlighting"
+              title="Tocar una palabra de la pantalla la resalta para todos"
+              data-live-highlight
+              @click="highlighting = !highlighting"
+            >
+              Resaltar <UKbd value="H" size="sm" class="kbd-hint" />
+            </UButton>
+            <UButton
+              v-if="marks.length"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-tabler-eraser"
+              :aria-label="`Quitar ${marks.length === 1 ? 'el resaltado' : `los ${marks.length} resaltados`}`"
+              title="Quitar lo resaltado"
+              data-live-unmark
+              @click="marks = []"
+            />
+            <UButton
               v-if="canFix(liveEntry?.item)"
               color="neutral"
               variant="outline"
@@ -1820,9 +1879,11 @@ function saveAsService() {
               class="live-wrap live-fit rounded-item overflow-hidden ring-2"
               :class="[black ? 'ring-inverted/40' : 'ring-error', { 'live-wrap--present': isFullscreen }]"
               data-live-present
+              :data-highlighting="highlighting ? '' : undefined"
               @pointerdown="onLiveDown"
               @pointerup="onLiveUp"
               @pointercancel="press = null"
+              @click="onLiveClick"
             >
               <CultoLiveScreen
                 :screen="onAir"
@@ -1833,6 +1894,13 @@ function saveAsService() {
                 :message="liveMessage"
                 :qr="qr"
               />
+              <p
+                v-if="highlighting && !isFullscreen && !black"
+                class="pointer-events-none absolute inset-x-0 top-2 mx-auto w-max max-w-[90%] rounded-full bg-black/75 px-3 py-1.5 text-center text-xs font-semibold text-white"
+                role="status"
+              >
+                Toca una palabra para resaltarla · H o Esc para terminar
+              </p>
               <div v-if="black && !isFullscreen" class="absolute inset-0 grid place-items-center text-white/80 text-sm font-semibold pointer-events-none">
                 Pantalla en negro · B para volver
               </div>

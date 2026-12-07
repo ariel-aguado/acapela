@@ -330,8 +330,8 @@ function setStyle(field: TextField, value: FieldStyle | undefined) {
 
 const presentationOpen = ref(false);
 
-// A text touched on the screen's preview (pages/culto/index.vue): its field,
-// in sight and ready to write, with its style («Aa») open beside it.
+// A text of the screen's preview touched twice, or «Escribir» on its
+// floating bar (screen-manager.vue): its field, in sight and ready to write.
 const editOnScreen = useState<{ field: TextField; at: number } | null>("culto-edit-on-screen", () => null);
 const editorRoot = useTemplateRef<HTMLElement>("editorRoot");
 watch(editOnScreen, async (asked) => {
@@ -339,8 +339,6 @@ watch(editOnScreen, async (asked) => {
     return;
   const { field } = asked;
   editOnScreen.value = null;
-  if (!openStyles.value.has(field))
-    toggleStyle(field);
   await nextTick();
   const box = editorRoot.value?.querySelector<HTMLElement>(`[data-text-field="${field}"]`);
   const input = box?.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input");

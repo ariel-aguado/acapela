@@ -330,13 +330,20 @@ try {
   await sleep(400)
   check(!(await stored()).find(c => c.id === "antes").items[1].background, "«Deshacer» lo deja como estaba")
 
-  // Edit on the screen: the title touched on the preview opens its field,
-  // with its «Aa».
+  // Edit on the screen: the title touched on the preview shows its
+  // floating bar (its look); «Escribir» goes to its field.
   await page.evaluate("document.querySelector('[data-edit-on-screen] .page-title').click()")
-  await sleep(900)
-  const onScreen = await page.evaluate("({ focused: !!document.activeElement?.closest('[data-text-field=title]'), style: document.querySelector('[data-text-field=title] [aria-expanded]')?.getAttribute('aria-expanded') })")
-  check(onScreen.focused && onScreen.style === "true", `tocar el título en la vista previa lleva a su campo, con «Aa» abierto (${JSON.stringify(onScreen)})`)
+  await page.waitFor("document.querySelector('[data-floating-style]')", 5000)
+  await page.evaluate("document.querySelector('[data-floating-style] [aria-label=Dorado]').click()")
+  await sleep(500)
+  const gold = (await stored()).find(c => c.id === "antes").items[0].styles?.title?.color
+  const shown = await page.evaluate("getComputedStyle(document.querySelector('[data-edit-on-screen] .page-title')).color")
+  check(gold === "#e8c46a" && shown === "rgb(232, 196, 106)", `tocar el título abre su barra flotante, y «Dorado» lo pinta (${gold}, ${shown})`)
   await shot(page, "7-editar-en-pantalla")
+  await page.evaluate("document.querySelector('[data-floating-write]').click()")
+  await sleep(900)
+  const onScreen = await page.evaluate("({ focused: !!document.activeElement?.closest('[data-text-field=title]'), bar: !!document.querySelector('[data-floating-style]') })")
+  check(onScreen.focused && !onScreen.bar, `«Escribir» lleva al campo del título, listo para escribir (${JSON.stringify(onScreen)})`)
 
   // Markdown: a click on the same slide keeps the screen and only what
   // comes with it appears, with the slide's `animate:`; ==marker== and
@@ -383,6 +390,35 @@ try {
   await sleep(500)
   const back = await page.evaluate(`(() => { const s = ${onAir}; return { title: s.innerText.toUpperCase().includes('SALVOS POR GRACIA'), later: s.querySelectorAll('[data-later]').length } })()`)
   check(back.title && back.later === 2, `«1» vuelve a la primera pantalla de lo que está al aire (${JSON.stringify(back)})`)
+
+  // «Resaltar» (H): a word touched on the screen on air is marked for all;
+  // the next click of the same slide keeps it, another slide comes clean.
+  await key(page, "h", "KeyH", 72)
+  const at = await page.evaluate(`(() => {
+    const title = (${onAir}).querySelector('.page-title')
+    const text = [...title.childNodes].find(n => n.nodeType === 3 && n.textContent.includes('gracia'))
+    const range = document.createRange()
+    const i = text.textContent.indexOf('gracia')
+    range.setStart(text, i + 2)
+    range.setEnd(text, i + 3)
+    const r = range.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  })()`)
+  for (const type of ["mousePressed", "mouseReleased"])
+    await page.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 })
+  await sleep(500)
+  const marked = () => page.evaluate(`[...(${onAir}).querySelectorAll('mark.live-mark')].map(m => m.innerText).filter(Boolean)`)
+  const m1 = await marked()
+  check(m1.length === 1 && m1[0].toLowerCase() === "gracia", `con «Resaltar», tocar «gracia» la marca en la pantalla al aire (${m1})`)
+  await key(page, "Escape", "Escape", 27)
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  await sleep(400)
+  const m2 = await marked()
+  check(m2.some(m => m.toLowerCase() === "gracia"), `el siguiente clic de la misma diapositiva la mantiene (${m2})`)
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  await sleep(400)
+  check((await marked()).length === 0, "la diapositiva siguiente llega sin resaltar")
   page.close()
 }
 catch (e) {
