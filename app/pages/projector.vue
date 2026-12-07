@@ -37,6 +37,7 @@ onMounted(pokeHint);
         :black="state.black"
         :screen-key="state.key"
         :transition="state.transition"
+        :motion="state.motion"
         :message="state.message"
         :qr="state.qr"
       />

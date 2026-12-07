@@ -87,6 +87,44 @@ export const DEFAULT_TRANSITIONS = {
   element: { kind: "fade", speed: "normal" } as ScreenTransition,
 };
 
+/**
+ * The movement on every screen, for the whole service (the church's theme):
+ * how its texts come in when a screen comes on (after the transition), and
+ * what its background does. The background is its own layer: the same one
+ * from screen to screen stays where it is, and only the texts change; a
+ * different one comes in with a fade.
+ */
+export type TextEntrance = "none" | "fade" | "rise" | "clarify" | "cascade";
+export type BackgroundMotion = "still" | "zoom" | "drift";
+export type ScreenMotion = { text: TextEntrance; background: BackgroundMotion };
+
+export const TEXT_ENTRANCE_LABELS: Record<TextEntrance, string> = {
+  none: "Sin animación",
+  fade: "Aparecer",
+  rise: "Subir",
+  clarify: "Enfocar",
+  cascade: "Uno tras otro",
+};
+export const TEXT_ENTRANCE_HINTS: Record<TextEntrance, string> = {
+  none: "Los textos ya están cuando llega la pantalla.",
+  fade: "Los textos aparecen suavemente.",
+  rise: "Los textos suben un poco mientras aparecen.",
+  clarify: "Los textos pasan de borrosos a nítidos.",
+  cascade: "La etiqueta, el título y cada párrafo suben uno tras otro.",
+};
+export const BACKGROUND_MOTION_LABELS: Record<BackgroundMotion, string> = {
+  still: "Quieto",
+  zoom: "Acercarse",
+  drift: "Desplazarse",
+};
+export const BACKGROUND_MOTION_HINTS: Record<BackgroundMotion, string> = {
+  still: "El fondo no se mueve.",
+  zoom: "El fondo se acerca muy despacio, sin que se note el salto.",
+  drift: "El fondo se desliza muy despacio de un lado al otro.",
+};
+/** Calm by default: the texts rise a little; the background, still. */
+export const DEFAULT_MOTION: ScreenMotion = { text: "rise", background: "still" };
+
 /** Where a hymn's number and title go on its screens. */
 /** Where a hymn's number and title go: a corner, or the middle of the top or the bottom. */
 export type TitleCorner = "bottom-start" | "bottom-center" | "bottom-end" | "top-start" | "top-center" | "top-end";
@@ -108,6 +146,8 @@ export type ProjectionTheme = {
   font: ProjectionFont;
   /** Between the screens of an element, and when the next element begins. */
   transitions?: { screen: ScreenTransition; element: ScreenTransition };
+  /** How the texts come in and what the background does, on every screen; none: DEFAULT_MOTION. */
+  motion?: ScreenMotion;
   /** A hymn's number and title; none: bottom left. */
   titleCorner?: TitleCorner;
 };

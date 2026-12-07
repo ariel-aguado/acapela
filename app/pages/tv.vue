@@ -7,7 +7,7 @@ import type { ScreenTransition } from "~~/lib/culto";
 import { resolveLook } from "~/utils/culto/look";
 import { decodeProgram } from "~/utils/culto/program";
 import { fetchRoomProgram, followRoom, qrSvg, roomUrl } from "~/utils/culto/relay";
-import { DEFAULT_THEME, DEFAULT_TRANSITIONS } from "~~/lib/culto";
+import { DEFAULT_MOTION, DEFAULT_THEME, DEFAULT_TRANSITIONS } from "~~/lib/culto";
 
 // A smart TV (or any screen with a browser) as the projector of a service
 // led from another device, a phone or a computer: it follows the service's
@@ -211,6 +211,7 @@ onMounted(() => songStore.getSongs());
           :black="onAir!.black"
           :screen-key="onAir!.key"
           :transition="transition"
+          :motion="theme.motion ?? DEFAULT_MOTION"
           :message="message"
           :qr="qr"
         />
