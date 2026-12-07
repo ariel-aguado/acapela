@@ -330,6 +330,27 @@ function setStyle(field: TextField, value: FieldStyle | undefined) {
 
 const presentationOpen = ref(false);
 
+// A text touched on the screen's preview (pages/culto/index.vue): its field,
+// in sight and ready to write, with its style («Aa») open beside it.
+const editOnScreen = useState<{ field: TextField; at: number } | null>("culto-edit-on-screen", () => null);
+const editorRoot = useTemplateRef<HTMLElement>("editorRoot");
+watch(editOnScreen, async (asked) => {
+  if (!asked || item.value.kind !== "screen")
+    return;
+  const { field } = asked;
+  editOnScreen.value = null;
+  if (!openStyles.value.has(field))
+    toggleStyle(field);
+  await nextTick();
+  const box = editorRoot.value?.querySelector<HTMLElement>(`[data-text-field="${field}"]`);
+  const input = box?.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input");
+  box?.scrollIntoView({ block: "center", behavior: "smooth" });
+  input?.focus({ preventScroll: true });
+  box?.classList.remove("field-flash");
+  void box?.offsetWidth;
+  box?.classList.add("field-flash");
+});
+
 // ------------------------------------------------------------ copy the style
 // «Usar este estilo en…»: this element's background, transition, size and
 // alignment given to the others of its kind, of its section or of the
@@ -444,7 +465,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div ref="editorRoot" class="flex flex-col gap-4">
     <!-- What is being edited. -->
     <header v-if="!live" class="editor-head -mx-4 -mt-4 flex items-center gap-3 rounded-t-panel border-b border-muted bg-default px-4 py-3">
       <CultoMomentTile :item="item" />
@@ -706,6 +727,7 @@ onMounted(() => {
             v-if="f.field !== 'body' || item.layout === 'text'"
             :label="f.label"
             :help="f.help"
+            :data-text-field="f.field"
           >
             <template #hint>
               <UButton
@@ -926,3 +948,23 @@ onMounted(() => {
     </CultoEditorBlock>
   </div>
 </template>
+
+<style scoped>
+/* The field of a text touched on the preview: lit for a moment. */
+.field-flash {
+  animation: field-flash 1.4s ease;
+  border-radius: var(--radius-item, 12px);
+}
+@keyframes field-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-primary) 35%, transparent);
+    background: color-mix(in srgb, var(--ui-primary) 8%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-flash {
+    animation: none;
+  }
+}
+</style>

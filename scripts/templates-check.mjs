@@ -330,6 +330,14 @@ try {
   await sleep(400)
   check(!(await stored()).find(c => c.id === "antes").items[1].background, "«Deshacer» lo deja como estaba")
 
+  // Edit on the screen: the title touched on the preview opens its field,
+  // with its «Aa».
+  await page.evaluate("document.querySelector('[data-edit-on-screen] .page-title').click()")
+  await sleep(900)
+  const onScreen = await page.evaluate("({ focused: !!document.activeElement?.closest('[data-text-field=title]'), style: document.querySelector('[data-text-field=title] [aria-expanded]')?.getAttribute('aria-expanded') })")
+  check(onScreen.focused && onScreen.style === "true", `tocar el título en la vista previa lleva a su campo, con «Aa» abierto (${JSON.stringify(onScreen)})`)
+  await shot(page, "7-editar-en-pantalla")
+
   // Markdown: a click on the same slide keeps the screen and only what
   // comes with it appears, with the slide's `animate:`; ==marker== and
   // [word]{.dorado}.

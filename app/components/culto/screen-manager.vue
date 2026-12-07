@@ -2,6 +2,7 @@
 import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens, ManagedScreen } from "~/composables/use-culto-screens";
+import type { TextField } from "~~/lib/culto";
 
 import { itemLook, rowTitle } from "~/utils/culto/moment";
 
@@ -26,7 +27,26 @@ const emit = defineEmits<{
   prev: [];
   /** Go to the field that gives it its screens (a reading's passage). */
   complete: [];
+  /** A text of the screen touched in the preview: edit it (its field and its «Aa»). */
+  editField: [field: TextField];
 }>();
+
+// Edit on the screen (Canva): a designed screen's texts are touched on the
+// preview itself, and the editor goes to that text with its style open.
+const ON_SCREEN: [string, TextField][] = [
+  [".page-eyebrow", "eyebrow"],
+  [".page-title", "title"],
+  [".page-reference", "reference"],
+  [".page-body", "body"],
+];
+const editable = computed(() => props.entry.item.kind === "screen");
+function onPreviewClick(event: MouseEvent) {
+  if (!editable.value || !(event.target instanceof Element))
+    return;
+  const hit = ON_SCREEN.find(([selector]) => (event.target as Element).closest(selector));
+  if (hit)
+    emit("editField", hit[1]);
+}
 
 const culto = useCultoStore();
 const itemId = computed(() => props.entry.item.id);
@@ -234,7 +254,12 @@ const nextTitle = computed(() => {
   <section class="stage flex flex-col overflow-hidden rounded-item text-white" aria-label="Pantallas del elemento">
     <!-- The chosen screen, large -->
     <div v-if="active" class="relative">
-      <div :class="{ 'opacity-35 grayscale': active.hidden }">
+      <div
+        :class="{ 'opacity-35 grayscale': active.hidden, 'edit-on-screen': editable }"
+        :title="editable ? 'Toca un texto para editarlo' : undefined"
+        :data-edit-on-screen="editable ? '' : undefined"
+        @click="onPreviewClick"
+      >
         <CultoScreen :screen="active.screen" />
       </div>
       <!-- Nothing over it: the preview is what the projector will show. Which
@@ -471,6 +496,30 @@ const nextTitle = computed(() => {
 </template>
 
 <style scoped>
+/* Edit on the screen: each text of a designed screen says it can be
+   touched (the stage is 1920 px wide, scaled down: thick lines). */
+.edit-on-screen :deep(.page-eyebrow),
+.edit-on-screen :deep(.page-title),
+.edit-on-screen :deep(.page-reference),
+.edit-on-screen :deep(.page-body) {
+  cursor: text;
+  border-radius: 12px;
+  outline: 6px dashed transparent;
+  outline-offset: 14px;
+  transition: outline-color 120ms ease;
+}
+.edit-on-screen:hover :deep(.page-eyebrow),
+.edit-on-screen:hover :deep(.page-title),
+.edit-on-screen:hover :deep(.page-reference),
+.edit-on-screen:hover :deep(.page-body) {
+  outline-color: rgb(255 255 255 / 0.28);
+}
+.edit-on-screen :deep(.page-eyebrow:hover),
+.edit-on-screen :deep(.page-title:hover),
+.edit-on-screen :deep(.page-reference:hover),
+.edit-on-screen :deep(.page-body:hover) {
+  outline-color: rgb(255 255 255 / 0.85);
+}
 /* A dark stage, like the projector's surroundings, in both themes. */
 .stage {
   background: #17151d;

@@ -7,7 +7,7 @@ import { VueDraggable } from "vue-draggable-plus";
 import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
 import type { BibleBook } from "~~/lib/bible";
-import type { Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment } from "~~/lib/culto";
+import type { Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment, TextField } from "~~/lib/culto";
 
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
 import { fetchBooks } from "~/utils/bible/books";
@@ -511,6 +511,8 @@ const showNew = ref(false);
 const showSaveTemplate = ref(false);
 /** The latest service, to repeat it: the newest by its day. */
 const showGrid = ref(false);
+/** A text touched on the preview: the editor goes to it (item-editor.vue). */
+const editOnScreen = useState<{ field: TextField; at: number } | null>("culto-edit-on-screen", () => null);
 const lastCulto = computed(() => culto.sorted[0] ?? null);
 function createNew() {
   showNew.value = true;
@@ -2058,6 +2060,7 @@ const barMenu = computed(() => {
                     @next="nextEntry && (isLarge ? choose(nextEntry.item.id) : stepEditor(1))"
                     @prev="prevEntry && (isLarge ? choose(prevEntry.item.id) : stepEditor(-1))"
                     @complete="focusEditorField"
+                    @edit-field="(f: TextField) => (editOnScreen = { field: f, at: Date.now() })"
                   />
                 </CultoPanel>
               </div>
