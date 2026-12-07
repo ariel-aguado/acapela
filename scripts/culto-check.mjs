@@ -767,6 +767,28 @@ try {
     check(/santa cena/i.test(sec.legend) && !sec.names.some(n => /^santa cena$/i.test(n)), `la sección nombra una vez «${sec.legend}»; sus elementos, lo suyo (${sec.names.join(" · ")})`)
     check(sec.tops.length === 1, `todas las miniaturas en la misma línea, en una sección o no (${sec.tops.join("/")})`)
     await shot(page, "tira-seccion")
+    // A long order: scrolled to its end, the preview of the chosen element
+    // stays in sight beside it, not left at the end of the settings.
+    await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(x => x.id === localStorage.getItem('cultoId')) ?? all[0]; for (let i = 0; i < 14; i++) c.items.push({ id: 'largo' + i, kind: 'screen', layout: 'title', eyebrow: '', title: 'Pantalla ' + (i + 1), body: '', reference: '' }); localStorage.setItem('cultos', JSON.stringify(all)) })()`)
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelector('[data-editor-grid] ol li button')", 15000)
+    await page.evaluate("[...document.querySelectorAll('[data-editor-grid] ol li button')].find(b => b.innerText.includes('Pantalla 1')).click()")
+    await page.waitFor("document.querySelector('#c-selected [data-guia=culto-pantallas]')", 10000)
+    await sleep(500)
+    const follow = await page.evaluate(`(async () => {
+      const grid = document.querySelector('[data-editor-grid]')
+      let sc = grid.parentElement
+      while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement
+      sc = sc ?? document.scrollingElement
+      const order = document.querySelector('.c-order').getBoundingClientRect().height
+      const settings = document.querySelector('#c-selected [data-guia=culto-pantallas]').closest('[class*=order-1]').parentElement.querySelector('.order-3').getBoundingClientRect().height
+      sc.scrollTop = sc.scrollHeight
+      await new Promise(r => setTimeout(r, 300))
+      const r = document.querySelector('#c-selected [data-guia=culto-pantallas]').getBoundingClientRect()
+      return { order: Math.round(order), settings: Math.round(settings), top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight }
+    })()`)
+    await shot(page, "vista-sigue")
+    check(follow.order > follow.settings && follow.top >= 0 && follow.bottom <= follow.h, `con el orden más largo que los ajustes, la vista previa sigue a la vista al bajar hasta el final (${JSON.stringify(follow)})`)
   }
 }
 catch (err) {

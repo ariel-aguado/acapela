@@ -633,6 +633,7 @@ try {
   await page.evaluate("(() => { const f = document.querySelector('[data-element-field]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length) })()")
   await page.send("Input.insertText", { text: "\n  B --> C[Vivir]" })
   await page.waitFor("[...document.querySelectorAll('.me-stage .md-diagram svg')].some(s => s.textContent.includes('Vivir'))", 20000)
+  await page.waitFor("!!document.querySelector('.me-stage .md-diagram.me-sel svg')", 5000).catch(() => {})
   const diagramMarked = await page.evaluate("(() => { const d = document.querySelector('.me-stage .md-diagram.me-sel'); return d ? getComputedStyle(d).outlineStyle : 'none' })()")
   await shot(page, "9e-diagrama")
   check(diagramField.startsWith("flowchart LR") && diagramMarked === "solid" && await page.evaluate(`/\`\`\`mermaid\\nflowchart LR\\n {2}A\\[Oír\\] --> B\\[Creer\\]\\n {2}B --> C\\[Vivir\\]\\n\`\`\`/.test(${area}.value)`), `tocar un diagrama en la vista lo elige: su código se cambia en «Ajustes» y se dibuja al momento (${diagramMarked})`)

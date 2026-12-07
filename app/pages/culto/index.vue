@@ -1933,7 +1933,7 @@ const barMenu = computed(() => {
             v-if="selected && (isLarge || editorOpen)"
             id="c-selected"
             :class="isLarge
-              ? 'flex flex-col gap-5 min-w-0 scroll-mt-20'
+              ? 'flex flex-col gap-5 min-w-0 self-stretch scroll-mt-20'
               : 'culto-sheet fixed inset-0 z-40 flex flex-col bg-(--ui-bg-muted)'"
             :role="isLarge ? undefined : 'dialog'"
             :aria-modal="isLarge ? undefined : 'true'"
@@ -2029,6 +2029,9 @@ const barMenu = computed(() => {
               :class="[
                 phoneScreens ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1fr)] gap-5 items-start',
                 { 'culto-sheet__body min-h-0 flex-1 content-start overflow-y-auto overscroll-contain px-3 pt-3': !isLarge },
+                // As tall as the order beside it: the preview, sticky, follows
+                // the page down to its end, not only to the end of the settings.
+                { 'flex-1 content-stretch': isWide },
               ]"
               :style="selectedColumns"
             >
