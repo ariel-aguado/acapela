@@ -24,7 +24,8 @@ watch(() => route.query.guia, (id) => {
 // A new page starts with the capsules in sight.
 watch(() => route.path, () => showChrome());
 
-const showFontSidebar = ref(false);
+// Shared: the service editor's own bar opens it too.
+const showFontSidebar = useState<boolean>("app-font-sidebar", () => false);
 // Projection screens (console and projector window) have no app chrome.
 const bare = computed(() => route.meta.bare === true);
 </script>

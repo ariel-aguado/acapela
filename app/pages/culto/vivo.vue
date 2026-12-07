@@ -283,6 +283,17 @@ function next() {
 function prev() {
   goTo(liveIndex.value - 1);
 }
+/** The n-th screen (from 1) of the element on air; nothing if it has fewer. */
+function goToScreenOfLive(n: number) {
+  const id = live.value?.itemId;
+  if (!id)
+    return;
+  const first = flat.value.findIndex(s => s.itemId === id);
+  const target = flat.value[first + n - 1];
+  if (first >= 0 && target?.itemId === id)
+    goTo(first + n - 1);
+}
+
 function goToItem(itemId: string) {
   goTo(flat.value.findIndex(s => s.itemId === itemId));
 }
@@ -1049,6 +1060,13 @@ keys([
 ], next);
 keys(["ArrowLeft", "ArrowUp", "PageUp"], prev);
 keys(["Home"], () => goTo(0));
+// 1 to 9: that screen of the element on air (a hymn's third stanza, a
+// sermon's fifth slide), without going through the others.
+for (let n = 1; n <= 9; n++) {
+  keys([
+    String(n),
+  ], () => goToScreenOfLive(n));
+}
 keys(["End"], () => goTo(flat.value.length - 1));
 keys(["b", "B", "."], () => (projectorMode.value = black.value
   ? "content"
@@ -1084,6 +1102,10 @@ const serviceShortcuts: ShortcutGroup[] = [
       {
         keys: ["Inicio", "Fin"],
         label: "Primera / última pantalla del culto",
+      },
+      {
+        keys: ["1…9"],
+        label: "Esa pantalla de lo que está al aire (la estrofa, la diapositiva)",
       },
     ],
   },

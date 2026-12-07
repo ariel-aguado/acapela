@@ -326,14 +326,40 @@ background: lampara
 # Él es fiel`,
           note: "`eyebrow` es una línea pequeña sobre el título. Como fondo sirve cualquier nombre de la galería de imágenes (sección 7).",
         },
+        {
+          title: "Un dato que se destaca",
+          code: `---
+layout: fact
+---
+
+# 3.000
+
+personas se bautizaron en Pentecostés`,
+          note: "El número, muy grande y en el color de acento; la línea de abajo lo explica.",
+        },
+        {
+          title: "La agenda de la semana",
+          code: `---
+layout: agenda
+---
+
+## Esta semana
+
+- 19:00 Estudio bíblico
+- 20:00 Ensayo del coro
+- 10:00 Culto dominical`,
+          note: "La hora que empieza cada punto queda en su propia columna.",
+        },
       ],
+      tip: "`layout: section` hace un separador entre las partes del sermón, y `layout: statement` una sola frase grande. Son los mismos nombres que en Slidev.",
     },
   ];
 }
 
 /** Every key a slide can have, for the table of «El diseño y el fondo». */
 export const GUIDE_KEYS: { key: string; values: string; what: string }[] = [
-  { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto o dos columnas." },
+  { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols · section · fact · statement · agenda", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto, dos columnas, un separador de sección, un dato grande, una frase sola o una agenda con las horas en columna." },
+  { key: "animate", values: "rise · fade · clarify · wipe · pop · none", what: "Cómo aparece lo que llega con un clic: sube, aparece, se aclara, barrido, resalta o sin animación. Para todas: deck-animate en la primera." },
   { key: "image", values: "un nombre de la galería (lampara) o de tus imágenes (media:sembrador)", what: "La imagen de los diseños de imagen." },
   { key: "align", values: "start · center · end", what: "El texto a la izquierda, al centro o a la derecha." },
   { key: "heading", values: "top · middle", what: "El título arriba a la izquierda, o junto al texto, los dos en el medio." },

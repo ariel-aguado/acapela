@@ -22,6 +22,10 @@ const STAGE_H = 1080;
 const TITLE_PX: Record<string, [number, number]> = {
   title: [56, 150],
   quote: [48, 120],
+  // A figure that stands out; a statement in the brand's letter.
+  fact: [80, 300],
+  statement: [48, 120],
+  section: [56, 170],
 };
 
 const frameRef = shallowRef<HTMLElement | null>(null);
@@ -31,7 +35,7 @@ const k = ref(0.25);
 const html = computed(() => renderPage(props.screen));
 
 function fitTitle() {
-  const range = TITLE_PX[props.screen.layout];
+  const range = (props.screen.layout === "title" && props.screen.variant && TITLE_PX[props.screen.variant]) || TITLE_PX[props.screen.layout];
   const stage = stageRef.value;
   const title = stage?.querySelector<HTMLElement>(".page-title");
   const main = stage?.querySelector<HTMLElement>(".page-main");
@@ -196,6 +200,63 @@ onMounted(async () => {
 }
 .page--title .page-title {
   font-size: 140px;
+}
+/* A Markdown slide's own look (`layout: section`, `fact`, `statement`,
+   `agenda`). A section: a divider, on the left under a stroke of the
+   accent. A fact: a figure in the accent, very large. A statement: one
+   sentence in the brand's letter. An agenda: the times in a column. */
+.page--v-section .page-main {
+  align-items: flex-start;
+  text-align: start;
+}
+.page--v-section .page-title::before {
+  content: "";
+  display: block;
+  width: 180px;
+  height: 14px;
+  margin-bottom: 44px;
+  border-radius: 7px;
+  background: var(--proj-accent, #f29a5c);
+}
+.page--v-fact .page-title {
+  font-size: 260px;
+  line-height: 1;
+  color: var(--proj-accent, #f29a5c);
+  font-variant-numeric: tabular-nums;
+}
+.page--v-fact .page-reference {
+  margin-top: 24px;
+  font-size: 58px;
+  opacity: 0.92;
+}
+.page--v-statement .page-title {
+  max-width: 1560px;
+  font-family: var(--font-brand);
+  font-weight: 600;
+  font-size: 110px;
+  line-height: 1.2;
+}
+.page--v-agenda .page-body ul.md-list,
+.page--v-agenda .page-body ol.md-list {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.page--v-agenda .page-body li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding-block: 0.12em;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.page--v-agenda .page-body li::marker {
+  content: none;
+}
+.page--v-agenda .ag-time {
+  flex: none;
+  min-width: 3.4em;
+  color: var(--proj-accent, #f29a5c);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 .page--quote .page-title {
   font-family: var(--font-brand);

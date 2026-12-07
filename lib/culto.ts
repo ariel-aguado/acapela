@@ -52,6 +52,13 @@ export const TRANSITION_LABELS: Record<TransitionKind, string> = {
  * How what comes with a click appears on a slide (<v-click> in Markdown):
  * only it moves, the rest stays still. Few and calm, for a service.
  */
+/**
+ * A Markdown slide's own look within its layout (Slidev's `layout:` of the
+ * same name): a section's divider, a figure that stands out, a statement
+ * and an agenda with its times in a column.
+ */
+export type PageVariant = "section" | "fact" | "statement" | "agenda";
+
 export type RevealKind = "rise" | "fade" | "clarify" | "wipe" | "pop" | "none";
 export const REVEAL_LABELS: Record<RevealKind, string> = {
   rise: "Subir",

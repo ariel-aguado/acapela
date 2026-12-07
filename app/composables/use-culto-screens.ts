@@ -350,6 +350,9 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       ...(page.animate
         ? { reveal: page.animate }
         : {}),
+      ...(page.variant
+        ? { variant: page.variant }
+        : {}),
     };
     // Diagrams drawn in the colours of this slide's background.
     const look = resolveLook(theme, { ...item, background: page.background ?? item.background });

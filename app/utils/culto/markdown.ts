@@ -2,7 +2,7 @@ import type { Token, Tokens } from "marked";
 
 import { Marked } from "marked";
 
-import type { Background, RevealKind, ScreenLayout, TextAlign } from "~~/lib/culto";
+import type { Background, PageVariant, RevealKind, ScreenLayout, TextAlign } from "~~/lib/culto";
 
 import { REVEAL_KINDS } from "~~/lib/culto";
 
@@ -483,6 +483,18 @@ function plain(tokens: Token[] | undefined): string {
   }).join("");
 }
 
+const VARIANTS = new Set([
+  "section",
+  "fact",
+  "statement",
+  "agenda",
+]);
+
+/** «10:30 Alabanza» in a list item: the time in a span, to line them up. */
+function agendaTimes(html: string): string {
+  return html.replace(/(<li[^>]*>\s*(?:<p>)?)(\d{1,2}[:.]\d{2}(?:\s*[ap]\.?\s?m\.?)?)\s*/gi, "$1<span class=\"ag-time\">$2</span> ");
+}
+
 const TITLE_LAYOUTS = new Set([
   "cover",
   "intro",
@@ -513,6 +525,8 @@ export type SlidePage = {
   heading?: HeadingPlace;
   /** How what comes with a click appears (`animate:`, over the deck's `deck-animate:`). */
   animate?: RevealKind;
+  /** Its own look (`layout: section`, `fact`, `statement`, `agenda`). */
+  variant?: PageVariant;
   /** Font, colour and size of some of its lines (`style-title:`, over the deck's `deck-style-title:`). */
   styles?: Partial<Record<StyleLine, LineStyle>>;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
@@ -901,14 +915,27 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
   const headingPlace = typeof meta.heading === "string" && HEADINGS.has(meta.heading)
     ? meta.heading as HeadingPlace
     : undefined;
+  const variant = VARIANTS.has(asked)
+    ? asked as PageVariant
+    : undefined;
   const base = {
     eyebrow,
     align,
     ...(headingPlace
       ? { heading: headingPlace }
       : {}),
+    ...(variant
+      ? { variant }
+      : {}),
   };
-  const make = pieceMaker();
+  const made = pieceMaker();
+  // An agenda: the time that starts each item, in its own column.
+  const make: typeof made = (list, prefix) => variant === "agenda"
+    ? made(list, prefix).map(p => ({
+        ...p,
+        html: agendaTimes(p.html),
+      }))
+    : made(list, prefix);
 
   // Two columns (two-cols, two-cols-header): what comes before «::right::»
   // on the left, the rest on the right; a heading at the top is the title

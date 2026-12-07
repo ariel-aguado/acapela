@@ -276,6 +276,32 @@ try {
   const blank = await current()
   check(blank.items.length === 1 && blank.items[0].moment === "welcome", "«En blanco» empieza solo con la bienvenida, como antes")
 
+  // The editor's fixed bar (computer): Acapela's sections and the service's
+  // actions, always at the top, in place of Acapela's bar.
+  await page.evaluate("localStorage.setItem('cultoId', 'antes')")
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-culto-head]')?.getBoundingClientRect().top === 0", 10000)
+  const bar = () => page.evaluate(`(() => {
+    const h = document.querySelector('[data-culto-head]')
+    const r = h.getBoundingClientRect()
+    const links = [...h.querySelectorAll('nav a')].map(a => a.getAttribute('href'))
+    const out = [...h.querySelectorAll('button, a, input')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 1 || b.left < -1) }).length
+    return { top: r.top, height: r.height, links, out, fits: h.scrollWidth <= h.clientWidth + 1, start: [...h.querySelectorAll('a')].some(a => a.innerText.includes('Iniciar culto')), appBar: !!document.querySelector('header [aria-label="Navegación principal"]:not([data-culto-head] *)') }
+  })()`)
+  const wide = await bar()
+  check(wide.top === 0 && wide.height <= 65 && ["/cantar", "/search", "/favorites", "/culto", "/settings"].every(l => wide.links.includes(l)) && wide.start && !wide.appBar && wide.fits, `en la computadora, una barra fija arriba con las secciones de Acapela y las acciones del culto (${JSON.stringify(wide)})`)
+  await shot(page, "5-barra-arriba")
+  await page.evaluate("document.querySelector('.page-scroll').scrollTop = 600")
+  await sleep(300)
+  check((await bar()).top === 0, "la barra queda a la vista al bajar por la página")
+  await shot(page, "5-barra-1440")
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false })
+  await sleep(500)
+  const narrow = await bar()
+  check(narrow.fits && narrow.out === 0, `a 1024 px todo entra en la barra (${JSON.stringify(narrow)})`)
+  await shot(page, "5-barra-1024")
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+
   // Markdown: a click on the same slide keeps the screen and only what
   // comes with it appears, with the slide's `animate:`; ==marker== and
   // [word]{.dorado}.
@@ -285,7 +311,7 @@ try {
     date: "2026-12-13",
     updatedAt: Date.now(),
     items: [
-      { id: "t", kind: "markdown", title: "Sermón", markdown: "---\nanimate: clarify\n---\n\n## Salvos por gracia\n\n<v-clicks>\n\n- No por obras\n- Es por ==gracia==, por medio de la [fe]{.dorado}\n\n</v-clicks>\n" },
+      { id: "t", kind: "markdown", title: "Sermón", markdown: "---\nanimate: clarify\n---\n\n## Salvos por gracia\n\n<v-clicks>\n\n- No por obras\n- Es por ==gracia==, por medio de la [fe]{.dorado}\n\n</v-clicks>\n\n---\nlayout: fact\n---\n\n# 3.000\n\npersonas en Pentecostés\n\n---\nlayout: agenda\n---\n\n## Esta semana\n\n- 19:00 Estudio bíblico\n- 20:00 Ensayo del coro\n" },
     ],
   }
   await page.evaluate(`localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([talk]))}); localStorage.setItem('cultoId', 'md')`)
@@ -305,6 +331,22 @@ try {
   const two = await state()
   check(two.same && two.reveal === 1 && two.later === 0 && two.mark && two.gold === "fe", `el segundo clic trae «==gracia==» con marcador y «fe» en dorado (${JSON.stringify(two)})`)
   await shot(page, "4-markdown-vivo")
+
+  // Slidev's fact and an agenda, each with its own look; 1…9 goes to that
+  // screen of what is on air.
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  await sleep(500)
+  const fact = await page.evaluate(`(() => { const s = ${onAir}; return { fact: !!s.querySelector('.page--v-fact'), title: s.querySelector('.page-title')?.innerText ?? '' } })()`)
+  check(fact.fact && fact.title === "3.000", `«layout: fact» pone el número grande (${JSON.stringify(fact)})`)
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  await sleep(500)
+  const agenda = await page.evaluate(`[...(${onAir}).querySelectorAll('.page--v-agenda .ag-time')].map(e => e.innerText)`)
+  check(agenda.join() === "19:00,20:00", `«layout: agenda» pone las horas en columna (${agenda})`)
+  await shot(page, "4-agenda")
+  await key(page, "1", "Digit1", 49)
+  await sleep(500)
+  const back = await page.evaluate(`(() => { const s = ${onAir}; return { title: s.innerText.toUpperCase().includes('SALVOS POR GRACIA'), later: s.querySelectorAll('[data-later]').length } })()`)
+  check(back.title && back.later === 2, `«1» vuelve a la primera pantalla de lo que está al aire (${JSON.stringify(back)})`)
   page.close()
 }
 catch (e) {
