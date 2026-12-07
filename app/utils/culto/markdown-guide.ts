@@ -101,6 +101,24 @@ Nos amó primero, cuando aún éramos pecadores.`,
       ],
     },
     {
+      id: "resaltar",
+      icon: "i-tabler-highlight",
+      title: "Resaltar y dar color a una palabra",
+      intro: [
+        "Para que una palabra salte a la vista, rodéala con dos signos igual: `==así==` se pinta con un trazo de marcador, del color de acento del tema.",
+        "Para cambiarle el color, escríbela entre corchetes y, pegado, el color entre llaves con un punto: `[gracia]{.dorado}`. Hay cinco: `.dorado`, `.celeste`, `.acento`, `.suave` y `.claro`.",
+      ],
+      examples: [
+        {
+          code: `## Salvos por gracia
+
+Porque por ==gracia== sois salvos,
+por medio de la [fe]{.dorado}.`,
+        },
+      ],
+      tip: "Si el punto con el marcador aparece con un clic, el trazo se dibuja de izquierda a derecha al aparecer.",
+    },
+    {
       id: "citas",
       icon: "i-tabler-quote",
       title: "Citas y versículos",
@@ -139,7 +157,24 @@ Nos amó primero, cuando aún éramos pecadores.`,
 </v-clicks>`,
           note: "Cada clic es una pantalla más.",
         },
+        {
+          title: "Cómo aparece cada punto",
+          code: `---
+animate: clarify
+---
+
+## La armadura de Dios
+
+<v-clicks>
+
+- El cinturón de la verdad
+- La coraza de justicia
+
+</v-clicks>`,
+          note: "Solo se mueve el punto que llega; lo demás queda quieto.",
+        },
       ],
+      tip: "Con `animate:` arriba de la diapositiva eliges cómo aparece cada punto: `rise` (sube, el de siempre), `fade` (aparece), `clarify` (se aclara), `wipe` (barrido), `pop` (resalta) o `none`. Para toda la presentación, escribe `deck-animate:` en la primera diapositiva.",
     },
     {
       id: "notas",
@@ -291,14 +326,40 @@ background: lampara
 # Él es fiel`,
           note: "`eyebrow` es una línea pequeña sobre el título. Como fondo sirve cualquier nombre de la galería de imágenes (sección 7).",
         },
+        {
+          title: "Un dato que se destaca",
+          code: `---
+layout: fact
+---
+
+# 3.000
+
+personas se bautizaron en Pentecostés`,
+          note: "El número, muy grande y en el color de acento; la línea de abajo lo explica.",
+        },
+        {
+          title: "La agenda de la semana",
+          code: `---
+layout: agenda
+---
+
+## Esta semana
+
+- 19:00 Estudio bíblico
+- 20:00 Ensayo del coro
+- 10:00 Culto dominical`,
+          note: "La hora que empieza cada punto queda en su propia columna.",
+        },
       ],
+      tip: "`layout: section` hace un separador entre las partes del sermón, y `layout: statement` una sola frase grande. Son los mismos nombres que en Slidev.",
     },
   ];
 }
 
 /** Every key a slide can have, for the table of «El diseño y el fondo». */
 export const GUIDE_KEYS: { key: string; values: string; what: string }[] = [
-  { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto o dos columnas." },
+  { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols · section · fact · statement · agenda", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto, dos columnas, un separador de sección, un dato grande, una frase sola o una agenda con las horas en columna." },
+  { key: "animate", values: "rise · fade · clarify · wipe · pop · none", what: "Cómo aparece lo que llega con un clic: sube, aparece, se aclara, barrido, resalta o sin animación. Para todas: deck-animate en la primera." },
   { key: "image", values: "un nombre de la galería (lampara) o de tus imágenes (media:sembrador)", what: "La imagen de los diseños de imagen." },
   { key: "align", values: "start · center · end", what: "El texto a la izquierda, al centro o a la derecha." },
   { key: "heading", values: "top · middle", what: "El título arriba a la izquierda, o junto al texto, los dos en el medio." },
@@ -324,5 +385,6 @@ export const GUIDE_SHEET: [code: string, what: string][] = [
   ["![](copa-y-pan)", "Una imagen de la galería dentro del texto"],
   ["![](media:sembrador)", "Una foto tuya, por su nombre (en «Tus imágenes»)"],
   ["::right::", "Empieza la columna de la derecha"],
+  ["[[texto]]", "Un texto de ejemplo de una plantilla, por cambiar"],
   ["```mermaid … ```", "Un diagrama"],
 ];

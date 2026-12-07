@@ -5,16 +5,18 @@ import { getLocalTimeZone, parseDate, parseTime, today } from "@internationalize
 import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens } from "~/composables/use-culto-screens";
+import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
 import type { BibleBook } from "~~/lib/bible";
-import type { Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment } from "~~/lib/culto";
+import type { Background, Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment, TextField } from "~~/lib/culto";
 
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
 import { fetchBooks } from "~/utils/bible/books";
 import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
-import { deckTitle, MARKDOWN_TEMPLATE, parseDeck } from "~/utils/culto/markdown";
-import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
+import { deckTitle, parseDeck } from "~/utils/culto/markdown";
+import { itemLook, MOMENT_TINTS, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
+import { pendingOf } from "~/utils/culto/pending";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
 import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
@@ -57,6 +59,16 @@ const nextEntry = computed(() => {
 // settings); on a phone or a tablet held upright only the strip and the order
 // are on the page, and the chosen element opens on a view of its own.
 const isLarge = useMediaQuery("(min-width: 1024px)");
+// The fixed bar's links: Acapela's sections, as in its own top bar.
+const APP_SECTIONS = [
+  { to: "/cantar", label: "Cantar", icon: "i-tabler-music" },
+  { to: "/search", label: "Buscar", icon: "i-tabler-search" },
+  { to: "/favorites", label: "Favoritos", icon: "i-tabler-heart" },
+  { to: "/culto", label: "Culto", icon: "i-tabler-list-details" },
+  { to: "/settings", label: "Ajustes", icon: "i-tabler-settings" },
+];
+// «Apariencia», the panel of the layout (layouts/default.vue).
+const fontSidebarOpen = useState<boolean>("app-font-sidebar", () => false);
 
 // On a computer something is always chosen (its settings are beside the
 // order); on a phone nothing is until it is touched: then a bar comes up
@@ -493,9 +505,35 @@ function announceLeave(made: Culto, previous: Culto | null, how: "new" | "copy")
     run: () => culto.select(previous.id),
   }, 9000);
 }
+// «Nuevo culto»: in blank, repeating the last one or from a template
+// (CultoNewDialog), the gallery first.
+const showNew = ref(false);
+const showSaveTemplate = ref(false);
+/** The latest service, to repeat it: the newest by its day. */
+const showGrid = ref(false);
+/** A text touched on the preview: the editor goes to it (item-editor.vue). */
+const editOnScreen = useState<{ field: TextField; at: number } | null>("culto-edit-on-screen", () => null);
+const lastCulto = computed(() => culto.sorted[0] ?? null);
 function createNew() {
+  showNew.value = true;
+}
+function createBlank() {
   const previous = current.value;
   announceLeave(culto.create(), previous, "new");
+}
+function createFromTemplate(template: CultoTemplate, colors: TemplateColors) {
+  const previous = current.value;
+  const made = culto.create({
+    template,
+    colors,
+    songbookId: songbook.currentId,
+    versionId: bible.currentId,
+  });
+  // On a computer, the first thing left to fill in is chosen: the way in.
+  const first = made.items.find(i => pendingOf(i));
+  if (first && isLarge.value)
+    choosePending(first.id);
+  announceLeave(made, previous, "new");
 }
 
 // Duplicating: from the menu (this one) or from the list (any one); the
@@ -564,6 +602,11 @@ const cultoMenu = computed(() => [
       label: "Duplicar…",
       icon: "i-tabler-copy",
       onSelect: () => startDuplicate(),
+    },
+    {
+      label: "Guardar como plantilla…",
+      icon: "i-tabler-template",
+      onSelect: () => (showSaveTemplate.value = true),
     },
     {
       label: "Todos los cultos…",
@@ -810,10 +853,13 @@ function placeNotice(kind: NoticeKind, target: Target) {
   placeInSection(item, "notices", "Anuncios", target);
 }
 
+const NOTICE_TINTS: Record<string, string> = { event: "rose", prayer: "sky", birthdays: "pink" };
 function noticeItems(target: Target) {
   return NOTICE_TEMPLATES.map(t => ({
     label: t.label,
     icon: t.icon,
+    tint: NOTICE_TINTS[t.kind] ?? "pink",
+    description: t.description,
     onSelect: () => placeNotice(t.kind, target),
   }));
 }
@@ -836,30 +882,78 @@ function pickSlidesFor(target: Target) {
   slidesInput.value?.click();
 }
 
-/** Slides written here, in Markdown: a new talk with an example of each kind of slide. */
-function writeSlidesFor(target: Target) {
-  place(culto.newMarkdown("", MARKDOWN_TEMPLATE), target);
+/** Slides written here, in Markdown: from a template (the wizard), or blank. */
+const showSlideWizard = ref(false);
+/** The template the wizard opens in (one chosen in the grid); none: its gallery. */
+const slideWizardStart = ref("");
+const slideWizardTarget = ref<Target>(null);
+function writeSlidesFor(target: Target, start = "") {
+  slideWizardStart.value = start;
+  slideWizardTarget.value = target;
+  showSlideWizard.value = true;
+}
+function onSlideWizard(result: { markdown: string; background?: Background; title: string }) {
+  const target = slideWizardTarget.value;
+  slideWizardTarget.value = null;
+  place(culto.newMarkdown(result.title, result.markdown, result.background
+    ? { background: result.background }
+    : {}), target);
 }
 
-const slidesMenu = [
+// «Diapositivas»: the templates themselves (each one opens the wizard in
+// it), and the other ways: blank, or from a file.
+const { all: slideTemplates } = useSlideTemplates();
+const SLIDE_KIND_TINTS: Record<string, string> = {
+  sermon: "blue",
+  study: "amber",
+  kids: "lime",
+  notices: "pink",
+  celebration: "wine",
+};
+const slidesMenu = computed(() => [
   [
+    { label: "Plantillas", type: "label" as const },
+    ...slideTemplates.value.map(t => ({
+      label: t.label,
+      icon: t.icon,
+      tint: t.own
+        ? "gray"
+        : SLIDE_KIND_TINTS[t.kind] ?? "indigo",
+      description: t.description,
+      onSelect: () => writeSlidesFor(null, t.id),
+    })),
     {
-      label: "Escribirlas en Markdown",
-      icon: "i-tabler-markdown",
+      label: "Ver todas",
+      icon: "i-tabler-layout-grid",
+      tint: "indigo",
+      description: "La galería de plantillas, con sus portadas",
       onSelect: () => writeSlidesFor(null),
     },
+  ],
+  [
+    { label: "Otras formas", type: "label" as const },
     {
-      label: "Desde un archivo (PDF, imágenes, .md o .zip)",
+      label: "En blanco",
+      icon: "i-tabler-file",
+      tint: "gray",
+      description: "Escribirlas desde cero, en Markdown",
+      onSelect: () => place(culto.newMarkdown("", ""), null),
+    },
+    {
+      label: "Subir archivo",
       icon: "i-tabler-file-upload",
+      tint: "orange",
+      description: "Desde un archivo: PDF, imágenes, .md o .zip",
       onSelect: () => pickSlidesFor(null),
     },
   ],
-];
+]);
 
 function templateItems(target: Target) {
-  const screens = SCREEN_TEMPLATES.map(t => ({
+  const screens: { label: string; icon: string; tint: string; description?: string; onSelect: () => void }[] = SCREEN_TEMPLATES.map(t => ({
     label: t.label,
     icon: itemLook({ ...t.item, id: "" }).icon,
+    tint: MOMENT_TINTS[t.item.moment ?? "other"] ?? "gray",
     // The central moments come as a section, ready for their passages.
     onSelect: () => SECTION_MOMENTS.has(t.item.moment ?? "other")
       ? placeSection(t.label, t.item, target)
@@ -870,42 +964,60 @@ function templateItems(target: Target) {
   screens.splice(at, 0, {
     label: "Himnos",
     icon: "i-tabler-music",
+    tint: "violet",
+    description: "Una sección de himnos: se elige el primero",
     onSelect: () => pickHymnSectionFor(target),
   });
   return screens;
 }
 
-/** The same menu wherever something is added. */
+/** Hymn, passage and slides: what a service has most. */
+function basicTiles(target: Target) {
+  return [
+    {
+      label: "Himno",
+      icon: "i-tabler-music",
+      tint: "violet",
+      onSelect: () => pickHymnFor(target),
+    },
+    {
+      label: "Cita bíblica",
+      icon: "i-tabler-book",
+      tint: "aqua",
+      onSelect: () => place(culto.newReading("", bible.currentId), target),
+    },
+    {
+      label: "Diapositivas",
+      icon: "i-tabler-presentation-analytics",
+      tint: "indigo",
+      description: "Desde una plantilla ya diseñada, para rellenar, o en blanco",
+      onSelect: () => writeSlidesFor(target),
+    },
+    {
+      label: "Subir diapositivas",
+      icon: "i-tabler-file-upload",
+      tint: "orange",
+      description: "Diapositivas desde un archivo: PDF, imágenes, .md o .zip",
+      onSelect: () => pickSlidesFor(target),
+    },
+  ];
+}
+
+/** The same grid wherever something is added. */
 function addMenu(target: Target) {
   return [
     [
-      {
-        label: "Himno",
-        icon: "i-tabler-music",
-        onSelect: () => pickHymnFor(target),
-      },
-      {
-        label: "Cita bíblica",
-        icon: "i-tabler-book",
-        onSelect: () => place(culto.newReading("", bible.currentId), target),
-      },
-      {
-        label: "Diapositivas en Markdown",
-        icon: "i-tabler-markdown",
-        onSelect: () => writeSlidesFor(target),
-      },
-      {
-        label: "Diapositivas (PDF, imágenes, .md o .zip)",
-        icon: "i-tabler-slideshow",
-        onSelect: () => pickSlidesFor(target),
-      },
+      { label: "Lo más usado", type: "label" as const },
+      ...basicTiles(target),
     ],
     [
       { label: "Pantalla", type: "label" as const },
       ...templateItems(target),
       {
-        label: "Pantalla en blanco",
+        label: "En blanco",
         icon: "i-tabler-file",
+        tint: "gray",
+        description: "Una pantalla en blanco",
         onSelect: () => place(culto.newScreen(), target),
       },
     ],
@@ -928,8 +1040,10 @@ const screenMenu = [
   ],
   [
     {
-      label: "Pantalla en blanco",
+      label: "En blanco",
       icon: "i-tabler-file",
+      tint: "gray",
+      description: "Una pantalla en blanco",
       onSelect: () => place(culto.newScreen(), null),
     },
   ],
@@ -1114,7 +1228,7 @@ function sectionMenu(section: CultoSection) {
   const notices = section.moment === "notices"
     ? [
         [
-          { label: "Plantillas de anuncios", type: "label" as const },
+          { label: "Anuncios", type: "label" as const },
           ...noticeItems(target),
         ],
       ]
@@ -1125,32 +1239,14 @@ function sectionMenu(section: CultoSection) {
       {
         label: "Pantalla",
         icon: "i-tabler-presentation",
+        tint: MOMENT_TINTS[screenMomentOf(section.moment)] ?? "gray",
         onSelect: () => place(culto.newScreen(undefined, {
           moment: screenMomentOf(section.moment),
           layout: "title",
           eyebrow: section.title,
         }), target),
       },
-      {
-        label: "Cita bíblica",
-        icon: "i-tabler-book",
-        onSelect: () => place(culto.newReading("", bible.currentId), target),
-      },
-      {
-        label: "Himno",
-        icon: "i-tabler-music",
-        onSelect: () => pickHymnFor(target),
-      },
-      {
-        label: "Diapositivas en Markdown",
-        icon: "i-tabler-markdown",
-        onSelect: () => writeSlidesFor(target),
-      },
-      {
-        label: "Diapositivas (PDF, imágenes, .md o .zip)",
-        icon: "i-tabler-slideshow",
-        onSelect: () => pickSlidesFor(target),
-      },
+      ...basicTiles(target),
     ],
   ];
 }
@@ -1171,6 +1267,14 @@ onMounted(() => {
   if (!bible.loaded)
     bible.refresh();
 });
+
+/** From «Por completar»: chosen in the order, and its editor open (on a phone, its own view). */
+function choosePending(id: string) {
+  selectedSectionId.value = null;
+  selectedId.value = id;
+  if (!isLarge.value)
+    openEditor("settings");
+}
 
 function choose(id: string) {
   // A second touch on the one already chosen opens it.
@@ -1319,7 +1423,7 @@ const barMenu = computed(() => {
 
 <template>
   <div
-    class="page-scroll relative"
+    class="page-scroll culto-page relative"
     @scroll.passive="updateSelectedPart"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
@@ -1342,125 +1446,182 @@ const barMenu = computed(() => {
         its menu. On a phone, in rows that fit its width (no sideways
         scrolling): the name; when, with the menu; messages and sharing side
         by side; and the main action across, the largest target. Every
-        action keeps its label (icons alone are guessed). -->
-      <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="flex w-full min-w-0 items-center gap-1 lg:w-auto lg:min-w-64 lg:flex-1" data-guia="culto-nombre">
-          <UInput
-            v-model="titleModel"
-            variant="ghost"
-            size="xl"
-            class="title-edit min-w-0 max-w-full"
-            trailing-icon="i-tabler-pencil"
-            :ui="{ base: 'text-xl lg:text-2xl font-bold text-highlighted px-2 [field-sizing:content] min-w-40 max-w-full', trailingIcon: 'title-edit__pencil' }"
-            aria-label="Nombre del culto"
-            title="Cambiar el nombre"
-          />
-          <UDropdownMenu :items="switchItems">
-            <UButton
-              color="neutral"
+        action keeps its label (icons alone are guessed).
+        On a computer it is the page's fixed bar, always in sight, in place
+        of Acapela's (which goes up with the page): Acapela's sections on
+        the left, so any page is one click away, then the service and its
+        actions. Moved to the body, so nothing in the page holds it. -->
+      <Teleport to="body" :disabled="!isLarge">
+        <header
+          class="culto-head flex flex-wrap items-center gap-x-3 gap-y-2 lg:fixed lg:inset-x-0 lg:top-0 lg:z-30 lg:h-16 lg:flex-nowrap lg:gap-2 lg:border-b lg:border-default lg:bg-default lg:px-3"
+          data-culto-head
+        >
+          <!-- Computer: Acapela and its sections. -->
+          <div class="hidden shrink-0 items-center gap-1 lg:flex">
+            <NuxtLink
+              to="/"
+              class="inline-flex h-11 items-center gap-2 rounded-full pe-2 ps-0.5 hover:bg-(--control-bg)"
+              aria-label="Acapela, ir al inicio"
+              title="Inicio"
+            >
+              <span class="brand-dot size-9" aria-hidden="true"><AppBrandMark class="size-6" /></span>
+              <span class="wordmark hidden text-[1.2rem] leading-none text-highlighted 2xl:block">Acapela</span>
+            </NuxtLink>
+            <nav aria-label="Navegación principal" data-guia="secciones">
+              <ul class="flex items-center gap-0.5 rounded-full bg-(--well-bg) p-1">
+                <li v-for="sec in APP_SECTIONS" :key="sec.to">
+                  <NuxtLink
+                    :to="sec.to"
+                    :title="sec.label"
+                    class="flex h-9 items-center gap-2 rounded-full px-2.5 text-sm font-medium transition-colors"
+                    :class="sec.to === '/culto'
+                      ? 'bg-neutral-950 text-white dark:bg-lime-300 dark:text-neutral-950'
+                      : 'text-toned hover:bg-default hover:text-highlighted'"
+                    :aria-current="sec.to === '/culto' ? 'page' : undefined"
+                  >
+                    <UIcon :name="sec.icon" class="size-4.5" />
+                    <span class="sr-only">{{ sec.label }}</span>
+                  </NuxtLink>
+                </li>
+              </ul>
+            </nav>
+            <span class="mx-1.5 h-8 w-px bg-(--ui-border)" aria-hidden="true" />
+          </div>
+          <div class="flex w-full min-w-0 items-center gap-1 lg:w-auto lg:min-w-40 lg:flex-1" data-guia="culto-nombre">
+            <UInput
+              v-model="titleModel"
               variant="ghost"
               size="xl"
-              square
-              icon="i-tabler-chevron-down"
-              aria-label="Elegir otro culto"
-              :title="sorted.length > 1 ? `${sorted.length} cultos guardados` : 'Todos los cultos'"
+              class="title-edit min-w-0 max-w-full"
+              trailing-icon="i-tabler-pencil"
+              :ui="{ base: 'text-xl lg:text-lg xl:text-xl font-bold text-highlighted px-2 [field-sizing:content] min-w-40 max-w-full', trailingIcon: 'title-edit__pencil' }"
+              aria-label="Nombre del culto"
+              title="Cambiar el nombre"
             />
-          </UDropdownMenu>
-        </div>
-        <!-- The church, beside the service: its theme always in sight. -->
-        <CultoChurchChip
-          class="lg:order-1"
-          data-guia="culto-iglesia"
-          @open="showTheme = true"
-        />
-        <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
-          <UPopover v-model:open="dateOpen">
-            <UButton
-              color="neutral"
-              variant="outline"
-              size="xl"
-              class="min-w-0 max-lg:flex-1 lg:order-2"
-              icon="i-tabler-calendar-event"
-              :label="current ? whenShort(current) : 'Cuándo'"
-              :aria-label="current ? `Cuándo: ${cultoWhen(current)}. Cambiar fecha u hora` : 'Cuándo'"
-              data-guia="culto-fecha"
-            />
-            <template #content>
-              <div class="flex flex-col gap-3 p-3">
-                <UCalendar v-model="calendarDate" />
-                <div class="flex flex-wrap items-center gap-2 border-t border-muted pt-3">
-                  <span class="text-sm font-medium">Hora</span>
-                  <UInputTime
-                    v-model="timeModel"
-                    :hour-cycle="24"
-                    aria-label="Hora del culto (opcional)"
-                  />
-                  <UBadge
-                    v-if="partOfDay(current?.time)"
-                    color="neutral"
-                    variant="soft"
-                    :label="partOfDay(current?.time)!"
-                  />
-                  <UButton
-                    v-if="current?.time"
-                    color="neutral"
-                    variant="link"
-                    size="sm"
-                    label="Quitar hora"
-                    @click="culto.patch({ time: undefined })"
-                  />
+            <UDropdownMenu :items="switchItems">
+              <UButton
+                color="neutral"
+                variant="ghost"
+                :size="isLarge ? 'lg' : 'xl'"
+                square
+                icon="i-tabler-chevron-down"
+                aria-label="Elegir otro culto"
+                :title="sorted.length > 1 ? `${sorted.length} cultos guardados` : 'Todos los cultos'"
+              />
+            </UDropdownMenu>
+          </div>
+          <!-- The church, beside the service: its theme always in sight. -->
+          <CultoChurchChip
+            class="lg:order-1"
+            compact
+            data-guia="culto-iglesia"
+            @open="showTheme = true"
+          />
+          <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
+            <UPopover v-model:open="dateOpen">
+              <UButton
+                color="neutral"
+                variant="outline"
+                :size="isLarge ? 'lg' : 'xl'"
+                class="min-w-0 max-lg:flex-1 lg:order-2"
+                :ui="{ label: 'lg:max-xl:sr-only' }"
+                icon="i-tabler-calendar-event"
+                :label="current ? whenShort(current) : 'Cuándo'"
+                :aria-label="current ? `Cuándo: ${cultoWhen(current)}. Cambiar fecha u hora` : 'Cuándo'"
+                data-guia="culto-fecha"
+              />
+              <template #content>
+                <div class="flex flex-col gap-3 p-3">
+                  <UCalendar v-model="calendarDate" />
+                  <div class="flex flex-wrap items-center gap-2 border-t border-muted pt-3">
+                    <span class="text-sm font-medium">Hora</span>
+                    <UInputTime
+                      v-model="timeModel"
+                      :hour-cycle="24"
+                      aria-label="Hora del culto (opcional)"
+                    />
+                    <UBadge
+                      v-if="partOfDay(current?.time)"
+                      color="neutral"
+                      variant="soft"
+                      :label="partOfDay(current?.time)!"
+                    />
+                    <UButton
+                      v-if="current?.time"
+                      color="neutral"
+                      variant="link"
+                      size="sm"
+                      label="Quitar hora"
+                      @click="culto.patch({ time: undefined })"
+                    />
+                  </div>
+                  <p class="max-w-64 text-xs text-muted">
+                    La hora es opcional: distingue varios cultos del mismo día.
+                  </p>
                 </div>
-                <p class="max-w-64 text-xs text-muted">
-                  La hora es opcional: distingue varios cultos del mismo día.
-                </p>
-              </div>
-            </template>
-          </UPopover>
-          <UDropdownMenu :items="cultoMenu">
+              </template>
+            </UPopover>
+            <UDropdownMenu :items="cultoMenu">
+              <UButton
+                color="neutral"
+                variant="outline"
+                :size="isLarge ? 'lg' : 'xl'"
+                class="lg:order-5"
+                icon="i-tabler-dots"
+                aria-label="Más opciones del culto"
+                data-guia="culto-menu"
+              />
+            </UDropdownMenu>
+          </div>
+          <div class="grid w-full grid-cols-2 gap-2 lg:contents" data-culto-actions>
+            <UButton
+              v-if="isLarge"
+              color="neutral"
+              variant="outline"
+              size="lg"
+              square
+              class="lg:order-4"
+              icon="i-tabler-letter-case"
+              aria-label="Apariencia: tamaño de letra y tema"
+              title="Apariencia"
+              aria-haspopup="dialog"
+              @click="fontSidebarOpen = !fontSidebarOpen"
+            />
             <UButton
               color="neutral"
               variant="outline"
-              size="xl"
-              class="lg:order-4"
-              icon="i-tabler-dots"
-              aria-label="Más opciones del culto"
-              data-guia="culto-menu"
+              :size="isLarge ? 'lg' : 'xl'"
+              class="justify-center lg:order-3"
+              :ui="{ label: 'lg:max-2xl:sr-only' }"
+              icon="i-tabler-message-2"
+              :label="current?.messages?.length ? `Mensajes (${current.messages.length})` : 'Mensajes'"
+              data-guia="culto-mensajes"
+              @click="showMessages = true"
             />
-          </UDropdownMenu>
-        </div>
-        <div class="grid w-full grid-cols-2 gap-2 lg:order-3 lg:flex lg:w-auto lg:items-center" data-culto-actions>
-          <UButton
-            color="neutral"
-            variant="outline"
-            size="xl"
-            class="justify-center"
-            icon="i-tabler-message-2"
-            :label="current?.messages?.length ? `Mensajes (${current.messages.length})` : 'Mensajes'"
-            data-guia="culto-mensajes"
-            @click="showMessages = true"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            size="xl"
-            class="justify-center"
-            icon="i-tabler-users"
-            label="Compartir"
-            title="Compartir con la congregación: un enlace para seguir el culto en el teléfono"
-            data-guia="culto-compartir"
-            @click="showShare = true"
-          />
-          <UButton
-            to="/culto/vivo"
-            size="xl"
-            :icon="liveSince ? 'i-tabler-broadcast' : 'i-tabler-player-play-filled'"
-            :label="liveSince ? 'Volver al culto en vivo' : 'Iniciar culto'"
-            class="col-span-2 justify-center"
-            data-guia="culto-iniciar"
-            :disabled="!totalScreens"
-          />
-        </div>
-      </header>
+            <UButton
+              color="neutral"
+              variant="outline"
+              :size="isLarge ? 'lg' : 'xl'"
+              class="justify-center lg:order-3"
+              :ui="{ label: 'lg:max-2xl:sr-only' }"
+              icon="i-tabler-users"
+              label="Compartir"
+              title="Compartir con la congregación: un enlace para seguir el culto en el teléfono"
+              data-guia="culto-compartir"
+              @click="showShare = true"
+            />
+            <UButton
+              to="/culto/vivo"
+              :size="isLarge ? 'lg' : 'xl'"
+              :icon="liveSince ? 'i-tabler-broadcast' : 'i-tabler-player-play-filled'"
+              :label="liveSince ? 'Volver al culto en vivo' : 'Iniciar culto'"
+              class="col-span-2 justify-center lg:order-6 lg:ms-1"
+              data-guia="culto-iniciar"
+              :disabled="!totalScreens"
+            />
+          </div>
+        </header>
+      </Teleport>
 
       <CultoChurchInvite @open="showTheme = true" />
 
@@ -1474,6 +1635,7 @@ const barMenu = computed(() => {
         :name="stripName"
         data-guia="culto-mapa"
         @choose="choose"
+        @grid="showGrid = true"
         @moved="commitDrag"
       />
 
@@ -1517,6 +1679,8 @@ const barMenu = computed(() => {
           <p v-if="!items.length && !orderCompact" class="text-sm opacity-70">
             Todavía no hay nada. Empieza por un himno o una pantalla de bienvenida.
           </p>
+          <!-- What the template left to fill in, each one a step away. -->
+          <CultoPendingList v-if="!orderCompact" :items="items" @choose="choosePending" />
           <!-- Blocks: an element on its own or a section with its elements.
             Each level is dragged by its own handle. -->
           <VueDraggable
@@ -1659,7 +1823,7 @@ const barMenu = computed(() => {
                     />
                   </li>
                 </VueDraggable>
-                <UDropdownMenu :items="sectionMenu(block.section)">
+                <CultoAddGrid :items="sectionMenu(block.section)" :label="`Añadir a ${block.section.title}`" :content="{ align: 'start' }">
                   <UButton
                     color="neutral"
                     variant="ghost"
@@ -1671,7 +1835,7 @@ const barMenu = computed(() => {
                     :aria-label="`Añadir a ${block.section.title}`"
                     :title="orderCompact ? `Añadir a ${block.section.title}` : undefined"
                   />
-                </UDropdownMenu>
+                </CultoAddGrid>
               </section>
             </li>
           </VueDraggable>
@@ -1681,7 +1845,7 @@ const barMenu = computed(() => {
           <template #footer>
             <!-- Shrunk, everything that can be added in one menu. -->
             <div v-if="orderCompact" class="flex" data-guia="culto-agregar">
-              <UDropdownMenu :items="addMenu(null)" :content="{ side: 'right', align: 'end' }">
+              <CultoAddGrid :items="addMenu(null)" label="Agregar al final del orden" :content="{ side: 'right', align: 'end' }">
                 <UButton
                   color="neutral"
                   variant="soft"
@@ -1694,7 +1858,7 @@ const barMenu = computed(() => {
                   :title="importing || 'Agregar al final del orden'"
                   data-add-options
                 />
-              </UDropdownMenu>
+              </CultoAddGrid>
             </div>
             <div v-else class="flex flex-col gap-2" data-guia="culto-agregar">
               <span class="text-xs font-bold text-muted">Agregar</span>
@@ -1713,7 +1877,7 @@ const barMenu = computed(() => {
                   label="Lectura"
                   @click="addReading"
                 />
-                <UDropdownMenu :items="screenMenu">
+                <CultoAddGrid :items="screenMenu" label="Agregar una pantalla" :content="{ align: 'start' }">
                   <UButton
                     color="neutral"
                     variant="outline"
@@ -1721,8 +1885,8 @@ const barMenu = computed(() => {
                     label="Pantalla"
                     trailing-icon="i-tabler-chevron-down"
                   />
-                </UDropdownMenu>
-                <UDropdownMenu :items="slidesMenu">
+                </CultoAddGrid>
+                <CultoAddGrid :items="slidesMenu" label="Agregar diapositivas" :content="{ align: 'start' }">
                   <UButton
                     color="neutral"
                     variant="outline"
@@ -1732,7 +1896,7 @@ const barMenu = computed(() => {
                     :loading="!!importing"
                     data-add-slides
                   />
-                </UDropdownMenu>
+                </CultoAddGrid>
               </div>
               <p class="text-xs opacity-60">
                 Lo nuevo se agrega al final del orden.
@@ -1769,7 +1933,7 @@ const barMenu = computed(() => {
             v-if="selected && (isLarge || editorOpen)"
             id="c-selected"
             :class="isLarge
-              ? 'flex flex-col gap-5 min-w-0 scroll-mt-20'
+              ? 'flex flex-col gap-5 min-w-0 self-stretch scroll-mt-20'
               : 'culto-sheet fixed inset-0 z-40 flex flex-col bg-(--ui-bg-muted)'"
             :role="isLarge ? undefined : 'dialog'"
             :aria-modal="isLarge ? undefined : 'true'"
@@ -1844,7 +2008,7 @@ const barMenu = computed(() => {
               v-if="isLarge && !isWide"
               ref="selectedSwitch"
               class="selected-switch glass sticky z-20 -mb-2 grid grid-cols-2 gap-1 self-center rounded-full p-1"
-              :class="{ 'selected-switch--stuck': switchStuck, 'selected-switch--top': !chromeVisible }"
+              :class="{ 'selected-switch--stuck': switchStuck, 'selected-switch--top': !chromeVisible && !isLarge }"
               aria-label="Ir a los ajustes o a la vista previa"
               data-selected-switch
             >
@@ -1865,6 +2029,9 @@ const barMenu = computed(() => {
               :class="[
                 phoneScreens ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1fr)] gap-5 items-start',
                 { 'culto-sheet__body min-h-0 flex-1 content-start overflow-y-auto overscroll-contain px-3 pt-3': !isLarge },
+                // As tall as the order beside it: the preview, sticky, follows
+                // the page down to its end, not only to the end of the settings.
+                { 'flex-1 content-stretch': isWide },
               ]"
               :style="selectedColumns"
             >
@@ -1920,13 +2087,13 @@ const barMenu = computed(() => {
               first), stay at the top while the settings beside them scroll;
               no taller than the window lets them be, so all of it stays in
               sight. -->
-              <!-- Sticky 1rem from the window's top: the page box has the bar's
-              height as top padding, but the bar goes up with the page. -->
+              <!-- Sticky right under the page's fixed bar (a sticky top counts
+              from under the page box's padding, which is the bar's room). -->
               <div
                 v-show="isLarge || (editorTab === 'screens' && !selectedSection)"
                 ref="selectedScreens"
                 class="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--bar-top)+3.75rem)]"
-                :class="{ 'flex-1': phoneScreens, 'order-1 sticky top-[calc(1rem-var(--bar-top))] z-10 mx-auto w-full max-w-[max(24rem,calc((100dvh-22rem)*16/9))]': isWide }"
+                :class="{ 'flex-1': phoneScreens, 'order-1 sticky top-0 z-10 mx-auto w-full max-w-[max(24rem,calc((100dvh-22rem)*16/9))]': isWide }"
               >
                 <p v-if="selected.status === 'error' && selected.all.length" class="rounded-item bg-warning/10 text-warning px-4 py-3 text-sm font-medium">
                   {{ selected.error }}
@@ -1949,6 +2116,7 @@ const barMenu = computed(() => {
                     @next="nextEntry && (isLarge ? choose(nextEntry.item.id) : stepEditor(1))"
                     @prev="prevEntry && (isLarge ? choose(prevEntry.item.id) : stepEditor(-1))"
                     @complete="focusEditorField"
+                    @edit-field="(f: TextField) => (editOnScreen = { field: f, at: Date.now() })"
                   />
                 </CultoPanel>
               </div>
@@ -1979,6 +2147,31 @@ const barMenu = computed(() => {
       @rotate="atril.openAtril(true)"
     />
     <CultoListDialog v-model:open="showList" @duplicate="startDuplicate" />
+    <CultoScreensGrid
+      v-model:open="showGrid"
+      :entries="entries"
+      :selected-id="selectedSection ? null : selectedId"
+      :name="stripName"
+      @choose="choose"
+    />
+    <CultoSaveTemplateDialog
+      v-model:open="showSaveTemplate"
+      :source="current"
+      @saved="(name: string) => toast(`Se guardó la plantilla «${name}». Está en «Nuevo culto».`)"
+    />
+    <CultoSlideTemplateWizard
+      v-model:open="showSlideWizard"
+      blank
+      :start="slideWizardStart"
+      @use="onSlideWizard"
+    />
+    <CultoNewDialog
+      v-model:open="showNew"
+      :last="lastCulto"
+      @blank="createBlank"
+      @repeat="(c: Culto) => startDuplicate(c.id)"
+      @template="createFromTemplate"
+    />
     <CultoDuplicateDialog v-model:open="showDuplicate" :source="duplicateSource" @done="onDuplicated" />
     <input
       ref="importFile"
@@ -2125,6 +2318,13 @@ const barMenu = computed(() => {
   font-size: 0.6rem;
   letter-spacing: 0.02em;
   text-transform: none;
+}
+/* Computer: the page's own fixed bar (4rem) is the top bar, and it stays:
+   the page starts 1rem under it. */
+@media (min-width: 1024px) {
+  .culto-page {
+    --bar-top: 5rem;
+  }
 }
 .selected-switch {
   /* Under the floating top bar (a sticky top counts from under the page's

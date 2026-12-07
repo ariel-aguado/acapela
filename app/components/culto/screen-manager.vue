@@ -2,6 +2,7 @@
 import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens, ManagedScreen } from "~/composables/use-culto-screens";
+import type { TextField } from "~~/lib/culto";
 
 import { itemLook, rowTitle } from "~/utils/culto/moment";
 
@@ -26,7 +27,78 @@ const emit = defineEmits<{
   prev: [];
   /** Go to the field that gives it its screens (a reading's passage). */
   complete: [];
+  /** A text of the screen touched in the preview: edit it (its field and its «Aa»). */
+  editField: [field: TextField];
 }>();
+
+// Edit on the screen (Canva): a designed screen's texts are touched on the
+// preview itself, and the editor goes to that text with its style open.
+const ON_SCREEN: [string, TextField][] = [
+  [".page-eyebrow", "eyebrow"],
+  [".page-title", "title"],
+  [".page-reference", "reference"],
+  [".page-body", "body"],
+];
+const editable = computed(() => props.entry.item.kind === "screen");
+const screenItem = computed(() => props.entry.item.kind === "screen"
+  ? props.entry.item
+  : null);
+// One touch: the floating bar by that text (its look). Two, or «Escribir»
+// on the bar: its field in the editor (what it says).
+const previewRef = useTemplateRef<HTMLElement>("previewRef");
+const floating = ref<{ field: TextField; top: number; left: number } | null>(null);
+function hitOf(event: MouseEvent): [Element, TextField] | null {
+  if (!editable.value || !(event.target instanceof Element))
+    return null;
+  for (const [selector, field] of ON_SCREEN) {
+    const el = event.target.closest(selector);
+    if (el)
+      return [el, field];
+  }
+  return null;
+}
+async function onPreviewClick(event: MouseEvent) {
+  const hit = hitOf(event);
+  const box = previewRef.value?.getBoundingClientRect();
+  if (!hit || !box) {
+    floating.value = null;
+    return;
+  }
+  const text = hit[0].getBoundingClientRect();
+  // Under the text, or over it when it is low on the screen; inside the preview.
+  const below = text.bottom - box.top + 10;
+  const top = below + 56 > box.height
+    ? Math.max(4, text.top - box.top - 56)
+    : below;
+  floating.value = {
+    field: hit[1],
+    top,
+    left: Math.max(4, text.left - box.left),
+  };
+  // Then inside the preview, now that its width is known.
+  await nextTick();
+  const bar = previewRef.value?.querySelector<HTMLElement>("[data-floating-style]");
+  if (bar && floating.value)
+    floating.value.left = Math.max(4, Math.min(floating.value.left, box.width - bar.offsetWidth - 4));
+}
+function onPreviewDouble(event: MouseEvent) {
+  const hit = hitOf(event);
+  if (hit)
+    writeField(hit[1]);
+}
+function writeField(field: TextField) {
+  floating.value = null;
+  emit("editField", field);
+}
+watch(() => props.entry.item.id, () => {
+  floating.value = null;
+});
+onClickOutside(previewRef, () => {
+  floating.value = null;
+});
+onKeyStroke("Escape", () => {
+  floating.value = null;
+});
 
 const culto = useCultoStore();
 const itemId = computed(() => props.entry.item.id);
@@ -183,6 +255,16 @@ const waiting = computed(() => {
       actionIcon: "i-tabler-pencil",
     };
   }
+  // A template's hymn, still without its number: waiting, not wrong.
+  if (item.kind === "hymn" && !item.songId) {
+    return {
+      icon: "i-tabler-music",
+      title: item.todo ?? "Elige el himno",
+      text: "Escribe su número, una palabra del título o una frase de la letra en «Himno», en el panel de al lado.",
+      action: "Elegir el himno",
+      actionIcon: "i-tabler-pencil",
+    };
+  }
   if (item.kind === "reading" && status === "error") {
     return {
       icon: "i-tabler-alert-triangle",
@@ -224,8 +306,25 @@ const nextTitle = computed(() => {
   <section class="stage flex flex-col overflow-hidden rounded-item text-white" aria-label="Pantallas del elemento">
     <!-- The chosen screen, large -->
     <div v-if="active" class="relative">
-      <div :class="{ 'opacity-35 grayscale': active.hidden }">
+      <div
+        ref="previewRef"
+        class="relative"
+        :class="{ 'opacity-35 grayscale': active.hidden, 'edit-on-screen': editable }"
+        :title="editable && !floating ? 'Toca un texto para cambiar cómo se ve; dos veces, para escribir' : undefined"
+        :data-edit-on-screen="editable ? '' : undefined"
+        @click="onPreviewClick"
+        @dblclick="onPreviewDouble"
+      >
         <CultoScreen :screen="active.screen" />
+        <CultoFloatingStyle
+          v-if="floating && screenItem"
+          :item="screenItem"
+          :field="floating.field"
+          class="absolute z-10"
+          :style="{ top: `${floating.top}px`, left: `${floating.left}px` }"
+          @write="writeField(floating.field)"
+          @close="floating = null"
+        />
       </div>
       <!-- Nothing over it: the preview is what the projector will show. Which
         element it is, the panel's title says; which screen, the count under
@@ -461,6 +560,30 @@ const nextTitle = computed(() => {
 </template>
 
 <style scoped>
+/* Edit on the screen: each text of a designed screen says it can be
+   touched (the stage is 1920 px wide, scaled down: thick lines). */
+.edit-on-screen :deep(.page-eyebrow),
+.edit-on-screen :deep(.page-title),
+.edit-on-screen :deep(.page-reference),
+.edit-on-screen :deep(.page-body) {
+  cursor: text;
+  border-radius: 12px;
+  outline: 6px dashed transparent;
+  outline-offset: 14px;
+  transition: outline-color 120ms ease;
+}
+.edit-on-screen:hover :deep(.page-eyebrow),
+.edit-on-screen:hover :deep(.page-title),
+.edit-on-screen:hover :deep(.page-reference),
+.edit-on-screen:hover :deep(.page-body) {
+  outline-color: rgb(255 255 255 / 0.28);
+}
+.edit-on-screen :deep(.page-eyebrow:hover),
+.edit-on-screen :deep(.page-title:hover),
+.edit-on-screen :deep(.page-reference:hover),
+.edit-on-screen :deep(.page-body:hover) {
+  outline-color: rgb(255 255 255 / 0.85);
+}
 /* A dark stage, like the projector's surroundings, in both themes. */
 .stage {
   background: #17151d;

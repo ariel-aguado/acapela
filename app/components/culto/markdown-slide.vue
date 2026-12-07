@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { Background, TextAlign } from "~~/lib/culto";
+import type { Background, RevealKind, TextAlign } from "~~/lib/culto";
 
 import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
 import { appendToSlide, backgroundValue, parseDeck, setSlideMeta, slideBackground, slidePage } from "~/utils/culto/markdown";
 import { mediaUrl } from "~/utils/culto/media";
+import { REVEAL_LABELS } from "~~/lib/culto";
 
 // The slide where the cursor is, set by hand instead of written: its
 // layout, its picture, its alignment, its background and whether it is
@@ -67,6 +68,10 @@ const LAYOUTS = [
   { label: "Imagen a la izquierda, texto al lado", value: "image-left" },
   { label: "Texto, e imagen a la derecha", value: "image-right" },
   { label: "Dos columnas (::right:: empieza la segunda)", value: "two-cols" },
+  { label: "Sección (un separador: «Segundo punto»)", value: "section" },
+  { label: "Dato (un número grande y su explicación)", value: "fact" },
+  { label: "Frase (una sola, grande)", value: "statement" },
+  { label: "Agenda (las horas en columna)", value: "agenda" },
 ];
 const layout = computed({
   get: () => typeof meta.value.layout === "string"
@@ -140,6 +145,25 @@ const background = computed({
         : written,
     ]);
   },
+});
+
+// ------------------------------------------------------------ clicks
+// How what comes with a click appears (`animate:`): only with clicks.
+const hasClicks = computed(() => /<v-clicks?\b/i.test(slide.value?.content ?? ""));
+const REVEALS = [
+  { label: "Como la presentación (subir)", value: "auto" },
+  ...(Object.entries(REVEAL_LABELS) as [RevealKind, string][]).map(([value, label]) => ({ label, value })),
+];
+const reveal = computed({
+  get: () => typeof meta.value.animate === "string" && meta.value.animate in REVEAL_LABELS
+    ? meta.value.animate
+    : "auto",
+  set: (value: string) => setMeta([
+    "animate",
+    value === "auto"
+      ? null
+      : value,
+  ]),
 });
 
 const hidden = computed({
@@ -240,6 +264,15 @@ const hidden = computed({
           @click="setMeta(['heading', h.value === 'auto' ? null : h.value])"
         />
       </UFieldGroup>
+    </UFormField>
+
+    <UFormField v-if="hasClicks" label="Al hacer clic" help="Cómo aparece cada punto: solo se mueve el que llega.">
+      <USelect
+        v-model="reveal"
+        :items="REVEALS"
+        class="w-full"
+        data-slide-reveal
+      />
     </UFormField>
 
     <UFormField label="Fondo">

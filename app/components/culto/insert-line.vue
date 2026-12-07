@@ -19,7 +19,7 @@ defineProps<{
 <template>
   <div class="insert-line pointer-events-none absolute -bottom-[0.55rem] z-10 flex h-[0.85rem] items-center gap-1.5 opacity-0 transition-opacity" :class="[compact ? 'inset-x-1' : 'inset-x-8', { 'insert-line--on': on }]">
     <span class="h-0.5 flex-1 rounded-full bg-primary" aria-hidden="true" />
-    <UDropdownMenu :items="items">
+    <CultoAddGrid :items="items" :label="label">
       <UButton
         size="xs"
         square
@@ -29,7 +29,7 @@ defineProps<{
         :aria-label="label"
         :title="label"
       />
-    </UDropdownMenu>
+    </CultoAddGrid>
     <span class="h-0.5 flex-1 rounded-full bg-primary" aria-hidden="true" />
   </div>
 </template>

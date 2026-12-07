@@ -2,6 +2,7 @@
 import type { ItemScreens } from "~/composables/use-culto-screens";
 
 import { itemLook, rowTitle, spokenLabel } from "~/utils/culto/moment";
+import { pendingOf } from "~/utils/culto/pending";
 
 // One element in the order of a service: its tile, title and kind, and,
 // when chosen, the arrows that move it (NN/g, WCAG 2.2 · 2.5.7: the
@@ -26,16 +27,26 @@ const emit = defineEmits<{
 }>();
 
 const look = computed(() => itemLook(props.entry.item));
-const title = computed(() => rowTitle(props.entry));
-const spoken = computed(() => spokenLabel(props.entry));
-/** A reading just added, still without its passage: waiting, not wrong. */
-const missingPassage = computed(() => props.entry.item.kind === "reading" && !props.entry.item.reference.trim());
+/**
+ * What is left to fill in (a template's hymn without its number, a reading
+ * without its passage, a sermon without its title): waiting, not wrong.
+ */
+const pending = computed(() => pendingOf(props.entry.item));
+/** A hymn or a reading still empty is named by what it waits for. */
+const empty = computed(() => Boolean(pending.value) && (props.entry.item.kind === "hymn" || props.entry.item.kind === "reading"));
+const title = computed(() => empty.value
+  ? pending.value!
+  : rowTitle(props.entry));
+const spoken = computed(() => pending.value
+  ? `${spokenLabel(props.entry)}. Por completar: ${pending.value}`
+  : spokenLabel(props.entry));
 </script>
 
 <template>
   <div
     class="flex items-center gap-1 rounded-item border transition-colors"
-    :class="[selected ? 'border-primary bg-primary/10' : 'border-default bg-default hover:bg-elevated/60', { 'row-flash': flash }]"
+    :class="[selected ? 'border-primary bg-primary/10' : pending ? 'border-dashed border-warning bg-default hover:bg-elevated/60' : 'border-default bg-default hover:bg-elevated/60', { 'row-flash': flash }]"
+    :data-pending="pending ?? undefined"
   >
     <span
       class="self-stretch flex items-center ps-2 cursor-grab touch-none opacity-50 hover:opacity-100"
@@ -57,7 +68,7 @@ const missingPassage = computed(() => props.entry.item.kind === "reading" && !pr
     >
       <CultoMomentTile :item="entry.item" />
       <UIcon
-        v-if="entry.status === 'error' && !missingPassage"
+        v-if="entry.status === 'error' && !pending"
         name="i-tabler-alert-triangle"
         class="absolute -top-0.5 -end-0.5 size-4 rounded-full bg-default text-warning"
         :aria-label="entry.error"
@@ -73,17 +84,17 @@ const missingPassage = computed(() => props.entry.item.kind === "reading" && !pr
     >
       <CultoMomentTile :item="entry.item" />
       <span class="flex-1 min-w-0 flex flex-col">
-        <span class="font-semibold text-highlighted truncate">{{ title }}</span>
+        <span class="font-semibold truncate" :class="empty ? 'text-warning' : 'text-highlighted'">{{ title }}</span>
         <span class="text-xs text-muted truncate">
           <span class="font-semibold text-(--m-label)" :class="`moment--${look.tone}`">{{ look.label }}</span>
           <template v-if="entry.status === 'ready'"> · {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'pantalla' : 'pantallas' }}</template>
-          <template v-if="missingPassage"> · elige la cita</template>
+          <template v-if="pending && !empty"> · <span class="text-warning">{{ pending.toLowerCase() }}</span></template>
           <template v-if="entry.item.inserted"> · insertado en vivo</template>
           <template v-if="messages"> · {{ messages === 1 ? '1 mensaje' : `${messages} mensajes` }}</template>
         </span>
       </span>
       <UIcon
-        v-if="entry.status === 'error' && !missingPassage"
+        v-if="entry.status === 'error' && !pending"
         name="i-tabler-alert-triangle"
         class="size-5 text-warning shrink-0"
         :aria-label="entry.error"

@@ -221,7 +221,7 @@ try {
   check(s1.n === 5 && s1.tiles === 5 && s1.widths.length === 1 && s1.widths[0] === 128, `la tira: una miniatura por elemento, con su ícono, todas de ${s1.widths.join("/")} px`)
   check(s1.used < s1.width * 0.6 && !s1.overflow && !s1.fade, `alineadas a la izquierda, sin estirarse (${s1.used} de ${s1.width} px), sin desvanecido`)
   const stripHead = await page.evaluate(`document.querySelector('#strip-title')?.parentElement.innerText.replace(/\\s+/g, " ").trim()`)
-  check(/^Mapa del culto 5 elementos · \d+ pantallas$/.test(stripHead), `la tira tiene su encabezado con lo que lleva («${stripHead}»)`)
+  check(/^Mapa del culto 5 elementos · \d+ pantallas Todas las pantallas$/.test(stripHead), `la tira tiene su encabezado con lo que lleva («${stripHead}»)`)
 
   // The editor's three parts: two lines to drag between them, the order
   // shrunk to its handles and tiles, and all of it kept on this device.
@@ -249,9 +249,9 @@ try {
   check(compact.w < 140 && !compact.text && compact.handles === 5 && compact.tiles === 5 && compact.plus, `encogido, el orden muestra solo sus agarres, sus íconos y el «+» para insertar (${compact.w} px)`)
   check(compact.options && await page.evaluate("document.querySelectorAll('[data-resize-handle]').length") === 1, "con «Opciones» para agregar, y sin el separador del orden")
   await page.evaluate(`document.querySelector('[data-add-options]').click()`)
-  await page.waitFor(`[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.includes('Cita bíblica'))`, 5000)
-  const options = await page.evaluate(`[...document.querySelectorAll('[role=menuitem]')].map(m => m.innerText.trim())`)
-  check(["Himno", "Cita bíblica", "Diapositivas en Markdown", "Pantalla en blanco"].every(o => options.includes(o)), `«Opciones» trae todo lo que se puede agregar (${options.length})`)
+  await page.waitFor(`[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('Cita bíblica'))`, 5000)
+  const options = await page.evaluate(`[...document.querySelectorAll('[data-add-tile]')].map(m => m.innerText.trim())`)
+  check(["Himno", "Cita bíblica", "Diapositivas", "Subir diapositivas", "En blanco"].every(o => options.includes(o)), `«Opciones» trae todo lo que se puede agregar, en una grilla (${options.length})`)
   await key(page, "Escape", "Escape", 27)
   await shot(page, "editor-encogido")
   await page.goto(`${ORIGIN}/culto`)
@@ -767,6 +767,28 @@ try {
     check(/santa cena/i.test(sec.legend) && !sec.names.some(n => /^santa cena$/i.test(n)), `la sección nombra una vez «${sec.legend}»; sus elementos, lo suyo (${sec.names.join(" · ")})`)
     check(sec.tops.length === 1, `todas las miniaturas en la misma línea, en una sección o no (${sec.tops.join("/")})`)
     await shot(page, "tira-seccion")
+    // A long order: scrolled to its end, the preview of the chosen element
+    // stays in sight beside it, not left at the end of the settings.
+    await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(x => x.id === localStorage.getItem('cultoId')) ?? all[0]; for (let i = 0; i < 14; i++) c.items.push({ id: 'largo' + i, kind: 'screen', layout: 'title', eyebrow: '', title: 'Pantalla ' + (i + 1), body: '', reference: '' }); localStorage.setItem('cultos', JSON.stringify(all)) })()`)
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelector('[data-editor-grid] ol li button')", 15000)
+    await page.evaluate("[...document.querySelectorAll('[data-editor-grid] ol li button')].find(b => b.innerText.includes('Pantalla 1')).click()")
+    await page.waitFor("document.querySelector('#c-selected [data-guia=culto-pantallas]')", 10000)
+    await sleep(500)
+    const follow = await page.evaluate(`(async () => {
+      const grid = document.querySelector('[data-editor-grid]')
+      let sc = grid.parentElement
+      while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement
+      sc = sc ?? document.scrollingElement
+      const order = document.querySelector('.c-order').getBoundingClientRect().height
+      const settings = document.querySelector('#c-selected [data-guia=culto-pantallas]').closest('[class*=order-1]').parentElement.querySelector('.order-3').getBoundingClientRect().height
+      sc.scrollTop = sc.scrollHeight
+      await new Promise(r => setTimeout(r, 300))
+      const r = document.querySelector('#c-selected [data-guia=culto-pantallas]').getBoundingClientRect()
+      return { order: Math.round(order), settings: Math.round(settings), top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight }
+    })()`)
+    await shot(page, "vista-sigue")
+    check(follow.order > follow.settings && follow.top >= 0 && follow.bottom <= follow.h, `con el orden más largo que los ajustes, la vista previa sigue a la vista al bajar hasta el final (${JSON.stringify(follow)})`)
   }
 }
 catch (err) {

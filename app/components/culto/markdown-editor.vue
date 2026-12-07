@@ -5,7 +5,9 @@ import type { Background } from "~~/lib/culto";
 
 import { markdownDownload, talksFromFiles } from "~/utils/culto/import-slides";
 import { hasOwnLineStyle } from "~/utils/culto/line-style";
-import { appendToSlide, MARKDOWN_TEMPLATE, pageLines, parseDeck, setSlideMeta, slideAtLine, slidePage } from "~/utils/culto/markdown";
+import { appendToSlide, backgroundValue, pageLines, parseDeck, setSlideMeta, slideAtLine, slidePage } from "~/utils/culto/markdown";
+import { elementAt, letterLineOf, slideElements } from "~/utils/culto/slide-elements";
+import { PLACEHOLDER, placeholderCount } from "~/utils/culto/slide-templates";
 
 // The slides in Markdown, in one screen of three parts (the same as
 // SúperBiblia's audience editor): the slides on the left, the view of the
@@ -28,6 +30,10 @@ const props = defineProps<{
   title: string;
   /** The element's background, which a slide without its own has. */
   inherited?: Background;
+}>();
+const emit = defineEmits<{
+  /** A template's look: the element's background. */
+  background: [background: Background];
 }>();
 const text = defineModel<string>({ required: true });
 /** The slide where the cursor is (DeckSlide.index). */
@@ -57,7 +63,7 @@ function slideTitle(index: number): string {
     ?? s.content.split("\n").find(l => l.trim() && !l.trim().startsWith("<"))
     ?? (s.meta.image
       ? "Imagen"
-      : "Vacía")).replace(/[*_`\\]/g, "").trim().slice(0, 60);
+      : "Vacía")).replace(/\[\[|\]\]|[*_`\\]/g, "").trim().slice(0, 60);
 }
 const isHidden = (meta: Record<string, unknown>) => meta.hide === true || meta.disabled === true;
 /**
@@ -220,6 +226,7 @@ const rail = computed(() => deck.value.slides.map((s) => {
     hidden: isHidden(s.meta),
     letters: hasOwnLineStyle(s.meta),
     atril: atrilName(s.meta),
+    toChange: placeholdersIn(s.index),
   };
 }));
 /**
@@ -366,11 +373,186 @@ function newSlide() {
     el.scrollTop = Math.max(0, lineTop(el, text.value.slice(0, cursor).split("\n").length - 1) - lineHeight * 3);
   });
 }
+// ------------------------------------------------------------ templates
+// «Empezar con una plantilla» (the wizard), «Nueva diapositiva» from a model
+// (of its template, the common ones, another template's, the church's own),
+// «Duplicar», the texts to change one after the other, and saving a slide
+// or the whole presentation to start others from it.
+const wizardOpen = ref(false);
+/** The next switch to the text keeps the cursor where it is put (not the slide's start). */
+let holdCursor = false;
+function showText() {
+  if (phoneTab.value !== "text") {
+    holdCursor = true;
+    phoneTab.value = "text";
+  }
+}
 function useTemplate() {
+  wizardOpen.value = true;
+}
+function onWizard(result: { markdown: string; background?: Background }) {
   undo.value = text.value;
-  text.value = MARKDOWN_TEMPLATE;
-  note.value = "Plantilla puesta: cámbiala por tu texto.";
-  nextTick(() => goToSlide(deck.value.slides[0]?.index ?? 0));
+  text.value = result.markdown;
+  if (result.background)
+    emit("background", result.background);
+  note.value = "Plantilla puesta: cambia los textos de ejemplo.";
+  nextTick(() => {
+    goToSlide(deck.value.slides[0]?.index ?? 0);
+    nextPlaceholder(0);
+  });
+}
+
+const modelsOpen = ref(false);
+function openModels() {
+  modelsOpen.value = true;
+}
+
+/**
+ * One or more slides after the chosen one (or at the end): `chunk` as it
+ * goes after the text before it, starting with its «---». The cursor goes
+ * to its first text to change.
+ */
+function insertChunk(chunk: string) {
+  const next = slide.value
+    ? deck.value.slides[at.value + 1]
+    : undefined;
+  let from: number;
+  if (next) {
+    const lines = text.value.split("\n");
+    const line = firstLine(next.index)!;
+    const before = lines.slice(0, line).join("\n").replace(/\s+$/, "");
+    text.value = `${before}\n\n${chunk}\n\n${lines.slice(line).join("\n")}`;
+    from = before.length + 2;
+  }
+  else {
+    const body = text.value.replace(/\s+$/, "");
+    // The first slide: no «---» before it, unless it has a frontmatter.
+    const first = body
+      ? chunk
+      : chunk.replace(/^---\n\n/, "");
+    text.value = `${body}${body
+      ? "\n\n"
+      : ""}${first}\n`;
+    from = body.length + (body
+      ? 2
+      : 0);
+  }
+  showText();
+  nextTick(() => {
+    const el = area.value!;
+    el.focus();
+    el.setSelectionRange(from + chunk.length - 1, from + chunk.length - 1);
+    followCursor();
+    if (!nextPlaceholder(from, false))
+      el.setSelectionRange(from + chunk.length, from + chunk.length);
+  });
+}
+/** A model's text as a chunk: «---», its frontmatter (if any) and its text. */
+function asChunk(model: string): string {
+  return model.startsWith("---\n")
+    ? model
+    : `---\n\n${model}`;
+}
+function onModel(markdown: string, label: string) {
+  undo.value = text.value;
+  insertChunk(asChunk(markdown));
+  note.value = `«${label}» agregada.`;
+}
+
+/** «Duplicar»: the chosen slide again, right after it, with its frontmatter and notes. */
+function duplicateSlide() {
+  const s = slide.value;
+  if (!s)
+    return;
+  const lines = text.value.split("\n");
+  const from = firstLine(s.index)!;
+  const next = deck.value.slides[at.value + 1];
+  const to = next
+    ? firstLine(next.index)!
+    : lines.length;
+  let chunk = lines.slice(from, to).join("\n").trim();
+  // The first slide's headmatter is the presentation's: only its design is copied.
+  if (at.value === 0) {
+    const meta = Object.entries(s.meta)
+      .filter(([k]) => [
+        "layout",
+        "eyebrow",
+        "align",
+        "heading",
+        "image",
+        "animate",
+        "background",
+      ].includes(k) || k.startsWith("style-"))
+      .map(([k, v]) => `${k}: ${v}`);
+    const body = lines.slice(s.lines.from, s.lines.to).join("\n").trim();
+    chunk = meta.length
+      ? `---\n${meta.join("\n")}\n---\n\n${body}`
+      : body;
+  }
+  undo.value = text.value;
+  insertChunk(chunk.startsWith("---")
+    ? chunk
+    : `---\n\n${chunk}`);
+  note.value = "Diapositiva duplicada.";
+}
+
+/** The texts to change (`[[…]]`): how many, and the next one chosen in the text. */
+const toChange = computed(() => placeholderCount(text.value));
+function placeholdersIn(index: number): number {
+  const s = deck.value.slides.find(x => x.index === index);
+  if (!s)
+    return 0;
+  const lines = text.value.split("\n");
+  return placeholderCount(lines.slice(s.lines.meta?.from ?? s.lines.from, s.lines.to).join("\n"));
+}
+function nextPlaceholder(from?: number, wrap = true): boolean {
+  const el = area.value;
+  if (!el)
+    return false;
+  const start = from ?? el.selectionEnd;
+  const all = [
+    ...text.value.matchAll(PLACEHOLDER),
+  ];
+  const found = all.find(m => m.index! >= start) ?? (wrap
+    ? all[0]
+    : undefined);
+  if (!found)
+    return false;
+  showText();
+  el.focus({ preventScroll: true });
+  el.setSelectionRange(found.index!, found.index! + found[0].length);
+  followCursor();
+  const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 24;
+  el.scrollTop = Math.max(0, lineTop(el, text.value.slice(0, found.index).split("\n").length - 1) - lineHeight * 3);
+  return true;
+}
+
+// «Guardar como modelo» (this slide) and «Guardar como plantilla» (all of it).
+const { saveModel, saveTemplate } = useSlideTemplates();
+const saveOpen = ref<"model" | "template" | null>(null);
+const saveName = ref("");
+function openSave(kind: "model" | "template") {
+  saveName.value = kind === "model"
+    ? (slide.value
+        ? slideTitle(slide.value.index).replace(/\[\[|\]\]/g, "")
+        : "")
+    : props.title;
+  saveOpen.value = kind;
+}
+function save() {
+  if (saveOpen.value === "model" && slide.value) {
+    saveModel(text.value, slide.value.index, saveName.value);
+    note.value = `Modelo «${saveName.value || "Mi modelo"}» guardado: está en «Nueva diapositiva», «Mis modelos».`;
+  }
+  else if (saveOpen.value === "template") {
+    const bg = props.inherited
+      ? backgroundValue(props.inherited)
+      : undefined;
+    saveTemplate(text.value, bg, saveName.value);
+    note.value = `Plantilla «${saveName.value || "Mi plantilla"}» guardada: está en «Diapositivas», «Mías».`;
+  }
+  undo.value = null;
+  saveOpen.value = null;
 }
 function undoChange() {
   if (undo.value === null)
@@ -748,10 +930,12 @@ watch(phone, (small) => {
     phoneTab.value = "view";
 });
 watch(phoneTab, (tab) => {
+  const keepCursor = holdCursor;
+  holdCursor = false;
   if (phone.value && tab === "text" && settingsOpen.value)
     settingsOpen.value = false;
-  // The text was hidden: it is taken to the chosen slide.
-  if (tab === "text" && slide.value)
+  // The text was hidden (a phone): it is taken to the chosen slide.
+  if (phone.value && tab === "text" && slide.value && !keepCursor)
     nextTick(() => goToSlide(slide.value!.index, false));
 });
 // The panel goes over the text: where the text is in the grid is measured.
@@ -778,6 +962,70 @@ const drawerStyle = computed(() => phone.value || !textRect.value
       height: `${textRect.value.height}px`,
     });
 
+// Each element of the slide (its tag, title, a paragraph, a point, a quote,
+// a picture) is chosen by touching it in the view, as in Canva: it is
+// marked there and «Ajustes» opens with its field (markdown-element.vue);
+// «Letras» goes to the line it is drawn with.
+const selectedElement = ref<string | null>(null);
+/**
+ * An element changed in «Ajustes»: the text is written anew, which would
+ * take its cursor to the end (and choose the last slide); it stays at the
+ * start of the slide being changed.
+ */
+function onElementText(value: string) {
+  const index = slideIndex.value;
+  text.value = value;
+  nextTick(() => {
+    if (deck.value.slides.some(s => s.index === index))
+      goToSlide(index, false);
+  });
+}
+const elements = computed(() => slide.value
+  ? slideElements(text.value, slide.value)
+  : []);
+watch(slideIndex, () => (selectedElement.value = null));
+function viewLayout() {
+  return String(viewScreens.value[0]?.screen && "layout" in viewScreens.value[0].screen
+    ? viewScreens.value[0].screen.layout
+    : "");
+}
+const PICKABLE = ".page-eyebrow, .page-title, .page-reference, .page-body li, .page-body p, .page-body img, .page-body h1, .page-body h2, .page-body h3, .page-body h4, .page-body blockquote, .page-body .md-diagram";
+/** The chosen element, outlined in the view (found again after each change). */
+function markSelected() {
+  const stages = document.querySelectorAll<HTMLElement>(".me-stage");
+  for (const stage of stages) {
+    for (const old of stage.querySelectorAll(".me-sel"))
+      old.classList.remove("me-sel");
+    if (!selectedElement.value)
+      continue;
+    // The background: the whole view, outlined inside.
+    if (selectedElement.value.startsWith("background-")) {
+      stage.querySelector(".projection-frame")?.classList.add("me-sel");
+      continue;
+    }
+    const layout = viewLayout();
+    for (const node of stage.querySelectorAll<HTMLElement>(PICKABLE)) {
+      if (node.parentElement?.closest(".me-sel"))
+        continue;
+      if (elementAt(node, elements.value, layout)?.id === selectedElement.value)
+        node.classList.add("me-sel");
+    }
+  }
+}
+let markFrame = 0;
+function scheduleMark() {
+  cancelAnimationFrame(markFrame);
+  markFrame = requestAnimationFrame(markSelected);
+}
+watch([selectedElement, viewScreens, elements], () => nextTick(scheduleMark), { flush: "post" });
+// The view is drawn again on its own (fitting, pictures): marked again then.
+const viewBox = useTemplateRef<HTMLElement>("viewBox");
+useMutationObserver(viewBox, (records) => {
+  if (records.some(r => r.type === "childList" || r.type === "characterData"))
+    scheduleMark();
+}, { childList: true, subtree: true, characterData: true });
+onBeforeUnmount(() => cancelAnimationFrame(markFrame));
+
 // A line touched in the view chooses it in «Letras» (and opens «Ajustes»).
 const LINE_OF: [string, StyleLine][] = [
   [".page-eyebrow", "eyebrow"],
@@ -787,10 +1035,25 @@ const LINE_OF: [string, StyleLine][] = [
 ];
 function onPick(e: MouseEvent) {
   const target = e.target as HTMLElement;
+  const layout = viewLayout();
+  const el = target.closest(PICKABLE)
+    ? elementAt(target, elements.value, layout)
+    : undefined;
   const hit = LINE_OF.find(([selector]) => target.closest(selector));
-  if (!hit)
+  // Not a thing on it, nor one of its lines: what is under them, its background.
+  const background = !el && (!hit || (hit[1] === "body" && !target.closest(PICKABLE)))
+    ? elements.value.find(e => e.kind === "background")
+    : undefined;
+  if (!el && !hit && !background)
     return;
-  letterLine.value = hit[1];
+  selectedElement.value = (el ?? background)?.id ?? null;
+  const line = el
+    ? letterLineOf(el, layout)
+    : background
+      ? null
+      : hit![1];
+  if (line && letterLines.value.includes(line))
+    letterLine.value = line;
   if (!settingsOpen.value)
     openSettings();
 }
@@ -893,12 +1156,28 @@ function doneWriting() {
                   aria-hidden="true"
                 >Aa</span>
                 <span v-if="item.pages > 1" class="me-pages">{{ item.pages }} pantallas</span>
+                <span
+                  v-if="item.toChange"
+                  class="me-to-change"
+                  :title="`${item.toChange} ${item.toChange === 1 ? 'texto' : 'textos'} por cambiar`"
+                  data-markdown-rail-todo
+                >{{ item.toChange }}</span>
               </span>
             </button>
           </div>
           <p v-if="!rail.length" class="me-note me-rail-empty">
             Aquí aparece cada diapositiva cuando escribas el texto.
           </p>
+          <button
+            v-else-if="!namesOnly"
+            type="button"
+            class="me-rail-new"
+            data-markdown-rail-new
+            @click="openModels"
+          >
+            <UIcon name="i-tabler-plus" class="size-5" />
+            <span>Nueva diapositiva</span>
+          </button>
         </nav>
       </section>
 
@@ -982,6 +1261,7 @@ function doneWriting() {
       </div>
 
       <div
+        ref="viewBox"
         v-scroll-fade
         class="me-view"
         role="region"
@@ -1010,7 +1290,7 @@ function doneWriting() {
             v-for="(s, i) in viewScreens"
             :key="s.key"
             class="me-stage"
-            :data-pick="letterLine"
+            :data-pick="settingsOpen && !selectedElement ? letterLine : undefined"
             data-markdown-preview
             @pointerdown="onStageDown"
             @pointerup="onStageUp"
@@ -1057,17 +1337,17 @@ function doneWriting() {
             <template v-if="viewScreens.length > 1">
               Su texto no cabe en una pantalla: sigue en {{ viewScreens.length }}.
             </template>
-            Toca una línea (título, texto…) para cambiar sus letras.
+            Toca un elemento (el título, un texto, una imagen, un diagrama, o el fondo donde no hay nada) para cambiarlo en «Ajustes».
           </p>
         </template>
         <div v-else class="me-empty">
           <p class="me-note">
-            Escribe en el texto: cada «---» solo en una línea empieza otra diapositiva. O empieza con la plantilla, que muestra cómo se escribe cada diseño.
+            Empieza con una plantilla ya diseñada, o escribe en el texto: cada «---» solo en una línea empieza otra diapositiva.
           </p>
           <div class="me-empty-actions">
             <UButton
               icon="i-tabler-template"
-              label="Empezar con la plantilla"
+              label="Empezar con una plantilla"
               data-markdown-template
               @click="useTemplate"
             />
@@ -1076,7 +1356,7 @@ function doneWriting() {
               variant="outline"
               icon="i-tabler-plus"
               label="Nueva diapositiva"
-              @click="newSlide"
+              @click="openModels"
             />
             <UButton
               color="neutral"
@@ -1236,6 +1516,13 @@ function doneWriting() {
         </header>
         <div v-scroll-fade class="me-drawer-body">
           <template v-if="slide">
+            <CultoMarkdownElement
+              v-model:selected="selectedElement"
+              :model-value="text"
+              :slide="slide"
+              :inherited="inherited"
+              @update:model-value="onElementText"
+            />
             <CultoMarkdownSlide
               v-model="text"
               :index="slide.index"
@@ -1286,6 +1573,19 @@ function doneWriting() {
           Deshacer
         </button>
       </p>
+      <button
+        v-if="toChange"
+        type="button"
+        class="me-todo"
+        title="Elige el siguiente texto de ejemplo en el texto, para escribir encima"
+        data-markdown-next-todo
+        @mousedown.prevent
+        @click="nextPlaceholder()"
+      >
+        <UIcon name="i-tabler-pencil-exclamation" class="size-4" />
+        <span><b>{{ toChange }}</b> {{ toChange === 1 ? "texto" : "textos" }} por cambiar</span>
+        <span class="me-todo-go">Siguiente <UIcon name="i-tabler-arrow-right" class="size-3.5" /></span>
+      </button>
       <div class="me-add" @focusout="onAddFocusOut" @keydown.esc="onAddEscape">
         <button
           ref="addToggle"
@@ -1321,10 +1621,20 @@ function doneWriting() {
             type="button"
             role="menuitem"
             data-markdown-new
-            @click="fromMenu(newSlide)"
+            @click="fromMenu(openModels)"
           >
             <UIcon name="i-tabler-plus" class="size-5" />
-            <span><b>Nueva diapositiva</b><small>{{ slide && at < deck.slides.length - 1 ? 'Después de la que estás viendo' : 'Al final' }}</small></span>
+            <span><b>Nueva diapositiva</b><small>Desde un modelo, {{ slide && at < deck.slides.length - 1 ? 'después de la que estás viendo' : 'al final' }}</small></span>
+          </button>
+          <button
+            v-if="slide"
+            type="button"
+            role="menuitem"
+            data-markdown-duplicate
+            @click="fromMenu(duplicateSlide)"
+          >
+            <UIcon name="i-tabler-copy" class="size-5" />
+            <span><b>Duplicar esta diapositiva</b><small>Una igual, justo después</small></span>
           </button>
           <button
             type="button"
@@ -1347,6 +1657,26 @@ function doneWriting() {
           >
             <UIcon name="i-tabler-file-upload" class="size-5" />
             <span><b>Abrir .md o .zip</b><small>Reemplaza el texto (se puede deshacer)</small></span>
+          </button>
+          <button
+            v-if="slide"
+            type="button"
+            role="menuitem"
+            data-markdown-save-model
+            @click="fromMenu(() => openSave('model'))"
+          >
+            <UIcon name="i-tabler-bookmark-plus" class="size-5" />
+            <span><b>Guardar como modelo</b><small>Esta diapositiva, para usarla en otras presentaciones</small></span>
+          </button>
+          <button
+            v-if="deck.slides.length"
+            type="button"
+            role="menuitem"
+            data-markdown-save-template
+            @click="fromMenu(() => openSave('template'))"
+          >
+            <UIcon name="i-tabler-template" class="size-5" />
+            <span><b>Guardar como plantilla</b><small>Toda la presentación, para empezar otras desde ella</small></span>
           </button>
         </div>
       </div>
@@ -1373,6 +1703,42 @@ function doneWriting() {
       </UButton>
     </div>
 
+    <CultoSlideTemplateWizard v-model:open="wizardOpen" @use="onWizard" />
+    <CultoSlideModelPicker
+      v-model:open="modelsOpen"
+      :markdown="text"
+      :background="inherited"
+      @pick="onModel"
+      @blank="newSlide"
+    />
+    <UModal
+      :open="!!saveOpen"
+      :title="saveOpen === 'model' ? 'Guardar como modelo' : 'Guardar como plantilla'"
+      :description="saveOpen === 'model' ? 'Esta diapositiva queda en «Nueva diapositiva», en «Mis modelos», con su diseño y su texto, para cualquier presentación.' : 'Toda la presentación, con su fondo y sus letras, queda en «Diapositivas», en «Mías», para empezar otras desde ella.'"
+      @update:open="v => { if (!v) saveOpen = null }"
+    >
+      <template #body>
+        <form class="flex flex-col gap-4" data-markdown-save @submit.prevent="save">
+          <UFormField label="Nombre">
+            <UInput
+              v-model="saveName"
+              class="w-full"
+              autofocus
+              data-markdown-save-name
+            />
+          </UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              label="Cancelar"
+              @click="saveOpen = null"
+            />
+            <UButton type="submit" icon="i-tabler-check" label="Guardar" />
+          </div>
+        </form>
+      </template>
+    </UModal>
     <UModal v-model:open="pictureOpen" title="Imagen en esta diapositiva" description="Va al final del texto de la diapositiva elegida.">
       <template #body>
         <CultoPicturePicker multiple @pick="onPicture" />
@@ -1590,6 +1956,134 @@ function doneWriting() {
   right: 3px;
   color: #fff;
 }
+/* The view's elements: each one can be touched; the chosen one, outlined. */
+.me-stage
+  :is(
+    .page-eyebrow,
+    .page-title,
+    .page-reference,
+    .page-body li,
+    .page-body p,
+    .page-body img,
+    .page-body h1,
+    .page-body h2,
+    .page-body h3,
+    .page-body blockquote
+  ) {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.me-stage
+  :is(
+    .page-eyebrow,
+    .page-title,
+    .page-reference,
+    .page-body li,
+    .page-body > * > p,
+    .page-body img,
+    .page-body h1,
+    .page-body h2,
+    .page-body h3,
+    .page-body .md-diagram
+  ):hover {
+  /* In the projector's pixels: the view draws it smaller. */
+  outline: 5px dashed color-mix(in oklab, var(--ui-primary) 75%, transparent);
+  outline-offset: 10px;
+}
+.me-stage .me-sel.me-sel,
+.me-stage .me-sel.me-sel:hover {
+  outline: 8px solid var(--ui-primary);
+  outline-offset: 10px;
+}
+/* The background: the whole view, outlined inside (in the screen's pixels). */
+.me-stage .projection-frame.me-sel.me-sel {
+  outline: none;
+}
+.me-stage .projection-frame.me-sel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--ui-primary);
+}
+/* A picture's column clips what goes out of it: its outline, inside. */
+.me-stage img:hover,
+.me-stage img.me-sel.me-sel {
+  outline-offset: -8px;
+}
+/* Texts to change on a slide: how many, in the warning colour. */
+.me-to-change {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ui-warning);
+  color: #1b1a22;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.me-rail-new {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: 6px;
+  border: 2px dashed var(--ui-border-accented);
+  border-radius: var(--radius-tile, 8px);
+  color: var(--ui-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.me-rail-new:hover,
+.me-rail-new:focus-visible {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+.me-todo {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius, 6px);
+  background: color-mix(in oklab, var(--ui-warning) 16%, transparent);
+  color: var(--ui-text-highlighted);
+  font-size: 13px;
+}
+.me-todo:hover {
+  background: color-mix(in oklab, var(--ui-warning) 26%, transparent);
+}
+.me-todo:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+.me-todo-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+  color: var(--ui-warning);
+}
+/* In the editor, the texts to change dashed in the view (never in the projector). */
+.me .md-ph {
+  outline: 2px dashed color-mix(in oklab, var(--ui-warning) 85%, transparent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 .me-own-letters {
   left: 3px;
   color: #f29a5c;
@@ -1629,9 +2123,6 @@ function doneWriting() {
   border-radius: 8px;
   outline: 5px dashed transparent;
   outline-offset: 14px;
-}
-.me-stage :is(.page-eyebrow, .page-title, .page-reference, .page-body):hover {
-  outline-color: rgb(255 255 255 / 0.35);
 }
 .me-stage[data-pick="eyebrow"] .page-eyebrow,
 .me-stage[data-pick="title"] .page-title,

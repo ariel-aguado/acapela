@@ -48,6 +48,28 @@ export const TRANSITION_LABELS: Record<TransitionKind, string> = {
   rise: "Subir",
   zoom: "Acercar",
 };
+/**
+ * How what comes with a click appears on a slide (<v-click> in Markdown):
+ * only it moves, the rest stays still. Few and calm, for a service.
+ */
+/**
+ * A Markdown slide's own look within its layout (Slidev's `layout:` of the
+ * same name): a section's divider, a figure that stands out, a statement
+ * and an agenda with its times in a column.
+ */
+export type PageVariant = "section" | "fact" | "statement" | "agenda";
+
+export type RevealKind = "rise" | "fade" | "clarify" | "wipe" | "pop" | "none";
+export const REVEAL_LABELS: Record<RevealKind, string> = {
+  rise: "Subir",
+  fade: "Aparecer",
+  clarify: "Aclarar",
+  wipe: "Barrido",
+  pop: "Resaltar",
+  none: "Sin animación",
+};
+export const REVEAL_KINDS = Object.keys(REVEAL_LABELS) as RevealKind[];
+
 export const TRANSITION_SPEED_LABELS: Record<TransitionSpeed, string> = {
   fast: "Rápida",
   normal: "Normal",
@@ -117,6 +139,13 @@ type ItemBase = {
   notes?: string;
   /** Added from the live console during the service. */
   inserted?: boolean;
+  /**
+   * What is left to fill in, as the template it came from says it
+   * («Escribir el título del sermón»). It goes as soon as its text is
+   * changed; a hymn without a number and a reading without a passage are
+   * left to fill in by themselves (app/utils/culto/pending.ts).
+   */
+  todo?: string;
   /** The section it belongs to (Culto.sections); none: on its own in the order. */
   sectionId?: string;
   /** Its own transition (entering it and between its screens); none: the theme's. */

@@ -21,7 +21,7 @@ import { itemLook, momentTone, rowTitle, spokenLabel } from "~/utils/culto/momen
 // of one or into another; a section, by its box, only between the others
 // (the same blocks as the order, see pages/culto/index.vue). On a touch
 // screen a drag starts after a short press, so a swipe still scrolls.
-// At the right end, always in sight, «Añadir»: the order's same menu.
+// At the right end, always in sight, «Añadir»: the order's same grid.
 type StripItem = { key: string; kind: "item"; entry: ItemScreens };
 export type StripBlock
   = | StripItem
@@ -36,6 +36,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   choose: [id: string];
+  /** «Todas las pantallas»: the grid of every screen. */
+  grid: [];
   /** A drag ended: the order as it is now in `blocks`. */
   moved: [event: { item?: HTMLElement }];
 }>();
@@ -151,6 +153,17 @@ function onWheel(e: WheelEvent) {
       <span class="text-xs text-muted tabular-nums" data-strip-count>
         {{ counts.items }} {{ counts.items === 1 ? 'elemento' : 'elementos' }} · {{ counts.screens }} {{ counts.screens === 1 ? 'pantalla' : 'pantallas' }}
       </span>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        class="ms-auto"
+        icon="i-tabler-layout-grid"
+        label="Todas las pantallas"
+        title="Ver todas las pantallas del culto a la vez"
+        data-strip-grid
+        @click="emit('grid')"
+      />
     </header>
     <!-- The thumbnails scroll; «Añadir», in a column of its own beside them,
       never moves and nothing passes under it. -->
@@ -266,7 +279,7 @@ function onWheel(e: WheelEvent) {
         the strip keeps the room. -->
       <div v-if="addItems" class="strip-add flex shrink-0 items-end border-s border-default px-2 pt-5 pb-2 sm:px-3.5">
         <div class="pb-2">
-          <UDropdownMenu :items="addItems" :content="{ align: 'end' }">
+          <CultoAddGrid :items="addItems" label="Añadir al final del culto" :content="{ side: 'top', align: 'end' }">
             <button
               type="button"
               class="strip-add__button group flex w-10 flex-col gap-2.5 text-start sm:w-32"
@@ -280,7 +293,7 @@ function onWheel(e: WheelEvent) {
               <!-- On the phone it only keeps the line of the names, unseen. -->
               <span class="truncate px-0.5 text-xs leading-tight font-semibold text-muted group-hover:text-primary max-sm:invisible">Añadir</span>
             </button>
-          </UDropdownMenu>
+          </CultoAddGrid>
         </div>
       </div>
     </div>

@@ -22,6 +22,10 @@ const STAGE_H = 1080;
 const TITLE_PX: Record<string, [number, number]> = {
   title: [56, 150],
   quote: [48, 120],
+  // A figure that stands out; a statement in the brand's letter.
+  fact: [80, 300],
+  statement: [48, 120],
+  section: [56, 170],
 };
 
 const frameRef = shallowRef<HTMLElement | null>(null);
@@ -31,7 +35,7 @@ const k = ref(0.25);
 const html = computed(() => renderPage(props.screen));
 
 function fitTitle() {
-  const range = TITLE_PX[props.screen.layout];
+  const range = (props.screen.layout === "title" && props.screen.variant && TITLE_PX[props.screen.variant]) || TITLE_PX[props.screen.layout];
   const stage = stageRef.value;
   const title = stage?.querySelector<HTMLElement>(".page-title");
   const main = stage?.querySelector<HTMLElement>(".page-main");
@@ -197,6 +201,63 @@ onMounted(async () => {
 .page--title .page-title {
   font-size: 140px;
 }
+/* A Markdown slide's own look (`layout: section`, `fact`, `statement`,
+   `agenda`). A section: a divider, on the left under a stroke of the
+   accent. A fact: a figure in the accent, very large. A statement: one
+   sentence in the brand's letter. An agenda: the times in a column. */
+.page--v-section .page-main {
+  align-items: flex-start;
+  text-align: start;
+}
+.page--v-section .page-title::before {
+  content: "";
+  display: block;
+  width: 180px;
+  height: 14px;
+  margin-bottom: 44px;
+  border-radius: 7px;
+  background: var(--proj-accent, #f29a5c);
+}
+.page--v-fact .page-title {
+  font-size: 260px;
+  line-height: 1;
+  color: var(--proj-accent, #f29a5c);
+  font-variant-numeric: tabular-nums;
+}
+.page--v-fact .page-reference {
+  margin-top: 24px;
+  font-size: 58px;
+  opacity: 0.92;
+}
+.page--v-statement .page-title {
+  max-width: 1560px;
+  font-family: var(--font-brand);
+  font-weight: 600;
+  font-size: 110px;
+  line-height: 1.2;
+}
+.page--v-agenda .page-body ul.md-list,
+.page--v-agenda .page-body ol.md-list {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.page--v-agenda .page-body li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding-block: 0.12em;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.page--v-agenda .page-body li::marker {
+  content: none;
+}
+.page--v-agenda .ag-time {
+  flex: none;
+  min-width: 3.4em;
+  color: var(--proj-accent, #f29a5c);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
 .page--quote .page-title {
   font-family: var(--font-brand);
   font-weight: 600;
@@ -302,6 +363,49 @@ onMounted(async () => {
 .page-body em {
   font-style: italic;
 }
+/* ==resaltado==: a marker's stroke behind the words, in the theme's
+   accent; drawn from left to right when it comes with a click. */
+.page-body mark.md-mark {
+  color: inherit;
+  background: linear-gradient(
+      transparent 58%,
+      color-mix(in srgb, var(--proj-accent, #f29a5c) 60%, transparent) 58%,
+      color-mix(in srgb, var(--proj-accent, #f29a5c) 60%, transparent) 92%,
+      transparent 92%
+    )
+    no-repeat;
+  background-size: 100% 100%;
+  padding-inline: 0.08em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.page-body [data-reveal] mark.md-mark {
+  animation: page-mark-sweep 0.9s 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+.live-screen--still .page-body [data-reveal] mark.md-mark {
+  animation: none;
+}
+@keyframes page-mark-sweep {
+  from {
+    background-size: 0 100%;
+  }
+}
+/* [palabra]{.dorado}: the projection's five colours (line-style.ts). */
+.page-body .md-c-light {
+  color: #fbf7f0;
+}
+.page-body .md-c-accent {
+  color: var(--proj-accent, #f29a5c);
+}
+.page-body .md-c-gold {
+  color: #e8c46a;
+}
+.page-body .md-c-soft {
+  color: #c9bba6;
+}
+.page-body .md-c-sky {
+  color: #9cc8f0;
+}
 .page-body del {
   opacity: 0.7;
 }
@@ -372,6 +476,66 @@ onMounted(async () => {
 /* Comes with a later click (<v-click>): in its place, not seen yet. */
 .page-body [data-later] {
   visibility: hidden;
+}
+/* Comes with this click: only it moves (the slide's `animate:`; rising
+   unless it says another). Still for whoever asks for less motion. */
+.page-body [data-reveal] {
+  animation: page-reveal-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.page--reveal-fade .page-body [data-reveal] {
+  animation-name: page-reveal-fade;
+}
+.page--reveal-clarify .page-body [data-reveal] {
+  animation-name: page-reveal-clarify;
+  animation-duration: 0.9s;
+}
+.page--reveal-wipe .page-body [data-reveal] {
+  animation-name: page-reveal-wipe;
+  animation-duration: 0.8s;
+}
+.page--reveal-pop .page-body [data-reveal] {
+  animation-name: page-reveal-pop;
+  animation-duration: 0.55s;
+}
+.page--reveal-none .page-body [data-reveal],
+.live-screen--still .page-body [data-reveal] {
+  animation: none;
+}
+@keyframes page-reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+@keyframes page-reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-reveal-clarify {
+  from {
+    opacity: 0;
+    filter: blur(0.25em);
+  }
+}
+@keyframes page-reveal-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes page-reveal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-body [data-reveal] {
+    animation: page-reveal-fade 0.3s ease both;
+  }
 }
 /* A fixed height: measured the same before the picture arrives. */
 .page-body :where(.md-img) {

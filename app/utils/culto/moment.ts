@@ -112,8 +112,11 @@ export function rowTitle(entry: { item: CultoItem; label: string }): string {
 export function spokenLabel(entry: { item: CultoItem; label: string }): string {
   const title = rowTitle(entry);
   const kind = itemLook(entry.item).label;
-  if (entry.item.kind === "hymn")
-    return `Himno ${entry.item.songId}, ${title}`;
+  if (entry.item.kind === "hymn") {
+    return entry.item.songId
+      ? `Himno ${entry.item.songId}, ${title}`
+      : title;
+  }
   return kind && kind !== title
     ? `${kind}: ${title}`
     : title;
@@ -133,3 +136,15 @@ export function screenMomentOf(moment: SectionMoment): ScreenMoment {
     ? "other"
     : moment;
 }
+
+/** Each moment's colour in «Añadir»'s grid (components/culto/add-grid.vue). */
+export const MOMENT_TINTS: Record<string, string> = {
+  welcome: "amber",
+  prayer: "sky",
+  supper: "wine",
+  offering: "lime",
+  sermon: "blue",
+  notices: "pink",
+  farewell: "teal",
+  other: "gray",
+};

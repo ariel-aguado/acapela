@@ -1,6 +1,6 @@
 import type { Slide } from "~/utils/slides";
 import type { VerseRow } from "~~/lib/bible";
-import type { Background, FieldStyle, Look, NoticeKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
+import type { Background, FieldStyle, Look, NoticeKind, PageVariant, RevealKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
 
 import { PROJECTION_FONTS } from "~~/lib/culto";
 
@@ -58,6 +58,12 @@ export type Screen
     background?: Background;
     /** Made from an announcement template: its kind, for its look (.page--nt-<kind>). */
     notice?: NoticeKind;
+    /** How what comes with a click (<v-click>) appears; none: rising (a Markdown slide's `animate:`). */
+    reveal?: RevealKind;
+    /** Its own look within the layout (a Markdown slide's `layout: fact`…). */
+    variant?: PageVariant;
+    /** Words highlighted live, on air (withMarks). */
+    marks?: string[];
     look?: Look;
   }
   | {
@@ -113,20 +119,27 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   const notice = screen.notice
     ? ` page--nt page--nt-${screen.notice}`
     : "";
-  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
+  const reveal = screen.reveal
+    ? ` page--reveal-${screen.reveal}`
+    : "";
+  const variant = screen.variant
+    ? ` page--v-${screen.variant}`
+    : "";
+  const mark = (html: string) => markWords(html, screen.marks);
+  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}${reveal}${variant}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
   if (screen.eyebrow)
-    parts.push(`<p class="page-eyebrow"${fieldStyle(screen.styles?.eyebrow)}>${escapeHtml(screen.eyebrow)}</p>`);
+    parts.push(`<p class="page-eyebrow"${fieldStyle(screen.styles?.eyebrow)}>${mark(escapeHtml(screen.eyebrow))}</p>`);
   parts.push(`<div class="page-main">`);
   if (screen.layout === "logo" && screen.mediaId)
     parts.push(`<img class="page-logo" data-media="${escapeHtml(screen.mediaId)}" alt="">`);
   if (screen.title)
-    parts.push(`<h2 class="page-title"${fieldStyle(screen.styles?.title)}>${escapeHtml(screen.title)}</h2>`);
+    parts.push(`<h2 class="page-title"${fieldStyle(screen.styles?.title)}>${mark(escapeHtml(screen.title))}</h2>`);
   if (screen.reference)
-    parts.push(`<p class="page-reference"${fieldStyle(screen.styles?.reference)}>${escapeHtml(screen.reference)}</p>`);
+    parts.push(`<p class="page-reference"${fieldStyle(screen.styles?.reference)}>${mark(escapeHtml(screen.reference))}</p>`);
   if (screen.layout === "text") {
     parts.push(`<div class="page-body${screen.columns
       ? " page-body--cols"
-      : ""}"${fieldStyle(screen.styles?.body)}>${body}</div>`);
+      : ""}"${fieldStyle(screen.styles?.body)}>${mark(body)}</div>`);
   }
   if (screen.layout === "image" && screen.mediaId)
     parts.push(`<img class="page-media" data-media="${escapeHtml(screen.mediaId)}" alt="">`);
@@ -137,6 +150,74 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
     parts.push(`<p class="page-footer"><span>${escapeHtml(screen.footer)}</span><span>${escapeHtml(screen.counter)}</span></p>`);
   parts.push(`</div>`);
   return parts.join("");
+}
+
+/**
+ * Words of a screen's HTML wrapped in <mark class="live-mark"> (its text,
+ * never inside a tag): what the operator highlights live. Whole words, in
+ * capitals or not.
+ */
+export function markWords(html: string, words: string[] | undefined): string {
+  if (!words?.length)
+    return html;
+  const alternatives = words
+    .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+  const find = new RegExp(`(?<![\\p{L}\\p{N}])(${alternatives})(?![\\p{L}\\p{N}])`, "giu");
+  return html
+    .split(/(<[^>]*>)/)
+    .map(part => part.startsWith("<")
+      ? part
+      : part.replace(find, "<mark class=\"live-mark\">$1</mark>"))
+    .join("");
+}
+
+/** The screen with these words highlighted (a hymn's verse or a page). */
+export function withMarks(screen: Screen | null, words: string[]): Screen | null {
+  if (!screen || !words.length)
+    return screen;
+  if (screen.type === "lyric") {
+    return {
+      ...screen,
+      slide: {
+        ...screen.slide,
+        html: markWords(screen.slide.html, words),
+      },
+    };
+  }
+  if (screen.type === "page")
+    return { ...screen, marks: words };
+  return screen;
+}
+
+/** The word at a point of the screen (where the operator touched), or null. */
+export function wordAtPoint(x: number, y: number): string | null {
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  let node: Node | undefined;
+  let offset = 0;
+  if (doc.caretPositionFromPoint) {
+    const at = doc.caretPositionFromPoint(x, y);
+    node = at?.offsetNode;
+    offset = at?.offset ?? 0;
+  }
+  else {
+    const range = document.caretRangeFromPoint?.(x, y);
+    node = range?.startContainer;
+    offset = range?.startOffset ?? 0;
+  }
+  const text = node?.nodeType === Node.TEXT_NODE
+    ? node.textContent ?? ""
+    : "";
+  const letter = /[\p{L}\p{N}]/u;
+  let start = offset;
+  let end = offset;
+  while (start > 0 && letter.test(text[start - 1]!))
+    start--;
+  while (end < text.length && letter.test(text[end]!))
+    end++;
+  return text.slice(start, end) || null;
 }
 
 /** Sentences of a text, keeping their punctuation; a long sentence may still be one piece. */

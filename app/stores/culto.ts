@@ -1,9 +1,13 @@
 import { nanoid } from "nanoid";
 
+import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
 import type { Culto, CultoItem, CultoSection, HymnItem, MarkdownItem, MessageKind, ProjectionTheme, ReadingItem, ScreenItem, ScreenMessage, SectionMoment, SlidesItem } from "~~/lib/culto";
 
 import { screenMoment } from "~/utils/culto/moment";
+import { completes } from "~/utils/culto/pending";
 import { assignSections, normalizeCulto, sectionTitleFor, stepItem, stepSection } from "~/utils/culto/sections";
+import { styleFor } from "~/utils/culto/style-copy";
+import { fromTemplate, templateOf } from "~/utils/culto/templates";
 import { DEFAULT_THEME, MESSAGE_TEMPLATES } from "~~/lib/culto";
 
 /** Ready-made screens for the usual moments of a service. */
@@ -184,6 +188,21 @@ export const useCultoStore = defineStore("culto", () => {
     };
   }
 
+  /** The church's own templates, made on this device («Guardar como plantilla»). */
+  const templates = useLocalStorage<CultoTemplate[]>("cultoTemplates", []);
+
+  function saveTemplate(source: Culto, name: string, open: boolean): CultoTemplate {
+    const made = templateOf(source, name.trim() || source.title, open);
+    templates.value = [made, ...templates.value];
+    return made;
+  }
+
+  function removeTemplate(id: string): CultoTemplate | null {
+    const removed = templates.value.find(t => t.id === id) ?? null;
+    templates.value = templates.value.filter(t => t.id !== id);
+    return removed;
+  }
+
   /** The services, without the free projection. */
   const services = computed(() => cultos.value.filter(c => !c.quick));
 
@@ -240,30 +259,39 @@ export const useCultoStore = defineStore("culto", () => {
       cultos.value = list.map(c => normalizeCulto(c));
   }, { immediate: true });
 
-  function create(): Culto {
+  /**
+   * A new service for the coming Sunday: from a template (its elements and
+   * sections, with what is left to fill in), or with only the sample
+   * welcome, in its section, as it is always added.
+   */
+  function create(from?: { template: CultoTemplate; songbookId: string; versionId: string; colors: TemplateColors }): Culto {
     const date = nextSunday();
-    // It starts with the sample welcome, in its section, as it is always added.
     const welcome = SCREEN_TEMPLATES[0]!;
     const section: CultoSection = {
       id: nanoid(8),
       moment: "welcome",
       title: welcome.label,
     };
-    const culto: Culto = {
+    const made = from
+      ? fromTemplate(from.template, from)
+      : {
+          items: [
+            {
+              id: nanoid(8),
+              ...structuredClone(welcome.item),
+              sectionId: section.id,
+            } as CultoItem,
+          ],
+          sections: [section],
+        };
+    const culto: Culto = normalizeCulto({
       id: nanoid(10),
       title: distinctTitle(date, undefined),
       date,
-      items: [
-        {
-          id: nanoid(8),
-          ...structuredClone(welcome.item),
-          sectionId: section.id,
-        },
-      ],
-      sections: [section],
+      ...made,
       momentSections: 1,
       updatedAt: Date.now(),
-    };
+    });
     cultos.value = [...cultos.value, culto];
     currentId.value = culto.id;
     return culto;
@@ -423,14 +451,56 @@ export const useCultoStore = defineStore("culto", () => {
     const culto = target(cultoId);
     if (!culto)
       return;
+    // Its text changed: what the template left to fill in is done.
+    const done = completes(changes);
     save({
       ...culto,
-      items: culto.items.map(i => i.id === itemId
+      items: culto.items.map((i) => {
+        if (i.id !== itemId)
+          return i;
+        const next = {
+          ...i,
+          ...changes,
+        } as CultoItem;
+        if (done && next.todo && !("todo" in changes))
+          delete next.todo;
+        return next;
+      }),
+    });
+  }
+
+  /**
+   * The look of one element given to others (style-copy.ts), in one change.
+   * Returns them as they were, for «Deshacer» (restoreItems).
+   */
+  function applyStyle(sourceId: string, targetIds: string[]): CultoItem[] {
+    const culto = current.value;
+    const source = culto?.items.find(i => i.id === sourceId);
+    if (!culto || !source)
+      return [];
+    const ids = new Set(targetIds.filter(id => id !== sourceId));
+    const before = culto.items.filter(i => ids.has(i.id));
+    save({
+      ...culto,
+      items: culto.items.map(i => ids.has(i.id)
         ? {
             ...i,
-            ...changes,
+            ...styleFor(source, i),
           } as CultoItem
         : i),
+    });
+    return before;
+  }
+
+  /** Elements put back as they were (by id). */
+  function restoreItems(saved: CultoItem[]) {
+    const culto = current.value;
+    if (!culto)
+      return;
+    const byId = new Map(saved.map(i => [i.id, i]));
+    save({
+      ...culto,
+      items: culto.items.map(i => byId.get(i.id) ?? i),
     });
   }
 
@@ -773,6 +843,9 @@ export const useCultoStore = defineStore("culto", () => {
 
   return {
     cultos,
+    templates,
+    saveTemplate,
+    removeTemplate,
     theme,
     setTheme,
     newSlides,
@@ -805,6 +878,8 @@ export const useCultoStore = defineStore("culto", () => {
     patch,
     addItem,
     updateItem,
+    applyStyle,
+    restoreItems,
     removeItem,
     moveItem,
     setOrder,

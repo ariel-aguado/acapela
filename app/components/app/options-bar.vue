@@ -12,6 +12,7 @@ const { projectHymn } = useProjectHymn();
 const showProject = computed(() => !route.path.startsWith("/culto"));
 
 const isReading = computed(() => route.path === "/cantar");
+const ownBar = computed(() => route.path === "/culto");
 
 // Phone and tablet: the capsules go up while scrolling down (use-hide-on-scroll.ts).
 const { visible: chromeVisible } = useHideOnScroll();
@@ -193,8 +194,10 @@ function isActive(match: string[]) {
     </div>
   </header>
 
-  <!-- Desktop: one top bar with everything. -->
+  <!-- Desktop: one top bar with everything. The service editor has its
+    own, fixed, with these sections in it (pages/culto/index.vue). -->
   <header
+    v-if="!ownBar"
     ref="desktopBar"
     class="hidden lg:block float-top fixed inset-x-4 z-30"
     :style="barShift ? { transform: `translateY(${-barShift}px)` } : undefined"

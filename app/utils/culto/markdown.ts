@@ -2,7 +2,9 @@ import type { Token, Tokens } from "marked";
 
 import { Marked } from "marked";
 
-import type { Background, ScreenLayout, TextAlign } from "~~/lib/culto";
+import type { Background, PageVariant, RevealKind, ScreenLayout, TextAlign } from "~~/lib/culto";
+
+import { REVEAL_KINDS } from "~~/lib/culto";
 
 import type { LineStyle, StyleLine } from "./line-style";
 import type { PageItem } from "./paginate";
@@ -90,6 +92,12 @@ const META_KEYS = new Set([
   // goes with (the lectern, see use-atril.ts).
   "sermon",
   "atril",
+  // How what comes with a click appears (REVEAL_LABELS): this slide's, or
+  // the whole talk's in the headmatter.
+  "animate",
+  "deck-animate",
+  // The slide template it was made from (slide-templates.ts).
+  "template",
   // The letters of each line (line-style.ts).
   ...STYLE_KEYS,
 ].map(k => k.toLowerCase()));
@@ -358,9 +366,90 @@ function stripTags(html: string): string {
  * (a program shared by link): raw HTML is only its text, links are only their text
  * and images are only those on the web (https).
  */
+/**
+ * Words that stand out, in Markdown that other editors also read:
+ * ==resaltado== (a marker's stroke, as in Obsidian) and [palabra]{.dorado}
+ * (a colour of the projection's five, as Slidev's MDC writes a class).
+ */
+const SPAN_COLORS: Record<string, string> = {
+  light: "light",
+  claro: "light",
+  accent: "accent",
+  acento: "accent",
+  gold: "gold",
+  dorado: "gold",
+  soft: "soft",
+  suave: "soft",
+  sky: "sky",
+  celeste: "sky",
+};
+
 const md = new Marked({
   gfm: true,
   breaks: true,
+  extensions: [
+    // A text to change (`[[like this]]`, slide-templates.ts): its words as
+    // they are, marked so the editor can show it dashed.
+    {
+      name: "placeholder",
+      level: "inline",
+      start: (src: string) => src.indexOf("[["),
+      tokenizer(src: string) {
+        const m = /^\[\[([^[\]\n]+)\]\]/.exec(src);
+        return m
+          ? {
+              type: "placeholder",
+              raw: m[0],
+              text: m[1]!,
+              tokens: this.lexer.inlineTokens(m[1]!),
+            }
+          : undefined;
+      },
+      renderer(token) {
+        return `<span class="md-ph">${this.parser.parseInline(token.tokens ?? [])}</span>`;
+      },
+    },
+    {
+      name: "mark",
+      level: "inline",
+      start: (src: string) => src.indexOf("=="),
+      tokenizer(src: string) {
+        const m = /^==(?=\S)([^=\n]*?\S)==/.exec(src);
+        return m
+          ? {
+              type: "mark",
+              raw: m[0],
+              text: m[1]!,
+              tokens: this.lexer.inlineTokens(m[1]!),
+            }
+          : undefined;
+      },
+      renderer(token) {
+        return `<mark class="md-mark">${this.parser.parseInline(token.tokens ?? [])}</mark>`;
+      },
+    },
+    {
+      name: "colorSpan",
+      level: "inline",
+      start: (src: string) => src.indexOf("["),
+      tokenizer(src: string) {
+        const m = /^\[([^\]\n]+)\]\{\.([\w-]+)\}/.exec(src);
+        const color = m && SPAN_COLORS[m[2]!.toLowerCase()];
+        return m && color
+          ? {
+              type: "colorSpan",
+              raw: m[0],
+              color,
+              text: m[1]!,
+              tokens: this.lexer.inlineTokens(m[1]!),
+            }
+          : undefined;
+      },
+      renderer(token) {
+        return `<span class="md-c md-c-${token.color as string}">${this.parser.parseInline(token.tokens ?? [])}</span>`;
+      },
+    },
+  ],
   renderer: {
     // Raw HTML: only its text (<v-click> and the like wrap Markdown that is kept).
     html(token) {
@@ -417,6 +506,18 @@ function plain(tokens: Token[] | undefined): string {
   }).join("");
 }
 
+const VARIANTS = new Set([
+  "section",
+  "fact",
+  "statement",
+  "agenda",
+]);
+
+/** «10:30 Alabanza» in a list item: the time in a span, to line them up. */
+function agendaTimes(html: string): string {
+  return html.replace(/(<li[^>]*>\s*(?:<p>)?)(\d{1,2}[:.]\d{2}(?:\s*[ap]\.?\s?m\.?)?)\s*/gi, "$1<span class=\"ag-time\">$2</span> ");
+}
+
 const TITLE_LAYOUTS = new Set([
   "cover",
   "intro",
@@ -445,6 +546,10 @@ export type SlidePage = {
   align?: TextAlign;
   /** Where the title of a text slide goes (`heading:`): top, at the top on the left; middle, together with the text in the middle. None: at the top, with the text's alignment. */
   heading?: HeadingPlace;
+  /** How what comes with a click appears (`animate:`, over the deck's `deck-animate:`). */
+  animate?: RevealKind;
+  /** Its own look (`layout: section`, `fact`, `statement`, `agenda`). */
+  variant?: PageVariant;
   /** Font, colour and size of some of its lines (`style-title:`, over the deck's `deck-style-title:`). */
   styles?: Partial<Record<StyleLine, LineStyle>>;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
@@ -525,6 +630,16 @@ export function slideBackground(value: DeckMeta[string] | undefined): Background
 
 const IMAGE_LAYOUTS = new Set(["image", "image-left", "image-right"]);
 
+/** `animate:` as Acapela understands it (one of REVEAL_KINDS); anything else: none. */
+function animateOf(value: DeckMeta[string] | undefined): RevealKind | undefined {
+  const v = typeof value === "string"
+    ? value.trim().toLowerCase()
+    : "";
+  return (REVEAL_KINDS as string[]).includes(v)
+    ? v as RevealKind
+    : undefined;
+}
+
 /** The lines a page shows, the ones «Letras» can change (the same as SúperBiblia's). */
 export function pageLines(page: SlidePage): StyleLine[] {
   const lines: StyleLine[] = [];
@@ -544,6 +659,9 @@ export function pageLines(page: SlidePage): StyleLine[] {
 /** One slide as a designed page. `idPrefix` keeps its pieces apart from the other slides'. */
 export function slidePage(slide: DeckSlide, idPrefix: string, head: DeckMeta = {}): SlidePage {
   const page = slideText(slide, idPrefix);
+  const animate = animateOf(slide.meta.animate) ?? animateOf(head["deck-animate"]);
+  if (animate)
+    page.animate = animate;
   const styles = slideLineStyles(head, slide.meta);
   if (Object.keys(styles).length)
     page.styles = styles;
@@ -815,10 +933,13 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
     ? meta.align as TextAlign
     : undefined;
   const eyebrow = typeof meta.eyebrow === "string"
-    ? meta.eyebrow
+    ? meta.eyebrow.replace(/\[\[([^[\]\n]+)\]\]/g, "$1")
     : "";
   const headingPlace = typeof meta.heading === "string" && HEADINGS.has(meta.heading)
     ? meta.heading as HeadingPlace
+    : undefined;
+  const variant = VARIANTS.has(asked)
+    ? asked as PageVariant
     : undefined;
   const base = {
     eyebrow,
@@ -826,8 +947,18 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
     ...(headingPlace
       ? { heading: headingPlace }
       : {}),
+    ...(variant
+      ? { variant }
+      : {}),
   };
-  const make = pieceMaker();
+  const made = pieceMaker();
+  // An agenda: the time that starts each item, in its own column.
+  const make: typeof made = (list, prefix) => variant === "agenda"
+    ? made(list, prefix).map(p => ({
+        ...p,
+        html: agendaTimes(p.html),
+      }))
+    : made(list, prefix);
 
   // Two columns (two-cols, two-cols-header): what comes before «::right::»
   // on the left, the rest on the right; a heading at the top is the title
