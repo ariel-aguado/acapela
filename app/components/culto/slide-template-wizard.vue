@@ -48,13 +48,49 @@ const lookId = ref("");
 const picked = ref<string[]>([]);
 /** The model shown big. */
 const at = ref("");
-const fill = reactive<Required<SlideFill>>({
+const fill = reactive<Required<Omit<SlideFill, "reading">>>({
   title: "",
   passage: "",
   preacher: "",
   points: ["", ""],
 });
 const hasPoints = computed(() => !!chosen.value?.models.some(x => x.each === "point"));
+
+// The passage, typed or picked as everywhere else (CultoPassagePicker): its
+// text is read from the Bible in use and goes in the «Lectura» slide.
+const bible = useBibleStore();
+const reading = shallowRef<SlideFill["reading"] | null>(null);
+const readingState = ref<"idle" | "loading" | "found" | "none">("idle");
+const passageTyped = refDebounced(toRef(fill, "passage"), 300);
+let asked = 0;
+watch(passageTyped, async (value) => {
+  const mine = ++asked;
+  if (!value.trim()) {
+    reading.value = null;
+    readingState.value = "idle";
+    return;
+  }
+  readingState.value = "loading";
+  try {
+    const passage = await bible.passage(value);
+    if (mine !== asked)
+      return;
+    const verses = passage?.verses.filter(v => v.text !== "").map(v => ({ n: v.verse, text: v.text })) ?? [];
+    reading.value = passage && verses.length
+      ? { label: passage.label, verses }
+      : null;
+    readingState.value = reading.value
+      ? "found"
+      : "none";
+  }
+  catch {
+    if (mine === asked) {
+      reading.value = null;
+      readingState.value = "none";
+    }
+  }
+});
+const hasReading = computed(() => !!chosen.value?.models.some(x => x.markdown.includes("{lectura}") && picked.value.includes(x.id)));
 
 function choose(t: SlideTemplate) {
   chosen.value = t;
@@ -67,6 +103,8 @@ function choose(t: SlideTemplate) {
     preacher: "",
     points: ["", ""],
   });
+  reading.value = null;
+  readingState.value = "idle";
 }
 
 watch(open, (value) => {
@@ -97,7 +135,12 @@ const lookOf = (t: SlideTemplate, id = t.looks[0]?.id) => t.looks.find(l => l.id
 // the template's background and letters.
 const fillNow = computed<SlideFill>(() => ({
   ...fill,
+  // The passage as the Bible writes it («Efesios 2:1-10»), once read.
+  passage: reading.value?.label ?? fill.passage,
   points: fill.points.map(p => p.trim()),
+  ...(reading.value
+    ? { reading: reading.value }
+    : {}),
 }));
 const previewItems = computed<CultoItem[]>(() => {
   const t = chosen.value;
@@ -314,13 +357,27 @@ function useBlank() {
                 data-wizard-title
               />
             </UFormField>
-            <UFormField label="Pasaje">
-              <UInput
-                v-model="fill.passage"
-                class="w-full"
-                placeholder="Efesios 2:1-10"
-                data-wizard-passage
-              />
+            <UFormField label="Pasaje" help="Escríbelo o elige libro, capítulo y versículos.">
+              <div data-wizard-passage>
+                <CultoPassagePicker v-model="fill.passage" placeholder="Efesios 2:1-10" />
+              </div>
+              <p
+                v-if="hasReading && readingState !== 'idle'"
+                class="mt-1.5 flex items-center gap-1.5 text-xs"
+                :class="readingState === 'found' ? 'text-success' : 'text-muted'"
+                data-wizard-reading
+              >
+                <UIcon :name="readingState === 'loading' ? 'i-tabler-loader-2' : readingState === 'found' ? 'i-tabler-book' : 'i-tabler-book-off'" class="size-3.5 shrink-0" :class="{ 'animate-spin': readingState === 'loading' }" />
+                <template v-if="readingState === 'loading'">
+                  Buscando el pasaje…
+                </template>
+                <template v-else-if="readingState === 'found'">
+                  «Lectura» lleva el texto de {{ reading!.label }} ({{ reading!.verses.length }} {{ reading!.verses.length === 1 ? 'versículo' : 'versículos' }}).
+                </template>
+                <template v-else>
+                  Todavía no es un pasaje: «Lectura» queda para rellenar.
+                </template>
+              </p>
             </UFormField>
             <UFormField v-if="chosen.kind === 'sermon'" label="Quién predica">
               <UInput v-model="fill.preacher" class="w-full" placeholder="Pastor Juan Pérez" />

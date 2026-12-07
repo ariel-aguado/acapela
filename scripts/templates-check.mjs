@@ -469,7 +469,10 @@ try {
     await page.send("Input.insertText", { text })
   }
   await typeIn("[data-wizard-title]", "La gracia que nos alcanza")
-  await typeIn("[data-wizard-passage]", "Efesios 2:1-10")
+  await typeIn("[data-wizard-passage] input", "ef 2:1-10")
+  await page.waitFor("document.querySelector('[data-wizard-reading]')?.innerText.includes('versículos')", 15000)
+  const readingNote = await page.evaluate("document.querySelector('[data-wizard-reading]').innerText.trim()")
+  check(/Efesios 2:1-10/.test(readingNote) && /10 versículos/.test(readingNote), `«Pasaje» es el de las citas: «ef 2:1-10» se entiende y su texto va a «Lectura» (${readingNote})`)
   await typeIn("[data-wizard-point=\"0\"]", "Muertos en delitos")
   await page.evaluate("document.querySelector('[data-wizard-add-point]').click()")
   await sleep(200)
@@ -485,7 +488,7 @@ try {
   await sleep(400)
   const deckItem = (await current()).items.at(-1)
   const md = deckItem?.markdown ?? ""
-  check(deckItem?.kind === "markdown" && deckItem.title === "La gracia que nos alcanza" && deckItem.background?.kind === "gallery" && md.includes("template: predicacion") && md.includes("deck-style-title: merriweather") && md.includes("# Muertos en delitos") && md.includes("eyebrow: Punto 3") && !md.includes("Para pensar") && md.split(/\n---\n/).length > 9, "la presentación llega con el estilo elegido, el título, el pasaje y los puntos")
+  check(deckItem?.kind === "markdown" && deckItem.title === "La gracia que nos alcanza" && deckItem.background?.kind === "gallery" && md.includes("template: predicacion") && md.includes("deck-style-title: merriweather") && md.includes("# Muertos en delitos") && md.includes("eyebrow: Punto 3") && /\*\*1\*\* \S/.test(md) && md.includes("Efesios 2:1-10") && !md.includes("Para pensar") && md.split(/\n---\n/).length > 9, "la presentación llega con el estilo elegido, el título, el pasaje y los puntos")
   const pend = await page.evaluate("document.querySelector('[data-pending-list]')?.innerText ?? ''")
   check(/textos? de ejemplo/.test(pend), `lo que quedó sin rellenar está en «Por completar» (${pend.replace(/\s+/g, " ").slice(0, 90)})`)
 

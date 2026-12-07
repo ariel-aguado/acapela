@@ -65,7 +65,31 @@ export type SlideFill = {
   preacher?: string;
   /** The points' names: as many «Punto» slides as there are. */
   points?: string[];
+  /** The passage's text, read from the Bible: the «Lectura» slide's. */
+  reading?: { label: string; verses: { n: number; text: string }[] };
 };
+
+/** Lines that Markdown would read as something else stay as text. */
+function asText(text: string): string {
+  return text.replace(/^(\s*)([#>\-*+]|\d+\.)(\s)/, "$1\\$2$3").replace(/^---\s*$/, "—");
+}
+
+/**
+ * The reading slide's text (`{lectura}`): the passage as a quote (one or two
+ * verses) or with its numbered verses; without it, a text to change.
+ */
+function readingBlock(fill: SlideFill): string {
+  const verses = fill.reading?.verses.filter(v => v.text.trim()) ?? [];
+  if (!verses.length)
+    return "> [[El texto que se lee hoy, o su versículo principal.]]\n> — {pasaje}";
+  const label = asText(fill.reading!.label);
+  if (verses.length <= 2)
+    return `> ${verses.map(v => v.text.trim()).join(" ").replace(/\s+/g, " ")}\n> — ${label}`;
+  return [
+    `## ${label}`,
+    ...verses.map(v => `**${v.n}** ${asText(v.text.trim())}`),
+  ].join("\n\n");
+}
 
 // ------------------------------------------------------------ placeholders
 
@@ -82,6 +106,7 @@ export function placeholderCount(markdown: string): number {
 export function fillFields(markdown: string, fill: SlideFill, point?: { name?: string; n: number }, titleHint = "Título"): string {
   const value = (v: string | undefined, hint: string) => v?.trim() || `[[${hint}]]`;
   return markdown
+    .replace(/^\{lectura\}$/m, () => readingBlock(fill))
     .replace(/\{título\}/g, value(fill.title, titleHint))
     .replace(/\{pasaje\}/g, value(fill.passage, "Juan 3:16"))
     .replace(/\{predicador\}/g, value(fill.preacher, "Nombre de quien predica"))
@@ -236,8 +261,7 @@ eyebrow: {pasaje}
 # {título}
 
 {predicador}`),
-      m("p-lectura", "Lectura", "i-tabler-book", `> [[El texto que se lee hoy, o su versículo principal.]]
-> — {pasaje}`),
+      m("p-lectura", "Lectura", "i-tabler-book", `{lectura}`),
       m("p-punto", "Punto", "i-tabler-separator", `---
 layout: section
 eyebrow: Punto {n}
@@ -353,8 +377,7 @@ layout: two-cols
 
 - **Cuándo:** [[época]]
 - **Por qué:** [[la situación]]`),
-      m("e-lectura", "Lectura", "i-tabler-book", `> [[El pasaje que se estudia hoy.]]
-> — {pasaje}`),
+      m("e-lectura", "Lectura", "i-tabler-book", `{lectura}`),
       m("e-parte", "Parte del pasaje", "i-tabler-separator", `---
 layout: section
 eyebrow: Parte {n}
