@@ -9,7 +9,7 @@ import { setSlideMeta } from "~/utils/culto/markdown";
 // chosen in the view and changed in «Ajustes» without reading Markdown.
 // Changing one writes the text again, keeping its marks («## », «- », «> »).
 
-export type ElementKind = "eyebrow" | "heading" | "text" | "item" | "quote" | "reference" | "image" | "cover-image";
+export type ElementKind = "eyebrow" | "heading" | "text" | "item" | "quote" | "reference" | "image" | "cover-image" | "diagram" | "background";
 
 export type SlideElement = {
   /** Its kind and its place among those of its kind («item-2»): kept while it is written. */
@@ -20,9 +20,9 @@ export type SlideElement = {
   value: string;
   /** The lines of the whole text it is on (none: a key of the frontmatter). */
   lines: number[];
-  /** The mark of each line («## », «- », «> »). */
+  /** The mark of each line («## », «- », «> »; a diagram: its opening fence). */
   prefix: string;
-  /** A picture: its name (`semilla`, `media:…`). */
+  /** A picture or a background: its name (`semilla`, `media:…`, a colour); none: the presentation's. */
   ref?: string;
 };
 
@@ -86,6 +86,27 @@ export function slideElements(source: string, slide: DeckSlide): SlideElement[] 
   for (let n = slide.lines.from; n < slide.lines.to; n++) {
     const line = lines[n] ?? "";
     const trimmed = line.trim();
+    const open = /^\s*(`{3,}|~{3,})\s*mermaid\b/i.exec(line);
+    if (open && !fence) {
+      // A diagram: its code, up to its closing fence (or the slide's end).
+      const group: number[] = [n];
+      while (n + 1 < slide.lines.to) {
+        group.push(++n);
+        if ((lines[n] ?? "").trim().startsWith(open[1]!))
+          break;
+      }
+      const closed = group.length > 1 && (lines[group.at(-1)!] ?? "").trim().startsWith(open[1]!);
+      add({
+        kind: "diagram",
+        label: "Diagrama",
+        value: group.slice(1, closed
+          ? -1
+          : undefined).map(g => lines[g]!).join("\n"),
+        lines: group,
+        prefix: line,
+      });
+      continue;
+    }
     if (/^\s*(?:`{3,}|~{3,})/.test(line)) {
       fence = !fence;
       continue;
@@ -182,6 +203,20 @@ export function slideElements(source: string, slide: DeckSlide): SlideElement[] 
       prefix: "",
     });
   }
+  // Under everything, as Canva's last layer: its background (its own or the presentation's).
+  const background = slide.meta.background;
+  add({
+    kind: "background",
+    label: "Fondo",
+    value: "",
+    lines: [],
+    prefix: "",
+    ...(typeof background === "string" && background.trim()
+      ? {
+          ref: background.trim().replace(/^["']|["']$/g, ""),
+        }
+      : {}),
+  });
   return out;
 }
 
@@ -198,9 +233,20 @@ export function setElement(source: string, slide: DeckSlide, el: SlideElement, v
     return setSlideMeta(source, slide.index, "eyebrow", words.replace(/\n/g, " "));
   if (el.kind === "cover-image")
     return setSlideMeta(source, slide.index, "image", value || null);
+  if (el.kind === "background")
+    return setSlideMeta(source, slide.index, "background", value || null);
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   let written: string[];
-  if (el.kind === "image") {
+  if (el.kind === "diagram") {
+    // Its code as written (blank lines too), between its fences.
+    const fence = /^\s*(`{3,}|~{3,})/.exec(el.prefix)?.[1] ?? "```";
+    written = [
+      el.prefix,
+      ...value.replace(/\r\n?/g, "\n").split("\n"),
+      fence,
+    ];
+  }
+  else if (el.kind === "image") {
     written = [`![](${value})`];
   }
   else if (el.kind === "quote" || el.kind === "text") {
@@ -216,10 +262,9 @@ export function setElement(source: string, slide: DeckSlide, el: SlideElement, v
 
 /** The text without an element (a point, a picture, a paragraph…). */
 export function removeElement(source: string, slide: DeckSlide, el: SlideElement): string {
-  if (el.kind === "eyebrow" || el.kind === "cover-image") {
-    return setSlideMeta(source, slide.index, el.kind === "eyebrow"
-      ? "eyebrow"
-      : "image", null);
+  if (el.kind === "eyebrow" || el.kind === "cover-image" || el.kind === "background") {
+    const key = { "eyebrow": "eyebrow", "cover-image": "image", "background": "background" } as const;
+    return setSlideMeta(source, slide.index, key[el.kind], null);
   }
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   lines.splice(el.lines[0]!, el.lines.length);
@@ -249,6 +294,15 @@ export function onlyPlaceholder(value: string): string | null {
  */
 export function elementAt(target: HTMLElement, elements: SlideElement[], layout: string): SlideElement | undefined {
   const of = (kind: ElementKind) => elements.filter(e => e.kind === kind);
+  // A diagram: by its place among the slide's diagrams (drawn, or with its error).
+  const diagram = target.closest<HTMLElement>(".md-diagram, .md-diagram-error");
+  if (diagram) {
+    const host = diagram.closest(".page-host") ?? diagram.ownerDocument;
+    const n = [
+      ...host.querySelectorAll(".md-diagram, .md-diagram-error"),
+    ].indexOf(diagram);
+    return of("diagram")[n];
+  }
   if (target.closest(".page-eyebrow"))
     return of("eyebrow")[0];
   const img = target.closest<HTMLImageElement>("img");
@@ -280,7 +334,7 @@ export function elementAt(target: HTMLElement, elements: SlideElement[], layout:
     return of("reference")[0] ?? byText(of("text")) ?? of("text")[0];
   if (target.closest("li"))
     return byText(of("item"));
-  return byText(elements.filter(e => e.kind !== "eyebrow" && e.kind !== "image" && e.kind !== "cover-image"));
+  return byText(elements.filter(e => e.kind !== "eyebrow" && e.kind !== "image" && e.kind !== "cover-image" && e.kind !== "diagram" && e.kind !== "background"));
 }
 
 /** The line of «Letras» an element is drawn with. */

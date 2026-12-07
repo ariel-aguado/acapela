@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import type { DeckSlide } from "~/utils/culto/markdown";
 import type { SlideElement } from "~/utils/culto/slide-elements";
+import type { Background } from "~~/lib/culto";
 
 import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
+import { backgroundValue, slideBackground } from "~/utils/culto/markdown";
 import { addItemAfter, onlyPlaceholder, plainOf, removeElement, setElement, slideElements } from "~/utils/culto/slide-elements";
 
 // «Ajustes», first: the elements of the chosen slide (as Canva's layers),
 // each one chosen here or touching it in the view; the chosen one with its
 // field: its words (a title, a paragraph, a point, a quote, its reference,
 // the tag over the title), or its picture (another of the gallery, a photo
-// of one's own, or none). What it says is changed without reading Markdown.
+// of one's own, or none), a diagram's code, or the slide's background (under
+// everything, as Canva's last layer). What it says is changed without
+// reading Markdown.
 const props = defineProps<{
   slide: DeckSlide;
+  /** The element's background, which a slide without its own has. */
+  inherited?: Background;
 }>();
 const text = defineModel<string>({ required: true });
 const selected = defineModel<string | null>("selected", { required: true });
@@ -28,12 +34,24 @@ const ICONS: Record<SlideElement["kind"], string> = {
   "reference": "i-tabler-book",
   "image": "i-tabler-photo",
   "cover-image": "i-tabler-photo",
+  "diagram": "i-tabler-chart-dots-3",
+  "background": "i-tabler-background",
 };
 const isPicture = (e: SlideElement) => e.kind === "image" || e.kind === "cover-image";
-const multiline = (e: SlideElement) => e.kind === "text" || e.kind === "quote";
+const multiline = (e: SlideElement) => e.kind === "text" || e.kind === "quote" || e.kind === "diagram";
 /** What a chip shows of it: its first words. */
 function glimpse(e: SlideElement): string {
-  if (isPicture(e)) {
+  if (e.kind === "background") {
+    if (!e.ref)
+      return "El de la presentación";
+    if (e.ref.startsWith("#"))
+      return e.ref;
+    if (e.ref === "acapela")
+      return "Acapela";
+  }
+  if (e.kind === "diagram")
+    return e.value.trim().split("\n")[0]!.trim().slice(0, 28);
+  if (isPicture(e) || e.kind === "background") {
     return galleryByName(e.ref ?? "")?.label ?? (e.ref?.startsWith("media:")
       ? "Foto propia"
       : e.ref ?? "");
@@ -43,16 +61,18 @@ function glimpse(e: SlideElement): string {
 const toChange = (e: SlideElement) => e.value.includes("[[");
 
 /** The field: a text that is only a text to change shows empty, with it as the hint. */
-const hint = computed(() => current.value
+const hint = computed(() => current.value && current.value.kind !== "diagram"
   ? onlyPlaceholder(current.value.value)
   : null);
 const field = computed({
-  get: () => current.value && !hint.value
+  get: () => current.value && (!hint.value || current.value.kind === "diagram")
     ? current.value.value
     : "",
   set: (value: string) => {
     const el = current.value;
-    if (el)
+    if (el?.kind === "diagram")
+      text.value = setElement(text.value, props.slide, el, value);
+    else if (el)
       text.value = setElement(text.value, props.slide, el, value, hint.value ?? el.label);
   },
 });
@@ -89,6 +109,23 @@ const thumb = computed(() => {
   return g
     ? galleryThumb(g.id)
     : null;
+});
+
+// The background: as in «Fondo», its own or the presentation's.
+const background = computed({
+  get: () => slideBackground(props.slide.meta.background),
+  set: (value: Background | undefined) => {
+    const el = elements.value.find(e => e.kind === "background");
+    if (!el)
+      return;
+    const written = value
+      ? backgroundValue(value)
+      : "";
+    // «#» starts a comment in YAML: the colour goes in quotes.
+    text.value = setElement(text.value, props.slide, el, written.startsWith("#")
+      ? `"${written}"`
+      : written);
+  },
 });
 
 watch(selected, (id) => {
@@ -137,6 +174,7 @@ watch(selected, (id) => {
         <b>{{ current.label }}</b>
         <span v-if="toChange(current)" class="mel-badge">Por cambiar</span>
         <UButton
+          v-if="current.kind !== 'background'"
           color="neutral"
           variant="ghost"
           size="xs"
@@ -151,7 +189,16 @@ watch(selected, (id) => {
         />
       </div>
 
-      <template v-if="isPicture(current)">
+      <template v-if="current.kind === 'background'">
+        <CultoBackgroundPicker
+          v-model="background"
+          inherit
+          :inherited="inherited"
+          inherited-note="El de toda la presentación. Se cambia en «Presentación», más abajo."
+          data-element-background
+        />
+      </template>
+      <template v-else-if="isPicture(current)">
         <div class="mel-picture">
           <img
             v-if="thumb"
@@ -177,8 +224,9 @@ watch(selected, (id) => {
         <UTextarea
           v-if="multiline(current)"
           v-model="field"
-          :rows="3"
+          :rows="current.kind === 'diagram' ? 6 : 3"
           autoresize
+          :class="{ 'mel-code': current.kind === 'diagram' }"
           :maxrows="10"
           class="w-full"
           :placeholder="hint ?? ''"
@@ -194,7 +242,10 @@ watch(selected, (id) => {
           data-element-field
         />
         <p class="mel-note">
-          <template v-if="hint">
+          <template v-if="current.kind === 'diagram'">
+            Su código en Mermaid (<code>flowchart LR</code>, <code>A --> B</code>…): se dibuja al momento con los colores de la iglesia.
+          </template>
+          <template v-else-if="hint">
             Escribe encima: «{{ hint }}» es un texto de ejemplo.
           </template>
           <template v-else>
@@ -329,6 +380,10 @@ watch(selected, (id) => {
 .mel-picture-name {
   font-size: 13px;
   font-weight: 600;
+}
+.mel-code :deep(textarea) {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
 }
 .mel-note code {
   font-size: 11px;

@@ -989,7 +989,7 @@ function viewLayout() {
     ? viewScreens.value[0].screen.layout
     : "");
 }
-const PICKABLE = ".page-eyebrow, .page-title, .page-reference, .page-body li, .page-body p, .page-body img, .page-body h1, .page-body h2, .page-body h3, .page-body h4, .page-body blockquote";
+const PICKABLE = ".page-eyebrow, .page-title, .page-reference, .page-body li, .page-body p, .page-body img, .page-body h1, .page-body h2, .page-body h3, .page-body h4, .page-body blockquote, .page-body .md-diagram";
 /** The chosen element, outlined in the view (found again after each change). */
 function markSelected() {
   const stages = document.querySelectorAll<HTMLElement>(".me-stage");
@@ -998,6 +998,11 @@ function markSelected() {
       old.classList.remove("me-sel");
     if (!selectedElement.value)
       continue;
+    // The background: the whole view, outlined inside.
+    if (selectedElement.value.startsWith("background-")) {
+      stage.querySelector(".projection-frame")?.classList.add("me-sel");
+      continue;
+    }
     const layout = viewLayout();
     for (const node of stage.querySelectorAll<HTMLElement>(PICKABLE)) {
       if (node.parentElement?.closest(".me-sel"))
@@ -1035,13 +1040,19 @@ function onPick(e: MouseEvent) {
     ? elementAt(target, elements.value, layout)
     : undefined;
   const hit = LINE_OF.find(([selector]) => target.closest(selector));
-  if (!el && !hit)
+  // Not a thing on it, nor one of its lines: what is under them, its background.
+  const background = !el && (!hit || (hit[1] === "body" && !target.closest(PICKABLE)))
+    ? elements.value.find(e => e.kind === "background")
+    : undefined;
+  if (!el && !hit && !background)
     return;
-  selectedElement.value = el?.id ?? null;
+  selectedElement.value = (el ?? background)?.id ?? null;
   const line = el
     ? letterLineOf(el, layout)
-    : hit![1];
-  if (letterLines.value.includes(line))
+    : background
+      ? null
+      : hit![1];
+  if (line && letterLines.value.includes(line))
     letterLine.value = line;
   if (!settingsOpen.value)
     openSettings();
@@ -1326,7 +1337,7 @@ function doneWriting() {
             <template v-if="viewScreens.length > 1">
               Su texto no cabe en una pantalla: sigue en {{ viewScreens.length }}.
             </template>
-            Toca un elemento (el título, un texto, una imagen…) para cambiarlo en «Ajustes».
+            Toca un elemento (el título, un texto, una imagen, un diagrama, o el fondo donde no hay nada) para cambiarlo en «Ajustes».
           </p>
         </template>
         <div v-else class="me-empty">
@@ -1509,6 +1520,7 @@ function doneWriting() {
               v-model:selected="selectedElement"
               :model-value="text"
               :slide="slide"
+              :inherited="inherited"
               @update:model-value="onElementText"
             />
             <CultoMarkdownSlide
@@ -1971,7 +1983,8 @@ function doneWriting() {
     .page-body img,
     .page-body h1,
     .page-body h2,
-    .page-body h3
+    .page-body h3,
+    .page-body .md-diagram
   ):hover {
   /* In the projector's pixels: the view draws it smaller. */
   outline: 5px dashed color-mix(in oklab, var(--ui-primary) 75%, transparent);
@@ -1981,6 +1994,19 @@ function doneWriting() {
 .me-stage .me-sel.me-sel:hover {
   outline: 8px solid var(--ui-primary);
   outline-offset: 10px;
+}
+/* The background: the whole view, outlined inside (in the screen's pixels). */
+.me-stage .projection-frame.me-sel.me-sel {
+  outline: none;
+}
+.me-stage .projection-frame.me-sel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--ui-primary);
 }
 /* A picture's column clips what goes out of it: its outline, inside. */
 .me-stage img:hover,
