@@ -853,10 +853,13 @@ function placeNotice(kind: NoticeKind, target: Target) {
   placeInSection(item, "notices", "Anuncios", target);
 }
 
+const NOTICE_TINTS: Record<string, string> = { event: "rose", prayer: "sky", birthdays: "pink" };
 function noticeItems(target: Target) {
   return NOTICE_TEMPLATES.map(t => ({
     label: t.label,
     icon: t.icon,
+    tint: NOTICE_TINTS[t.kind] ?? "pink",
+    description: t.description,
     onSelect: () => placeNotice(t.kind, target),
   }));
 }
@@ -899,10 +902,23 @@ const slidesMenu = [
   ],
 ];
 
+/** Each kind's colour in «Añadir»'s grid (components/culto/add-grid.vue). */
+const MOMENT_TINTS: Record<string, string> = {
+  welcome: "amber",
+  prayer: "sky",
+  supper: "wine",
+  offering: "lime",
+  sermon: "blue",
+  notices: "pink",
+  farewell: "teal",
+  other: "gray",
+};
+
 function templateItems(target: Target) {
-  const screens = SCREEN_TEMPLATES.map(t => ({
+  const screens: { label: string; icon: string; tint: string; description?: string; onSelect: () => void }[] = SCREEN_TEMPLATES.map(t => ({
     label: t.label,
     icon: itemLook({ ...t.item, id: "" }).icon,
+    tint: MOMENT_TINTS[t.item.moment ?? "other"] ?? "gray",
     // The central moments come as a section, ready for their passages.
     onSelect: () => SECTION_MOMENTS.has(t.item.moment ?? "other")
       ? placeSection(t.label, t.item, target)
@@ -913,42 +929,60 @@ function templateItems(target: Target) {
   screens.splice(at, 0, {
     label: "Himnos",
     icon: "i-tabler-music",
+    tint: "violet",
+    description: "Una sección de himnos: se elige el primero",
     onSelect: () => pickHymnSectionFor(target),
   });
   return screens;
 }
 
-/** The same menu wherever something is added. */
+/** Hymn, passage and slides: what a service has most. */
+function basicTiles(target: Target) {
+  return [
+    {
+      label: "Himno",
+      icon: "i-tabler-music",
+      tint: "violet",
+      onSelect: () => pickHymnFor(target),
+    },
+    {
+      label: "Cita bíblica",
+      icon: "i-tabler-book",
+      tint: "aqua",
+      onSelect: () => place(culto.newReading("", bible.currentId), target),
+    },
+    {
+      label: "Escribir diapositivas",
+      icon: "i-tabler-markdown",
+      tint: "indigo",
+      description: "Diapositivas escritas aquí, en Markdown",
+      onSelect: () => writeSlidesFor(target),
+    },
+    {
+      label: "Subir diapositivas",
+      icon: "i-tabler-file-upload",
+      tint: "orange",
+      description: "Diapositivas desde un archivo: PDF, imágenes, .md o .zip",
+      onSelect: () => pickSlidesFor(target),
+    },
+  ];
+}
+
+/** The same grid wherever something is added. */
 function addMenu(target: Target) {
   return [
     [
-      {
-        label: "Himno",
-        icon: "i-tabler-music",
-        onSelect: () => pickHymnFor(target),
-      },
-      {
-        label: "Cita bíblica",
-        icon: "i-tabler-book",
-        onSelect: () => place(culto.newReading("", bible.currentId), target),
-      },
-      {
-        label: "Diapositivas en Markdown",
-        icon: "i-tabler-markdown",
-        onSelect: () => writeSlidesFor(target),
-      },
-      {
-        label: "Diapositivas (PDF, imágenes, .md o .zip)",
-        icon: "i-tabler-slideshow",
-        onSelect: () => pickSlidesFor(target),
-      },
+      { label: "Lo más usado", type: "label" as const },
+      ...basicTiles(target),
     ],
     [
       { label: "Pantalla", type: "label" as const },
       ...templateItems(target),
       {
-        label: "Pantalla en blanco",
+        label: "En blanco",
         icon: "i-tabler-file",
+        tint: "gray",
+        description: "Una pantalla en blanco",
         onSelect: () => place(culto.newScreen(), target),
       },
     ],
@@ -971,8 +1005,10 @@ const screenMenu = [
   ],
   [
     {
-      label: "Pantalla en blanco",
+      label: "En blanco",
       icon: "i-tabler-file",
+      tint: "gray",
+      description: "Una pantalla en blanco",
       onSelect: () => place(culto.newScreen(), null),
     },
   ],
@@ -1157,7 +1193,7 @@ function sectionMenu(section: CultoSection) {
   const notices = section.moment === "notices"
     ? [
         [
-          { label: "Plantillas de anuncios", type: "label" as const },
+          { label: "Anuncios", type: "label" as const },
           ...noticeItems(target),
         ],
       ]
@@ -1168,32 +1204,14 @@ function sectionMenu(section: CultoSection) {
       {
         label: "Pantalla",
         icon: "i-tabler-presentation",
+        tint: MOMENT_TINTS[screenMomentOf(section.moment)] ?? "gray",
         onSelect: () => place(culto.newScreen(undefined, {
           moment: screenMomentOf(section.moment),
           layout: "title",
           eyebrow: section.title,
         }), target),
       },
-      {
-        label: "Cita bíblica",
-        icon: "i-tabler-book",
-        onSelect: () => place(culto.newReading("", bible.currentId), target),
-      },
-      {
-        label: "Himno",
-        icon: "i-tabler-music",
-        onSelect: () => pickHymnFor(target),
-      },
-      {
-        label: "Diapositivas en Markdown",
-        icon: "i-tabler-markdown",
-        onSelect: () => writeSlidesFor(target),
-      },
-      {
-        label: "Diapositivas (PDF, imágenes, .md o .zip)",
-        icon: "i-tabler-slideshow",
-        onSelect: () => pickSlidesFor(target),
-      },
+      ...basicTiles(target),
     ],
   ];
 }
@@ -1770,7 +1788,7 @@ const barMenu = computed(() => {
                     />
                   </li>
                 </VueDraggable>
-                <UDropdownMenu :items="sectionMenu(block.section)">
+                <CultoAddGrid :items="sectionMenu(block.section)" :label="`Añadir a ${block.section.title}`" :content="{ align: 'start' }">
                   <UButton
                     color="neutral"
                     variant="ghost"
@@ -1782,7 +1800,7 @@ const barMenu = computed(() => {
                     :aria-label="`Añadir a ${block.section.title}`"
                     :title="orderCompact ? `Añadir a ${block.section.title}` : undefined"
                   />
-                </UDropdownMenu>
+                </CultoAddGrid>
               </section>
             </li>
           </VueDraggable>
@@ -1792,7 +1810,7 @@ const barMenu = computed(() => {
           <template #footer>
             <!-- Shrunk, everything that can be added in one menu. -->
             <div v-if="orderCompact" class="flex" data-guia="culto-agregar">
-              <UDropdownMenu :items="addMenu(null)" :content="{ side: 'right', align: 'end' }">
+              <CultoAddGrid :items="addMenu(null)" label="Agregar al final del orden" :content="{ side: 'right', align: 'end' }">
                 <UButton
                   color="neutral"
                   variant="soft"
@@ -1805,7 +1823,7 @@ const barMenu = computed(() => {
                   :title="importing || 'Agregar al final del orden'"
                   data-add-options
                 />
-              </UDropdownMenu>
+              </CultoAddGrid>
             </div>
             <div v-else class="flex flex-col gap-2" data-guia="culto-agregar">
               <span class="text-xs font-bold text-muted">Agregar</span>
@@ -1824,7 +1842,7 @@ const barMenu = computed(() => {
                   label="Lectura"
                   @click="addReading"
                 />
-                <UDropdownMenu :items="screenMenu">
+                <CultoAddGrid :items="screenMenu" label="Agregar una pantalla" :content="{ align: 'start' }">
                   <UButton
                     color="neutral"
                     variant="outline"
@@ -1832,7 +1850,7 @@ const barMenu = computed(() => {
                     label="Pantalla"
                     trailing-icon="i-tabler-chevron-down"
                   />
-                </UDropdownMenu>
+                </CultoAddGrid>
                 <UDropdownMenu :items="slidesMenu">
                   <UButton
                     color="neutral"

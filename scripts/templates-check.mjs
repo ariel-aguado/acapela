@@ -200,6 +200,34 @@ try {
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
 
+  // «Añadir» on the strip: a floating grid of big tiles, not a list.
+  await page.waitFor("document.querySelector('[data-strip-add]')", 10000)
+  await page.evaluate("document.querySelector('[data-strip-add]').click()")
+  await page.waitFor("document.querySelector('[data-add-grid] [data-add-tile]')", 5000)
+  await shot(page, "0-anadir")
+  const addGrid = await page.evaluate(`(() => {
+    const tiles = [...document.querySelectorAll('[data-add-grid] [data-add-tile]')]
+    const heads = [...document.querySelectorAll('[data-add-grid] h3')].map(h => h.innerText.trim().toLowerCase())
+    const rows = new Set(tiles.slice(0, 4).map(t => Math.round(t.getBoundingClientRect().top)))
+    return { names: tiles.map(t => t.innerText.trim()), heads, rows: rows.size, icons: tiles.filter(t => t.querySelector('.bg-linear-to-br .iconify, .bg-linear-to-br svg, .bg-linear-to-br span')).length, menu: !!document.querySelector('[role=menuitem]') }
+  })()`)
+  check(addGrid.names.includes("Himno") && addGrid.names.includes("Cita bíblica") && addGrid.names.includes("Bienvenida") && addGrid.names.includes("En blanco") && addGrid.rows === 1 && !addGrid.menu, `«Añadir» de la tira abre una grilla de tarjetas, no un menú (${addGrid.names.length}: ${addGrid.names.slice(0, 5).join(" · ")}…)`)
+  check(addGrid.heads.includes("pantalla") && addGrid.heads.includes("anuncio") && addGrid.icons === addGrid.names.length, `con sus grupos y un ícono de color en cada tarjeta (${addGrid.heads.join(" · ")})`)
+  // The arrows move between the tiles; Enter chooses.
+  await page.evaluate("document.querySelector('[data-add-grid] [data-add-tile]').focus()")
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  const focused = await page.evaluate("document.activeElement?.innerText.trim()")
+  check(focused === "Cita bíblica", `las flechas van de una tarjeta a otra (${focused})`)
+  const count = (await current()).items.length
+  await page.evaluate("document.activeElement.click()")
+  await page.waitFor(`!document.querySelector('[data-add-grid]')`, 5000)
+  await sleep(300)
+  const added = (await current()).items
+  check(added.length === count + 1 && added.at(-1).kind === "reading", `elegir «Cita bíblica» la agrega al final y cierra la grilla (${added.at(-1)?.kind})`)
+  await page.evaluate(`(() => { const c = JSON.parse(localStorage.getItem('cultos')); c.find(x => x.id === 'antes').items.pop(); localStorage.setItem('cultos', JSON.stringify(c)) })()`)
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
+
   // The gallery.
   await menu(page, "Nuevo culto")
   await page.waitFor("document.querySelector('[data-new-gallery]')", 10000)
