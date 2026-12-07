@@ -6,6 +6,7 @@ import type { Background } from "~~/lib/culto";
 import { markdownDownload, talksFromFiles } from "~/utils/culto/import-slides";
 import { hasOwnLineStyle } from "~/utils/culto/line-style";
 import { appendToSlide, backgroundValue, pageLines, parseDeck, setSlideMeta, slideAtLine, slidePage } from "~/utils/culto/markdown";
+import { elementAt, letterLineOf, slideElements } from "~/utils/culto/slide-elements";
 import { PLACEHOLDER, placeholderCount } from "~/utils/culto/slide-templates";
 
 // The slides in Markdown, in one screen of three parts (the same as
@@ -961,6 +962,65 @@ const drawerStyle = computed(() => phone.value || !textRect.value
       height: `${textRect.value.height}px`,
     });
 
+// Each element of the slide (its tag, title, a paragraph, a point, a quote,
+// a picture) is chosen by touching it in the view, as in Canva: it is
+// marked there and «Ajustes» opens with its field (markdown-element.vue);
+// «Letras» goes to the line it is drawn with.
+const selectedElement = ref<string | null>(null);
+/**
+ * An element changed in «Ajustes»: the text is written anew, which would
+ * take its cursor to the end (and choose the last slide); it stays at the
+ * start of the slide being changed.
+ */
+function onElementText(value: string) {
+  const index = slideIndex.value;
+  text.value = value;
+  nextTick(() => {
+    if (deck.value.slides.some(s => s.index === index))
+      goToSlide(index, false);
+  });
+}
+const elements = computed(() => slide.value
+  ? slideElements(text.value, slide.value)
+  : []);
+watch(slideIndex, () => (selectedElement.value = null));
+function viewLayout() {
+  return String(viewScreens.value[0]?.screen && "layout" in viewScreens.value[0].screen
+    ? viewScreens.value[0].screen.layout
+    : "");
+}
+const PICKABLE = ".page-eyebrow, .page-title, .page-reference, .page-body li, .page-body p, .page-body img, .page-body h1, .page-body h2, .page-body h3, .page-body h4, .page-body blockquote";
+/** The chosen element, outlined in the view (found again after each change). */
+function markSelected() {
+  const stages = document.querySelectorAll<HTMLElement>(".me-stage");
+  for (const stage of stages) {
+    for (const old of stage.querySelectorAll(".me-sel"))
+      old.classList.remove("me-sel");
+    if (!selectedElement.value)
+      continue;
+    const layout = viewLayout();
+    for (const node of stage.querySelectorAll<HTMLElement>(PICKABLE)) {
+      if (node.parentElement?.closest(".me-sel"))
+        continue;
+      if (elementAt(node, elements.value, layout)?.id === selectedElement.value)
+        node.classList.add("me-sel");
+    }
+  }
+}
+let markFrame = 0;
+function scheduleMark() {
+  cancelAnimationFrame(markFrame);
+  markFrame = requestAnimationFrame(markSelected);
+}
+watch([selectedElement, viewScreens, elements], () => nextTick(scheduleMark), { flush: "post" });
+// The view is drawn again on its own (fitting, pictures): marked again then.
+const viewBox = useTemplateRef<HTMLElement>("viewBox");
+useMutationObserver(viewBox, (records) => {
+  if (records.some(r => r.type === "childList" || r.type === "characterData"))
+    scheduleMark();
+}, { childList: true, subtree: true, characterData: true });
+onBeforeUnmount(() => cancelAnimationFrame(markFrame));
+
 // A line touched in the view chooses it in «Letras» (and opens «Ajustes»).
 const LINE_OF: [string, StyleLine][] = [
   [".page-eyebrow", "eyebrow"],
@@ -970,10 +1030,19 @@ const LINE_OF: [string, StyleLine][] = [
 ];
 function onPick(e: MouseEvent) {
   const target = e.target as HTMLElement;
+  const layout = viewLayout();
+  const el = target.closest(PICKABLE)
+    ? elementAt(target, elements.value, layout)
+    : undefined;
   const hit = LINE_OF.find(([selector]) => target.closest(selector));
-  if (!hit)
+  if (!el && !hit)
     return;
-  letterLine.value = hit[1];
+  selectedElement.value = el?.id ?? null;
+  const line = el
+    ? letterLineOf(el, layout)
+    : hit![1];
+  if (letterLines.value.includes(line))
+    letterLine.value = line;
   if (!settingsOpen.value)
     openSettings();
 }
@@ -1181,6 +1250,7 @@ function doneWriting() {
       </div>
 
       <div
+        ref="viewBox"
         v-scroll-fade
         class="me-view"
         role="region"
@@ -1209,7 +1279,7 @@ function doneWriting() {
             v-for="(s, i) in viewScreens"
             :key="s.key"
             class="me-stage"
-            :data-pick="letterLine"
+            :data-pick="settingsOpen && !selectedElement ? letterLine : undefined"
             data-markdown-preview
             @pointerdown="onStageDown"
             @pointerup="onStageUp"
@@ -1256,7 +1326,7 @@ function doneWriting() {
             <template v-if="viewScreens.length > 1">
               Su texto no cabe en una pantalla: sigue en {{ viewScreens.length }}.
             </template>
-            Toca una línea (título, texto…) para cambiar sus letras.
+            Toca un elemento (el título, un texto, una imagen…) para cambiarlo en «Ajustes».
           </p>
         </template>
         <div v-else class="me-empty">
@@ -1435,6 +1505,12 @@ function doneWriting() {
         </header>
         <div v-scroll-fade class="me-drawer-body">
           <template v-if="slide">
+            <CultoMarkdownElement
+              v-model:selected="selectedElement"
+              :model-value="text"
+              :slide="slide"
+              @update:model-value="onElementText"
+            />
             <CultoMarkdownSlide
               v-model="text"
               :index="slide.index"
@@ -1868,6 +1944,49 @@ function doneWriting() {
   right: 3px;
   color: #fff;
 }
+/* The view's elements: each one can be touched; the chosen one, outlined. */
+.me-stage
+  :is(
+    .page-eyebrow,
+    .page-title,
+    .page-reference,
+    .page-body li,
+    .page-body p,
+    .page-body img,
+    .page-body h1,
+    .page-body h2,
+    .page-body h3,
+    .page-body blockquote
+  ) {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.me-stage
+  :is(
+    .page-eyebrow,
+    .page-title,
+    .page-reference,
+    .page-body li,
+    .page-body > * > p,
+    .page-body img,
+    .page-body h1,
+    .page-body h2,
+    .page-body h3
+  ):hover {
+  /* In the projector's pixels: the view draws it smaller. */
+  outline: 5px dashed color-mix(in oklab, var(--ui-primary) 75%, transparent);
+  outline-offset: 10px;
+}
+.me-stage .me-sel.me-sel,
+.me-stage .me-sel.me-sel:hover {
+  outline: 8px solid var(--ui-primary);
+  outline-offset: 10px;
+}
+/* A picture's column clips what goes out of it: its outline, inside. */
+.me-stage img:hover,
+.me-stage img.me-sel.me-sel {
+  outline-offset: -8px;
+}
 /* Texts to change on a slide: how many, in the warning colour. */
 .me-to-change {
   position: absolute;
@@ -1978,9 +2097,6 @@ function doneWriting() {
   border-radius: 8px;
   outline: 5px dashed transparent;
   outline-offset: 14px;
-}
-.me-stage :is(.page-eyebrow, .page-title, .page-reference, .page-body):hover {
-  outline-color: rgb(255 255 255 / 0.35);
 }
 .me-stage[data-pick="eyebrow"] .page-eyebrow,
 .me-stage[data-pick="title"] .page-title,
