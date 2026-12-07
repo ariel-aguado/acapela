@@ -16,12 +16,17 @@ export type MarkdownEdit = {
 };
 
 export type MarkdownTool
-  = | "bold" | "italic" | "strike"
+  = | "bold" | "italic" | "strike" | "highlight"
     | "title" | "bigTitle" | "subtitle"
     | "bulletList" | "numberedList" | "quote"
     | "clicks" | "note" | "columns" | "slide";
 
-const MARKS: Partial<Record<MarkdownTool, string>> = { bold: "**", italic: "*", strike: "~~" };
+const MARKS: Partial<Record<MarkdownTool, string>> = {
+  bold: "**",
+  italic: "*",
+  strike: "~~",
+  highlight: "==",
+};
 const HEADINGS: Partial<Record<MarkdownTool, string>> = { bigTitle: "# ", title: "## ", subtitle: "### " };
 const PREFIX = /^(?:#{1,6} |[-*+] |\d+[.)] |> ?)/;
 
@@ -41,7 +46,7 @@ function lineSpan(value: string, start: number, end: number): [number, number] {
   ];
 }
 
-/** **negrita**, *cursiva* o ~~tachado~~ (otra vez: se quita). */
+/** **negrita**, *cursiva*, ~~tachado~~ o ==resaltado== (otra vez: se quita). */
 function wrap(value: string, start: number, end: number, mark: string): MarkdownEdit {
   const n = mark.length;
   const before = value.slice(start - n, start);
@@ -206,12 +211,17 @@ export function markdownActive(value: string, start: number, tool: MarkdownTool)
 /** Las herramientas, por modo: la Ligera y la Avanzada (como la barra de los talleres). */
 export const MARKDOWN_TOOLS: { light: MarkdownTool[][]; advanced: MarkdownTool[][] } = {
   light: [
-    ["title", "bold", "italic"],
+    ["title", "bold", "italic", "highlight"],
     ["bulletList", "numberedList", "quote"],
   ],
   advanced: [
     ["bigTitle", "title", "subtitle"],
-    ["bold", "italic", "strike"],
+    [
+      "bold",
+      "italic",
+      "strike",
+      "highlight",
+    ],
     ["bulletList", "numberedList", "quote"],
     ["clicks", "note", "columns", "slide"],
   ],
@@ -221,6 +231,7 @@ export const MARKDOWN_TOOL_LABELS: Record<MarkdownTool, string> = {
   bold: "Negrita",
   italic: "Cursiva",
   strike: "Tachado",
+  highlight: "Resaltar con marcador",
   title: "Título",
   bigTitle: "Título grande",
   subtitle: "Subtítulo",

@@ -2,7 +2,9 @@ import type { Token, Tokens } from "marked";
 
 import { Marked } from "marked";
 
-import type { Background, ScreenLayout, TextAlign } from "~~/lib/culto";
+import type { Background, RevealKind, ScreenLayout, TextAlign } from "~~/lib/culto";
+
+import { REVEAL_KINDS } from "~~/lib/culto";
 
 import type { LineStyle, StyleLine } from "./line-style";
 import type { PageItem } from "./paginate";
@@ -90,6 +92,10 @@ const META_KEYS = new Set([
   // goes with (the lectern, see use-atril.ts).
   "sermon",
   "atril",
+  // How what comes with a click appears (REVEAL_LABELS): this slide's, or
+  // the whole talk's in the headmatter.
+  "animate",
+  "deck-animate",
   // The letters of each line (line-style.ts).
   ...STYLE_KEYS,
 ].map(k => k.toLowerCase()));
@@ -358,9 +364,69 @@ function stripTags(html: string): string {
  * (a program shared by link): raw HTML is only its text, links are only their text
  * and images are only those on the web (https).
  */
+/**
+ * Words that stand out, in Markdown that other editors also read:
+ * ==resaltado== (a marker's stroke, as in Obsidian) and [palabra]{.dorado}
+ * (a colour of the projection's five, as Slidev's MDC writes a class).
+ */
+const SPAN_COLORS: Record<string, string> = {
+  light: "light",
+  claro: "light",
+  accent: "accent",
+  acento: "accent",
+  gold: "gold",
+  dorado: "gold",
+  soft: "soft",
+  suave: "soft",
+  sky: "sky",
+  celeste: "sky",
+};
+
 const md = new Marked({
   gfm: true,
   breaks: true,
+  extensions: [
+    {
+      name: "mark",
+      level: "inline",
+      start: (src: string) => src.indexOf("=="),
+      tokenizer(src: string) {
+        const m = /^==(?=\S)([^=\n]*?\S)==/.exec(src);
+        return m
+          ? {
+              type: "mark",
+              raw: m[0],
+              text: m[1]!,
+              tokens: this.lexer.inlineTokens(m[1]!),
+            }
+          : undefined;
+      },
+      renderer(token) {
+        return `<mark class="md-mark">${this.parser.parseInline(token.tokens ?? [])}</mark>`;
+      },
+    },
+    {
+      name: "colorSpan",
+      level: "inline",
+      start: (src: string) => src.indexOf("["),
+      tokenizer(src: string) {
+        const m = /^\[([^\]\n]+)\]\{\.([\w-]+)\}/.exec(src);
+        const color = m && SPAN_COLORS[m[2]!.toLowerCase()];
+        return m && color
+          ? {
+              type: "colorSpan",
+              raw: m[0],
+              color,
+              text: m[1]!,
+              tokens: this.lexer.inlineTokens(m[1]!),
+            }
+          : undefined;
+      },
+      renderer(token) {
+        return `<span class="md-c md-c-${token.color as string}">${this.parser.parseInline(token.tokens ?? [])}</span>`;
+      },
+    },
+  ],
   renderer: {
     // Raw HTML: only its text (<v-click> and the like wrap Markdown that is kept).
     html(token) {
@@ -445,6 +511,8 @@ export type SlidePage = {
   align?: TextAlign;
   /** Where the title of a text slide goes (`heading:`): top, at the top on the left; middle, together with the text in the middle. None: at the top, with the text's alignment. */
   heading?: HeadingPlace;
+  /** How what comes with a click appears (`animate:`, over the deck's `deck-animate:`). */
+  animate?: RevealKind;
   /** Font, colour and size of some of its lines (`style-title:`, over the deck's `deck-style-title:`). */
   styles?: Partial<Record<StyleLine, LineStyle>>;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
@@ -525,6 +593,16 @@ export function slideBackground(value: DeckMeta[string] | undefined): Background
 
 const IMAGE_LAYOUTS = new Set(["image", "image-left", "image-right"]);
 
+/** `animate:` as Acapela understands it (one of REVEAL_KINDS); anything else: none. */
+function animateOf(value: DeckMeta[string] | undefined): RevealKind | undefined {
+  const v = typeof value === "string"
+    ? value.trim().toLowerCase()
+    : "";
+  return (REVEAL_KINDS as string[]).includes(v)
+    ? v as RevealKind
+    : undefined;
+}
+
 /** The lines a page shows, the ones «Letras» can change (the same as SúperBiblia's). */
 export function pageLines(page: SlidePage): StyleLine[] {
   const lines: StyleLine[] = [];
@@ -544,6 +622,9 @@ export function pageLines(page: SlidePage): StyleLine[] {
 /** One slide as a designed page. `idPrefix` keeps its pieces apart from the other slides'. */
 export function slidePage(slide: DeckSlide, idPrefix: string, head: DeckMeta = {}): SlidePage {
   const page = slideText(slide, idPrefix);
+  const animate = animateOf(slide.meta.animate) ?? animateOf(head["deck-animate"]);
+  if (animate)
+    page.animate = animate;
   const styles = slideLineStyles(head, slide.meta);
   if (Object.keys(styles).length)
     page.styles = styles;

@@ -31,7 +31,13 @@ const props = withDefaults(defineProps<{
   animate: true,
 });
 
-const shownKey = computed(() => `${props.screenKey}|${props.black ? "black" : ""}`);
+/**
+ * Another click on the same slide (its key with «@step», see
+ * useCultoScreens) is not a change of screen: the layer stays and only
+ * what comes with the click appears, with the slide's own animation.
+ */
+const slideKey = (key: string) => key.replace(/@\d+$/, "");
+const shownKey = computed(() => `${slideKey(props.screenKey)}|${props.black ? "black" : ""}`);
 
 const kind = ref("cut");
 const ms = ref(0);
@@ -61,7 +67,7 @@ watch(shownKey, () => {
 </script>
 
 <template>
-  <div class="live-screen" :style="{ '--t-dur': `${ms}ms` }">
+  <div class="live-screen" :class="{ 'live-screen--still': !animate }" :style="{ '--t-dur': `${ms}ms` }">
     <Transition :name="`t-${kind}`" :duration="ms">
       <div :key="shownKey" class="live-screen__layer">
         <CultoScreen :screen="screen" :black="black" />

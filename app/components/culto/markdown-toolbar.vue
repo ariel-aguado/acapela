@@ -23,6 +23,7 @@ const ICONS: Record<MarkdownTool, string> = {
   bold: "i-tabler-bold",
   italic: "i-tabler-italic",
   strike: "i-tabler-strikethrough",
+  highlight: "i-tabler-highlight",
   title: "i-tabler-h-2",
   bigTitle: "i-tabler-h-1",
   subtitle: "i-tabler-h-3",

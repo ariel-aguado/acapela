@@ -1,0 +1,316 @@
+// Plantillas de culto, in a real Chrome: «Nuevo culto» opens the gallery
+// (in blank, repeat the last one, the templates); a template is seen whole
+// before using it; the service made from it has its sections and its holes
+// (a hymn without its number, a reading without its passage, a sermon
+// without its title), listed in «Por completar» and dashed in the order;
+// filling one in takes it off; «Guardar como plantilla» puts this service
+// among «Mis plantillas». And Markdown slides: a click animates only what
+// comes with it (`animate:`), ==marker== and [word]{.dorado}.
+//
+// Prereqs: pnpm generate, Google Chrome at /usr/bin/google-chrome.
+// SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:templates
+
+import { spawn } from "node:child_process"
+import { createReadStream, rmSync, writeFileSync } from "node:fs"
+import { stat } from "node:fs/promises"
+import { createServer } from "node:http"
+import path from "node:path"
+import process from "node:process"
+import { setTimeout as sleep } from "node:timers/promises"
+
+const PORT = 3280
+// BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
+const ORIGIN = process.env.BIBLE_CHECK_ORIGIN ?? `http://localhost:${PORT}`
+
+function pass(msg) {
+  console.log(`✓ ${msg}`)
+}
+function fail(msg) {
+  console.log(`✗ ${msg}`)
+  process.exitCode = 1
+}
+
+// The static site, as in production (Dockerfile: nuxt generate + nginx):
+// files from .output/public, unknown paths fall back to the SPA shell.
+const PUBLIC = path.resolve(".output/public")
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8" }
+const server = createServer(async (req, res) => {
+  const urlPath = decodeURIComponent(new URL(req.url, ORIGIN).pathname)
+  let file = path.join(PUBLIC, urlPath)
+  if (!file.startsWith(PUBLIC))
+    return res.writeHead(403).end()
+  if (urlPath.endsWith("/"))
+    file = path.join(file, "index.html")
+  const exists = await stat(file).then(s => s.isFile()).catch(() => false)
+  if (!exists) {
+    if (path.extname(urlPath))
+      return res.writeHead(404).end()
+    file = path.join(PUBLIC, "200.html")
+    if (!await stat(file).catch(() => false))
+      file = path.join(PUBLIC, "index.html")
+  }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Content-Length": (await stat(file)).size })
+  createReadStream(file).pipe(res)
+})
+let serverReady = false
+if (process.env.BIBLE_CHECK_ORIGIN)
+  serverReady = true
+else
+  server.listen(PORT, () => {
+    serverReady = true
+  })
+
+const PROFILE = "/tmp/pwa-chrome-validation-templates"
+rmSync(PROFILE, { recursive: true, force: true })
+const chrome = spawn("/usr/bin/google-chrome", [
+  "--headless=new",
+  // Desktop width: Bibles and Culto are only shown on large screens.
+  "--window-size=1280,900",
+  "--disable-gpu",
+  "--no-sandbox",
+  "--disable-dev-shm-usage",
+  `--user-data-dir=${PROFILE}`,
+  `--remote-debugging-port=${PORT + 1}`,
+  "--remote-allow-origins=*",
+  "about:blank",
+], { stdio: ["ignore", "ignore", "ignore"] })
+
+/** Minimal CDP session on one page target. */
+async function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl)
+  let id = 0
+  const pending = new Map()
+  ws.addEventListener("message", (e) => {
+    const msg = JSON.parse(e.data)
+    if (process.env.DEBUG && (msg.method === "Runtime.exceptionThrown" || (msg.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(msg.params.type))))
+      console.log("  [page]", JSON.stringify(msg.params.exceptionDetails?.exception?.description ?? msg.params.args?.map(a => a.value ?? a.description)).slice(0, 400))
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id)
+      pending.delete(msg.id)
+      msg.error
+        ? reject(new Error(msg.error.message))
+        : resolve(msg.result)
+    }
+  })
+  await new Promise(r => ws.addEventListener("open", r, { once: true }))
+  // A page that stops answering fails the check instead of hanging it.
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const msgId = ++id
+    const timer = setTimeout(() => {
+      pending.delete(msgId)
+      reject(new Error(`${method}: la página no respondió en 30 s`))
+    }, 30000)
+    pending.set(msgId, { resolve: (v) => { clearTimeout(timer); resolve(v) }, reject: (e) => { clearTimeout(timer); reject(e) } })
+    ws.send(JSON.stringify({ id: msgId, method, params }))
+  })
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails)
+      throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result.value
+  }
+  const waitFor = async (expression, timeoutMs = 60000) => {
+    const end = Date.now() + timeoutMs
+    while (Date.now() < end) {
+      const value = await evaluate(expression).catch(() => null)
+      if (value)
+        return value
+      await sleep(250)
+    }
+    throw new Error(`timeout esperando: ${expression}`)
+  }
+  const goto = async (url) => {
+    // In front, as for the person using it: a hidden tab gets no animation
+    // frames (dragging, pdf.js, screenshots wait on them).
+    await send("Page.bringToFront")
+    await send("Page.navigate", { url })
+    await sleep(500)
+    await waitFor("document.readyState === 'complete'")
+  }
+  await send("Page.enable")
+  await send("Runtime.enable")
+  await send("Network.enable")
+  await send("DOM.enable")
+  return { send, evaluate, waitFor, goto, close: () => ws.close() }
+}
+
+async function newPage(url) {
+  const res = await fetch(`http://localhost:${PORT + 1}/json/new?about:blank`, { method: "PUT" })
+  const target = await res.json()
+  const page = await connect(target.webSocketDebuggerUrl)
+  await page.goto(url)
+  return page
+}
+
+
+const SHOTS = process.env.SHOTS
+async function shot(page, name) {
+  if (!SHOTS)
+    return
+  const s = await page.send("Page.captureScreenshot", { format: "png" })
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(s.data, "base64"))
+}
+async function key(page, k, code = k, vk = k.toUpperCase().charCodeAt(0)) {
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk, text: k.length === 1 ? k : undefined })
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk })
+  await sleep(400)
+}
+function check(ok, msg) {
+  ok ? pass(msg) : fail(msg)
+}
+
+const clickText = (page, text, scope = "") => page.evaluate(`(() => { const b = [...document.querySelectorAll('${scope} button')].find(b => b.innerText.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(text)})); b?.click(); return !!b })()`)
+
+
+const menu = async (page, text) => {
+  await page.evaluate("document.querySelector('[data-guia=culto-menu]').click()")
+  await page.waitFor(`[...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(${JSON.stringify(text)}))`, 10000)
+  await page.evaluate(`[...document.querySelectorAll('[role=menuitem]')].find(i => i.innerText.includes(${JSON.stringify(text)})).click()`)
+}
+
+try {
+  for (let i = 0; i < 40 && !serverReady; i++) await sleep(250)
+  for (let i = 0; i < 40; i++) {
+    if (await fetch(`http://localhost:${PORT + 1}/json/version`).then(r => r.ok).catch(() => false))
+      break
+    await sleep(250)
+  }
+  const songs = await fetch(`${ORIGIN}/songs/manifest.json`).then(r => r.json())
+  const books = songs.songbooks ?? songs
+  const sb = books.find(s => s.id.includes("nogales")) ?? books[0]
+  const page = await newPage(`${ORIGIN}/`)
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  const before = {
+    id: "antes",
+    title: "Culto de prueba",
+    date: "2026-11-29",
+    updatedAt: Date.now(),
+    items: [
+      { id: "a", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "" },
+      { id: "b", kind: "hymn", songbookId: sb.id, songId: 12 },
+    ],
+  }
+  await page.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([before]))}); localStorage.setItem('cultoId', 'antes'); localStorage.removeItem('cultoTemplates')`)
+  const stored = () => page.evaluate("JSON.parse(localStorage.getItem('cultos'))")
+  const current = async () => {
+    const id = await page.evaluate("localStorage.getItem('cultoId')")
+    return (await stored()).find(c => c.id === id)
+  }
+
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
+
+  // The gallery.
+  await menu(page, "Nuevo culto")
+  await page.waitFor("document.querySelector('[data-new-gallery]')", 10000)
+  const cards = await page.evaluate("[...document.querySelectorAll('[data-new-gallery] .nd-name')].map(e => e.innerText.trim())")
+  check(cards[0] === "En blanco" && cards[1] === "«Culto de prueba»" && cards.includes("Culto dominical") && cards.includes("Culto con Santa Cena") && cards.includes("Culto de bautismo"), `«Nuevo culto» abre la galería: en blanco, repetir el último y las plantillas (${cards.join(" · ")})`)
+  const covers = await page.evaluate("document.querySelectorAll('[data-new-template] .culto-screen').length")
+  check(covers >= 5, `cada plantilla con su portada dibujada como en el proyector (${covers})`)
+  await clickText(page, "Santa Cena", "[role=dialog]")
+  await sleep(300)
+  const filtered = await page.evaluate("[...document.querySelectorAll('[data-new-gallery] .nd-name')].map(e => e.innerText.trim())")
+  check(filtered.length === 1 && filtered[0] === "Culto con Santa Cena", `el filtro «Santa Cena» deja solo esa (${filtered.join(" · ")})`)
+  await clickText(page, "Todas", "[role=dialog]")
+  await sleep(300)
+  await shot(page, "1-galeria")
+
+  // One template, whole.
+  await page.evaluate("document.querySelector('[data-new-template=dominical]').click()")
+  await page.waitFor("document.querySelector('[data-new-detail]')", 5000)
+  const detail = await page.evaluate("({ strip: document.querySelectorAll('[data-new-detail] .nd-strip').length, todo: [...document.querySelectorAll('[data-new-detail] li')].filter(l => l.innerText.includes('por completar')).length, title: document.querySelector('[role=dialog] h2')?.innerText })")
+  check(detail.title === "Culto dominical" && detail.strip === 10 && detail.todo === 6, `el detalle muestra sus 10 pantallas y 6 huecos (${JSON.stringify(detail)})`)
+  await shot(page, "2-detalle")
+  await page.evaluate("document.querySelector('[data-new-use]').click()")
+  await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  const made = await current()
+  const sections = (made.sections ?? []).map(s => s.title)
+  check(made.id !== "antes" && made.items.length === 10 && sections.join(",") === "Bienvenida,Alabanza,Sermón,Ofrenda,Anuncios,Himno final,Despedida", `el culto nuevo trae sus elementos y secciones (${made.items.length}: ${sections.join(", ")})`)
+  check(made.items.filter(i => i.kind === "hymn").every(i => i.songId === 0 && i.songbookId === sb.id) && made.items.some(i => i.background?.kind === "gallery"), "sus himnos por elegir, en el himnario del equipo, y los fondos de la plantilla")
+  check((await stored()).some(c => c.id === "antes"), "el culto anterior sigue guardado")
+
+  // Por completar.
+  await page.waitFor("document.querySelector('[data-pending-list]')", 10000)
+  const pending = await page.evaluate("[...document.querySelectorAll('[data-pending-choose]')].map(b => b.innerText.trim())")
+  check(pending.length === 6 && pending[0] === "Elegir el himno de apertura" && pending.includes("Escribir el título del sermón"), `«Por completar» lista los 6 huecos (${pending.join(" · ")})`)
+  const dashed = await page.evaluate("document.querySelectorAll('[data-pending]').length")
+  check(dashed === 6, `en el orden, los 6 huecos se ven punteados (${dashed})`)
+  const firstChosen = await page.evaluate("document.querySelector('[aria-current=true][data-order-choose]')?.innerText ?? ''")
+  check(firstChosen.includes("Elegir el himno de apertura"), `el primer hueco queda elegido para empezar (${firstChosen.replace(/\s+/g, " ").slice(0, 60)})`)
+  await shot(page, "3-por-completar")
+
+  // Filling the sermon's title takes it off the list.
+  await page.evaluate("[...document.querySelectorAll('[data-pending-choose]')].find(b => b.innerText.includes('título del sermón')).click()")
+  await sleep(400)
+  const sermonId = made.items.find(i => i.todo === "Escribir el título del sermón").id
+  await page.waitFor("[...document.querySelectorAll('input, textarea')].some(i => i.value === 'Título del sermón')", 10000)
+  await page.evaluate(`(() => {
+    const field = [...document.querySelectorAll('input, textarea')].find(i => i.value === 'Título del sermón')
+    field.focus(); field.select()
+  })()`)
+  await page.send("Input.insertText", { text: "La gracia que salva" })
+  await sleep(600)
+  const after = await current()
+  const sermon = after.items.find(i => i.id === sermonId)
+  check(sermon.title === "La gracia que salva" && !sermon.todo, `escribir el título del sermón lo completa (${sermon.title}, todo: ${sermon.todo ?? "—"})`)
+  const left = await page.evaluate("document.querySelectorAll('[data-pending-choose]').length")
+  check(left === 5, `quedan 5 en «Por completar» (${left})`)
+
+  // Save as a template.
+  await menu(page, "Guardar como plantilla")
+  await page.waitFor("document.querySelector('[data-save-template]')", 5000)
+  await page.evaluate(`(() => { const i = document.querySelector('[data-save-template] input:not([type=checkbox])'); i.focus(); i.select() })()`)
+  await page.send("Input.insertText", { text: "Domingo de nuestra iglesia" })
+  await clickText(page, "Guardar plantilla", "[role=dialog]")
+  await page.waitFor("!document.querySelector('[data-save-template]')", 5000)
+  const own = await page.evaluate("JSON.parse(localStorage.getItem('cultoTemplates') ?? '[]')")
+  check(own.length === 1 && own[0].name === "Domingo de nuestra iglesia" && own[0].items.length === 10 && own[0].items.find(i => i.title === "La gracia que salva"), "«Guardar como plantilla» la guarda con sus elementos y textos")
+  await menu(page, "Nuevo culto")
+  await page.waitFor("document.querySelector('[data-new-gallery]')", 10000)
+  const withOwn = await page.evaluate("[...document.querySelectorAll('[data-new-gallery] .nd-meta')].some(e => e.innerText.includes('de esta iglesia')) && [...document.querySelectorAll('[role=dialog] button')].some(b => b.innerText.trim() === 'Mis plantillas')")
+  check(withOwn, "la plantilla propia aparece en la galería, con el filtro «Mis plantillas»")
+
+  // In blank, as before.
+  await page.evaluate("document.querySelector('[data-new-blank]').click()")
+  await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  const blank = await current()
+  check(blank.items.length === 1 && blank.items[0].moment === "welcome", "«En blanco» empieza solo con la bienvenida, como antes")
+
+  // Markdown: a click on the same slide keeps the screen and only what
+  // comes with it appears, with the slide's `animate:`; ==marker== and
+  // [word]{.dorado}.
+  const talk = {
+    id: "md",
+    title: "Sermón en Markdown",
+    date: "2026-12-13",
+    updatedAt: Date.now(),
+    items: [
+      { id: "t", kind: "markdown", title: "Sermón", markdown: "---\nanimate: clarify\n---\n\n## Salvos por gracia\n\n<v-clicks>\n\n- No por obras\n- Es por ==gracia==, por medio de la [fe]{.dorado}\n\n</v-clicks>\n" },
+    ],
+  }
+  await page.evaluate(`localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([talk]))}); localStorage.setItem('cultoId', 'md')`)
+  await page.goto(`${ORIGIN}/culto/vivo`)
+  const onAir = "document.getElementById('v-live')?.closest('section')?.querySelector('.live-screen')"
+  await page.waitFor(`${onAir}?.innerText.toUpperCase().includes('SALVOS POR GRACIA')`, 20000)
+  await page.evaluate(`(${onAir}).querySelector('.live-screen__layer').dataset.same = '1'`)
+  const state = () => page.evaluate(`(() => { const s = ${onAir}; return { layers: s.querySelectorAll('.live-screen__layer').length, same: s.querySelector('.live-screen__layer')?.dataset.same === '1', later: s.querySelectorAll('[data-later]').length, reveal: s.querySelectorAll('[data-reveal]').length, clarify: !!s.querySelector('.page--reveal-clarify'), mark: !!s.querySelector('[data-reveal] mark.md-mark'), gold: s.querySelector('.md-c-gold')?.innerText ?? '' } })()`)
+  const first = await state()
+  check(first.later === 2 && first.reveal === 0, `antes del primer clic, los dos puntos esperan en su lugar (${JSON.stringify(first)})`)
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  await sleep(300)
+  const one = await state()
+  check(one.same && one.layers === 1 && one.reveal === 1 && one.later === 1 && one.clarify, `un clic no cambia de pantalla: solo aparece el punto nuevo, con «animate: clarify» (${JSON.stringify(one)})`)
+  await key(page, "ArrowRight", "ArrowRight", 39)
+  await sleep(300)
+  const two = await state()
+  check(two.same && two.reveal === 1 && two.later === 0 && two.mark && two.gold === "fe", `el segundo clic trae «==gracia==» con marcador y «fe» en dorado (${JSON.stringify(two)})`)
+  await shot(page, "4-markdown-vivo")
+  page.close()
+}
+catch (e) {
+  fail(e.message)
+}
+finally {
+  chrome.kill()
+  server.close()
+}

@@ -302,6 +302,49 @@ onMounted(async () => {
 .page-body em {
   font-style: italic;
 }
+/* ==resaltado==: a marker's stroke behind the words, in the theme's
+   accent; drawn from left to right when it comes with a click. */
+.page-body mark.md-mark {
+  color: inherit;
+  background: linear-gradient(
+      transparent 58%,
+      color-mix(in srgb, var(--proj-accent, #f29a5c) 60%, transparent) 58%,
+      color-mix(in srgb, var(--proj-accent, #f29a5c) 60%, transparent) 92%,
+      transparent 92%
+    )
+    no-repeat;
+  background-size: 100% 100%;
+  padding-inline: 0.08em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.page-body [data-reveal] mark.md-mark {
+  animation: page-mark-sweep 0.9s 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+.live-screen--still .page-body [data-reveal] mark.md-mark {
+  animation: none;
+}
+@keyframes page-mark-sweep {
+  from {
+    background-size: 0 100%;
+  }
+}
+/* [palabra]{.dorado}: the projection's five colours (line-style.ts). */
+.page-body .md-c-light {
+  color: #fbf7f0;
+}
+.page-body .md-c-accent {
+  color: var(--proj-accent, #f29a5c);
+}
+.page-body .md-c-gold {
+  color: #e8c46a;
+}
+.page-body .md-c-soft {
+  color: #c9bba6;
+}
+.page-body .md-c-sky {
+  color: #9cc8f0;
+}
 .page-body del {
   opacity: 0.7;
 }
@@ -372,6 +415,66 @@ onMounted(async () => {
 /* Comes with a later click (<v-click>): in its place, not seen yet. */
 .page-body [data-later] {
   visibility: hidden;
+}
+/* Comes with this click: only it moves (the slide's `animate:`; rising
+   unless it says another). Still for whoever asks for less motion. */
+.page-body [data-reveal] {
+  animation: page-reveal-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.page--reveal-fade .page-body [data-reveal] {
+  animation-name: page-reveal-fade;
+}
+.page--reveal-clarify .page-body [data-reveal] {
+  animation-name: page-reveal-clarify;
+  animation-duration: 0.9s;
+}
+.page--reveal-wipe .page-body [data-reveal] {
+  animation-name: page-reveal-wipe;
+  animation-duration: 0.8s;
+}
+.page--reveal-pop .page-body [data-reveal] {
+  animation-name: page-reveal-pop;
+  animation-duration: 0.55s;
+}
+.page--reveal-none .page-body [data-reveal],
+.live-screen--still .page-body [data-reveal] {
+  animation: none;
+}
+@keyframes page-reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+@keyframes page-reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-reveal-clarify {
+  from {
+    opacity: 0;
+    filter: blur(0.25em);
+  }
+}
+@keyframes page-reveal-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes page-reveal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-body [data-reveal] {
+    animation: page-reveal-fade 0.3s ease both;
+  }
 }
 /* A fixed height: measured the same before the picture arrives. */
 .page-body :where(.md-img) {

@@ -20,7 +20,8 @@ const look = computed(() => itemLook(props.item));
     :class="[`moment--${look.tone}`, size === 'md' ? 'size-10 rounded-item text-[0.95rem]' : 'size-7 rounded-tile text-[0.7rem]']"
     aria-hidden="true"
   >
-    <template v-if="item.kind === 'hymn'">{{ item.songId }}</template>
+    <template v-if="item.kind === 'hymn' && item.songId">{{ item.songId }}</template>
+    <UIcon v-else-if="item.kind === 'hymn'" name="i-tabler-music" :class="size === 'md' ? 'size-5' : 'size-4'" />
     <UIcon v-else :name="look.icon" :class="size === 'md' ? 'size-5' : 'size-4'" />
   </span>
 </template>

@@ -183,6 +183,16 @@ const waiting = computed(() => {
       actionIcon: "i-tabler-pencil",
     };
   }
+  // A template's hymn, still without its number: waiting, not wrong.
+  if (item.kind === "hymn" && !item.songId) {
+    return {
+      icon: "i-tabler-music",
+      title: item.todo ?? "Elige el himno",
+      text: "Escribe su número, una palabra del título o una frase de la letra en «Himno», en el panel de al lado.",
+      action: "Elegir el himno",
+      actionIcon: "i-tabler-pencil",
+    };
+  }
   if (item.kind === "reading" && status === "error") {
     return {
       icon: "i-tabler-alert-triangle",

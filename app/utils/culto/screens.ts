@@ -1,6 +1,6 @@
 import type { Slide } from "~/utils/slides";
 import type { VerseRow } from "~~/lib/bible";
-import type { Background, FieldStyle, Look, NoticeKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
+import type { Background, FieldStyle, Look, NoticeKind, RevealKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
 
 import { PROJECTION_FONTS } from "~~/lib/culto";
 
@@ -58,6 +58,8 @@ export type Screen
     background?: Background;
     /** Made from an announcement template: its kind, for its look (.page--nt-<kind>). */
     notice?: NoticeKind;
+    /** How what comes with a click (<v-click>) appears; none: rising (a Markdown slide's `animate:`). */
+    reveal?: RevealKind;
     look?: Look;
   }
   | {
@@ -113,7 +115,10 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   const notice = screen.notice
     ? ` page--nt page--nt-${screen.notice}`
     : "";
-  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
+  const reveal = screen.reveal
+    ? ` page--reveal-${screen.reveal}`
+    : "";
+  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}${reveal}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
   if (screen.eyebrow)
     parts.push(`<p class="page-eyebrow"${fieldStyle(screen.styles?.eyebrow)}>${escapeHtml(screen.eyebrow)}</p>`);
   parts.push(`<div class="page-main">`);

@@ -295,9 +295,14 @@ async function screenPages(item: ScreenItem, theme: ProjectionTheme, prefix = ""
  */
 /** A piece that is on the screen but not seen yet (it comes with a later click). */
 function unseen(html: string): string {
+  return marked(html, "data-later");
+}
+
+/** Its first tag with an attribute more (or wrapped in a div with it). */
+function marked(html: string, attribute: string): string {
   return /^\s*<[a-z]/i.test(html)
-    ? html.replace(/^(\s*<[a-z][\w-]*)/i, "$1 data-later")
-    : `<div data-later>${html}</div>`;
+    ? html.replace(/^(\s*<[a-z][\w-]*)/i, `$1 ${attribute}`)
+    : `<div ${attribute}>${html}</div>`;
 }
 
 async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promise<Natural["screens"]> {
@@ -342,6 +347,9 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       ...(slide.notes
         ? { notes: slide.notes }
         : {}),
+      ...(page.animate
+        ? { reveal: page.animate }
+        : {}),
     };
     // Diagrams drawn in the colours of this slide's background.
     const look = resolveLook(theme, { ...item, background: page.background ?? item.background });
@@ -363,9 +371,13 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
           length: Math.max(...sides.map(s => s.length)),
         }, (_, i) => [sides[0]![i] ?? [], sides[1]![i] ?? []])
       : (await paginatePage(base, withBreaks(page.pieces, item.breaks), font)).map(p => [p]);
+    // What comes with this very click is marked: it alone appears with
+    // the slide's animation (`animate:`), the rest is already there.
     const show = (p: PageItem[], step: number) => p.map(piece => (piece.step ?? 0) > step
       ? unseen(piece.html)
-      : piece.html).join("");
+      : step && piece.step === step
+        ? marked(piece.html, "data-reveal")
+        : piece.html).join("");
     pages.forEach((parts, i) => {
       const p = parts.flat();
       // One screen for each click on it (<v-click>): what comes later is
@@ -658,7 +670,9 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
       return item.reference;
     if (item.kind === "slides" || item.kind === "markdown")
       return item.title.trim() || "Diapositivas";
-    return `Himno ${item.songId}`;
+    return item.songId
+      ? `Himno ${item.songId}`
+      : "Himno por elegir";
   }
 
   function failed(item: CultoItem, error: string, label = labelOf(item)): ItemScreens {
@@ -674,6 +688,9 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
   }
 
   function hymnScreens(item: Extract<CultoItem, { kind: "hymn" }>): ItemScreens {
+    // A template's hymn, still without its number.
+    if (!item.songId)
+      return failed(item, "Elige el himno.");
     // Another songbook than the one in Ajustes: read on the side.
     const other = item.songbookId !== songbookId.value;
     const meta = manifest.value.find(s => s.id === item.songbookId);

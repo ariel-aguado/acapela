@@ -5,6 +5,7 @@ import { getLocalTimeZone, parseDate, parseTime, today } from "@internationalize
 import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens } from "~/composables/use-culto-screens";
+import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
 import type { BibleBook } from "~~/lib/bible";
 import type { Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment } from "~~/lib/culto";
 
@@ -15,6 +16,7 @@ import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/impo
 import { deckTitle, MARKDOWN_TEMPLATE, parseDeck } from "~/utils/culto/markdown";
 import { itemLook, momentTone, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
+import { pendingOf } from "~/utils/culto/pending";
 import { blocksOf } from "~/utils/culto/sections";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
 import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
@@ -493,9 +495,32 @@ function announceLeave(made: Culto, previous: Culto | null, how: "new" | "copy")
     run: () => culto.select(previous.id),
   }, 9000);
 }
+// «Nuevo culto»: in blank, repeating the last one or from a template
+// (CultoNewDialog), the gallery first.
+const showNew = ref(false);
+const showSaveTemplate = ref(false);
+/** The latest service, to repeat it: the newest by its day. */
+const lastCulto = computed(() => culto.sorted[0] ?? null);
 function createNew() {
+  showNew.value = true;
+}
+function createBlank() {
   const previous = current.value;
   announceLeave(culto.create(), previous, "new");
+}
+function createFromTemplate(template: CultoTemplate, colors: TemplateColors) {
+  const previous = current.value;
+  const made = culto.create({
+    template,
+    colors,
+    songbookId: songbook.currentId,
+    versionId: bible.currentId,
+  });
+  // On a computer, the first thing left to fill in is chosen: the way in.
+  const first = made.items.find(i => pendingOf(i));
+  if (first && isLarge.value)
+    choosePending(first.id);
+  announceLeave(made, previous, "new");
 }
 
 // Duplicating: from the menu (this one) or from the list (any one); the
@@ -564,6 +589,11 @@ const cultoMenu = computed(() => [
       label: "Duplicar…",
       icon: "i-tabler-copy",
       onSelect: () => startDuplicate(),
+    },
+    {
+      label: "Guardar como plantilla…",
+      icon: "i-tabler-template",
+      onSelect: () => (showSaveTemplate.value = true),
     },
     {
       label: "Todos los cultos…",
@@ -1172,6 +1202,14 @@ onMounted(() => {
     bible.refresh();
 });
 
+/** From «Por completar»: chosen in the order, and its editor open (on a phone, its own view). */
+function choosePending(id: string) {
+  selectedSectionId.value = null;
+  selectedId.value = id;
+  if (!isLarge.value)
+    openEditor("settings");
+}
+
 function choose(id: string) {
   // A second touch on the one already chosen opens it.
   if (!isLarge.value && selectedId.value === id && !selectedSectionId.value) {
@@ -1517,6 +1555,8 @@ const barMenu = computed(() => {
           <p v-if="!items.length && !orderCompact" class="text-sm opacity-70">
             Todavía no hay nada. Empieza por un himno o una pantalla de bienvenida.
           </p>
+          <!-- What the template left to fill in, each one a step away. -->
+          <CultoPendingList v-if="!orderCompact" :items="items" @choose="choosePending" />
           <!-- Blocks: an element on its own or a section with its elements.
             Each level is dragged by its own handle. -->
           <VueDraggable
@@ -1979,6 +2019,18 @@ const barMenu = computed(() => {
       @rotate="atril.openAtril(true)"
     />
     <CultoListDialog v-model:open="showList" @duplicate="startDuplicate" />
+    <CultoSaveTemplateDialog
+      v-model:open="showSaveTemplate"
+      :source="current"
+      @saved="(name: string) => toast(`Se guardó la plantilla «${name}». Está en «Nuevo culto».`)"
+    />
+    <CultoNewDialog
+      v-model:open="showNew"
+      :last="lastCulto"
+      @blank="createBlank"
+      @repeat="(c: Culto) => startDuplicate(c.id)"
+      @template="createFromTemplate"
+    />
     <CultoDuplicateDialog v-model:open="showDuplicate" :source="duplicateSource" @done="onDuplicated" />
     <input
       ref="importFile"

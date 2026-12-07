@@ -101,6 +101,24 @@ Nos amó primero, cuando aún éramos pecadores.`,
       ],
     },
     {
+      id: "resaltar",
+      icon: "i-tabler-highlight",
+      title: "Resaltar y dar color a una palabra",
+      intro: [
+        "Para que una palabra salte a la vista, rodéala con dos signos igual: `==así==` se pinta con un trazo de marcador, del color de acento del tema.",
+        "Para cambiarle el color, escríbela entre corchetes y, pegado, el color entre llaves con un punto: `[gracia]{.dorado}`. Hay cinco: `.dorado`, `.celeste`, `.acento`, `.suave` y `.claro`.",
+      ],
+      examples: [
+        {
+          code: `## Salvos por gracia
+
+Porque por ==gracia== sois salvos,
+por medio de la [fe]{.dorado}.`,
+        },
+      ],
+      tip: "Si el punto con el marcador aparece con un clic, el trazo se dibuja de izquierda a derecha al aparecer.",
+    },
+    {
       id: "citas",
       icon: "i-tabler-quote",
       title: "Citas y versículos",
@@ -139,7 +157,24 @@ Nos amó primero, cuando aún éramos pecadores.`,
 </v-clicks>`,
           note: "Cada clic es una pantalla más.",
         },
+        {
+          title: "Cómo aparece cada punto",
+          code: `---
+animate: clarify
+---
+
+## La armadura de Dios
+
+<v-clicks>
+
+- El cinturón de la verdad
+- La coraza de justicia
+
+</v-clicks>`,
+          note: "Solo se mueve el punto que llega; lo demás queda quieto.",
+        },
       ],
+      tip: "Con `animate:` arriba de la diapositiva eliges cómo aparece cada punto: `rise` (sube, el de siempre), `fade` (aparece), `clarify` (se aclara), `wipe` (barrido), `pop` (resalta) o `none`. Para toda la presentación, escribe `deck-animate:` en la primera diapositiva.",
     },
     {
       id: "notas",
