@@ -16,7 +16,7 @@ import { itemLook, momentTone, rowTitle } from "~/utils/culto/moment";
 import { endRoom, followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
 import { withMarks, wordAtPoint } from "~/utils/culto/screens";
 import { blocksOf } from "~/utils/culto/sections";
-import { DEFAULT_TRANSITIONS, MESSAGE_KIND_LABELS, PROJECTION_FONTS } from "~~/lib/culto";
+import { DEFAULT_MOTION, DEFAULT_TRANSITIONS, MESSAGE_KIND_LABELS, PROJECTION_FONTS } from "~~/lib/culto";
 
 // The live console of a service: every screen of every element in order,
 // so → goes from the last verse of a hymn to the next reading without
@@ -439,6 +439,8 @@ watch(onAirKey, (key) => {
   if (key !== "logo")
     lastItemId = itemId;
 }, { flush: "sync", immediate: true });
+/** How the texts come in and what the background does: the theme's, for every screen. */
+const onAirMotion = computed(() => culto.theme.motion ?? DEFAULT_MOTION);
 /** The operator asked for less motion: the console cuts (the projector does not). */
 const reducedMotion = usePreferredReducedMotion();
 
@@ -862,6 +864,7 @@ const liveState = computed<ProjectorState>(() => ({
   black: black.value,
   key: onAirKey.value,
   transition: onAirTransition.value,
+  motion: onAirMotion.value,
   message: liveMessage.value,
   qr: qr.value,
 }));
@@ -1890,6 +1893,7 @@ function saveAsService() {
                 :black="black"
                 :screen-key="onAirKey"
                 :transition="onAirTransition"
+                :motion="onAirMotion"
                 :animate="reducedMotion !== 'reduce'"
                 :message="liveMessage"
                 :qr="qr"

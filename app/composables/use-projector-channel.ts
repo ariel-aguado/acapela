@@ -1,5 +1,5 @@
 import type { Screen } from "~/utils/culto/screens";
-import type { ScreenMessage, ScreenTransition } from "~~/lib/culto";
+import type { ScreenMessage, ScreenMotion, ScreenTransition } from "~~/lib/culto";
 
 /** A message over the screen, as it is on air. */
 export type ProjectorMessage = {
@@ -24,6 +24,8 @@ export type ProjectorState = {
   key?: string;
   /** How it gives way to the next one. */
   transition?: ScreenTransition;
+  /** How the texts come in and what the background does (the theme's). */
+  motion?: ScreenMotion;
   /** A message over whatever is projected. */
   message?: ProjectorMessage | null;
   /** The room's QR in a corner, to follow the service on the phone. */

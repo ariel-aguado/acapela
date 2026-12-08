@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { Screen } from "~/utils/culto/screens";
-import type { Background, ProjectionFont, ScreenTransition, TitleCorner } from "~~/lib/culto";
+import type { Background, ProjectionFont, ScreenMotion, ScreenTransition, TitleCorner } from "~~/lib/culto";
 
 import { resolveLook } from "~/utils/culto/look";
 import { importImage, mediaUrl } from "~/utils/culto/media";
-import { DEFAULT_TRANSITIONS, PROJECTION_FONTS, TITLE_CORNER_LABELS } from "~~/lib/culto";
+import { DEFAULT_MOTION, DEFAULT_TRANSITIONS, PROJECTION_FONTS, TITLE_CORNER_LABELS } from "~~/lib/culto";
 
 // The church's look on the projector: name, logo, background, accent and
 // letter, for every service on this device. The preview shows it on a
@@ -39,6 +39,12 @@ function setTransition(which: "screen" | "element", value: ScreenTransition | un
     });
   }
 }
+
+// How the texts come in and what the background does, on every screen.
+const motion = computed({
+  get: () => theme.value.motion ?? DEFAULT_MOTION,
+  set: (value: ScreenMotion) => culto.setTheme({ motion: value }),
+});
 
 const fontItems = PROJECTION_FONTS.map(f => ({ label: f.label, value: f.id }));
 
@@ -197,6 +203,9 @@ const logoSample = computed<Screen>(() => ({
               label="Transición al cambiar de elemento"
               @update:model-value="v => setTransition('element', v)"
             />
+          </UFormField>
+          <UFormField label="Movimiento en las pantallas" description="Para todas las pantallas del culto: himnos, lecturas, diapositivas y anuncios." data-theme-motion>
+            <CultoMotionPicker v-model="motion" :look="look" />
           </UFormField>
         </div>
 
