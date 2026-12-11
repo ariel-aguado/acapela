@@ -621,6 +621,24 @@ try {
   await sleep(700)
   await shot(page, "markdown-lista")
 
+  // A presentation made as a web page (.html, a <section> per slide), with
+  // its picture: it becomes a Markdown talk, none of its scripts run.
+  const { root: rh } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
+  const { nodeId: nh } = await page.send("DOM.querySelector", { nodeId: rh.nodeId, selector: "input[type=file][multiple]" })
+  await page.send("DOM.setFileInputFiles", { nodeId: nh, files: [path.resolve("scripts/fixtures/diapositivas.html"), path.resolve("scripts/fixtures/cruz.png")] })
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La luz') && l.innerText.includes('5 pantallas'))`, 20000)
+    .catch(async (err) => {
+      console.log("  pantalla:", JSON.stringify(await page.evaluate("document.body.innerText.slice(0, 1500)")))
+      throw err
+    })
+  pass("una presentación .html se convierte en «La luz» con 5 pantallas")
+  await page.waitFor(`[...document.querySelectorAll('[data-screen] img[data-media]')].some(i => i.complete && i.naturalWidth > 0)`, 15000)
+  const htmlPages = await page.evaluate(`[...document.querySelectorAll('[data-screen] .page')].map(p => p.className.match(/page--(\\w+)/)?.[1])`)
+  check(htmlPages.join() === "title,text,text,text,quote", `portada, imagen al lado, lista, dos columnas y cita (${htmlPages.join(", ")})`)
+  const htmlBits = await page.evaluate(`(() => { const s = [...document.querySelectorAll('[data-screen]')]; return { mark: !!s[2]?.querySelector('mark'), cols: s[3]?.querySelectorAll('.md-col').length ?? 0, ref: s[4]?.querySelector('.page-reference')?.innerText ?? '' } })()`)
+  check(htmlBits.mark && htmlBits.cols === 2 && htmlBits.ref.includes("1 Juan 1:7"), `el punto resaltado, las tarjetas en dos columnas y la referencia de la cita (${JSON.stringify(htmlBits)})`)
+  check(!(await page.evaluate("document.title")).includes("hackeado"), "los scripts del .html no se ejecutan")
+
   // A .md chosen with its pictures: they are matched by name and kept here.
   const { root: ri } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
   const { nodeId: ni } = await page.send("DOM.querySelector", { nodeId: ri.nodeId, selector: "input[type=file][multiple]" })

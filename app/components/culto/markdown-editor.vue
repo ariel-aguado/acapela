@@ -633,7 +633,7 @@ function onPicture(refs: string[]) {
     : `${refs.length} imágenes agregadas.`;
 }
 
-// «Abrir .md o .zip»: it replaces the text (with «Deshacer»).
+// «Abrir .md, .html o .zip»: it replaces the text (with «Deshacer»).
 const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
 async function onFile(e: Event) {
   const input = e.target as HTMLInputElement;
@@ -645,13 +645,13 @@ async function onFile(e: Event) {
     const { talks } = await talksFromFiles(files);
     const talk = talks[0];
     if (!talk) {
-      note.value = "No vino ningún archivo .md.";
+      note.value = "No vino ningún archivo .md ni .html.";
       return;
     }
     undo.value = text.value;
     text.value = talk.markdown;
     note.value = talk.missing.length
-      ? `Faltan imágenes: ${talk.missing.join(", ")}. Elígelas junto con el .md, o en un .zip con él.`
+      ? `Faltan imágenes: ${talk.missing.join(", ")}. Elígelas junto con el archivo, o en un .zip con él.`
       : "Texto abierto.";
     nextTick(() => goToSlide(deck.value.slides[0]?.index ?? 0));
   }
@@ -1362,7 +1362,7 @@ function doneWriting() {
               color="neutral"
               variant="ghost"
               icon="i-tabler-file-upload"
-              label="Abrir .md o .zip"
+              label="Abrir .md, .html o .zip"
               @click="fileInput?.click()"
             />
           </div>
@@ -1548,7 +1548,7 @@ function doneWriting() {
     <input
       ref="fileInput"
       type="file"
-      accept=".md,.markdown,text/markdown,text/plain,.zip,application/zip,image/*"
+      accept=".md,.markdown,text/markdown,text/plain,.html,.htm,text/html,.zip,application/zip,image/*"
       multiple
       class="hidden"
       data-markdown-file
@@ -1656,7 +1656,7 @@ function doneWriting() {
             @click="fromMenu(() => fileInput?.click())"
           >
             <UIcon name="i-tabler-file-upload" class="size-5" />
-            <span><b>Abrir .md o .zip</b><small>Reemplaza el texto (se puede deshacer)</small></span>
+            <span><b>Abrir .md, .html o .zip</b><small>Reemplaza el texto (se puede deshacer)</small></span>
           </button>
           <button
             v-if="slide"

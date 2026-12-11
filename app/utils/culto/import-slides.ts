@@ -1,4 +1,5 @@
 import { unzip, zip } from "../zip";
+import { htmlToMarkdown, isHtmlFile } from "./import-html";
 import { localPicture, markdownMediaIds, replacePictures } from "./markdown";
 import { getMedia, importImage, putMedia } from "./media";
 
@@ -69,10 +70,12 @@ export function titleFromFiles(files: File[]): string {
  * A Markdown talk and the pictures chosen with it: each picture it names
  * («![](fotos/cruz.jpg)», `image: cruz.jpg`) is matched by its file name,
  * kept on this device and written «media:<id>». `missing`: the names that
- * did not come.
+ * did not come. A presentation made as a web page (.html) comes as Markdown.
  */
 export async function importMarkdown(file: File, images: File[]): Promise<{ markdown: string; used: Set<File>; missing: string[] }> {
-  const text = await file.text();
+  const text = isHtmlFile(file)
+    ? htmlToMarkdown(await file.text())
+    : await file.text();
   const byName = new Map(images.map(f => [
     f.name.toLowerCase(),
     f,
@@ -117,7 +120,8 @@ const IMAGE_TYPES: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-export const isMarkdownFile = (f: File) => /\.(?:md|markdown)$/i.test(f.name) || f.type === "text/markdown";
+/** A talk to open as text: Markdown, or a presentation made as a web page. */
+export const isMarkdownFile = (f: File) => /\.(?:md|markdown)$/i.test(f.name) || f.type === "text/markdown" || isHtmlFile(f);
 export const isZipFile = (f: File) => /\.zip$/i.test(f.name) || f.type === "application/zip" || f.type === "application/x-zip-compressed";
 
 /** The files inside the .zip files chosen (a talk and its pictures), and the rest as they are. */
@@ -135,9 +139,11 @@ export async function expandZips(files: File[]): Promise<File[]> {
       const ext = /\.(\w+)$/.exec(name)?.[1]?.toLowerCase() ?? "";
       const type = IMAGE_TYPES[ext] ?? (ext === "md" || ext === "markdown"
         ? "text/markdown"
-        : ext === "pdf"
-          ? "application/pdf"
-          : "");
+        : ext === "html" || ext === "htm"
+          ? "text/html"
+          : ext === "pdf"
+            ? "application/pdf"
+            : "");
       out.push(new File([entry.data as BlobPart], name, { type }));
     }
   }
@@ -147,7 +153,7 @@ export async function expandZips(files: File[]): Promise<File[]> {
 export type ChosenTalk = { name: string; markdown: string; missing: string[] };
 
 /**
- * Talks among files just chosen (.md files, or .zip files with them), each
+ * Talks among files just chosen (.md or .html files, or .zip files with them), each
  * with the pictures that came with it; `rest`: the other files (a PDF,
  * pictures no talk names).
  */
