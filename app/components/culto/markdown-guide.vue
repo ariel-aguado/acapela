@@ -340,7 +340,7 @@ async function copy(key: string, code: string) {
         </li>
         <li class="flex gap-2">
           <UIcon name="i-tabler-file-upload" class="mt-1 size-4.5 shrink-0 text-muted" />
-          <span><strong>Abrir .md o .zip</strong> trae un sermón ya escrito. Si el archivo nombra sus imágenes, elígelas junto con él, o ábrelo en un .zip que las tenga.</span>
+          <span><strong>Abrir .md, .html o .zip</strong> trae un sermón ya escrito (una presentación hecha como página web se convierte en texto). Si el archivo nombra sus imágenes, elígelas junto con él, o ábrelo en un .zip que las tenga.</span>
         </li>
         <li class="flex gap-2">
           <UIcon name="i-tabler-device-tv" class="mt-1 size-4.5 shrink-0 text-muted" />

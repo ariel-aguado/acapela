@@ -750,7 +750,7 @@ async function onSlidesFiles(e: Event) {
           ? "una imagen"
           : `${talk.missing.length} imágenes`} de «${talk.name}»: ${talk.missing.slice(0, 3).join(", ")}${talk.missing.length > 3
           ? "…"
-          : ""}. Elígelas junto con el .md, o súbelo en un .zip con ellas.`, undefined, 10000);
+          : ""}. Elígelas junto con el archivo, o súbelo en un .zip con ellas.`, undefined, 10000);
       }
     }
     const files = talks.length
@@ -943,7 +943,7 @@ const slidesMenu = computed(() => [
       label: "Subir archivo",
       icon: "i-tabler-file-upload",
       tint: "orange",
-      description: "Desde un archivo: PDF, imágenes, .md o .zip",
+      description: "Desde un archivo: PDF, imágenes, .md, .html o .zip",
       onSelect: () => pickSlidesFor(null),
     },
   ],
@@ -997,7 +997,7 @@ function basicTiles(target: Target) {
       label: "Subir diapositivas",
       icon: "i-tabler-file-upload",
       tint: "orange",
-      description: "Diapositivas desde un archivo: PDF, imágenes, .md o .zip",
+      description: "Diapositivas desde un archivo: PDF, imágenes, .md, .html o .zip",
       onSelect: () => pickSlidesFor(target),
     },
   ];
@@ -1908,7 +1908,7 @@ const barMenu = computed(() => {
             <input
               ref="slidesFile"
               type="file"
-              accept="application/pdf,image/*,.md,.markdown,text/markdown,.zip,application/zip"
+              accept="application/pdf,image/*,.md,.markdown,text/markdown,.html,.htm,text/html,.zip,application/zip"
               multiple
               class="hidden"
               @change="onSlidesFiles"
