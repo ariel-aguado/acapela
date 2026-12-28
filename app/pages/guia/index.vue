@@ -113,7 +113,7 @@ const FAQ = [
     label: "¿Cómo la instalo?",
     content: ios
       ? "En Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». Se abre como una app más y funciona sin conexión."
-      : "Depende del dispositivo. En un teléfono Android, descarga la app de Acapela desde acapela.app/android (en Ajustes, «Instalar la app de Acapela»): es gratis y, además del himnario, proyecta en el televisor. En el iPhone o el iPad, en Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». En la computadora, en Ajustes, «Instalar en este dispositivo», o desde el menú del navegador, «Instalar app». Se abre como una app más y funciona sin conexión.",
+      : "Depende del dispositivo. En un teléfono Android, toca «Instalar» en el aviso «Instala Acapela», o en Ajustes, «Instalar en este dispositivo». Si vas a proyectar en el televisor desde el teléfono, descarga la app para Android desde acapela.app/android: es gratis. En el iPhone o el iPad, en Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». En la computadora, en Ajustes, «Instalar en este dispositivo», o desde el menú del navegador, «Instalar app». Se abre como una app más y funciona sin conexión.",
   },
   ...(ios
     ? []

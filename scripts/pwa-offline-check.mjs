@@ -1,13 +1,14 @@
 // Offline PWA validation script
 // Starts the prod server, opens headless Chrome, validates SW + offline songbook fetch.
 //
-// Prereqs: pnpm build (must have run), Google Chrome at /usr/bin/google-chrome
+// Prereqs: pnpm build (must have run), Google Chrome (or CHROME=<path>)
 // Run: pnpm pwa:check
 
 import { spawn } from "node:child_process"
 import { rmSync } from "node:fs"
 import { setTimeout as sleep } from "node:timers/promises"
 import process from "node:process"
+import { openChrome } from "./lib/check-env.mjs"
 
 const PORT = 3100
 const URL = `http://localhost:${PORT}/`
@@ -41,8 +42,7 @@ server.stderr.on("data", (d) => process.stderr.write(`[server] ${d}`))
 const PROFILE = "/tmp/pwa-chrome-validation"
 rmSync(PROFILE, { recursive: true, force: true })
 
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   "--disable-gpu",
   "--no-sandbox",
   "--disable-setuid-sandbox",
@@ -51,7 +51,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   URL,
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 async function waitForServer() {
   for (let i = 0; i < 30; i++) {

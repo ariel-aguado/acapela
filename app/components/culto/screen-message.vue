@@ -52,7 +52,9 @@ const font = computed(() => {
 });
 
 const countdown = computed(() => props.message.kind === "countdown");
-const now = useNow({ interval: 250 });
+const now = useNow({
+  scheduler: cb => useIntervalFn(cb, 250),
+});
 const remaining = computed(() => {
   const total = props.message.duration;
   const gone = props.startedAt

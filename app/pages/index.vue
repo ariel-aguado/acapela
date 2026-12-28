@@ -14,7 +14,7 @@ const { songs, songId, currentSong, recentSongIds } = storeToRefs(songStore);
 const { manifest, currentId, currentSongbook } = storeToRefs(songbookStore);
 const { status } = useSongbookWorker();
 const { show: showGoTo } = useGoToHymn();
-const { canInstall, install, isInstalled } = usePwaInstall();
+const { canInstall, showBanner, install, isInstalled } = usePwaInstall();
 const { shareApp } = useShareApp();
 const platform = usePlatform();
 // A service program received from the church's group: today's, or the next one.
@@ -591,11 +591,15 @@ const OWN = [
       </div>
 
       <!-- ===================== Install ===================== -->
-      <!-- One install per device (use-platform.ts): on Android the app is
-        offered instead («Para quien dirige»); on an iPhone or iPad, Safari
-        has no install button, so the two steps are shown; elsewhere, the
-        browser's own install. -->
-      <section v-if="canInstall && !isInstalled && !platform.android && !platform.ios" class="pt-10 lg:pt-16" aria-label="Instalar Acapela">
+      <!-- The browser's own install (on Android, once the floating banner,
+        which says the same, was closed); on an iPhone or iPad, Safari has no
+        install button, so the two steps are shown. -->
+      <section
+        v-if="canInstall && !isInstalled && !platform.ios && !(platform.android && showBanner)"
+        class="pt-10 lg:pt-16"
+        aria-label="Instalar Acapela"
+        data-home-install
+      >
         <div class="flex items-center gap-3 rounded-panel bg-[#4b36c4] text-white p-4">
           <span class="grid place-items-center size-12 shrink-0 rounded-item bg-white text-[#4b36c4]">
             <AppBrandMark class="size-8" />

@@ -4,7 +4,6 @@ import type { SongbookWorkerApi } from "~/workers/songbook.worker";
 import type {
   FilteredSong,
   FullSearchResult,
-  SearchMode,
   SearchOptions,
   Song,
 } from "~~/lib/types";
@@ -109,7 +108,7 @@ export function useSongbookWorker(): UseSongbookWorkerReturn {
     // Always sync favorites before searching so the worker's internal cache
     // matches the main-thread store (avoids race conditions on page reload).
     w.setFavoriteIds(options.favoriteIds ?? []);
-    const opts: SearchOptions = { mode: "byTitle" as SearchMode, ...options };
+    const opts: SearchOptions = { ...options, mode: options.mode ?? "byTitle" };
     isSearching.value = true;
     try {
       return await w.search(query, opts);

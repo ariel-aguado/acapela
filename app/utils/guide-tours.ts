@@ -211,7 +211,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "ajustes-app",
         title: "La aplicación",
-        description: "Instálala para abrirla más rápido y sin conexión (en Android, la app, que además proyecta en el televisor), comparte el enlace con quien quieras o prepara el culto desde aquí.",
+        description: "Instálala para abrirla más rápido y sin conexión, comparte el enlace con quien quieras o prepara el culto desde aquí.",
         side: "top",
         variants: [
           { media: DESKTOP_UP, side: "right" },

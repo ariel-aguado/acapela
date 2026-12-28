@@ -32,12 +32,12 @@ onMounted(loadMine);
 const busy = ref(false);
 const error = ref("");
 /** Photos dropped on the upload area or picked from it (Nuxt UI's UFileUpload). */
-async function onFiles(value: File | File[] | null | undefined) {
+async function onFiles(value: unknown) {
   const files = (Array.isArray(value)
     ? value
     : value
       ? [value]
-      : []).filter(f => f.type.startsWith("image/"));
+      : []).filter((f): f is File => f instanceof File && f.type.startsWith("image/"));
   if (!files.length)
     return;
   busy.value = true;

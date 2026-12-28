@@ -55,6 +55,12 @@ export default defineNuxtConfig({
         { rel: "icon", type: "image/svg+xml", href: "/logo.svg" },
         { rel: "apple-touch-icon", href: "/apple-touch-icon.v2.png" },
       ],
+      script: [
+        // The browser's install offer is given only once, and can come before
+        // the app has started (it waits for the hymns): kept here for
+        // app/composables/use-pwa-install.ts.
+        { innerHTML: "addEventListener(\"beforeinstallprompt\",function(e){e.preventDefault();window.__installOffer=e})" },
+      ],
       meta: [
         // Browser / status bar = page background of each theme (see
         // app/plugins/theme-color.client.ts for an explicit Claro / Oscuro).

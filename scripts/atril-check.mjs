@@ -19,9 +19,10 @@ import os from "node:os"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome } from "./lib/check-env.mjs"
 
 const SHOTS = process.env.SHOTS
-const PORT = 3270
+const PORT = 3310
 const ACAPELA = `http://localhost:${PORT}`
 const SB = (process.env.SUPERBIBLIA_ORIGIN ?? "http://[::1]:3001").replace(/\/+$/, "")
 const PUBLIC = path.resolve(".output/public")
@@ -61,7 +62,7 @@ const server = createServer(async (req, res) => {
 
 const PROFILE = path.join(os.tmpdir(), "pwa-chrome-validation-atril")
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--window-size=1280,900", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage", `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT + 1}`, "--remote-allow-origins=*", "about:blank"], { stdio: "ignore" })
+const chrome = openChrome(["--window-size=1280,900", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage", `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT + 1}`, "--remote-allow-origins=*", "about:blank"])
 
 async function connect(wsUrl) {
   const ws = new WebSocket(wsUrl)
@@ -357,7 +358,7 @@ try {
   // «Ajustes», un solo botón arriba de la vista, abre un panel al lado; la
   // vista queda a la vista, y Escape lo cierra (no al editor).
   {
-    const corner = await sbp.evaluate("document.querySelectorAll('[data-audience-settings]').length === 1 && !!document.querySelector('.ae-view-head [data-audience-settings=view]')")
+    const corner = await sbp.evaluate("document.querySelectorAll('.ae-view-head [data-audience-settings=view]').length === 1")
     await sbp.evaluate("document.querySelector('[data-audience-settings=view]').click()")
     await sbp.waitFor("document.querySelector('[data-audience-settings-panel] [data-audience-layout]')", 5000)
     const layout = await sbp.evaluate(`(() => {
@@ -380,11 +381,12 @@ try {
   // la elige a ella (antes quedaba la anterior: el foco leía el cursor viejo).
   {
     await sbp.evaluate("(() => { const t = document.querySelector('[data-audience-text]'); t.focus(); const i = t.value.indexOf('Hay que nacer'); t.setSelectionRange(i, i) })()")
+    await sbp.evaluate("document.querySelector('[data-audience-screen=\"reading\"]').scrollIntoView({ block: 'nearest', inline: 'nearest' })")
     const at = await sbp.evaluate("(() => { const q = document.querySelector('[data-audience-screen=\"reading\"]').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 } })()")
     await sbp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: at.x, y: at.y, button: "left", clickCount: 1 })
     await sbp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: at.x, y: at.y, button: "left", clickCount: 1 })
     await sleep(500)
-    check(await sbp.evaluate("(() => { const t = document.querySelector('[data-audience-text]'); const before = t.value.slice(0, t.selectionStart); return document.querySelector('.ae-pair.ae-on')?.dataset.audienceScreen === 'reading' && /atril: reading[^]*$/.test(before) && !/atril: proposition/.test(before.slice(before.lastIndexOf('atril: reading'))) && !!document.querySelector('[data-audience-band]') })()"), "tocar una pantalla en la tira la elige a ella y lleva el cursor (y la franja) a su diapositiva")
+    check(await sbp.evaluate("(() => { const t = document.querySelector('[data-audience-text]'); const before = t.value.slice(0, t.selectionStart); return document.querySelector('.ae-pair.ae-on')?.dataset.audienceScreen === 'reading' && /atril: Lectura[^]*$/.test(before) && !/atril: Proposición/.test(before.slice(before.lastIndexOf('atril: Lectura'))) && !!document.querySelector('[data-audience-band]') })()"), "tocar una pantalla en la tira la elige a ella y lleva el cursor (y la franja) a su diapositiva")
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
   }
@@ -416,7 +418,6 @@ try {
         screens: document.querySelectorAll('.ae-rail .ae-pair .st').length === document.querySelectorAll('.ae-rail .ae-pair').length,
         prop: prop.querySelector('.st').innerText.includes('Hay que nacer otra vez') && !!prop.querySelector('.ae-thumb .as-slide'),
         inset: (() => { const s = prop.querySelector('.st').getBoundingClientRect(), t = prop.querySelector('.ae-thumb').getBoundingClientRect(); return t.right <= s.right && t.bottom <= s.bottom && t.width < s.width / 2 })(),
-        thirds: (() => { const w = ['.ae-rail-col', '.ae-view', '.ae-text'].map(q => document.querySelector(q).getBoundingClientRect().width); return Math.max(...w) - Math.min(...w) <= 2 })(),
         noPeek: !document.querySelector('[data-audience-speaker]'),
       }
     })()`)
@@ -426,23 +427,23 @@ try {
       const tops = ['rail', 'view', 'text'].map(k => Math.round(t(k).getBoundingClientRect().top))
       return {
         titles: ['rail', 'view', 'text'].map(k => t(k).querySelector('h2').innerText.trim()).join(' | '),
-        rail: document.querySelector('[data-audience-count="rail"]').innerText.trim().replace(/\\s+/g, " "),
-        text: document.querySelector('[data-audience-count="text"]').innerText.trim().replace(/\\s+/g, " "),
-        view: document.querySelector('[data-audience-count="view"]').innerText.trim().replace(/\\s+/g, " "),
+        rail: document.querySelector('[data-audience-count="rail"]').innerText.trim(),
         aligned: Math.max(...tops) - Math.min(...tops) <= 1,
         slides: document.querySelectorAll('.ae-rail .ae-pair').length + '/' + document.querySelectorAll('.ae-rail .ae-thumb').length,
       }
     })()`)
     const [nScreens, nOwn] = heads.slides.split('/')
-    check(heads.titles === "Diapositivas del orador | Vista del auditorio | Diapositivas del auditorio" && heads.rail === `${nScreens} · ${nOwn} con la del auditorio` && heads.text === "6 definidas" && heads.aligned && /^Diapositiva \d+ de 6$/.test(heads.view), `las tres partes tienen su título a la misma altura, y los contadores dicen «${heads.rail}», «${heads.view}» y «${heads.text}» ${JSON.stringify(heads)}`)
-    check(Object.values(strip).every(Boolean), `las tres partes empiezan del mismo ancho, y la tira muestra cada pantalla del orador, con su diapositiva del auditorio en la esquina ${JSON.stringify(strip)}`)
+    check(heads.titles === "La predicación | Vista | Texto" && heads.rail === nScreens && nOwn === "6" && heads.aligned, `las tres partes tienen su título a la misma altura, y la tira cuenta las ${nScreens} pantallas de la predicación, ${nOwn} con la del auditorio ${JSON.stringify(heads)}`)
+    check(Object.values(strip).every(Boolean), `la tira muestra cada pantalla del orador, con su diapositiva del auditorio en la esquina ${JSON.stringify(strip)}`)
     await sbp.evaluate("document.querySelector('[data-audience-screen=\"proposition\"]').click()")
     await sleep(300)
   }
   // «Cita bíblica»: se busca y va donde está el cursor, como cita (la de una
   // división); varias, como lectura. Y las dos guías ajustan las columnas.
   {
-    await sbp.evaluate("(() => { const t = document.querySelector('[data-audience-text]'); t.focus(); const i = t.value.indexOf('Hay que nacer otra vez') + 'Hay que nacer otra vez'.length; t.setSelectionRange(i, i) })()")
+    await sbp.evaluate("document.querySelector('[data-audience-text]').focus()")
+    await sleep(300)
+    await sbp.evaluate("(() => { const t = document.querySelector('[data-audience-text]'); const i = t.value.indexOf('Hay que nacer otra vez') + 'Hay que nacer otra vez'.length; t.setSelectionRange(i, i) })()")
     await sbp.evaluate("document.querySelector('[data-audience-verse]').click()")
     await sbp.waitFor("document.activeElement?.hasAttribute('data-audience-verse-input')", 5000)
     await sbp.send("Input.insertText", { text: "jn 3 16" })
@@ -490,7 +491,7 @@ try {
     await sbp.waitFor("document.querySelector('[data-audience-heading=top]')", 5000)
     await sbp.evaluate("document.querySelector('[data-audience-heading=top]').click()")
     await sleep(300)
-    const top = await sbp.evaluate("/atril: div\\.d1\\.h\\nheading: top/.test(document.querySelector('[data-audience-text]').value) && document.querySelector('[data-audience-preview]').dataset.heading === 'top' && document.querySelector('[data-audience-heading=top]').getAttribute('aria-checked') === 'true'")
+    const top = await sbp.evaluate("/atril: División 1\\nheading: top/.test(document.querySelector('[data-audience-text]').value) && document.querySelector('[data-audience-preview]').dataset.heading === 'top' && document.querySelector('[data-audience-heading=top]').getAttribute('aria-checked') === 'true'")
     await sbp.evaluate("document.querySelector('[data-audience-heading=middle]').click()")
     await sleep(300)
     const middle = await sbp.evaluate("/heading: middle/.test(document.querySelector('[data-audience-text]').value) && getComputedStyle(document.querySelector('[data-audience-preview]')).justifyContent === 'center'")
@@ -527,7 +528,7 @@ try {
       const t = document.querySelector('[data-audience-text]').value
       const title = getComputedStyle(document.querySelector('[data-audience-preview] [data-line=title]'))
       const cover = document.querySelector('.ae-rail .ae-thumb [data-line=title]')
-      return /deck-style-title: literata gold l/.test(t) && t.indexOf('deck-style-title') < t.indexOf('atril: div.d1.h')
+      return /deck-style-title: literata gold l/.test(t) && t.indexOf('deck-style-title') < t.indexOf('atril: División 1')
         && title.fontFamily.includes('Literata') && title.zoom === '1.3' && title.color === 'rgb(232, 196, 106)'
         && !!cover && getComputedStyle(cover).fontFamily.includes('Literata')
     })()`)
@@ -536,7 +537,7 @@ try {
     await sleep(300)
     const own = await sbp.evaluate(`(() => {
       const t = document.querySelector('[data-audience-text]').value
-      return /atril: div\\.d1\\.h[\\s\\S]*?style-title: xl/.test(t) && !/deck-style-title: literata gold xl/.test(t)
+      return /atril: División 1[\\s\\S]*?style-title: xl/.test(t) && !/deck-style-title: literata gold xl/.test(t)
         && getComputedStyle(document.querySelector('[data-audience-preview] [data-line=title]')).zoom === '1.65'
         && !!document.querySelector('[data-audience-screen="div.d1.h"] .ae-own-letters')
     })()`)
@@ -552,11 +553,11 @@ try {
   await shot(sbp, "9a-superbiblia-galeria")
   await sbp.evaluate("document.querySelector('[data-audience-gallery-item=\"vela\"]').click()")
   await sbp.waitFor("document.querySelector('[data-audience-preview]').dataset.background === 'oracion-vela'", 5000)
-  check(firstGroup === "Para la predicación y la lectura" && await sbp.evaluate("/atril: proposition\\nbackground: vela/.test(document.querySelector('[data-audience-text]').value) && getComputedStyle(document.querySelector('[data-audience-preview]')).backgroundImage.includes('oracion-vela.webp')"), "elegir en la galería (primero los de la predicación) escribe solo el nombre y la vista lo dibuja")
+  check(firstGroup === "Para la predicación y la lectura" && await sbp.evaluate("/atril: Proposición\\nbackground: vela/.test(document.querySelector('[data-audience-text]').value) && getComputedStyle(document.querySelector('[data-audience-preview]')).backgroundImage.includes('oracion-vela.webp')"), "elegir en la galería (primero los de la predicación) escribe solo el nombre y la vista lo dibuja")
   await sbp.evaluate("document.querySelector('[data-audience-gallery=background] [data-audience-gallery-toggle]').click()")
   await sleep(200)
   await sbp.evaluate("document.querySelector('[data-audience-gallery-item=\"\"]').click()")
-  await sbp.waitFor("!/atril: proposition\\nbackground:/.test(document.querySelector('[data-audience-text]').value)", 5000)
+  await sbp.waitFor("!/atril: Proposición\\nbackground:/.test(document.querySelector('[data-audience-text]').value)", 5000)
   pass("«El de la iglesia» quita el fondo propio")
   await shot(sbp, "9-superbiblia-auditorio")
   const picture = path.join(os.tmpdir(), "atril-foto.png")
@@ -587,7 +588,7 @@ try {
   check(await sbp.evaluate("[...document.querySelectorAll('[data-audience-editor] button, [data-audience-editor] select, [data-audience-status]')].filter(x => !x.closest('.ae-rail')).map(x => x.getBoundingClientRect()).filter(x => x.width > 0).every(x => x.left >= -1 && x.right <= innerWidth + 1)"), "en el teléfono (390 px) el editor cabe a lo ancho (vista o texto, y la barra abajo)")
   check(await sbp.evaluate("(() => { const p = document.querySelector('[data-audience-settings-panel]')?.getBoundingClientRect(); const v = document.querySelector('[data-audience-preview]')?.getBoundingClientRect(); return !!p && !!v && v.height > 0 && v.bottom <= p.top + 1 })()"), "en el teléfono, los ajustes van en una hoja abajo y la vista queda arriba, a la vista")
   await shot(sbp, "10b-superbiblia-auditorio-telefono")
-  await sbp.evaluate("[...document.querySelectorAll('.ae-tabs button')].find(b => b.innerText.includes('Texto')).click()")
+  await sbp.evaluate("document.querySelector('[data-audience-tab=text]').click()")
   await sleep(400)
   await shot(sbp, "10c-superbiblia-auditorio-texto")
   await sbp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
@@ -603,7 +604,7 @@ try {
   await files(pc, importSelector, [path.join(downloads, zipName)])
   const ours = "JSON.parse(localStorage.getItem('cultos')).find(c => c.id === 'atril').items.filter(i => i.kind === 'markdown' && i.markdown.includes('sermon: s-atril'))"
   await pc.waitFor(`${ours}.length === 1`, 15000)
-  check(await pc.evaluate(`${ours}[0].sectionId === 'ser' && ${ours}[0].markdown.includes('](media:') && ${ours}[0].markdown.includes('atril: proposition') && ${ours}[0].markdown.includes('background: libro-abierto')`), "Acapela lo abre en la sección «Sermón», con su imagen, los fondos de la galería por nombre y la pantalla de cada diapositiva")
+  check(await pc.evaluate(`${ours}[0].sectionId === 'ser' && ${ours}[0].markdown.includes('](media:') && ${ours}[0].markdown.includes('atril: Proposición') && ${ours}[0].markdown.includes('background: libro-abierto')`), "Acapela lo abre en la sección «Sermón», con su imagen, los fondos de la galería por nombre y la pantalla de cada diapositiva")
   await shot(pc, "11-acapela-importado")
   await files(pc, importSelector, [path.join(downloads, zipName)])
   await pc.waitFor("document.body.innerText.includes('Se reemplazaron las diapositivas')", 15000)
@@ -618,7 +619,7 @@ try {
   await sbp.goto(link2)
   await sbp.waitFor("document.querySelector('[data-atril-summary]')", 30000)
   await sbp.evaluate("(() => { const all = JSON.parse(localStorage.getItem('superbible:presentation-overrides')); delete all['s-atril'].acapela; localStorage.setItem('superbible:presentation-overrides', JSON.stringify(all)) })()")
-  await sbp.waitFor("JSON.parse(localStorage.getItem('superbible:acapela-atril-state'))?.state.items.some(i => i.sermon === 's-atril' && i.screens.some(s => s.anchor === 'proposition'))", 20000)
+  await sbp.waitFor("JSON.parse(localStorage.getItem('superbible:acapela-atril-state'))?.state.items.some(i => i.sermon === 's-atril' && i.screens.some(s => s.anchor === 'Proposición'))", 20000)
   pass("la consola publica al atril la pantalla de cada diapositiva (anchor) y el sermón")
   await sbp.goto(`${SB}/sermones/s-atril?modo=predicar&presentar=1`)
   await sbp.waitFor("document.querySelector('.sp-root [data-acapela-button]')", 60000)

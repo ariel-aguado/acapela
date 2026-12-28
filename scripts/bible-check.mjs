@@ -4,16 +4,16 @@
 // tab that runs the worker) reads too.
 //
 // Prereqs: pnpm generate (with the Bible data in data/biblias/), Google
-// Chrome at /usr/bin/google-chrome
+// Chrome (or CHROME=<path>)
 // Run: pnpm pwa:check:bible
 
-import { spawn } from "node:child_process"
 import { createReadStream, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome } from "./lib/check-env.mjs"
 
 const PORT = 3210
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -59,8 +59,7 @@ else
 
 const PROFILE = "/tmp/pwa-chrome-validation-bible"
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -70,7 +69,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   "about:blank",
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 /** Minimal CDP session on one page target. */
 async function connect(wsUrl) {

@@ -4,16 +4,16 @@
 // time, comes by itself with the element it is hung on, is taken off with X,
 // a countdown counts down, and the black screen hides it.
 //
-// Prereqs: pnpm generate, Google Chrome at /usr/bin/google-chrome.
+// Prereqs: pnpm generate, Google Chrome (or CHROME=<path>).
 // SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:messages
 
-import { spawn } from "node:child_process"
 import { createReadStream, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome, today } from "./lib/check-env.mjs"
 
 const PORT = 3240
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -59,8 +59,7 @@ else
 
 const PROFILE = "/tmp/pwa-chrome-validation-messages"
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -70,7 +69,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   "about:blank",
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 /** Minimal CDP session on one page target. */
 async function connect(wsUrl) {
@@ -175,7 +174,7 @@ try {
   const culto = {
     id: "check",
     title: "Culto de prueba",
-    date: "2026-11-29",
+    date: today(),
     updatedAt: Date.now(),
     items: [
       { id: "a", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "" },
@@ -190,9 +189,9 @@ try {
 
   // Editor: the list, the count on the element, a new message.
   await page.goto(`${ORIGIN}/culto`)
-  await page.waitFor("document.querySelectorAll('ol li').length === 2", 20000)
+  await page.waitFor("document.querySelectorAll('ol li[data-item-id]').length === 2", 20000)
   check(await page.evaluate(`[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Mensajes (2)')`), "el editor muestra «Mensajes (2)»")
-  check(await page.evaluate(`document.querySelectorAll('ol li')[1].innerText.includes('1 mensaje')`), "el himno dice que tiene 1 mensaje")
+  check(await page.evaluate(`document.querySelector('ol li[data-item-id=b]').innerText.includes('1 mensaje')`), "el himno dice que tiene 1 mensaje")
   await clickText(page, "Mensajes (2)")
   await page.waitFor(`document.querySelector('[role=dialog]')?.innerText.includes('Al empezar')`, 5000)
   pass("la lista dice cuándo aparece el mensaje colgado del himno")
@@ -224,7 +223,9 @@ try {
   await page.send("Page.bringToFront")
   await page.waitFor(`document.body.innerText.includes('Proyector conectado')`, 10000)
   check(!(await cmsg(page)), "sin mensajes al empezar")
-  await page.evaluate(`[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))?.click()`)
+  await page.evaluate("document.querySelector('[data-guia=vivo-mensajes]').click()")
+  await page.waitFor(`[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))`, 5000)
+  await page.evaluate(`[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy')).click()`)
   await page.waitFor(`document.querySelector('.cmsg')`, 3000)
   check((await cmsg(page)).includes("Estudio bíblico"), `«Mostrar»: el aviso sale sobre la pantalla de la consola («${await cmsg(page)}»)`)
   await proj.waitFor(`document.querySelector('.cmsg')`, 3000)

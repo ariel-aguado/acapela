@@ -5,16 +5,16 @@
 // service was; the projector window draws what is live.
 //
 // Prereqs: pnpm generate (with the Bible data in data/biblias/), Google
-// Chrome at /usr/bin/google-chrome. SHOTS=<dir> also saves screenshots.
+// Chrome (or CHROME=<path>). SHOTS=<dir> also saves screenshots.
 // Run: pnpm pwa:check:culto
 
-import { spawn } from "node:child_process"
 import { createReadStream, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome, today } from "./lib/check-env.mjs"
 
 const PORT = 3230
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -60,8 +60,7 @@ else
 
 const PROFILE = "/tmp/pwa-chrome-validation-culto"
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -71,7 +70,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   "about:blank",
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 /** Minimal CDP session on one page target. */
 async function connect(wsUrl) {
@@ -174,7 +173,7 @@ try {
   const culto = {
     id: "check",
     title: "Culto de prueba",
-    date: "2026-11-29",
+    date: today(),
     updatedAt: Date.now(),
     // Already put in sections once: its welcome and notices stay loose, as
     // the rest of this check expects (the grouping is checked on its own).

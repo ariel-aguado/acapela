@@ -14,6 +14,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs
 import { tmpdir } from "node:os"
 import path from "node:path"
 import process from "node:process"
+import { CHROME, CHROME_FLAGS } from "./lib/check-env.mjs"
 
 const OUT = path.resolve("public/img/culto/fondos")
 const W = 1920
@@ -1141,7 +1142,7 @@ for (const [id, draw] of Object.entries(SCENES)) {
   const html = path.join(work, `${id}.html`)
   const png = path.join(work, `${id}.png`)
   writeFileSync(html, `<!doctype html><html><body style="margin:0;background:#000"><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${draw()}</svg></body></html>`)
-  execFileSync("/usr/bin/google-chrome", ["--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", `--window-size=${W},${H}`, `--screenshot=${png}`, `file://${html}`], { stdio: "ignore" })
+  execFileSync(CHROME, ["--headless=new", ...CHROME_FLAGS, "--disable-gpu", "--no-sandbox", "--hide-scrollbars", `--window-size=${W},${H}`, `--screenshot=${png}`, `file://${html}`], { stdio: "ignore" })
   execFileSync("cwebp", ["-quiet", "-q", "78", "-m", "6", png, "-o", path.join(OUT, `${id}.webp`)])
   execFileSync("cwebp", ["-quiet", "-q", "70", "-m", "6", "-resize", "480", "270", png, "-o", path.join(OUT, "mini", `${id}.webp`)])
   const kb = n => `${Math.round(statSync(n).size / 1024)} KB`

@@ -7,13 +7,11 @@
  */
 export function useUpdateNotification() {
   const nuxt = useNuxtApp();
-  const pwa = (nuxt.$pwa as {
-    needRefresh?: import("vue").Ref<boolean>;
-    offlineReady?: import("vue").Ref<boolean>;
-    updateServiceWorker?: (reload?: boolean) => Promise<void>;
-  } | undefined) ?? null;
+  // A reactive object: its refs come already unwrapped (needRefresh is a
+  // boolean). Missing in the Android app, which has no service worker.
+  const pwa = nuxt.$pwa ?? null;
 
-  const show = computed(() => Boolean(pwa?.needRefresh?.value));
+  const show = computed(() => Boolean(pwa?.needRefresh));
 
   async function applyUpdate() {
     if (!pwa?.updateServiceWorker)

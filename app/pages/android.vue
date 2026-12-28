@@ -274,7 +274,7 @@ const ADDS = [
             ¿Y la versión del navegador?
           </h3>
           <p class="text-[0.95rem]/relaxed text-muted">
-            Las dos son Acapela y tienen el mismo himnario. La app de Android suma el televisor como segunda pantalla y que el teléfono no se apague mientras proyectas. No comparten lo guardado: si preparaste cultos en el navegador, expórtalos desde Culto e impórtalos en la app.
+            Las dos son Acapela y tienen el mismo himnario. Para cantar basta con la del navegador, que también se instala (en Ajustes, «Instalar en este dispositivo») y funciona sin conexión. La app de Android suma el televisor como segunda pantalla y que el teléfono no se apague mientras proyectas. No comparten lo guardado: si preparaste cultos en el navegador, expórtalos desde Culto e impórtalos en la app.
           </p>
         </div>
         <div class="flex flex-col gap-1.5 rounded-panel bg-default p-4 shadow-card">

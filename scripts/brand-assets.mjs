@@ -16,6 +16,7 @@ import { spawn } from "node:child_process"
 import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome } from "./lib/check-env.mjs"
 
 const BRAND = "#715DE3"
 // In the install icons' names (nuxt.config.ts too): a colour change gets new
@@ -46,7 +47,7 @@ rmSync(PROFILE, { recursive: true, force: true })
 const server = ICONS_ONLY
   ? null
   : spawn("node", [".output/server/index.mjs"], { env: { ...process.env, PORT: String(PORT), NODE_ENV: "production" }, stdio: "ignore" })
-const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage", "--hide-scrollbars", `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT + 1}`, "--remote-allow-origins=*", "about:blank"], { stdio: "ignore" })
+const chrome = openChrome(["--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage", "--hide-scrollbars", `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT + 1}`, "--remote-allow-origins=*", "about:blank"])
 
 async function connect() {
   let targets

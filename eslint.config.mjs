@@ -17,6 +17,8 @@ export default withNuxt(antfu({
   },
   ignores: [
     ".pnpm-store/**",
+    // Local drafts, not in the repository.
+    ".work/**",
     "**/migrations/*",
     "scripts/**",
     "legacy-vercel/**",
