@@ -4,16 +4,16 @@
 // split, a screen's design…), with the screens it will give; a quick
 // suggestion can be adjusted there first; and it goes where chosen.
 //
-// Prereqs: pnpm generate, Google Chrome at /usr/bin/google-chrome.
+// Prereqs: pnpm generate, Google Chrome (or CHROME=<path>).
 // SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:insert
 
-import { spawn } from "node:child_process"
 import { createReadStream, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome, today } from "./lib/check-env.mjs"
 
 const PORT = 3270
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -59,8 +59,7 @@ else
 
 const PROFILE = "/tmp/pwa-chrome-validation-insert"
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -70,7 +69,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   "about:blank",
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 /** Minimal CDP session on one page target. */
 async function connect(wsUrl) {
@@ -175,7 +174,7 @@ try {
   const culto = {
     id: "check",
     title: "Culto de prueba",
-    date: "2026-11-29",
+    date: today(),
     updatedAt: Date.now(),
     items: [
       { id: "a", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "" },

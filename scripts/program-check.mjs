@@ -16,6 +16,7 @@ import { createServer, request } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome } from "./lib/check-env.mjs"
 
 const PORT = 3260
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -76,8 +77,7 @@ else
 
 const PROFILE = "/tmp/pwa-chrome-validation-program"
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -87,7 +87,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   "about:blank",
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 /** Minimal CDP session on one page target. */
 async function connect(wsUrl) {
@@ -208,7 +208,7 @@ try {
   await pc.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await pc.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'prog'); localStorage.setItem('cultoTheme', JSON.stringify({ churchName: 'Iglesia de Prueba', background: { kind: 'acapela' }, accent: '#ffffff', font: 'inter' }))`)
   await pc.goto(`${ORIGIN}/culto`)
-  await pc.waitFor("document.querySelectorAll('ol li').length === 3", 20000)
+  await pc.waitFor("document.querySelectorAll('ol li[data-item-id]').length === 3", 20000)
   check(await clickText(pc, "Compartir"), "el editor tiene «Compartir»")
   const link = await pc.waitFor(`document.querySelector('[data-program-link] input')?.value || document.querySelector('input[data-program-link]')?.value`, 30000)
   check(/\/programa\?sala=[A-Z2-9]{6}#v1\./.test(link), `el enlace lleva el programa en el «#» (${Math.round(link.length / 1024)} KB)`)
@@ -316,7 +316,7 @@ try {
   await pc2.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await pc2.evaluate(`localStorage.clear(); localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'prog'); localStorage.setItem('cultoTheme', JSON.stringify({ churchName: 'Iglesia de Prueba', background: { kind: 'acapela' }, accent: '#ffffff', font: 'inter' }))`)
   await pc2.goto(`${ORIGIN}/culto`)
-  await pc2.waitFor("document.querySelectorAll('ol li').length === 3", 20000)
+  await pc2.waitFor("document.querySelectorAll('ol li[data-item-id]').length === 3", 20000)
   await clickText(pc2, "Compartir")
   const full = await pc2.waitFor(`document.querySelector('[data-program-link] input')?.value || document.querySelector('input[data-program-link]')?.value`, 30000)
   const code = /sala=([A-Z2-9]{6})/.exec(full)?.[1]
@@ -385,7 +385,14 @@ try {
   await pc2.send("Page.bringToFront")
 
   // A message over the screen reaches the phones while it is projected.
-  const showNotice = () => pc2.evaluate("[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))?.click()")
+  // «Mostrar» is in the console's «Mensajes» menu, which may be open already.
+  const showNotice = async () => {
+    const button = "[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))"
+    if (!await pc2.evaluate(`!!${button}`))
+      await pc2.evaluate("document.querySelector('[data-guia=vivo-mensajes]').click()")
+    await pc2.waitFor(button, 5000)
+    await pc2.evaluate(`${button}.click()`)
+  }
   await showNotice()
   await phone2.waitFor("document.querySelector('[data-on-air-screen] [data-program-screen-message]')?.innerText.includes('MENSAJE-PRIVADO')", 10000)
   pass("un aviso proyectado sale también sobre la pantalla en el teléfono")
@@ -495,7 +502,7 @@ try {
   await sleep(500)
   await remote.waitFor("document.body.innerText.includes('JUBILOSOS') || document.body.innerText.includes('Jubilosos')", 15000)
   pass("el mando muestra lo que está al aire")
-  await pc2.evaluate("[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))?.click()")
+  await showNotice()
   await remote.waitFor("document.querySelector('[data-mando-message]')?.innerText.includes('MENSAJE-PRIVADO')", 10000)
   pass("el mando muestra el aviso sobre la pantalla")
   await remote.evaluate("document.querySelector('[data-mando-next]').click()")

@@ -4,16 +4,16 @@
 // the screens open one at a time at full screen, passed by sliding or by a
 // tap on a side, and closing back where they were.
 //
-// Prereqs: pnpm generate, Google Chrome at /usr/bin/google-chrome.
+// Prereqs: pnpm generate, Google Chrome (or CHROME=<path>).
 // SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:program-view
 
-import { spawn } from "node:child_process"
 import { createReadStream, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome, today } from "./lib/check-env.mjs"
 
 const PORT = 3262
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -59,8 +59,7 @@ else
 
 const PROFILE = "/tmp/pwa-chrome-validation-program-view"
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -70,7 +69,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   "about:blank",
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 /** Minimal CDP session on one page target. */
 async function connect(wsUrl) {
@@ -173,7 +172,7 @@ try {
   const page = await newPage(`${ORIGIN}/`)
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
   const items = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, kind: "screen", layout: "title", eyebrow: `Parte ${i + 1}`, title: `Elemento número ${i + 1}`, body: "", reference: "" }))
-  const program = { format: "acapela-programa", version: 1, id: "long", rev: 1, title: "Culto largo", date: "2026-11-29", theme: { background: { kind: "acapela" }, accent: "#ffffff", font: "inter" }, items, passages: {} }
+  const program = { format: "acapela-programa", version: 1, id: "long", rev: 1, title: "Culto largo", date: today(), theme: { background: { kind: "acapela" }, accent: "#ffffff", font: "inter" }, items, passages: {} }
   await page.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('programs', ${JSON.stringify(JSON.stringify([program]))}); localStorage.setItem('programView', 'screens'); localStorage.setItem('guideSeen', '["programa","cantar"]')`)
   await page.goto(`${ORIGIN}/programa?id=long`)
   await page.waitFor("document.querySelectorAll('[data-program-item] .culto-screen').length === 12", 20000)
@@ -217,7 +216,7 @@ try {
   pass("Ajustes tiene «Preparar y proyectar el culto»")
   await page.evaluate("document.querySelector('[data-settings-culto]').click()")
   await page.waitFor("location.pathname === '/culto' && document.querySelector('[data-culto-actions]')", 15000)
-  await page.evaluate(`(() => { const c = { id: "phone", title: "Culto del domingo", date: "2026-11-29", updatedAt: Date.now(), items: [{ id: "a", kind: "screen", layout: "title", eyebrow: "", title: "Bienvenidos", body: "", reference: "" }] }; localStorage.setItem('cultos', JSON.stringify([c])); localStorage.setItem('cultoId', 'phone') })()`)
+  await page.evaluate(`(() => { const c = { id: "phone", title: "Culto del domingo", date: "${today()}", updatedAt: Date.now(), items: [{ id: "a", kind: "screen", layout: "title", eyebrow: "", title: "Bienvenidos", body: "", reference: "" }] }; localStorage.setItem('cultos', JSON.stringify([c])); localStorage.setItem('cultoId', 'phone') })()`)
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-culto-actions]')", 15000)
   await sleep(1500)

@@ -7,16 +7,16 @@
 // among «Mis plantillas». And Markdown slides: a click animates only what
 // comes with it (`animate:`), ==marker== and [word]{.dorado}.
 //
-// Prereqs: pnpm generate, Google Chrome at /usr/bin/google-chrome.
+// Prereqs: pnpm generate, Google Chrome (or CHROME=<path>).
 // SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:templates
 
-import { spawn } from "node:child_process"
 import { createReadStream, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome, today } from "./lib/check-env.mjs"
 
 const PORT = 3280
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -62,8 +62,7 @@ else
 
 const PROFILE = "/tmp/pwa-chrome-validation-templates"
 rmSync(PROFILE, { recursive: true, force: true })
-const chrome = spawn("/usr/bin/google-chrome", [
-  "--headless=new",
+const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -73,7 +72,7 @@ const chrome = spawn("/usr/bin/google-chrome", [
   `--remote-debugging-port=${PORT + 1}`,
   "--remote-allow-origins=*",
   "about:blank",
-], { stdio: ["ignore", "ignore", "ignore"] })
+])
 
 /** Minimal CDP session on one page target. */
 async function connect(wsUrl) {
@@ -183,7 +182,7 @@ try {
   const before = {
     id: "antes",
     title: "Culto de prueba",
-    date: "2026-11-29",
+    date: today(),
     updatedAt: Date.now(),
     items: [
       { id: "a", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "" },
@@ -397,7 +396,7 @@ try {
   const talk = {
     id: "md",
     title: "Sermón en Markdown",
-    date: "2026-12-13",
+    date: today(),
     updatedAt: Date.now(),
     items: [
       { id: "t", kind: "markdown", title: "Sermón", markdown: "---\nanimate: clarify\n---\n\n## Salvos por gracia\n\n<v-clicks>\n\n- No por obras\n- Es por ==gracia==, por medio de la [fe]{.dorado}\n\n</v-clicks>\n\n---\nlayout: fact\n---\n\n# 3.000\n\npersonas en Pentecostés\n\n---\nlayout: agenda\n---\n\n## Esta semana\n\n- 19:00 Estudio bíblico\n- 20:00 Ensayo del coro\n" },
