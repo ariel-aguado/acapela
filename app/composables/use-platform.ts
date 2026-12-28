@@ -1,10 +1,11 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 
 /**
- * Where Acapela is running, for what to offer. One install per device:
- * inside the Android app, nothing; in a browser on Android, the app (it adds
- * the TV as a second screen); on an iPhone, an iPad or a computer, the web
- * app (there is no app for them): never the APK.
+ * Where Acapela is running, for what to offer. The web app is the install
+ * for everyone, straight from the browser. In a browser on Android the APK is
+ * offered besides, for whoever leads and projects on the TV (it adds the
+ * second screen); on an iPhone, an iPad or a computer, never. Inside the
+ * Android app, nothing.
  */
 export function usePlatform() {
   const native = Capacitor.isNativePlatform();

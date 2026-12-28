@@ -21,6 +21,8 @@ function listen() {
   if (listening || !import.meta.client)
     return;
   listening = true;
+  // One given before the app started (script in the <head>, nuxt.config.ts).
+  deferredPrompt.value = (window as Window & { __installOffer?: BeforeInstallPromptEvent }).__installOffer ?? null;
   window.addEventListener("beforeinstallprompt", (e: Event) => {
     e.preventDefault();
     deferredPrompt.value = e as BeforeInstallPromptEvent;

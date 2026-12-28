@@ -1,7 +1,7 @@
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
 import { ExpirationPlugin } from "workbox-expiration";
-import { precacheAndRoute } from "workbox-precaching";
-import { registerRoute } from "workbox-routing";
+import { matchPrecache, precacheAndRoute } from "workbox-precaching";
+import { NavigationRoute, registerRoute } from "workbox-routing";
 import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from "workbox-strategies";
 
 import { BIBLE_MANIFEST_CACHE_NAME } from "../lib/bible";
@@ -18,6 +18,41 @@ self.addEventListener("activate", (event) => {
 
 // Precache all injected assets
 precacheAndRoute(self.__WB_MANIFEST);
+
+// Pages. The precache only answers "/" exactly, so without this the installed
+// app ("/?source=pwa"), its shortcuts and a reload on any hymn failed with no
+// connection. The network when it answers in time; if not, the app's shell,
+// precached with this same version (its scripts are too), and the router opens
+// the page of the address.
+const SHELL = "/200.html";
+const NAVIGATION_TIMEOUT_MS = 3000;
+
+registerRoute(new NavigationRoute(
+  async ({ request }) => {
+    const network = fetch(request);
+    const shell = async () => await matchPrecache(SHELL) ?? await network;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const slow = new Promise<"slow">((resolve) => {
+      timer = setTimeout(resolve, NAVIGATION_TIMEOUT_MS, "slow");
+    });
+    try {
+      const first = await Promise.race([network, slow]);
+      return first === "slow"
+        ? await shell()
+        : first;
+    }
+    catch {
+      return await shell();
+    }
+    finally {
+      clearTimeout(timer);
+    }
+  },
+  // Files, not pages: the APK, the hymnals, the Bibles, the room relay.
+  {
+    denylist: [/^\/(?:descargas|songs|bibles|sala|_nuxt)\//, /\.[a-z0-9]+$/i],
+  },
+));
 
 // Songbook files - SWR (one cache entry per songbook)
 registerRoute(

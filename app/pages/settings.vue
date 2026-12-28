@@ -100,24 +100,9 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
             Aplicación
           </h2>
           <div class="rounded-panel bg-default shadow-card divide-y divide-default overflow-hidden">
-            <!-- One install per device (use-platform.ts). In a browser on
-              Android: the app, which also projects on the TV. -->
-            <NuxtLink
-              v-if="platform.android"
-              to="/android"
-              class="flex items-center gap-3 px-4 min-h-16 py-3 hover:bg-muted"
-              data-settings-android
-            >
-              <AppIcon class="size-10" />
-              <span class="flex-1 flex flex-col">
-                <span class="font-semibold">Instalar la app de Acapela</span>
-                <span class="text-sm opacity-70">El himnario sin conexión, y proyecta en el televisor mientras diriges.</span>
-              </span>
-              <UIcon name="i-tabler-chevron-right" class="size-5 opacity-60" />
-            </NuxtLink>
-            <!-- On iPhone, iPad and computers: the web app. In the Android app,
-              nothing to install. -->
-            <div v-else-if="!platform.native" class="flex items-center gap-3 px-4 min-h-16 py-3">
+            <!-- The web app, on every device (use-platform.ts). In the Android
+              app, nothing to install. -->
+            <div v-if="!platform.native" class="flex items-center gap-3 px-4 min-h-16 py-3" data-settings-install>
               <AppIcon class="size-10" />
               <div class="flex-1 flex flex-col">
                 <span class="font-semibold">Instalar en este dispositivo</span>
@@ -135,6 +120,25 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
                 @click="install"
               />
             </div>
+            <!-- In a browser on Android, besides: the APK, which projects on the TV. -->
+            <NuxtLink
+              v-if="platform.android"
+              to="/android"
+              class="flex items-center gap-3 px-4 min-h-14 py-3 hover:bg-muted"
+              data-settings-android
+            >
+              <Icon
+                name="tabler:cast"
+                size="22"
+                class="opacity-70 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="flex-1 flex flex-col">
+                <span class="font-semibold">Proyectar en el televisor</span>
+                <span class="text-sm opacity-70">Con la app para Android diriges el culto desde el teléfono.</span>
+              </span>
+              <UIcon name="i-tabler-chevron-right" class="size-5 opacity-60" />
+            </NuxtLink>
             <button type="button" class="w-full flex items-center gap-3 px-4 min-h-14 text-start hover:bg-muted" @click="shareApp">
               <Icon
                 name="tabler:share"

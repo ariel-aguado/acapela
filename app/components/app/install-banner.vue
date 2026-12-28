@@ -1,37 +1,25 @@
 <script setup lang="ts">
+// The web app, also on Android: the APK is for projecting on the TV and is
+// offered apart (home, Ajustes and /android; see use-platform.ts).
 const { showBanner, install, dismiss } = usePwaInstall();
-// One install per device (use-platform.ts): in a browser on Android the
-// invitation is the app, which also projects on the TV; elsewhere, the web
-// app as before. An iPhone never sees the app (there is none for it).
 const { android } = usePlatform();
-const { release } = useAndroidRelease(android);
-// Saying no to the app is remembered (it is not the browser's own prompt,
-// which asks again by itself).
-const appDismissed = useLocalStorage("androidAppBannerDismissed", false);
 // One notice at a time: the update notice wins because it affects the
 // content the user is reading right now.
 const { show: updatePending } = useUpdateNotification();
 const route = useRoute();
-// Never over the projected slides; the install option stays available
-// from every other view.
-// Invite only after the app proved useful (three hymns opened): asking on the
-// first visit interrupts before the user knows what Acapela is. The option
-// is always available in Ajustes.
+// On an Android phone it shows as soon as the browser allows it, on any page,
+// as in SúperBiblia. On a computer, only after the app proved useful (three
+// hymns opened) and not on the home page, which has its own invitation. The
+// option is always available in Ajustes.
 const songStore = useSongStore();
 const engaged = computed(() => songStore.recentSongIds.length >= 3);
-const offerApp = computed(() => android && !!release.value && !appDismissed.value);
-// Not on the home page either: it has its own invitation. Nor on the app's
-// own page.
+// Never over the projected slides (bare pages).
 const visible = computed(() =>
-  (android ? offerApp.value : showBanner.value)
-  && engaged.value && !updatePending.value && route.meta.bare !== true && route.path !== "/",
+  showBanner.value
+  && !updatePending.value
+  && route.meta.bare !== true
+  && (android || (engaged.value && route.path !== "/")),
 );
-function close() {
-  if (android)
-    appDismissed.value = true;
-  else
-    dismiss();
-}
 const bottomOffset = computed(() => {
   if (route.meta.bare === true)
     return "0.75rem";
@@ -48,26 +36,26 @@ const bottomOffset = computed(() => {
       :style="{ bottom: bottomOffset }"
       role="region"
       aria-label="Instalar aplicación"
+      data-install-banner
     >
       <!-- The real app icon: what will appear on the home screen. -->
       <AppIcon class="size-11" />
       <div class="install-banner__text">
         <p class="install-banner__title">
-          {{ android ? 'Instala la app de Acapela' : 'Instala Acapela' }}
+          Instala Acapela
         </p>
         <p class="install-banner__subtitle">
-          {{ android ? 'El himnario sin conexión, y proyecta en el televisor mientras diriges' : 'Ábrela desde tu pantalla de inicio, también sin conexión' }}
+          Ábrela desde tu pantalla de inicio, también sin conexión
         </p>
       </div>
       <div class="install-banner__actions">
-        <UButton v-if="android" label="Ver" to="/android" />
-        <UButton v-else label="Instalar" @click="install" />
+        <UButton label="Instalar" @click="install" />
         <UButton
           color="neutral"
           variant="ghost"
           icon="i-tabler-x"
           aria-label="Más tarde"
-          @click="close"
+          @click="dismiss"
         />
       </div>
     </div>
