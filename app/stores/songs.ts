@@ -235,8 +235,9 @@ export const useSongStore = defineStore("useSongStore", () => {
 
   function applyFavoriteToFiltered(arr: FilteredSong[], songId: number, isFav: boolean): void {
     const idx = arr.findIndex(s => s.songId === songId);
-    if (idx >= 0)
-      arr[idx] = { ...arr[idx], favorite: isFav };
+    const found = arr[idx];
+    if (found)
+      arr[idx] = { ...found, favorite: isFav };
   }
 
   function toggleFavorite(song: Song | FilteredSong) {

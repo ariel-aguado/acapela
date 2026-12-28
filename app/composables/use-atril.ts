@@ -68,7 +68,9 @@ export function useAtril(o: {
   const failed = ref(false);
   const paused = ref(false);
   const seenAt = ref(0);
-  const clock = useNow({ interval: 5000 });
+  const clock = useNow({
+    scheduler: cb => useIntervalFn(cb, 5000),
+  });
   const connected = computed(() => clock.value.getTime() - seenAt.value < SEEN_MS);
 
   /** The «Sermón» section's elements: the only ones the lectern may show. */

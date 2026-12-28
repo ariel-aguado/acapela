@@ -115,7 +115,7 @@ const api = {
 
     const songs: Song[] = parsed.map((s) => {
       const formatted = formatSongContent(s.lyric || "");
-      const html = marked.parse(formatted || s.lyric || "");
+      const html = marked.parse(formatted || s.lyric || "", { async: false });
       const lyricParsed: ParsedLyric = {
         body: html,
         data: { title: s.title },

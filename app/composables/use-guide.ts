@@ -12,6 +12,8 @@ import "driver.js/dist/driver.css";
 // Shared by every instance (module state): the tours already seen.
 const seen = useLocalStorage<string[]>("guideSeen", []);
 let active: Driver | null = null;
+// Closes the tour on screen and marks it seen.
+let leave: (() => void) | null = null;
 // Each stop() (on leaving a page, see the layout) opens a new "generation":
 // a tour still waiting for its elements is dropped instead of showing up
 // over the next page.
@@ -28,16 +30,26 @@ function stopGuiding() {
   }, 400);
 }
 
-// While a tour is on, its keys (← → move it and Esc leaves, on keyup) are
-// the only ones: the page's shortcuts (← → changing hymn or screen in the
+// While a tour is on, its keys (← → move it and Esc leaves) are the only
+// ones: the page's shortcuts (← → changing hymn or screen in the
 // live console, G, B, L…) would act behind it. Heard on the document as the
 // key bubbles up: the bubble's own buttons still get Enter and Space, and
-// the shortcuts, on the window, never see it. Tab passes: driver.js keeps
-// the focus in the bubble with it.
+// the shortcuts, on the window, never see it. Neither does driver.js, which
+// also listens there and since 1.10 ignores a key it did not see go down:
+// its keys are off (allowKeyboardControl) and the tour is moved from here.
+// Tab passes: driver.js keeps the focus in the bubble with it.
 function keyGate(e: KeyboardEvent) {
   if (e.key === "Tab")
     return;
   e.stopPropagation();
+  if (active && !e.repeat) {
+    if (e.key === "Escape")
+      leave?.();
+    else if (e.key === "ArrowRight")
+      active.moveNext();
+    else if (e.key === "ArrowLeft" && active.hasPreviousStep())
+      active.movePrevious();
+  }
   const inBubble = !!(e.target as Element | null)?.closest?.(".driver-popover");
   if (!inBubble && [
     "ArrowLeft",
@@ -125,6 +137,7 @@ function baseConfig() {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
     animate: !reduceMotion,
+    allowKeyboardControl: false,
     smoothScroll: !reduceMotion,
     progressText: "{{current}} de {{total}}",
     nextBtnText: "Siguiente",
@@ -207,6 +220,11 @@ export function useGuide() {
       return;
     }
     addKeyGate();
+    leave = () => {
+      markSeen(id);
+      if (active)
+        finish(active);
+    };
     active = driver({
       ...baseConfig(),
       steps,
@@ -220,10 +238,7 @@ export function useGuide() {
       // it starts closing. driver.js calls onDestroyed only once a step's
       // highlight has finished moving, so a tour closed mid-animation would
       // come back.
-      onDestroyStarted: (_element, _step, { driver: d }) => {
-        markSeen(id);
-        finish(d);
-      },
+      onDestroyStarted: () => leave?.(),
     });
     active.drive();
   }

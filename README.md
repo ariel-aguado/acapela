@@ -137,6 +137,18 @@ Inicia el servidor de desarrollo en `http://localhost:3000`:
 pnpm dev
 ```
 
+### Comandos
+
+| Comando                  | Qué hace                                                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm generate`          | El sitio estático que se publica                                                                                                                    |
+| `pnpm generate:cached`   | Lo mismo con la caché de [Vite+](https://viteplus.dev/guide/) (necesita `vp`): si nada cambió, restaura `.output`. Se configura en `vite.config.ts` |
+| `pnpm lint`              | ESLint                                                                                                                                              |
+| `pnpm typecheck`         | `nuxt typecheck` (`vue-tsc`, la referencia)                                                                                                         |
+| `pnpm typecheck:fast`    | Lo mismo en segundos, con Vize y tsrs (Vize es alpha)                                                                                               |
+| `pnpm typecheck:ts7`     | Lo mismo con TypeScript 7 y Vize (`typescript` sigue en la 6: ESLint y `vue-tsc` aún no admiten la 7)                                               |
+| `pnpm pwa:check:install` | Prueba la instalación desde el navegador (Android, computadora y iPhone)                                                                            |
+
 ### Producción
 
 Compila la aplicación para producción:

@@ -750,7 +750,9 @@ const showRemote = ref(false);
 const remoteKey = ref<string | null>(null);
 const remoteSeenAt = ref(0);
 const remoteFailed = ref(false);
-const remoteClock = useNow({ interval: 5000 });
+const remoteClock = useNow({
+  scheduler: cb => useIntervalFn(cb, 5000),
+});
 const remoteConnected = computed(() => remoteClock.value.getTime() - remoteSeenAt.value < 45000);
 const remoteLink = computed(() => roomCode.value && remoteKey.value
   ? remoteUrl(roomCode.value, remoteKey.value)
@@ -997,7 +999,9 @@ function onLiveUp(e: PointerEvent) {
 
 // ------------------------------------------------------------ clock
 
-const now = useNow({ interval: 1000 });
+const now = useNow({
+  scheduler: cb => useIntervalFn(cb, 1000),
+});
 const serviceStartedAt = useSessionStorage<number>("cultoLiveStartedAt", 0);
 const quickStartedAt = useSessionStorage<number>("cultoLiveStartedAtLibre", 0);
 const startedAt = computed<number>({
@@ -1065,10 +1069,17 @@ const [DefineClock, Clock] = createReusableTemplate();
 
 // ------------------------------------------------------------ keyboard
 
+const dialogOpen = computed(() => showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || atril.open.value || showShare.value || showTv.value);
+// A dialog opened with its key while the «Mensajes» menu is open (which
+// shows the key M itself): the menu keeps the focus and closes it at once.
+watch(dialogOpen, (open) => {
+  if (open)
+    messagesOpen.value = false;
+}, { flush: "sync" });
 function blocked(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-  return typing || showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || atril.open.value || showShare.value || showTv.value || e.ctrlKey || e.metaKey || e.altKey;
+  return typing || dialogOpen.value || e.ctrlKey || e.metaKey || e.altKey;
 }
 function keys(list: string[], run: () => void) {
   onKeyStroke(list, (e) => {

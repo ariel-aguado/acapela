@@ -6,7 +6,9 @@ const props = defineProps<{
   /** Date.now() when it started. */
   startedAt: number;
 }>();
-const now = useNow({ interval: 250 });
+const now = useNow({
+  scheduler: cb => useIntervalFn(cb, 250),
+});
 const left = computed(() => {
   const gone = Math.floor((now.value.getTime() - props.startedAt) / 1000);
   const rest = Math.max(0, props.seconds - gone);
