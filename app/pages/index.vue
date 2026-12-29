@@ -53,7 +53,7 @@ const offersAndroid = !platform.native && !platform.ios;
 
 const CULTO = [
   {
-    title: "El himnario a mano",
+    title: "El himnario",
     text: "Busca por número, por título o por la frase que recuerdes, y mézclalos en un mismo culto.",
   },
   {

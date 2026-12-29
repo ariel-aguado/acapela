@@ -14,7 +14,7 @@ import { findSpokenReferences, spokenWords } from "~/utils/bible/spoken-referenc
 export type SpokenPassage = {
   key: string;
   label: string;
-  /** How it starts, to recognize it at a glance. */
+  /** How it starts, to recognize it at a glance; empty while the Bible downloads. */
   text: string;
   /** Said by name, or recognized by its words. */
   how: "announced" | "read";
@@ -23,6 +23,8 @@ export type SpokenPassage = {
 };
 
 const MAX_OFFERS = 3;
+/** A passage is offered with its text, but not later than this: the first time, the Bible is still downloading. */
+const TEXT_WAIT_MS = 400;
 /** Words of the phrase before that still count: «…en Romanos» · «8 28». */
 const CARRY = 8;
 /** Words in a row that tell a verse from any other. */
@@ -69,7 +71,11 @@ export function useSpokenPassages(o: {
     const key = `${bible.currentId}|${label}`;
     let text = texts.get(key);
     if (!text) {
-      text = bible.passage(label).then(p => p?.verses.map(v => v.text).join(" ").replace(/\s+/g, " ").trim().slice(0, 160) || null, () => null);
+      text = bible.passage(label).then(p => p?.verses.map(v => v.text).join(" ").replace(/\s+/g, " ").trim().slice(0, 160) || null, () => {
+        // Not kept: the download failed, and the next time it may not.
+        texts.delete(key);
+        return null;
+      });
       texts.set(key, text);
     }
     return text;
@@ -119,12 +125,45 @@ export function useSpokenPassages(o: {
     o.show(p.label, find(p.ref));
   }
 
+  /** Its text, or "" once it has taken too long since it was first said. */
+  const soon = new Map<string, Promise<string | null>>();
+  function startSoon(label: string): Promise<string | null> {
+    let text = soon.get(label);
+    if (!text) {
+      text = Promise.race([
+        startOf(label),
+        new Promise<string>(resolve => setTimeout(resolve, TEXT_WAIT_MS, "")),
+      ]);
+      soon.set(label, text);
+      text.finally(() => soon.delete(label));
+    }
+    return text;
+  }
+
+  /** The last one that arrived: they can come out of order. */
+  const settledTurn = {
+    announced: { segment: -1, turn: 0 },
+    read: { segment: -1, turn: 0 },
+  };
+  let turns = 0;
   async function offer(refs: SpokenReference[], segment: number, how: SpokenPassage["how"]) {
+    const turn = ++turns;
     const found = await Promise.all(refs.map(async (ref): Promise<SpokenPassage | null> => {
-      const text = await startOf(ref.label);
-      return text
+      const key = `${segment}|${ref.label}`;
+      const text = await startSoon(ref.label);
+      if (text === "") {
+        // Its text when it comes; without one, it is not a passage to show.
+        startOf(ref.label).then(late => offers.value = offers.value.flatMap(p => p.key !== key
+          ? [p]
+          : late
+            ? [
+                { ...p, text: late },
+              ]
+            : []));
+      }
+      return text !== null
         ? {
-            key: `${segment}|${ref.label}`,
+            key,
             label: ref.label,
             text,
             how,
@@ -133,6 +172,10 @@ export function useSpokenPassages(o: {
           }
         : null;
     }));
+    // The phrase went on meanwhile and its newer offer is already there.
+    if (settledTurn[how].segment === segment && settledTurn[how].turn > turn)
+      return;
+    settledTurn[how] = { segment, turn };
     const fresh = found.filter(p => !!p && !settled.has(p.key) && !onAir(p.ref, p.how)) as SpokenPassage[];
     const names = new Set(fresh.map(p => p.label));
     // The phrase grows («Juan 3:1» → «Juan 3:16»): its offers are replaced,
