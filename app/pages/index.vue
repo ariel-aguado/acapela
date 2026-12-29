@@ -33,12 +33,11 @@ const hasMine = computed(() => !!program.value || ownCultoReady.value || !!lastS
 
 const { openHymnal } = useOpenHymnal();
 
-// The page's sections, one word each. On a computer they are in the bar;
+// The page's sections. On a computer they are in the bar;
 // on a phone or tablet, in the menu, with the two actions as plain links.
 const SECTIONS = [
-  { id: "culto", label: "Culto" },
-  { id: "himnario", label: "Himnario" },
-  { id: "privacidad", label: "Privacidad" },
+  { id: "culto", label: "Funcionalidades en el culto" },
+  { id: "himnario", label: "Funcionalidades en el himnario" },
 ] as const;
 const menuOpen = ref(false);
 const bar = useTemplateRef<HTMLElement>("bar");
@@ -164,7 +163,7 @@ const HIMNARIO = [
       <div ref="bar" class="hero__bar">
         <div class="home__wrap hero__row">
           <HomeLogo />
-          <nav class="hidden items-center gap-8 font-medium lg:flex" aria-label="Secciones" data-home-sections>
+          <nav class="hidden items-center gap-6 whitespace-nowrap text-sm font-medium min-[70rem]:gap-8 min-[70rem]:text-base lg:flex" aria-label="Secciones" data-home-sections>
             <a
               v-for="item in SECTIONS"
               :key="item.id"
@@ -370,7 +369,7 @@ const HIMNARIO = [
     </section>
 
     <!-- ===================== Yours, and installed ===================== -->
-    <section id="privacidad" class="bg-[#4b36c4] text-white" aria-labelledby="home-own">
+    <section class="bg-[#4b36c4] text-white" aria-labelledby="home-own">
       <div class="home__wrap own">
         <h2 id="home-own" class="own__title">
           Sin cuentas.<br>Sin nube.<br>Sin conexión.
