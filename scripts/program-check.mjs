@@ -352,6 +352,22 @@ try {
     await pc2.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 2, mobile: true })
     await sleep(500)
     check(await pc2.evaluate("document.documentElement.scrollWidth") <= width, `en el teléfono (${width}), la consola no se sale de la pantalla`)
+    // With the longest texts: two figures of phones, over an hour.
+    const line = await pc2.evaluate(`(() => {
+      const time = document.querySelector('header button[aria-label^="Son las"]')
+      const tag = document.querySelector('header [data-phones]')
+      const timer = time.lastElementChild.firstChild, count = tag.querySelectorAll('span[aria-hidden]')[1].firstChild
+      const was = [timer.data, count.data]
+      timer.data = '1:02:03'; count.data = '120'
+      const a = tag.getBoundingClientRect(), b = time.getBoundingClientRect()
+      const back = document.querySelector('header a[href="/culto"]').getBoundingClientRect()
+      const res = { below: back.top >= a.bottom, gap: Math.round(b.left - a.right), right: Math.round(b.right), same: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 2 };
+      [timer.data, count.data] = was
+      return res
+    })()`)
+    check(line.same && line.below && line.gap >= 4 && line.right <= width, `«EN VIVO», los conectados y el tiempo, en la primera línea; «Editar», debajo (${JSON.stringify(line)})`)
+    await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
+    await sleep(400)
     await shot(pc2, `consola-aire-${width}`)
     check(await pc2.evaluate("document.querySelector('[data-air-edit]')?.innerText.trim() === 'Editar' && !!document.querySelector('[data-on-air-title]')"), "«Al aire»: «Editar» a la vista y el nombre encima de la vista previa")
     await pickOption(pc2, "[data-messages-button]")
