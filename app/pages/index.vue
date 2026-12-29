@@ -43,15 +43,6 @@ function openHymnal() {
     navigateTo("/cantar");
 }
 
-function goToSection(id: string) {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.getElementById(id)?.scrollIntoView({
-    behavior: reduced
-      ? "auto"
-      : "smooth",
-  });
-}
-
 // The browser's own install (on Android, once the floating banner, which
 // says the same, was closed); on an iPhone or iPad, Safari has no install
 // button, so the two steps are shown.
@@ -156,11 +147,13 @@ const HIMNARIO = [
     <!-- ===================== Hero ===================== -->
     <header class="hero">
       <div class="hero__bar">
-        <nav class="home__wrap flex min-h-17 items-center justify-between gap-6" aria-label="Secciones de esta página">
+        <nav class="home__wrap flex min-h-17 items-center justify-between gap-6" aria-label="Principal">
           <HomeLogo />
           <div class="flex items-center gap-7 font-medium">
-            <a href="#funciones" class="hero__link" @click.prevent="goToSection('funciones')">Culto</a>
-            <a href="#himnario" class="hero__link" @click.prevent="goToSection('himnario')">Himnario</a>
+            <NuxtLink to="/culto" class="hero__link">
+              Culto
+            </NuxtLink>
+            <a href="/cantar" class="hero__link" @click.prevent="openHymnal">Himnario</a>
           </div>
         </nav>
       </div>

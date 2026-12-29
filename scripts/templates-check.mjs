@@ -321,13 +321,14 @@ try {
   const wide = await bar()
   check(wide.top === 0 && wide.height <= 65 && wide.links.includes("/") && !wide.links.includes("/search") && wide.start && !wide.appBar && wide.fits, `en la computadora, una barra fija arriba con el logo al inicio y las acciones del culto (${JSON.stringify(wide)})`)
   await shot(page, "5-barra-arriba")
-  // Its name: «Editar» comes with the mouse and puts the cursor in it.
+  // Its name: the pencil comes, inside the field, with the mouse and puts the cursor in it.
   const edit = await page.evaluate("(() => { const r = document.querySelector('[data-culto-title-edit]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()")
   const editShown = () => page.evaluate("getComputedStyle(document.querySelector('[data-culto-title-edit]')).opacity")
   const hiddenAtFirst = await editShown()
   await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: edit.x, y: edit.y })
   await sleep(400)
-  check(hiddenAtFirst === "0" && await editShown() === "1", "al pasar el ratón por el nombre del culto aparece «Editar»")
+  check(hiddenAtFirst === "0" && await editShown() === "1", "al pasar el ratón por el nombre del culto aparece el lápiz")
+  check(await page.evaluate("(() => { const f = document.querySelector('[aria-label=\"Nombre del culto\"]').getBoundingClientRect(); const b = document.querySelector('[data-culto-title-edit]').getBoundingClientRect(); return b.left >= f.left && b.right <= f.right && b.top >= f.top && b.bottom <= f.bottom })()"), "y está dentro del campo del nombre")
   await shot(page, "5-nombre-editar")
   for (const type of ["mousePressed", "mouseReleased"])
     await page.send("Input.dispatchMouseEvent", { type, ...edit, button: "left", clickCount: 1 })
@@ -335,7 +336,7 @@ try {
   const oldName = (await current()).title
   await page.send("Input.insertText", { text: "Culto de aniversario" })
   await sleep(500)
-  check((await current()).title === "Culto de aniversario", "«Editar» deja escribir el nombre nuevo encima")
+  check((await current()).title === "Culto de aniversario", "el lápiz deja escribir el nombre nuevo encima")
   await page.send("Input.insertText", { text: " de la iglesia, con la visita de los hermanos" })
   await sleep(400)
   check((await bar()).fits, "un nombre largo cabe en la barra")
