@@ -14,7 +14,7 @@ import { PROJECTOR_WINDOW_NAME } from "~/composables/use-projector-channel";
 import { cultoWhen } from "~/stores/culto";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP } from "~/stores/presentation";
 import { resolveLook } from "~/utils/culto/look";
-import { itemLook, momentTone, rowTitle } from "~/utils/culto/moment";
+import { momentTone, rowTitle } from "~/utils/culto/moment";
 import { endRoom, followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
 import { withMarks, wordAtPoint } from "~/utils/culto/screens";
 import { blocksOf } from "~/utils/culto/sections";
@@ -249,7 +249,7 @@ const upcoming = computed(() => {
 const nextUp = computed(() => upcoming.value[0] ?? null);
 const nextAt = computed(() => nextUp.value?.at ?? -1);
 
-/** «Siguiente»'s card: the kind of what comes, its name and its screens. */
+/** «Siguiente»'s card: what comes (its tile tells the kind), its name and its screens. */
 const nextCard = computed(() => {
   const n = nextUp.value;
   const entry = n && entries.value[n.s.itemIndex];
@@ -257,7 +257,6 @@ const nextCard = computed(() => {
     return null;
   return {
     item: entry.item,
-    kind: itemLook(entry.item).label,
     title: rowTitle(entry),
     same: n.s.itemId === live.value?.itemId,
     at: n.s.index + 1,
@@ -2081,15 +2080,12 @@ function saveAsService() {
                       Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
                       <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
                     </span>
-                    <!-- What comes, told by its kind first (the same tile as in
-                      the order: a hymn's number, the reading's book, the
-                      supper's cup…), then its name, then how many screens. -->
+                    <!-- What comes: the same tile as in the order (a hymn's
+                      number, the reading's book, the supper's cup…), its
+                      name and how many screens. -->
                     <span v-if="nextCard" class="flex min-w-0 items-center gap-3">
                       <CultoMomentTile :item="nextCard.item" class="shrink-0 ring-2 ring-white/80" />
                       <span class="flex min-w-0 flex-1 flex-col">
-                        <span class="truncate text-[0.7rem] font-bold uppercase tracking-wider opacity-80">
-                          {{ nextCard.same ? `Sigue · ${nextCard.kind}` : nextCard.kind }}
-                        </span>
                         <span class="line-clamp-2 break-words text-base font-semibold leading-snug" :title="nextCard.title">{{ nextCard.title }}</span>
                         <span class="truncate text-sm tabular-nums opacity-85" data-next-count>
                           <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
