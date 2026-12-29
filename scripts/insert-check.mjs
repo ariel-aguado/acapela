@@ -220,15 +220,11 @@ try {
       await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
       await sleep(500)
       const foot = await page.evaluate(`(() => {
-        const next = document.querySelector('[data-guia=vivo-siguiente]'), area = next.closest('footer').getBoundingClientRect()
-        const text = next.querySelector('span'), left = e => e.getBoundingClientRect().left, back = next.previousElementSibling
-        const was = next.offsetWidth, name = next.querySelector('[title]'), old = name?.textContent
-        if (name) name.textContent = 'Fe'
-        const short = next.offsetWidth
-        if (name) name.textContent = old
-        return { was, short, edge: Math.round(area.right - next.getBoundingClientRect().right), gap: Math.round(left(next) - back.getBoundingClientRect().right), fits: text.scrollHeight <= text.clientHeight + 1, title: Math.abs(left(document.querySelector('[data-on-air-title]')) - left(document.querySelector('.live-wrap'))) <= 1 }
+        const next = document.querySelector('[data-guia=vivo-siguiente]'), back = document.querySelector('[data-live-prev]')
+        const box = e => e.getBoundingClientRect(), area = box(next.closest('footer')), text = next.querySelector('span')
+        return { next: Math.round(box(next).width), back: Math.round(box(back).width), edge: Math.round(area.right - box(next).right), gap: Math.round(box(next).left - box(back).right), tall: Math.abs(box(next).height - box(back).height) <= 1, fits: text.scrollHeight <= text.clientHeight + 1 && text.scrollWidth <= text.clientWidth + 1, title: Math.abs(box(document.querySelector('[data-on-air-title]')).left - box(document.querySelector('.live-wrap')).left) <= 1 }
       })()`)
-      check(foot.edge === 16 && foot.gap === 12 && foot.fits && foot.short < foot.was, `a ${width} px, «Siguiente» es del ancho de su contenido y «Anterior» llena el resto (${JSON.stringify(foot)})`)
+      check(Math.abs(foot.next - foot.back) <= 1 && foot.tall && foot.edge === 16 && foot.gap === 12 && foot.fits, `a ${width} px, «Anterior» y «Siguiente» son iguales y llenan la línea (${JSON.stringify(foot)})`)
       check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
       const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
       const gaps = []
@@ -242,7 +238,7 @@ try {
             const button = document.querySelector('[data-live-prev]'), card = button.querySelector('[data-prev-card]')
             return { off: button.disabled, label: button.ariaLabel, wide: button.offsetWidth, card: !!card?.offsetParent, picture: !!card?.lastElementChild.offsetParent, inside: button.scrollWidth <= button.clientWidth }
           })()`)
-          check(back.inside && !back.off && back.card === back.wide >= 208 && back.picture === back.wide >= 432 && /^Anterior: ./.test(back.label), `y «Anterior» dice a qué vuelve si tiene sitio (${JSON.stringify(back)})`)
+          check(back.inside && !back.off && back.card && back.picture && /^Anterior: ./.test(back.label), `y «Anterior» dice a qué vuelve, con su miniatura (${JSON.stringify(back)})`)
         }
       }
       check(gaps.every(gap => Math.abs(gap) <= 1), `a ${width} px, la pantalla al aire queda en la fila justo donde empieza la vista previa (${gaps})`)

@@ -2111,17 +2111,16 @@ function saveAsService() {
           <template #footer>
             <!-- Moving on comes first; what the congregation sees goes under it,
               or at its left when both fit in one line (measured on this panel,
-              whose width can change). But on a phone, «Siguiente» is as
-              wide as what it says and «Anterior» takes the rest of the line. Tiles with an icon over the label. -->
+              whose width can change). But on a phone, the two cards are
+              halves of the line, so neither moves from one screen to the next. Tiles with an icon over the label. -->
             <div class="@container">
               <div class="flex flex-col gap-3 @min-[56.25rem]:flex-row">
                 <!-- Back and forward together, back on the left (where it
                 points), «Siguiente» under the thumb (NN/g: Fitts's law). -->
                 <div class="flex min-w-0 items-stretch gap-3 @min-[56.25rem]:order-2 @min-[56.25rem]:flex-1">
                   <!-- The same card as «Siguiente», but plain, so the two do not
-                    compete. By the room it has: an arrow and its name (a
-                    phone), what it goes back to, and then its picture. -->
-                  <div class="@container flex min-w-28 flex-1 max-sm:w-20 max-sm:min-w-0 max-sm:flex-none">
+                    compete; on a phone, only an arrow and its name. -->
+                  <div class="@container flex min-w-0 flex-1 max-sm:w-20 max-sm:flex-none">
                     <button
                       type="button"
                       class="flex min-h-20 w-full min-w-0 items-center justify-center gap-4 overflow-hidden rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -2135,21 +2134,21 @@ function saveAsService() {
                         <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
                         Anterior
                       </span>
-                      <span v-if="prevCard" class="hidden min-w-0 flex-1 items-center gap-4 self-stretch py-2 ps-5 pe-2 text-start @min-[13rem]:flex" data-prev-card>
+                      <span v-if="prevCard" class="hidden min-w-0 flex-1 items-center self-stretch gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start @min-[13rem]:flex" data-prev-card>
                         <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5">
-                          <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
+                          <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
                             <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
                             Anterior <UKbd value="←" size="md" class="kbd-hint ms-1" />
                           </span>
-                          <span class="flex min-w-0 items-center gap-3">
-                            <CultoMomentTile :item="prevCard.item" class="shrink-0" />
+                          <span class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
+                            <CultoMomentTile :item="prevCard.item" class="shrink-0 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
                             <span class="flex min-w-0 flex-1 flex-col">
-                              <span class="line-clamp-2 break-words text-base font-semibold leading-snug" :title="prevCard.title">{{ prevCard.title }}</span>
-                              <span class="truncate text-sm tabular-nums text-muted">{{ prevCard.place }}</span>
+                              <span class="line-clamp-2 break-words text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard.title">{{ prevCard.title }}</span>
+                              <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard.place }}</span>
                             </span>
                           </span>
                         </span>
-                        <span class="hidden w-48 shrink-0 overflow-hidden rounded-tile opacity-80 ring-1 ring-default @min-[27rem]:block xl:w-52">
+                        <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile opacity-80 ring-1 ring-default">
                           <CultoScreen :screen="prevCard.screen" />
                         </span>
                       </span>
@@ -2158,39 +2157,41 @@ function saveAsService() {
                   <!-- The primary action, with what comes next large enough to
                   read from where the operator sits. On a phone the preview
                   goes under the label, with room between them. -->
-                  <button
-                    type="button"
-                    class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary sm:max-w-[36rem] sm:flex-initial py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
-                    :disabled="!upcoming.length"
-                    data-guia="vivo-siguiente"
-                    :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
-                    @click="next"
-                  >
-                    <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
-                      <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
-                        <!-- One arrow: the key's, which also says how to do it. -->
-                        Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
-                        <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
-                      </span>
-                      <!-- What comes: the same tile as in the order (a hymn's
-                      number, the reading's book, the supper's cup…), its
-                      name and how many screens. -->
-                      <span v-if="nextCard" class="flex min-w-0 items-center gap-3">
-                        <CultoMomentTile :item="nextCard.item" class="shrink-0 ring-2 ring-white/80" />
-                        <span class="flex min-w-0 flex-1 flex-col">
-                          <span class="line-clamp-2 break-words text-base font-semibold leading-snug" :title="nextCard.title">{{ nextCard.title }}</span>
-                          <span class="truncate text-sm tabular-nums opacity-85" data-next-count>
-                            <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
-                            <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                  <div class="@container flex min-w-0 flex-1">
+                    <button
+                      type="button"
+                      class="flex w-full min-w-0 items-center overflow-hidden rounded-item bg-primary gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
+                      :disabled="!upcoming.length"
+                      data-guia="vivo-siguiente"
+                      :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
+                      @click="next"
+                    >
+                      <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
+                        <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
+                          <!-- One arrow: the key's, which also says how to do it. -->
+                          Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
+                          <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
+                        </span>
+                        <!-- What comes: the same tile as in the order (a hymn's
+                        number, the reading's book, the supper's cup…), its
+                        name and how many screens. -->
+                        <span v-if="nextCard" class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
+                          <CultoMomentTile :item="nextCard.item" class="shrink-0 ring-2 ring-white/80 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
+                          <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="line-clamp-2 break-words text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard.title">{{ nextCard.title }}</span>
+                            <span class="truncate text-sm tabular-nums opacity-85 sm:@max-[25rem]:text-xs" data-next-count>
+                              <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
+                              <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                            </span>
                           </span>
                         </span>
+                        <span v-else class="text-sm opacity-90">Es la última pantalla</span>
                       </span>
-                      <span v-else class="text-sm opacity-90">Es la última pantalla</span>
-                    </span>
-                    <span v-if="nextUp" class="w-48 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 xl:w-52 max-sm:w-full">
-                      <CultoScreen :screen="nextUp.s.screen" />
-                    </span>
-                  </button>
+                      <span v-if="nextUp" class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 max-sm:w-full max-sm:max-w-none">
+                        <CultoScreen :screen="nextUp.s.screen" />
+                      </span>
+                    </button>
+                  </div>
                 </div>
                 <!-- What the congregation sees: one of three. -->
                 <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default lg:shrink-0 lg:self-start @min-[56.25rem]:self-stretch" data-guia="vivo-congregacion">
