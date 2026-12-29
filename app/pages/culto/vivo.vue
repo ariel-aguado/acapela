@@ -1090,11 +1090,11 @@ function restartElapsed() {
 // ------------------------------------------------------------ the bar on a phone
 
 // On a phone, once the header has scrolled away, a bar of one row stays at
-// the top with its states, the projector, the link, «Insertar» and «Opciones»
+// the top with its states, the projector, «Insertar» and «Opciones»
 // (NN/g, sticky headers: small, opaque, no motion; always there,
 // not hidden on scrolling down, since this is a console used live).
 const headerRef = useTemplateRef<HTMLElement>("headerRef");
-const headerVisible = useElementVisibility(headerRef);
+const headerVisible = useElementVisibility(headerRef, { initialValue: true });
 const showBar = computed(() => !isLarge.value && flat.value.length > 0 && !headerVisible.value);
 /** «EN VIVO» and how many follow it: in the header and in the bar on a phone. */
 const [DefineStatus, Status] = createReusableTemplate<{ size: "md" | "lg" }>();
@@ -1164,8 +1164,7 @@ const projectorIcon = computed(() => secondScreen.native
 const remoteIcon = computed(() => remoteConnected.value ? "i-tabler-device-mobile-check" : "i-tabler-device-mobile-cog");
 
 // The header keeps what the service needs at hand (the projector, inserting);
-// the rest is in «Opciones», in groups. On a phone the congregation's own
-// buttons stay under «Anterior» and «Siguiente», so they are not repeated.
+// the rest is in «Opciones», in groups, the same on a phone.
 /** A smart TV following the room, on the web: the app already sends the projector to the TV. */
 const offersTv = computed(() => !quick.value && !secondScreen.native);
 /** No keyboard: its shortcuts are not offered (as .kbd-hint does). */
@@ -1191,7 +1190,7 @@ const optionItems = computed<DropdownMenuItem[][]>(() => {
 
   const congregation: DropdownMenuItem[] = [];
   const leading: DropdownMenuItem[] = [];
-  if (isLarge.value && !quick.value) {
+  if (!quick.value) {
     congregation.push(
       {
         label: showQr.value ? "Quitar el código QR" : "Mostrar el código QR",
@@ -1214,7 +1213,9 @@ const optionItems = computed<DropdownMenuItem[][]>(() => {
         "onSelect": () => openRemote(),
       },
       {
-        "label": atrilConnected.value ? "SúperBiblia conectado" : "Conectar con SúperBiblia",
+        "label": atrilConnected.value
+          ? (atrilPaused.value ? "SúperBiblia, en pausa" : "SúperBiblia conectado")
+          : "Conectar con SúperBiblia",
         "icon": "i-tabler-presentation",
         "data-atril-button": "",
         "onSelect": () => atril.openAtril(),
@@ -1516,7 +1517,7 @@ function saveAsService() {
       </UDropdownMenu>
     </DefineOptions>
     <!-- On a phone, once the header has scrolled away: one row at the top with
-      its states, the projector, the link, «Insertar» and «Opciones». -->
+      its states, the projector, «Insertar» and «Opciones». -->
     <div
       v-if="showBar"
       class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default px-2 pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
@@ -1547,15 +1548,6 @@ function saveAsService() {
         @click="toggleProjector"
       />
       <UButton
-        v-if="!quick"
-        color="neutral"
-        variant="outline"
-        icon="i-tabler-share"
-        square
-        aria-label="Compartir el enlace del culto"
-        @click="showShare = true"
-      />
-      <UButton
         v-if="quick"
         icon="i-tabler-hash"
         label="Himno"
@@ -1567,7 +1559,6 @@ function saveAsService() {
         :variant="quick ? 'outline' : 'solid'"
         icon="i-tabler-plus"
         :label="quick ? undefined : 'Insertar'"
-        :ui="{ leadingIcon: quick ? '' : 'max-[24rem]:hidden' }"
         :square="quick"
         aria-label="Insertar"
         @click="showInsert = true"
@@ -2171,60 +2162,6 @@ function saveAsService() {
                     <CultoScreen :screen="nextUp.s.screen" />
                   </span>
                 </button>
-              </div>
-              <!-- On a phone the congregation's controls come here, under
-                «Anterior» and «Siguiente», next to what they act on. -->
-              <div
-                v-if="!quick && !isLarge"
-                class="flex w-full items-center gap-2"
-                role="group"
-                aria-label="La congregación"
-              >
-                <UButton
-                  :color="remoteConnected ? 'success' : 'neutral'"
-                  :variant="remoteConnected ? 'soft' : 'outline'"
-                  size="lg"
-                  :icon="remoteIcon"
-                  :aria-label="remoteConnected ? 'Mando conectado' : 'Mando en el teléfono'"
-                  :title="remoteConnected ? 'Mando conectado: el teléfono de quien dirige pasa las pantallas' : 'Usar el teléfono como mando'"
-                  data-remote-button
-                  data-guia="vivo-mando"
-                  @click="openRemote()"
-                />
-                <UButton
-                  :color="!atrilConnected ? 'neutral' : atrilPaused ? 'warning' : 'success'"
-                  :variant="atrilConnected ? 'soft' : 'outline'"
-                  size="lg"
-                  :icon="atrilPaused && atrilConnected ? 'i-tabler-player-pause' : 'i-tabler-presentation'"
-                  :aria-label="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: el control es tuyo' : 'SúperBiblia lleva el sermón') : 'Conectar con SúperBiblia'"
-                  :title="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: tomaste el control del sermón' : 'SúperBiblia lleva el sermón: quien predica pasa las diapositivas') : 'Que quien predica pase las diapositivas del sermón desde SúperBiblia'"
-                  data-atril-button
-                  @click="atril.openAtril()"
-                />
-                <UButton
-                  :color="showQr ? 'primary' : 'neutral'"
-                  :variant="showQr ? 'soft' : 'outline'"
-                  size="lg"
-                  icon="i-tabler-qrcode"
-                  :aria-pressed="showQr"
-                  data-guia="vivo-qr"
-                  :aria-label="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar el código QR en la pantalla'"
-                  :title="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar en la pantalla el código QR para seguir el culto en el teléfono'"
-                  @click="toggleQr"
-                >
-                  <UKbd value="Q" class="kbd-hint" />
-                </UButton>
-                <UButton
-                  color="neutral"
-                  variant="outline"
-                  size="lg"
-                  icon="i-tabler-share"
-                  aria-label="Compartir el enlace del culto"
-                  title="Compartir el enlace del culto: WhatsApp, copiar, el código QR"
-                  data-guia="vivo-compartir"
-                  data-share-button
-                  @click="showShare = true"
-                />
               </div>
             </div>
           </template>

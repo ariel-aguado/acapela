@@ -358,7 +358,7 @@ try {
     const { text, right } = await pc2.evaluate(`(() => { const b = ${bar}; return { text: b.innerText.replace(/\\s+/g, ' '), right: Math.max(...[...b.children].map(c => c.getBoundingClientRect().right)) } })()`)
     check(text.includes("EN VIVO") && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)) && right <= width, `en el teléfono (${width}), la barra al bajar dice «EN VIVO» y cuántos siguen (llega a ${Math.round(right)})`)
     await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
-    check(await pc2.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes('Presentar aquí'))", 5000), "y su «Opciones» abre el mismo menú")
+    check(await pc2.waitFor("['Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: presentar, el QR, el enlace, el mando y SúperBiblia")
     await sleep(300)
     await shot(pc2, `consola-barra-${width}`)
     await key(pc2, "Escape", "Escape", 27)

@@ -389,37 +389,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-opciones",
         title: "Más opciones",
-        description: "Proyectar en un televisor inteligente (acapela.app/tv) o en esta misma pantalla, con «Presentar aquí». En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
-        side: "bottom",
-        variants: [
-          {
-            media: DESKTOP_UP,
-            description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, el código QR y el enlace para la congregación, el teléfono como mando, SúperBiblia, «Escuchar» (reconoce las citas mientras se dicen) y los atajos de teclado.",
-          },
-        ],
-      },
-      {
-        target: "vivo-qr",
-        title: "El QR en la pantalla",
-        description: "Muestra el código QR sobre lo proyectado: la congregación lo escanea y sigue el culto en su teléfono. Junto a «EN VIVO» ves cuántos están conectados.",
-        side: "bottom",
-        variants: [
-          {
-            media: KEYBOARD,
-            description: "Muestra el código QR sobre lo proyectado (Q): la congregación lo escanea y sigue el culto en su teléfono. Junto a «EN VIVO» ves cuántos están conectados.",
-          },
-        ],
-      },
-      {
-        target: "vivo-compartir",
-        title: "El enlace, sin escanear",
-        description: "En pleno culto: envía el enlace por WhatsApp, cópialo, o copia el QR como imagen, para quien no puede escanearlo.",
-        side: "bottom",
-      },
-      {
-        target: "vivo-mando",
-        title: "El teléfono como mando",
-        description: "Empareja el teléfono de quien dirige: pasa las pantallas, pone negro o el logo y lee sus notas desde el púlpito.",
+        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
         side: "bottom",
       },
     ],
