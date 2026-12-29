@@ -1109,8 +1109,8 @@ function goToOrder() {
       : "smooth",
   });
 }
-/** The time of day and the stopwatch, small: in the header and the bar on a phone. */
-const [DefineClock, Clock] = createReusableTemplate<{ size: "md" | "lg" }>();
+/** «EN VIVO» and how many follow it: in the header and in the bar on a phone. */
+const [DefineStatus, Status] = createReusableTemplate<{ size: "md" | "lg" }>();
 const [DefineOptions, Options] = createReusableTemplate();
 
 // ------------------------------------------------------------ keyboard
@@ -1479,36 +1479,34 @@ function saveAsService() {
 
 <template>
   <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-muted text-default">
-    <DefineClock v-slot="{ size }">
-      <!-- The time of day and, lighter, how long the service has been going;
-           a tap offers putting it at zero. -->
-      <UPopover :content="{ align: 'start', sideOffset: 6 }">
-        <button
-          type="button"
-          class="flex shrink-0 flex-col rounded-item text-start tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-          :class="size === 'lg' ? 'text-sm/5' : 'text-xs/4'"
-          :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
-        >
-          <span class="font-semibold text-highlighted">{{ clock }}</span>
-          <span class="text-muted" role="timer">{{ elapsed }}</span>
-        </button>
-        <template #content>
-          <div class="flex items-center gap-3 p-3">
-            <div class="flex flex-col gap-1">
-              <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Transcurrido</span>
-              <span class="text-2xl font-semibold tabular-nums leading-none">{{ elapsed }}</span>
-            </div>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-tabler-restore"
-              label="Poner en cero"
-              @click="restartElapsed"
-            />
-          </div>
-        </template>
-      </UPopover>
-    </DefineClock>
+    <DefineStatus v-slot="{ size }">
+      <UBadge
+        color="error"
+        variant="soft"
+        :size="size"
+        class="shrink-0 whitespace-nowrap font-bold tracking-wider"
+        :class="size === 'lg' ? 'h-9 px-3' : 'h-8 px-2'"
+      >
+        <span class="size-2 rounded-full bg-error animate-pulse" aria-hidden="true" />
+        EN VIVO
+      </UBadge>
+      <!-- How many follow it: a state like «EN VIVO», not a button. -->
+      <UBadge
+        v-if="phones"
+        color="success"
+        variant="soft"
+        :size="size"
+        class="shrink-0 whitespace-nowrap font-semibold tabular-nums text-highlighted"
+        :class="size === 'lg' ? 'h-9 px-3' : 'h-8 px-2'"
+        role="status"
+        :title="`${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto`"
+        data-phones
+      >
+        <span class="size-2 rounded-full bg-success animate-pulse" aria-hidden="true" />
+        <span aria-hidden="true">{{ phones }}<span :class="size === 'lg' ? 'max-[24rem]:hidden' : 'max-sm:hidden'">{{ phones === 1 ? ' conectado' : ' conectados' }}</span></span>
+        <span class="sr-only">{{ phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
+      </UBadge>
+    </DefineStatus>
     <DefineOptions>
       <UDropdownMenu
         :items="optionItems"
@@ -1530,14 +1528,14 @@ function saveAsService() {
       </UDropdownMenu>
     </DefineOptions>
     <!-- On a phone, once the header has scrolled away: one row at the top with
-      the time, the projector, the link, the order and «Insertar». -->
+      its states, the projector, the link, the order and «Insertar». -->
     <div
       v-if="showBar"
       class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default px-2 pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
       role="toolbar"
       aria-label="Controles del culto en vivo"
     >
-      <Clock size="md" />
+      <Status size="md" />
       <span class="flex-1" />
       <UDropdownMenu
         v-if="secondScreen.native && secondScreen.status.value.showing"
@@ -1573,10 +1571,12 @@ function saveAsService() {
         color="neutral"
         variant="outline"
         icon="i-tabler-list-numbers"
-        :label="quick ? 'Lista' : 'Orden'"
+        class="max-sm:size-8 max-sm:justify-center max-sm:p-0"
         :aria-label="quick ? 'Ir a la lista de lo proyectado' : 'Ir al orden del culto'"
         @click="goToOrder"
-      />
+      >
+        <span class="max-sm:hidden">{{ quick ? 'Lista' : 'Orden' }}</span>
+      </UButton>
       <UButton
         v-if="quick"
         icon="i-tabler-hash"
@@ -1626,30 +1626,7 @@ function saveAsService() {
           icon="i-tabler-arrow-left"
           label="Editar"
         />
-        <UBadge
-          color="error"
-          variant="soft"
-          size="lg"
-          class="h-9 shrink-0 whitespace-nowrap px-3 font-bold tracking-wider"
-        >
-          <span class="size-2 rounded-full bg-error animate-pulse" aria-hidden="true" />
-          EN VIVO
-        </UBadge>
-        <!-- How many follow it: a state like «EN VIVO», not a button. -->
-        <UBadge
-          v-if="phones"
-          color="success"
-          variant="soft"
-          size="lg"
-          class="h-9 shrink-0 whitespace-nowrap px-3 font-semibold tabular-nums text-highlighted"
-          role="status"
-          :title="`${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto`"
-          data-phones
-        >
-          <span class="size-2 rounded-full bg-success animate-pulse" aria-hidden="true" />
-          <span aria-hidden="true">{{ phones }}<span class="max-[24rem]:hidden">{{ phones === 1 ? ' conectado' : ' conectados' }}</span></span>
-          <span class="sr-only">{{ phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
-        </UBadge>
+        <Status size="lg" />
       </div>
       <!-- What is being projected, in words: the service or the free projection. -->
       <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
@@ -1672,7 +1649,33 @@ function saveAsService() {
         >
           <span class="max-sm:hidden">Guardar como culto</span>
         </UButton>
-        <Clock v-if="!isLarge" size="lg" />
+        <!-- The time of day and, lighter, how long the service has been going;
+             a tap offers putting it at zero. -->
+        <UPopover v-if="!isLarge" :content="{ align: 'start', sideOffset: 6 }">
+          <button
+            type="button"
+            class="flex shrink-0 flex-col rounded-item text-start text-sm/5 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
+          >
+            <span class="font-semibold text-highlighted">{{ clock }}</span>
+            <span class="text-muted" role="timer">{{ elapsed }}</span>
+          </button>
+          <template #content>
+            <div class="flex items-center gap-3 p-3">
+              <div class="flex flex-col gap-1">
+                <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Transcurrido</span>
+                <span class="text-2xl font-semibold tabular-nums leading-none">{{ elapsed }}</span>
+              </div>
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-tabler-restore"
+                label="Poner en cero"
+                @click="restartElapsed"
+              />
+            </div>
+          </template>
+        </UPopover>
       </div>
       <span class="hidden flex-1 lg:block" />
       <!-- The projection: the button says its state (its icon, its

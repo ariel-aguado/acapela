@@ -347,6 +347,20 @@ try {
   await sleep(500)
   await shot(pc2, "consola-telefonos")
   pass("la consola cuenta «1 teléfono»")
+  // On a phone, scrolled down, the bar keeps those states and fits.
+  for (const width of [390, 360]) {
+    await pc2.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 2, mobile: true })
+    await sleep(500)
+    await pc2.evaluate("window.scrollTo({ top: 600, behavior: 'instant' })")
+    const bar = "document.querySelector('[role=toolbar][aria-label^=Controles]')"
+    await pc2.waitFor(bar, 5000)
+    await sleep(300)
+    const { text, right } = await pc2.evaluate(`(() => { const b = ${bar}; return { text: b.innerText.replace(/\\s+/g, ' '), right: Math.max(...[...b.children].map(c => c.getBoundingClientRect().right)) } })()`)
+    check(text.includes("EN VIVO") && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)) && right <= width, `en el teléfono (${width}), la barra al bajar dice «EN VIVO» y cuántos siguen (llega a ${Math.round(right)})`)
+    await shot(pc2, `consola-barra-${width}`)
+  }
+  await pc2.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(500)
   await phone2.waitFor("document.querySelector('[data-on-air]')?.getAttribute('data-program-item') === 'screen'", 10000)
   check((await phone2.evaluate("document.querySelector('[data-program-live]').innerText")).includes("En vivo"), "el teléfono marca «Ahora» la bienvenida, en vivo")
   await shot(phone2, "programa-en-vivo")
