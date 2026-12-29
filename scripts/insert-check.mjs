@@ -219,8 +219,15 @@ try {
     for (const [width, height] of [[1024, 768], [1280, 800], [1920, 1080]]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
       await sleep(500)
-      const [preview, strip] = await page.evaluate("[document.querySelector('.live-wrap'), document.querySelector('[data-guia=vivo-pantallas] li')].map(e => Math.round(e.getBoundingClientRect().left))")
-      check(Math.abs(preview - strip) <= 1, `a ${width} px, la fila de pantallas parte de donde empieza la vista previa (${preview} y ${strip})`)
+      const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
+      const gaps = []
+      for (const name of [null, "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft"]) {
+        if (name)
+          await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+        await page.waitFor(`Math.abs(${off}) <= 1`, 5000).catch(() => {})
+        gaps.push(Math.round(await page.evaluate(off)))
+      }
+      check(gaps.every(gap => Math.abs(gap) <= 1), `a ${width} px, la pantalla al aire queda en la fila justo donde empieza la vista previa (${gaps})`)
     }
     await page.send("Emulation.clearDeviceMetricsOverride")
     await sleep(500)

@@ -222,31 +222,6 @@ const liveStrip = computed(() => {
   return flat.value.map((s, at) => ({ s, at })).filter(x => x.s.itemId === id);
 });
 
-// Its strip follows the screen on air sideways, with its neighbour in view
-// too; also when the strip appears, another element goes on air or the
-// width changes (a phone turned). At once, without a glide: moving fast or
-// on a slow device a glide falls behind, and the one on air must always show.
-const stripRef = useTemplateRef<HTMLElement>("stripRef");
-function followStrip() {
-  const box = stripRef.value;
-  const on = box?.querySelector<HTMLElement>("[data-live-strip=on]");
-  if (!box || !on)
-    return;
-  const b = box.getBoundingClientRect();
-  const r = on.getBoundingClientRect();
-  const margin = Math.max(0, Math.min(r.width * 0.75, (b.width - r.width) / 2));
-  if (r.left < b.left + margin)
-    box.scrollLeft += r.left - b.left - margin;
-  else if (r.right > b.right - margin)
-    box.scrollLeft += r.right - b.right + margin;
-}
-watch([
-  liveIndex,
-  () => live.value?.itemId,
-  () => liveStrip.value.length,
-], followStrip, { flush: "post" });
-useResizeObserver(stripRef, followStrip);
-
 /** The next screens in the order they will be shown. */
 const upcoming = computed(() => {
   const list: { s: (typeof flat.value)[number]; at: number }[] = [];
@@ -1000,12 +975,55 @@ async function toggleProjector() {
 
 const liveWrapRef = shallowRef<HTMLElement | null>(null);
 const { isFullscreen, toggle: toggleFullscreen, exit: exitFullscreen } = useFullscreen(liveWrapRef);
-// On a computer the preview is centred, as wide as the height allows: its
-// strip starts where it starts and ends where it ends, to read as its own.
+// The strip of the element's screens keeps the one on air in view. On a phone
+// it moves just enough, with its neighbour showing too. On a computer, where
+// the preview is centred, the strip takes the whole width of the panel and
+// the one on air stands right where the preview starts: the ones shown leave
+// to the left and fade out at the edge, the next ones wait at the right.
 const { width: liveWidth } = useElementSize(liveWrapRef);
-const stripPlace = computed(() => isLarge.value && liveWidth.value
-  ? { marginInlineStart: `calc((100% - ${liveWidth.value}px) / 2)`, width: `max(${liveWidth.value}px, 18rem)` }
+const stripRef = useTemplateRef<HTMLElement>("stripRef");
+// Room before the first and after the last (w-28), so each can stand there.
+const stripRoom = computed(() => isLarge.value && liveWidth.value
+  ? {
+      paddingInlineStart: `calc((100% - ${liveWidth.value}px) / 2)`,
+      paddingInlineEnd: `calc((100% + ${liveWidth.value}px) / 2 - 7rem)`,
+    }
   : undefined);
+function followStrip(glide: boolean) {
+  const box = stripRef.value;
+  const on = box?.querySelector<HTMLElement>("[data-live-strip=on]");
+  if (!box || !on)
+    return;
+  const b = box.getBoundingClientRect();
+  const r = on.getBoundingClientRect();
+  if (stripRoom.value) {
+    const start = Number.parseFloat(getComputedStyle(box).paddingInlineStart);
+    // It glides only while the one on air shows whole: never out of sight.
+    const seen = r.left >= b.left && r.right <= b.right;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollBy({
+      left: r.left - b.left - start,
+      behavior: glide && seen && !still
+        ? "smooth"
+        : "instant",
+    });
+    return;
+  }
+  const margin = Math.max(0, Math.min(r.width * 0.75, (b.width - r.width) / 2));
+  if (r.left < b.left + margin)
+    box.scrollLeft += r.left - b.left - margin;
+  else if (r.right > b.right - margin)
+    box.scrollLeft += r.right - b.right + margin;
+}
+watch([
+  () => live.value?.itemId,
+  liveIndex,
+  () => liveStrip.value.length,
+  stripRoom,
+], (now, before) => {
+  followStrip(now[0] === before[0] && now[3] === before[3]);
+}, { flush: "post" });
+useResizeObserver(stripRef, () => followStrip(false), { box: "border-box" });
 
 // «Presentar aquí» on a phone or a tablet, with nothing over the screen: a
 // tap on its right half goes on, on its left half goes back; a swipe to the
@@ -2043,11 +2061,12 @@ function saveAsService() {
             red, the next one dashed, the ones shown dimmed). Also for an
             element of one screen: without the strip the preview grew and
             moved each time such an element went on air. -->
-          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0" :style="stripPlace">
+          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0 lg:-mx-4">
             <ol
               ref="stripRef"
               v-scroll-fade-x
-              class="-mx-1 flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
+              class="-mx-1 flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none] lg:mx-0"
+              :style="stripRoom"
               aria-label="Pantallas del elemento al aire"
               data-guia="vivo-pantallas"
             >
