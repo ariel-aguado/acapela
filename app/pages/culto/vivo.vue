@@ -1565,8 +1565,9 @@ function saveAsService() {
       4. the congregation: the remote, the QR and the link, with how many
          phones follow;
       5. the action: «Insertar» (on a phone, as wide as the thumb reaches).
-      On a computer the groups flow in one bar, as before. -->
-    <header ref="headerRef" class="flex flex-wrap items-center gap-2 px-3 py-2 bg-default border-b border-default">
+      On a computer the groups flow in one bar; from 1440 px, always one
+      line: a long name or date is cut before a button goes to another. -->
+    <header ref="headerRef" class="flex flex-wrap items-center gap-2 px-3 py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <div class="flex w-full items-center gap-2 lg:contents">
         <UButton
           v-if="quick"
@@ -1600,7 +1601,7 @@ function saveAsService() {
       </div>
       <!-- What is being projected, in words: the service or the free projection. -->
       <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
-        <div class="min-w-0 flex-1 px-1 flex flex-col leading-tight lg:flex-none">
+        <div class="min-w-0 flex-1 px-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
           <h1 class="text-lg font-bold truncate">
             {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
           </h1>
@@ -1719,7 +1720,7 @@ function saveAsService() {
           data-guia="vivo-escuchar"
           @click="listening.toggle()"
         >
-          <span class="lg:max-2xl:hidden">Escuchar</span> <UKbd value="E" class="kbd-hint" />
+          <span class="lg:max-[100rem]:hidden">Escuchar</span> <UKbd value="E" class="kbd-hint max-[100rem]:hidden" />
         </UButton>
         <UButton
           size="lg"
