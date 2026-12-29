@@ -1,0 +1,377 @@
+// The console listening to the service, in a real Chrome: a passage said
+// by name, or read without announcing it, is offered with its text and goes
+// on the screen with one key; → comes back to where the service was; a
+// passage the sermon has goes to its slide; and a passage on air follows
+// its reader. What Chrome's recognizer writes is played by a stand-in
+// (window.__say), so it needs neither microphone nor voice pack. Before
+// that, the references as they are said, one by one.
+//
+// Prereqs: pnpm generate, Google Chrome (or CHROME=<path>).
+// SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:listen
+
+import { createReadStream, rmSync, writeFileSync } from "node:fs"
+import { readFile, stat } from "node:fs/promises"
+import { createServer } from "node:http"
+import { stripTypeScriptTypes } from "node:module"
+import path from "node:path"
+import process from "node:process"
+import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome, today } from "./lib/check-env.mjs"
+
+const PORT = 3320
+// BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
+const ORIGIN = process.env.BIBLE_CHECK_ORIGIN ?? `http://localhost:${PORT}`
+
+function pass(msg) {
+  console.log(`✓ ${msg}`)
+}
+function fail(msg) {
+  console.log(`✗ ${msg}`)
+  process.exitCode = 1
+}
+
+// The static site, as in production (Dockerfile: nuxt generate + nginx):
+// files from .output/public, unknown paths fall back to the SPA shell.
+const PUBLIC = path.resolve(".output/public")
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8" }
+const server = createServer(async (req, res) => {
+  const urlPath = decodeURIComponent(new URL(req.url, ORIGIN).pathname)
+  let file = path.join(PUBLIC, urlPath)
+  if (!file.startsWith(PUBLIC))
+    return res.writeHead(403).end()
+  if (urlPath.endsWith("/"))
+    file = path.join(file, "index.html")
+  const exists = await stat(file).then(s => s.isFile()).catch(() => false)
+  if (!exists) {
+    if (path.extname(urlPath))
+      return res.writeHead(404).end()
+    file = path.join(PUBLIC, "200.html")
+    if (!await stat(file).catch(() => false))
+      file = path.join(PUBLIC, "index.html")
+  }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Content-Length": (await stat(file)).size })
+  createReadStream(file).pipe(res)
+})
+let serverReady = false
+if (process.env.BIBLE_CHECK_ORIGIN)
+  serverReady = true
+else
+  server.listen(PORT, () => {
+    serverReady = true
+  })
+
+const PROFILE = "/tmp/pwa-chrome-validation-listen"
+rmSync(PROFILE, { recursive: true, force: true })
+const chrome = openChrome([
+  // Desktop width: Bibles and Culto are only shown on large screens.
+  "--window-size=1280,900",
+  "--disable-gpu",
+  "--no-sandbox",
+  "--disable-dev-shm-usage",
+  `--user-data-dir=${PROFILE}`,
+  `--remote-debugging-port=${PORT + 1}`,
+  "--remote-allow-origins=*",
+  "about:blank",
+])
+
+/** Minimal CDP session on one page target. */
+async function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl)
+  let id = 0
+  const pending = new Map()
+  ws.addEventListener("message", (e) => {
+    const msg = JSON.parse(e.data)
+    if (process.env.DEBUG && (msg.method === "Runtime.exceptionThrown" || (msg.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(msg.params.type))))
+      console.log("  [page]", JSON.stringify(msg.params.exceptionDetails?.exception?.description ?? msg.params.args?.map(a => a.value ?? a.description)).slice(0, 400))
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id)
+      pending.delete(msg.id)
+      msg.error
+        ? reject(new Error(msg.error.message))
+        : resolve(msg.result)
+    }
+  })
+  await new Promise(r => ws.addEventListener("open", r, { once: true }))
+  // A page that stops answering fails the check instead of hanging it.
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const msgId = ++id
+    const timer = setTimeout(() => {
+      pending.delete(msgId)
+      reject(new Error(`${method}: la página no respondió en 30 s`))
+    }, 30000)
+    pending.set(msgId, { resolve: (v) => { clearTimeout(timer); resolve(v) }, reject: (e) => { clearTimeout(timer); reject(e) } })
+    ws.send(JSON.stringify({ id: msgId, method, params }))
+  })
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails)
+      throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result.value
+  }
+  const waitFor = async (expression, timeoutMs = 60000) => {
+    const end = Date.now() + timeoutMs
+    while (Date.now() < end) {
+      const value = await evaluate(expression).catch(() => null)
+      if (value)
+        return value
+      await sleep(250)
+    }
+    throw new Error(`timeout esperando: ${expression}`)
+  }
+  const goto = async (url) => {
+    // In front, as for the person using it: a hidden tab gets no animation
+    // frames (dragging, pdf.js, screenshots wait on them).
+    await send("Page.bringToFront")
+    await send("Page.navigate", { url })
+    await sleep(500)
+    await waitFor("document.readyState === 'complete'")
+  }
+  await send("Page.enable")
+  await send("Runtime.enable")
+  await send("Network.enable")
+  await send("DOM.enable")
+  return { send, evaluate, waitFor, goto, close: () => ws.close() }
+}
+
+async function newPage(url) {
+  const res = await fetch(`http://localhost:${PORT + 1}/json/new?about:blank`, { method: "PUT" })
+  const target = await res.json()
+  const page = await connect(target.webSocketDebuggerUrl)
+  await page.goto(url)
+  return page
+}
+
+
+const SHOTS = process.env.SHOTS
+async function shot(page, name) {
+  if (!SHOTS)
+    return
+  const s = await page.send("Page.captureScreenshot", { format: "png" })
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(s.data, "base64"))
+}
+async function key(page, k, code = k, vk = k.toUpperCase().charCodeAt(0)) {
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk, text: k.length === 1 ? k : undefined })
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk })
+  await sleep(400)
+}
+const right = page => key(page, "ArrowRight", "ArrowRight", 39)
+function check(ok, msg) {
+  ok ? pass(msg) : fail(msg)
+}
+
+const cmsg = page => page.evaluate(`document.querySelector('.cmsg')?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`)
+const clickText = (page, text, scope = "") => page.evaluate(`(() => { const b = [...document.querySelectorAll('${scope} button')].find(b => b.innerText.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(text)})); b?.click(); return !!b })()`)
+
+/** What is said (or how the recognizer writes it) → the references in it. */
+const SAID = [
+  ["hermanos abramos la biblia en juan capítulo tres versículo dieciséis", "Juan 3:16"],
+  ["Juan 3:16", "Juan 3:16"],
+  ["Juan 3 16", "Juan 3:16"],
+  ["Juan 316", "Juan 3:16"],
+  ["dice romanos ocho veintiocho que todas", "Romanos 8:28"],
+  ["primera de corintios trece versículos del cuatro al siete", "1 Corintios 13:4-7"],
+  ["1 Corintios 13:4-7", "1 Corintios 13:4-7"],
+  ["1 Corintios 13 del 4 al 7", "1 Corintios 13:4-7"],
+  ["segunda carta a los corintios capítulo cinco verso diecisiete", "2 Corintios 5:17"],
+  ["segunda de timoteo dos quince", "2 Timoteo 2:15"],
+  ["vamos al salmo ciento diecinueve versículo ciento cinco", "Salmos 119:105"],
+  ["el salmo ciento diecinueve ciento cinco", "Salmos 119:105"],
+  ["salmo 23", "Salmos 23"],
+  ["leamos el salmo cien", "Salmos 100"],
+  ["efesios cinco diez y nueve", "Efesios 5:19"],
+  ["efesios cinco diecinueve", "Efesios 5:19"],
+  ["mateo capítulo veintiocho versículos diecinueve y veinte", "Mateo 28:19-20"],
+  ["Isaías cincuenta y tres cinco", "Isaías 53:5"],
+  ["judas versículo tres", "Judas 1:3"],
+  ["judas 24", "Judas 1:24"],
+  ["hechos de los apóstoles capítulo dos versículo cuarenta y dos", "Hechos 2:42"],
+  ["el evangelio según san juan capítulo uno del uno al tres", "Juan 1:1-3"],
+  ["juan me llamó tres veces ayer", ""],
+  ["éramos marcos y tres amigos", ""],
+  ["los hechos ocurrieron dos días", ""],
+  ["números dos", ""],
+  ["judas uno de los doce", ""],
+  ["tres dieciséis", ""],
+  ["lucas tiene ocho años", ""],
+  ["Juan 25 40", ""],
+  ["Juan 3 de cada 16 personas", ""],
+  ["corintios trece cuatro", "1 Corintios 13:4|2 Corintios 13:4"],
+  ["primera de juan cuatro ocho", "1 Juan 4:8"],
+  ["juan tres dieciséis y luego el versículo dieciocho", "Juan 3:16|Juan 3:18"],
+  ["juan 3 16 hasta el 18", "Juan 3:16-18"],
+  ["romanos 16:16 y primera de pedro 3:21", "Romanos 16:16|1 Pedro 3:21"],
+  ["capítulo cuatro versículo tres", ""],
+  ["Filipenses 4:13.", "Filipenses 4:13"],
+  ["Génesis 1, 1", "Génesis 1:1"],
+]
+
+/** The recognizer's stand-in: `__say(text)` as it grows, `__say(text, true)` once said. */
+const FAKE_RECOGNIZER = `
+  class FakeRecognition extends EventTarget {
+    static available() { return Promise.resolve("available") }
+    static install() { return Promise.resolve(true) }
+    start() { window.__recognizer = this; this.results = []; setTimeout(() => this.dispatchEvent(new Event("start")), 20) }
+    abort() {}
+  }
+  window.SpeechRecognition = window.webkitSpeechRecognition = FakeRecognition
+  navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream
+  window.__say = (transcript, isFinal = false) => {
+    const r = window.__recognizer
+    const open = r.results.length && !r.results.at(-1).isFinal
+    r.results = [...(open ? r.results.slice(0, -1) : r.results), { isFinal, 0: { transcript } }]
+    r.dispatchEvent(Object.assign(new Event("result"), { resultIndex: r.results.length - 1, results: r.results }))
+  }
+`
+
+try {
+  // The app's own reader of references, its types and its imports taken off.
+  const code = (await Promise.all(["normalize-text", "spoken-reference"].map(f => readFile(`app/utils/bible/${f}.ts`, "utf8"))))
+    .map(ts => stripTypeScriptTypes(ts).replace(/^import .*$/gm, "")).join("\n")
+  const { findSpokenReferences } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)
+  const bible = JSON.parse(await readFile("public/bibles/rvr1960.books.json", "utf8"))
+  const wrong = SAID.map(([said, expected]) => [said, expected, findSpokenReferences(said, bible).map(r => r.label).join("|")]).filter(([, expected, got]) => got !== expected)
+  check(!wrong.length, `${SAID.length} frases dichas de viva voz se entienden${wrong.map(([s, e, g]) => `\n    «${s}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
+
+  for (let i = 0; i < 40 && !serverReady; i++) await sleep(250)
+  for (let i = 0; i < 40; i++) {
+    if (await fetch(`http://localhost:${PORT + 1}/json/version`).then(r => r.ok).catch(() => false))
+      break
+    await sleep(250)
+  }
+  const songs = await fetch(`${ORIGIN}/songs/manifest.json`).then(r => r.json())
+  const books = songs.songbooks ?? songs
+  const sb = books.find(s => s.id.includes("nogales")) ?? books[0]
+  const page = await newPage(`${ORIGIN}/`)
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: FAKE_RECOGNIZER })
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  const culto = {
+    id: "check",
+    title: "Culto de prueba",
+    date: today(),
+    updatedAt: Date.now(),
+    sections: [{ id: "s", title: "Sermón", moment: "sermon" }],
+    items: [
+      { id: "a", kind: "screen", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "" },
+      { id: "b", kind: "hymn", songbookId: sb.id, songId: 12 },
+      { id: "c", kind: "reading", reference: "Juan 3:16-18", versionId: "rvr1960", mode: "verse" },
+      { id: "d", kind: "markdown", title: "Sermón", sectionId: "s", markdown: "# El amor de Dios\n\n---\n\n## Primer punto\n\nTexto del punto\n\n---\n\n> Saludaos los unos a los otros con ósculo santo.\n> — Romanos 16:16" },
+      { id: "e", kind: "screen", layout: "title", eyebrow: "", title: "Hasta el domingo", body: "", reference: "" },
+    ],
+  }
+  await page.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'check')`)
+  const items = () => page.evaluate("JSON.parse(localStorage.getItem('cultos'))[0].items")
+  const air = () => page.evaluate("document.querySelector('[data-guia=vivo-al-aire]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
+  const onAir = (text, ms = 8000) => page.waitFor(`document.querySelector('[data-guia=vivo-al-aire]')?.innerText.replace(/\\s+/g, ' ').toUpperCase().includes(${JSON.stringify(text.toUpperCase())})`, ms)
+  const say = async (text, final = false) => {
+    await page.evaluate(`__say(${JSON.stringify(text)}, ${final})`)
+    await sleep(120)
+  }
+  const offers = () => page.evaluate("[...document.querySelectorAll('[data-listen-offer]')].map(o => o.innerText.replace(/\\s+/g, ' ')).join(' | ')")
+  const offered = (label, ms = 15000) => page.waitFor(`document.querySelector('[data-listen-offer]')?.innerText.includes(${JSON.stringify(label)})`, ms)
+
+  await page.goto(`${ORIGIN}/culto/vivo`)
+  await onAir("Nos alegra", 20000)
+  await key(page, "e", "KeyE")
+  await page.waitFor("document.querySelector('[data-listen-status=on]')", 10000)
+  pass("E: la consola escucha")
+
+  await say("Juan me llamó tres veces ayer", true)
+  await sleep(600)
+  check(!(await offers()), "«Juan me llamó tres veces» no es una cita")
+
+  await say("hermanos abramos la biblia en hebreos")
+  await say("hermanos abramos la biblia en hebreos trece")
+  await say("hermanos abramos la biblia en hebreos trece quince")
+  await offered("Hebreos 13:15")
+  check((await offers()).includes("ofrezcamos"), `la cita anunciada aparece con su texto (${await offers()})`)
+  check((await air()).includes("Nos alegra"), "sin tocar lo que está al aire")
+  await shot(page, "escuchar-cita")
+  const t0 = Date.now()
+  await key(page, "v", "KeyV")
+  await onAir("ofrezcamos")
+  pass(`V: la cita sale en la pantalla (${Date.now() - t0} ms, con 400 de espera de la prueba)`)
+  await say("hermanos abramos la biblia en hebreos trece quince", true)
+  await sleep(500)
+  check(!(await offers()), "y no se vuelve a ofrecer")
+
+  // Two passages one after the other: → goes back to where the service was.
+  await say("y también en romanos", true)
+  await say("ocho veintiocho", true)
+  await offered("Romanos 8:28")
+  pass("una cita partida en dos frases también se entiende")
+  await key(page, "v", "KeyV")
+  await onAir("ayudan a bien")
+  await right(page)
+  await onAir("torre fuerte")
+  pass("→ vuelve a donde iba el culto, aun después de dos citas")
+
+  // Read without announcing it.
+  await say("jehová es mi pastor nada me faltará")
+  await offered("Salmos 23:1")
+  pass("un pasaje leído sin anunciar se reconoce por sus palabras")
+  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
+  await say("jehová es mi pastor nada me faltará", true)
+  await sleep(600)
+  check(!(await offers()), "descartado, no vuelve")
+
+  // The reading on air goes on with its reader.
+  await page.evaluate("document.querySelector('[data-order-item=c]').click()")
+  await onAir("de tal manera")
+  const verse = "porque de tal manera amó dios al mundo que ha dado a su hijo unigénito para que todo aquel que en él cree no se pierda más tenga vida eterna".split(" ")
+  // As the recognizer writes: word by word, and each one more than once.
+  // «En él cree, no» is also in verse 18.
+  for (let n = 1; n <= 23; n++) {
+    await page.evaluate(`__say(${JSON.stringify(verse.slice(0, n).join(" "))}); __say(${JSON.stringify(verse.slice(0, n).join(" "))})`)
+    await sleep(30)
+  }
+  await sleep(300)
+  check((await air()).includes("de tal manera"), "a mitad del versículo, la pantalla espera")
+  await say(verse.join(" "))
+  await onAir("no envió Dios")
+  pass("al terminar de leer el versículo, pasa al siguiente")
+  check(!(await offers()), "y lo que ya está al aire no se ofrece")
+  await key(page, "ArrowLeft", "ArrowLeft", 37)
+  await sleep(300)
+  await say(verse.join(" "), true)
+  await sleep(300)
+  check((await air()).includes("de tal manera"), "si quien dirige vuelve atrás, no se le lleva la contraria")
+  await page.evaluate("document.querySelector('[data-listen-options]').click()")
+  await page.waitFor("document.querySelector('[data-listen-follow]')", 5000)
+  await sleep(300)
+  await shot(page, "escuchar-opciones")
+  await key(page, "Escape", "Escape", 27)
+
+  // In the sermon, the slide that has the passage; nothing is inserted.
+  const before = (await items()).length
+  await page.evaluate("document.querySelector('[data-order-item=d]').click()")
+  await onAir("El amor de Dios")
+  await say("como dice romanos dieciséis dieciséis", true)
+  await offered("Romanos 16:16")
+  await key(page, "v", "KeyV")
+  await onAir("ósculo santo")
+  check((await items()).length === before, "si el sermón ya tiene la cita, va a su diapositiva")
+  await shot(page, "escuchar-sermon")
+
+  // Shown by itself, when it is chosen so.
+  await page.evaluate("document.querySelector('[data-listen-options]').click()")
+  await page.waitFor("document.querySelector('[data-listen-auto]')", 5000)
+  await page.evaluate("(document.querySelector('[data-listen-auto] [role=switch]') ?? document.querySelector('[data-listen-auto]')).click()")
+  await key(page, "Escape", "Escape", 27)
+  await say("filipenses cuatro trece")
+  await sleep(500)
+  check(!(await air()).includes("fortalece"), "«Mostrar sin confirmar» espera a que termine la frase")
+  await say("filipenses cuatro trece", true)
+  await onAir("fortalece")
+  pass("y entonces la cita sale sola")
+
+  await key(page, "e", "KeyE")
+  await page.waitFor("!document.querySelector('[data-listen-bar]')", 5000)
+  pass("E otra vez: deja de escuchar")
+}
+catch (err) {
+  fail(err.stack)
+}
+finally {
+  chrome.kill()
+  server.close()
+}

@@ -71,7 +71,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo le cambio el nombre al culto?",
-    content: "Toca el nombre, arriba en la página del culto, y escribe el nuevo: se guarda solo. En la computadora, al pasar el ratón aparece «Editar»; en el teléfono, el lápiz está siempre a la vista. La flecha de al lado abre tus otros cultos.",
+    content: "Toca el nombre, arriba en la página del culto, y escribe el nuevo: se guarda solo. En la computadora, al pasar el ratón aparece un lápiz dentro del nombre; en el teléfono está siempre a la vista. La flecha de al lado abre tus otros cultos.",
   },
   {
     label: "¿Cómo vuelvo al inicio?",
@@ -110,12 +110,16 @@ const FAQ = [
     content: "Sí, en pleno culto: en la consola en vivo, «Insertar» (o la tecla I) agrega un himno, una lectura, una pantalla o diapositivas, y lo que sigue se acomoda solo. Escribe el número o la cita y pulsa Enter, o elige qué agregar (o «Ajustar» una sugerencia) para prepararlo con las mismas herramientas del editor: la cita con libro, capítulo y versículos, la versión, el diseño, el fondo… viendo cómo quedará antes de insertarlo.",
   },
   {
+    label: "¿Puede salir sola la cita que se anuncia?",
+    content: "En la computadora, con Chrome, sí. En la consola en vivo toca «Escuchar» (o la tecla E) y permite el micrófono; la primera vez se descarga el reconocimiento de voz en español, y después funciona sin conexión. Cuando alguien dice «Juan tres, dieciséis», o lee un pasaje sin anunciarlo, la cita aparece arriba con su texto: «Mostrar» (o la tecla V) la proyecta, y → vuelve a donde iba el culto. Si esa cita ya está en las diapositivas del sermón, va a esa diapositiva. Mientras se lee la cita proyectada, sus pantallas avanzan solas. En las opciones eliges la entrada de sonido (la de la consola de sonido se entiende mucho mejor que el micrófono de la computadora) y si la cita sale sin confirmar. El sonido no se graba ni sale de la computadora.",
+  },
+  {
     label: "¿Cómo sigue la congregación el culto en su teléfono?",
     content: "En Culto, toca «Compartir»: te da un enlace para enviarlo al grupo de la iglesia (por WhatsApp, o copiándolo) y un código QR, que puedes copiar o descargar como imagen. En la consola en vivo está el mismo botón. Durante el culto, el botón del QR en la consola (o la tecla Q) lo muestra sobre la pantalla. En el teléfono se ve el orden del culto, la letra de los himnos y las lecturas, y lo que se está proyectando se marca como «Ahora». Los avisos que salen sobre la pantalla (una alerta, una cuenta regresiva…) también aparecen en el teléfono mientras están proyectados. El programa queda guardado en el teléfono y aparece en el inicio como «Hoy en el culto». Desde allí, «Compartir» lo envía a otra persona, que lo abre sin escanear nada.",
   },
   {
     label: "¿Cómo uso mi teléfono como mando?",
-    content: "En la consola en vivo, toca el botón del teléfono con engranaje y escanea el código con el teléfono de quien dirige. Desde allí pasas las pantallas, pones negro o el logo, muestras el QR y lees tus notas. No muestres ese código en el proyector: quien lo tenga puede pasar las pantallas. «Código nuevo» desconecta el teléfono.",
+    content: "En la consola en vivo, toca el botón del teléfono con engranaje y escanea el código con el teléfono de quien dirige. Desde allí pasas las pantallas, pones negro o el logo, muestras el QR y lees tus notas. No muestres ese código en el proyector: quien lo tenga puede pasar las pantallas. Si un toque no llega a la consola, el mando avisa: «No llegó, toca otra vez». «Código nuevo» desconecta el teléfono.",
   },
   {
     label: "¿Cómo la instalo?",
