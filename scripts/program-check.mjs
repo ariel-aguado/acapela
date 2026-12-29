@@ -351,6 +351,16 @@ try {
   for (const width of [390, 360]) {
     await pc2.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 2, mobile: true })
     await sleep(500)
+    check(await pc2.evaluate("document.documentElement.scrollWidth") <= width, `en el teléfono (${width}), la consola no se sale de la pantalla`)
+    await shot(pc2, `consola-aire-${width}`)
+    check(await pc2.evaluate("document.querySelector('[data-air-edit]')?.innerText.trim() === 'Editar' && !!document.querySelector('[data-on-air-title]')"), "«Al aire»: «Editar» a la vista y el nombre encima de la vista previa")
+    await pickOption(pc2, "[data-messages-button]")
+    await pc2.waitFor("document.querySelector('[data-messages-list]')?.innerText.includes('Mostrar')", 5000)
+    pass("«Mensajes» se abre desde «Opciones»")
+    await sleep(300)
+    await shot(pc2, `consola-aire-mensajes-${width}`)
+    await key(pc2, "Escape", "Escape", 27)
+    await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
     await pc2.evaluate("window.scrollTo({ top: 600, behavior: 'instant' })")
     const bar = "document.querySelector('[role=toolbar][aria-label^=Controles]')"
     await pc2.waitFor(bar, 5000)
@@ -410,11 +420,11 @@ try {
   await pc2.send("Page.bringToFront")
 
   // A message over the screen reaches the phones while it is projected.
-  // «Mostrar» is in the console's «Mensajes» menu, which may be open already.
+  // «Mostrar» is in «Mensajes», from the console's «Opciones».
   const showNotice = async () => {
     const button = "[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))"
     if (!await pc2.evaluate(`!!${button}`))
-      await pc2.evaluate("document.querySelector('[data-guia=vivo-mensajes]').click()")
+      await pickOption(pc2, "[data-messages-button]")
     await pc2.waitFor(button, 5000)
     await pc2.evaluate(`${button}.click()`)
   }

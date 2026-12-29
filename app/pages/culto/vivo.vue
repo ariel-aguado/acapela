@@ -447,6 +447,8 @@ const onAirBase = computed(() => showLogo.value
 // room sees it under a marker's stroke (again: it goes). Only for this
 // screen: the next one comes clean. Another click of the same slide
 // (<v-click>, «@2») keeps them.
+/** Off for now: no button and no key. `true` brings «Resaltar» back whole. */
+const OFFERS_HIGHLIGHT: boolean = false;
 const highlighting = ref(false);
 const marks = ref<string[]>([]);
 const onAir = computed(() => withMarks(onAirBase.value, marks.value));
@@ -1096,6 +1098,16 @@ function restartElapsed() {
 const headerRef = useTemplateRef<HTMLElement>("headerRef");
 const headerVisible = useElementVisibility(headerRef, { initialValue: true });
 const showBar = computed(() => !isLarge.value && flat.value.length > 0 && !headerVisible.value);
+/** The name of what is on air; a hymn's number is already on its tile. */
+const onAirName = computed(() => {
+  const entry = liveEntry.value;
+  return entry?.item.kind === "hymn"
+    ? entry.label.replace(`${entry.item.songId} · `, "")
+    : entry?.label;
+});
+const airFixLabel = computed(() => liveEntry.value?.item.kind === "reading"
+  ? "Corregir cita"
+  : "Editar");
 /** «EN VIVO» and how many follow it: in the header and in the bar on a phone. */
 const [DefineStatus, Status] = createReusableTemplate<{ size: "md" | "lg" }>();
 /** «Opciones»: in the header and in that bar. */
@@ -1103,13 +1115,7 @@ const [DefineOptions, Options] = createReusableTemplate<{ size: "md" | "lg" }>()
 
 // ------------------------------------------------------------ keyboard
 
-const dialogOpen = computed(() => showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || atril.open.value || showShare.value || showTv.value);
-// A dialog opened with its key while the «Mensajes» menu is open (which
-// shows the key M itself): the menu keeps the focus and closes it at once.
-watch(dialogOpen, (open) => {
-  if (open)
-    messagesOpen.value = false;
-}, { flush: "sync" });
+const dialogOpen = computed(() => showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || atril.open.value || showShare.value || showTv.value || messagesOpen.value);
 function blocked(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
@@ -1188,6 +1194,15 @@ const optionItems = computed<DropdownMenuItem[][]>(() => {
     });
   }
 
+  project.push({
+    "label": messages.value.length
+      ? `Mensajes (${messages.value.length})`
+      : "Mensajes",
+    "icon": "i-tabler-message-2",
+    "data-messages-button": "",
+    "onSelect": () => (messagesOpen.value = true),
+  });
+
   const congregation: DropdownMenuItem[] = [];
   const leading: DropdownMenuItem[] = [];
   if (!quick.value) {
@@ -1265,7 +1280,8 @@ if (listening.supported) {
       listening.show(first);
   });
 }
-keys(["h", "H"], () => (highlighting.value = !highlighting.value));
+if (OFFERS_HIGHLIGHT)
+  keys(["h", "H"], () => (highlighting.value = !highlighting.value));
 onKeyStroke("Escape", () => {
   highlighting.value = false;
 });
@@ -1328,10 +1344,14 @@ const serviceShortcuts: ShortcutGroup[] = [
   {
     title: "Pantalla",
     items: [
-      {
-        keys: ["H"],
-        label: "Resaltar: tocar una palabra de lo que está al aire la marca en la pantalla",
-      },
+      ...(OFFERS_HIGHLIGHT
+        ? [
+            {
+              keys: ["H"],
+              label: "Resaltar: tocar una palabra de lo que está al aire la marca en la pantalla",
+            },
+          ]
+        : []),
       {
         keys: ["B"],
         label: "Pantalla en negro / volver",
@@ -1822,92 +1842,16 @@ function saveAsService() {
           class="lg:flex-1 lg:min-h-0"
           body-class="flex flex-col gap-3 p-3 lg:flex-1 lg:min-h-0"
         >
-          <template #meta>
+          <template v-if="isLarge" #meta>
             <span class="inline-flex items-center gap-1.5">
               <CultoMomentTile v-if="liveEntry" :item="liveEntry.item" size="sm" />
-              <span class="font-semibold text-default">{{ liveEntry?.item.kind === 'hymn' ? liveEntry.label.replace(`${liveEntry.item.songId} · `, '') : liveEntry?.label }}</span>
+              <span class="font-semibold text-default">{{ onAirName }}</span>
               <template v-if="(liveEntry?.screens.length ?? 0) > 1">
                 · Pantalla {{ (live?.index ?? 0) + 1 }} de {{ liveEntry?.screens.length }}
               </template>
             </span>
           </template>
           <template #actions>
-            <!-- Messages go over whatever is on air, so they live on its
-              heading: one button, red with the time left while one shows. -->
-            <UPopover v-model:open="messagesOpen" :content="{ align: 'end', sideOffset: 6 }">
-              <UButton
-                :color="onAirMessage ? 'error' : 'neutral'"
-                :variant="onAirMessage ? 'soft' : 'ghost'"
-                size="sm"
-                icon="i-tabler-message-2"
-                class="tabular-nums"
-                data-guia="vivo-mensajes"
-                :aria-label="onAirMessage ? `Mensaje en pantalla, ${messageLeft}` : `Mensajes (${messages.length})`"
-              >
-                <template v-if="onAirMessage">
-                  {{ messageLeft }}
-                </template>
-                <template v-else>
-                  Mensajes<span v-if="messages.length" class="text-muted">{{ messages.length }}</span>
-                </template>
-              </UButton>
-              <template #content>
-                <div class="flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-1 p-2">
-                  <div class="flex items-center gap-2 px-2 pb-1">
-                    <span class="flex-1 text-sm font-bold text-highlighted">Mensajes</span>
-                    <UButton
-                      color="neutral"
-                      variant="soft"
-                      size="sm"
-                      icon="i-tabler-plus"
-                      @click="messagesOpen = false; newMessage()"
-                    >
-                      Nuevo <UKbd value="M" size="sm" class="kbd-hint" />
-                    </UButton>
-                  </div>
-                  <p v-if="!messages.length" class="px-2 py-1.5 text-sm text-muted">
-                    Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla.
-                  </p>
-                  <div
-                    v-for="m in messages"
-                    :key="m.id"
-                    class="flex items-center gap-2 rounded-item px-2 py-1.5"
-                    :class="onAirMessage?.id === m.id ? 'bg-error/10 ring-1 ring-error/40' : 'hover:bg-elevated'"
-                  >
-                    <UIcon :name="MESSAGE_ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
-                    <button
-                      type="button"
-                      class="flex min-w-0 flex-1 flex-col text-start"
-                      :aria-label="`Editar: ${messageLabel(m)}`"
-                      @click="messagesOpen = false; editMessage(m)"
-                    >
-                      <span class="truncate text-sm font-semibold">{{ messageLabel(m) }}</span>
-                      <span class="truncate text-xs text-muted">
-                        {{ MESSAGE_KIND_LABELS[m.kind] }}<template v-if="triggerLabel(m)"> · {{ triggerLabel(m) }}</template>
-                      </span>
-                    </button>
-                    <template v-if="onAirMessage?.id === m.id">
-                      <span class="text-xs font-bold tabular-nums text-error" role="status">{{ messageLeft }}</span>
-                      <UButton
-                        color="neutral"
-                        variant="outline"
-                        size="sm"
-                        label="Quitar"
-                        @click="hideMessage"
-                      />
-                    </template>
-                    <UButton
-                      v-else
-                      size="sm"
-                      icon="i-tabler-player-play-filled"
-                      label="Mostrar"
-                      :aria-label="`Mostrar: ${messageLabel(m)}`"
-                      @click="showMessage(m.id)"
-                    />
-                  </div>
-                </div>
-              </template>
-            </UPopover>
             <!-- While one shows, taking it off is one click from the heading. -->
             <UButton
               v-if="onAirMessage"
@@ -1915,16 +1859,21 @@ function saveAsService() {
               variant="outline"
               size="sm"
               icon="i-tabler-x"
-              label="Quitar mensaje"
+              class="tabular-nums text-error"
+              :aria-label="`Quitar mensaje, ${messageLeft}`"
               @click="hideMessage"
-            />
+            >
+              <span :class="{ 'max-sm:hidden': frozen }"><span class="max-lg:hidden">Quitar mensaje · </span>{{ messageLeft }}</span>
+            </UButton>
             <UBadge
               v-if="frozen"
               color="warning"
               variant="soft"
               icon="i-tabler-clock-pause"
-              label="Cambiado: se verá al pasar"
-            />
+              title="Cambiado: se verá al pasar"
+            >
+              <span :class="{ 'max-sm:sr-only': onAirMessage }">Cambiado</span><span class="max-sm:hidden">: se verá al pasar</span>
+            </UBadge>
             <!-- Text size: now and then, so behind «Aa». -->
             <UPopover :content="{ align: 'end', sideOffset: 6 }">
               <UButton
@@ -1934,7 +1883,7 @@ function saveAsService() {
                 class="tabular-nums"
                 :aria-label="`Tamaño del texto: ${Math.round(liveScale * 100)} %`"
               >
-                <span class="font-bold">Aa</span> {{ Math.round(liveScale * 100) }} %
+                <span class="font-bold">Aa</span> <span class="max-sm:hidden">{{ Math.round(liveScale * 100) }} %</span>
               </UButton>
               <template #content>
                 <div class="flex items-center gap-1.5 p-2" role="group" aria-label="Tamaño del texto de este elemento">
@@ -1962,6 +1911,7 @@ function saveAsService() {
               </template>
             </UPopover>
             <UButton
+              v-if="OFFERS_HIGHLIGHT"
               :color="highlighting ? 'primary' : 'neutral'"
               :variant="highlighting ? 'soft' : 'outline'"
               size="sm"
@@ -1990,11 +1940,23 @@ function saveAsService() {
               variant="outline"
               size="sm"
               icon="i-tabler-pencil"
+              :aria-label="airFixLabel"
+              data-air-edit
               @click="fix(liveEntry?.item.id)"
             >
-              {{ liveEntry?.item.kind === 'reading' ? 'Corregir cita' : 'Editar' }} <UKbd value="C" size="sm" class="kbd-hint" />
+              <!-- On a phone, the pencil alone when a notice needs the room. -->
+              <span :class="{ 'max-sm:hidden': onAirMessage || frozen }">{{ airFixLabel }}</span>
+              <UKbd value="C" size="sm" class="kbd-hint max-lg:hidden" />
             </UButton>
           </template>
+          <!-- What is on air, by name: below the computer, over its picture. -->
+          <div v-if="!isLarge && liveEntry" class="flex min-w-0 items-center gap-2 text-sm" data-on-air-title>
+            <CultoMomentTile :item="liveEntry.item" size="sm" />
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ onAirName }}</span>
+            <span v-if="liveEntry.screens.length > 1" class="shrink-0 text-xs text-muted tabular-nums">
+              Pantalla {{ (live?.index ?? 0) + 1 }} de {{ liveEntry.screens.length }}
+            </span>
+          </div>
           <!-- As large as the room left allows, always 16:9. -->
           <div class="live-fit-box lg:flex-1 lg:min-h-0 flex items-center justify-center">
             <div
@@ -2321,6 +2283,66 @@ function saveAsService() {
     </main>
 
     <CultoInsertDialog v-model:open="showInsert" @insert="insert" />
+    <!-- The messages of the service, from «Opciones». -->
+    <UModal
+      v-model:open="messagesOpen"
+      title="Mensajes"
+      description="Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla."
+    >
+      <template #body>
+        <div class="flex flex-col gap-1" data-messages-list>
+          <p v-if="!messages.length" class="px-2 py-1.5 text-sm text-muted">
+            Todavía no hay ninguno en este culto.
+          </p>
+          <div
+            v-for="m in messages"
+            :key="m.id"
+            class="flex items-center gap-2 rounded-item px-2 py-1.5"
+            :class="onAirMessage?.id === m.id ? 'bg-error/10 ring-1 ring-error/40' : 'hover:bg-elevated'"
+          >
+            <UIcon :name="MESSAGE_ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 flex-col text-start"
+              :aria-label="`Editar: ${messageLabel(m)}`"
+              @click="messagesOpen = false; editMessage(m)"
+            >
+              <span class="truncate text-sm font-semibold">{{ messageLabel(m) }}</span>
+              <span class="truncate text-xs text-muted">
+                {{ MESSAGE_KIND_LABELS[m.kind] }}<template v-if="triggerLabel(m)"> · {{ triggerLabel(m) }}</template>
+              </span>
+            </button>
+            <template v-if="onAirMessage?.id === m.id">
+              <span class="text-xs font-bold tabular-nums text-error" role="status">{{ messageLeft }}</span>
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="sm"
+                label="Quitar"
+                @click="hideMessage"
+              />
+            </template>
+            <UButton
+              v-else
+              size="sm"
+              icon="i-tabler-player-play-filled"
+              label="Mostrar"
+              :aria-label="`Mostrar: ${messageLabel(m)}`"
+              @click="messagesOpen = false; showMessage(m.id)"
+            />
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <UButton
+          icon="i-tabler-plus"
+          label="Nuevo mensaje"
+          color="neutral"
+          variant="outline"
+          @click="messagesOpen = false; newMessage()"
+        />
+      </template>
+    </UModal>
     <CultoShareDialog v-if="!quick" v-model:open="showShare" />
     <CultoTvDialog v-if="!quick" v-model:open="showTv" :code="roomCode" />
     <CultoFixReference

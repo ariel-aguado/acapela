@@ -369,12 +369,6 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         side: "left",
       },
       {
-        target: "vivo-mensajes",
-        title: "Mensajes",
-        description: "Arriba de lo que está al aire: muestra un aviso sobre la pantalla en el momento, o prepara uno nuevo. Llega también a los teléfonos que siguen el culto y al mando.",
-        side: "bottom",
-      },
-      {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
         description: "Inserta un himno, una lectura o una pantalla en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
@@ -389,7 +383,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-opciones",
         title: "Más opciones",
-        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
+        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
         side: "bottom",
       },
     ],
