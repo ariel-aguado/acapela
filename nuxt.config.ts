@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import { isDevelopment } from "std-env";
 
+import { withAndroidMeta } from "./lib/android-page";
 import env from "./lib/env";
 
 /**
@@ -146,6 +147,12 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
+    hooks: {
+      "prerender:generate": (route) => {
+        if (route.route === "/android" && route.contents)
+          route.contents = withAndroidMeta(route.contents);
+      },
+    },
     prerender: {
       // A client-only app prerenders the home twice, as "/" and as
       // "/index.html", and both write index.html at the same time: when the
