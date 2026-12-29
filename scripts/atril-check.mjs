@@ -28,6 +28,7 @@ const SB = (process.env.SUPERBIBLIA_ORIGIN ?? "http://[::1]:3001").replace(/\/+$
 const PUBLIC = path.resolve(".output/public")
 const RELAY_PORT = PORT + 5
 const relayProcess = spawn(process.execPath, ["relay/server.mjs"], { env: { ...process.env, PORT: String(RELAY_PORT) }, stdio: "ignore" })
+process.on("exit", () => relayProcess.kill())
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".webp": "image/webp" }
 
 let failures = 0

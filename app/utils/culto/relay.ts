@@ -208,7 +208,11 @@ export async function publishPrivate(room: Room, key: string, state: RemotePriva
 export class NotPairedError extends Error {}
 
 /** A command from the remote. */
-export async function sendCommand(code: string, key: string, cmd: RemoteCommand, itemId = ""): Promise<void> {
+/** Longer than this, whoever taps has already looked up: it is taken as lost. */
+const COMMAND_TIMEOUT_MS = 5000;
+
+/** Sends a command; false when it arrived but no console was there to follow it. */
+export async function sendCommand(code: string, key: string, cmd: RemoteCommand, itemId = ""): Promise<boolean> {
   const res = await fetch(`${relayBase()}/${code}/mando`, {
     method: "POST",
     headers: {
@@ -216,11 +220,14 @@ export async function sendCommand(code: string, key: string, cmd: RemoteCommand,
       "content-type": "application/json",
     },
     body: JSON.stringify({ cmd, itemId }),
+    signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
   });
   if (res.status === 403)
     throw new NotPairedError("not paired");
   if (!res.ok)
     throw new Error(`relay ${res.status}`);
+  const { heard } = await res.json() as { heard?: boolean };
+  return heard !== false;
 }
 
 /** The remote channel: commands (the console), the private state and a reset (the phone). */
@@ -230,8 +237,12 @@ export function followRemote(code: string, on: {
   reset?: () => void;
   end?: (fresh: boolean) => void;
   status?: (connected: boolean) => void;
+  /** The remote itself, not the console it leads. */
+  phone?: boolean;
 }): () => void {
-  const source = new EventSource(`${relayBase()}/${code}/mando/eventos`);
+  const source = new EventSource(`${relayBase()}/${code}/mando/eventos${on.phone
+    ? "?de=telefono"
+    : ""}`);
   listenEnd(source, on.end);
   source.addEventListener("open", () => on.status?.(true));
   source.addEventListener("error", () => on.status?.(false));

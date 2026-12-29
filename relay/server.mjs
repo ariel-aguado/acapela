@@ -192,7 +192,7 @@ function send(r, event, data, to = r.clients) {
     res.write(line);
 }
 
-function listen(req, res, code, channel = "clients") {
+function listen(req, res, code, channel = "clients", isPhone = false) {
   const r = room(code, true);
   if (!r || clients >= MAX_CLIENTS || r[channel].size >= MAX_ROOM_CLIENTS)
     return json(res, 503, { error: "full" });
@@ -219,6 +219,8 @@ function listen(req, res, code, channel = "clients") {
   }
   if (r.ended)
     res.write(`event: fin\ndata: ${JSON.stringify({ at: r.ended })}\n\n`);
+  // The remote's own phone listens on the same channel as the console.
+  res.isPhone = isPhone;
   r[channel].add(res);
   clients++;
   const ping = setInterval(() => res.write(": ping\n\n"), 25000);
@@ -295,7 +297,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && action === "eventos")
       return listen(req, res, code);
     if (req.method === "GET" && action === "mando/eventos")
-      return listen(req, res, code, "mando");
+      return listen(req, res, code, "mando", url.searchParams.get("de") === "telefono");
     if (req.method === "GET" && action === "atril/eventos")
       return listen(req, res, code, "atrilClients");
     if (req.method === "PUT" && action === "atril") {
@@ -388,7 +390,11 @@ const server = createServer(async (req, res) => {
           : "",
         at: Date.now(),
       }, r.mando);
-      return json(res, 200, { ok: true });
+      // Whether a console was there to hear it, so the phone can say so.
+      return json(res, 200, {
+        ok: true,
+        heard: [...r.mando].some(c => !c.isPhone),
+      });
     }
     if (req.method === "PUT" && action === "mando/estado") {
       const body = await readBody(req);
