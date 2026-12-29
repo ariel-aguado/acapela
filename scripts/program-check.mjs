@@ -505,8 +505,11 @@ try {
   await showNotice()
   await remote.waitFor("document.querySelector('[data-mando-message]')?.innerText.includes('MENSAJE-PRIVADO')", 10000)
   pass("el mando muestra el aviso sobre la pantalla")
+  // From the second screen of the hymn to the third: waiting for the one it
+  // was already on would pass without the tap, and fail when it is quick.
+  check((await pc2.evaluate("document.querySelector('#v-live')?.innerText")).includes("Pantalla 2 de 3"), "la consola está en la segunda pantalla del himno")
   await remote.evaluate("document.querySelector('[data-mando-next]').click()")
-  await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Pantalla 2')", 10000)
+  await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Pantalla 3 de 3')", 10000)
   pass("«Siguiente» en el teléfono avanza la consola")
   await remote.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.includes('Ir a'))?.click()")
   await remote.waitFor("[...document.querySelectorAll('[role=dialog] button')].some(b => b.innerText.includes('Nos alegra'))", 5000)
