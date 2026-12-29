@@ -354,6 +354,11 @@ try {
     check(await pc2.evaluate("document.documentElement.scrollWidth") <= width, `en el teléfono (${width}), la consola no se sale de la pantalla`)
     const sides = await pc2.evaluate("[...document.querySelectorAll('.culto-panel')].map(p => p.getBoundingClientRect()).map(r => [Math.round(r.left), Math.round(innerWidth - r.right)])")
     check(sides.length > 1 && sides.every(([left, right]) => left === right), `las secciones dejan lo mismo a los dos lados (${JSON.stringify(sides)})`)
+    const starts = await pc2.evaluate(`(() => {
+      const panel = document.querySelector('.live-wrap').closest('.culto-panel')
+      return [panel.querySelector('header > *'), panel.querySelector('[data-on-air-title]'), panel.querySelector('.live-wrap'), panel.querySelector('ol li button'), panel.querySelector('[data-guia=vivo-congregacion]')].map(e => Math.round(e.getBoundingClientRect().left))
+    })()`)
+    check(new Set(starts).size === 1, `en «Al aire», el título, la vista previa, sus pantallas y los botones parten de la misma línea (${starts})`)
     // With the longest texts: many phones, over an hour.
     const head = await pc2.evaluate(`(() => {
       const time = document.querySelector('header button[aria-label^="Son las"]')

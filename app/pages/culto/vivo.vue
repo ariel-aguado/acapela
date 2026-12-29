@@ -1845,7 +1845,7 @@ function saveAsService() {
           icon="i-tabler-broadcast"
           head-id="v-live"
           class="lg:flex-1 lg:min-h-0"
-          body-class="flex flex-col gap-3 p-3 lg:flex-1 lg:min-h-0"
+          body-class="flex flex-col gap-3 px-4 py-3 lg:flex-1 lg:min-h-0"
         >
           <template v-if="isLarge" #meta>
             <span class="inline-flex items-center gap-1.5">
@@ -2016,7 +2016,7 @@ function saveAsService() {
           <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0">
             <ol
               v-scroll-fade-x
-              class="flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
+              class="-mx-1 flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
               aria-label="Pantallas del elemento al aire"
               data-guia="vivo-pantallas"
             >
