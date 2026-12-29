@@ -317,12 +317,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-proyector",
         title: "Abre el proyector",
-        description: "En la app de Android, «Al televisor» lleva la proyección al televisor conectado al teléfono (Smart View o un cable HDMI) y el teléfono sigue siendo la consola; para quitarla, toca «En el televisor». El punto se pone verde cuando proyecta. «Presentar aquí» proyecta en esta misma pantalla.",
+        description: "En la app de Android, «Al televisor» lleva la proyección al televisor conectado al teléfono (Smart View o un cable HDMI) y el teléfono sigue siendo la consola; para quitarla, toca «En el televisor». El botón se pone verde cuando proyecta.",
         side: "bottom",
         variants: [
           {
             media: DESKTOP_UP,
-            description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. El punto se pone verde cuando proyecta. Con «Presentar aquí» (F) se proyecta en esta misma pantalla.",
+            description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. El botón se pone verde cuando proyecta.",
           },
         ],
       },
@@ -375,12 +375,6 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         side: "bottom",
       },
       {
-        target: "vivo-escuchar",
-        title: "Las citas, mientras se dicen",
-        description: "Con «Escuchar» (E), Acapela reconoce la cita que se anuncia, o el pasaje que se lee, y la deja lista: «Mostrar» (V) la pone en la pantalla. Mientras se lee, sus pantallas avanzan solas. El sonido no sale de esta computadora.",
-        side: "bottom",
-      },
-      {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
         description: "Inserta un himno, una lectura o una pantalla en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
@@ -393,22 +387,28 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         ],
       },
       {
-        target: "vivo-qr",
-        title: "El QR en la pantalla",
-        description: "Muestra el código QR sobre lo proyectado: la congregación lo escanea y sigue el culto en su teléfono. Al lado ves cuántos teléfonos lo siguen.",
+        target: "vivo-opciones",
+        title: "Más opciones",
+        description: "Proyectar en un televisor inteligente (acapela.app/tv) o en esta misma pantalla, con «Presentar aquí». En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
         side: "bottom",
         variants: [
           {
-            media: KEYBOARD,
-            description: "Muestra el código QR sobre lo proyectado (Q): la congregación lo escanea y sigue el culto en su teléfono. Al lado ves cuántos teléfonos lo siguen.",
+            media: DESKTOP_UP,
+            description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, el código QR y el enlace para la congregación, el teléfono como mando, SúperBiblia, «Escuchar» (reconoce las citas mientras se dicen) y los atajos de teclado.",
           },
         ],
       },
       {
-        target: "vivo-tv",
-        title: "En un televisor inteligente",
-        description: "Sin cables ni la app: en el navegador del televisor, acapela.app/tv y el código de la sala. El televisor hace de proyector y este dispositivo sigue siendo la consola.",
+        target: "vivo-qr",
+        title: "El QR en la pantalla",
+        description: "Muestra el código QR sobre lo proyectado: la congregación lo escanea y sigue el culto en su teléfono. Junto a «EN VIVO» ves cuántos están conectados.",
         side: "bottom",
+        variants: [
+          {
+            media: KEYBOARD,
+            description: "Muestra el código QR sobre lo proyectado (Q): la congregación lo escanea y sigue el culto en su teléfono. Junto a «EN VIVO» ves cuántos están conectados.",
+          },
+        ],
       },
       {
         target: "vivo-compartir",
@@ -420,12 +420,6 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         target: "vivo-mando",
         title: "El teléfono como mando",
         description: "Empareja el teléfono de quien dirige: pasa las pantallas, pone negro o el logo y lee sus notas desde el púlpito.",
-        side: "bottom",
-      },
-      {
-        target: "vivo-atajos",
-        title: "Atajos de teclado",
-        description: "Todos los atajos de la consola. Con la Guía en Ajustes repites este recorrido.",
         side: "bottom",
       },
     ],

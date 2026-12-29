@@ -308,7 +308,7 @@ try {
   // «Presentar aquí»: no buttons over the screen; a tap on its right half
   // goes on, on its left half back; a swipe down leaves.
   {
-    const box = sel => page.evaluate(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
+    const box = sel => page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
     const press = async (x, y, to = { x, y }) => {
       await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
       await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 })
@@ -316,9 +316,18 @@ try {
         await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + (to.x - x) * i / 6, y: y + (to.y - y) * i / 6, button: "left", buttons: 1 })
       await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 })
     }
-    const b = await box('[aria-label="Presentar aquí"]')
-    await press(b.x + b.w / 2, b.y + b.h / 2)
+    const middle = async (sel) => {
+      const r = await box(sel)
+      await press(r.x + r.w / 2, r.y + r.h / 2)
+    }
+    await middle("[data-options-button]")
+    await page.waitFor("document.querySelector('[role=menuitem][data-present-here]')", 5000)
+    await sleep(300)
+    await middle("[role=menuitem][data-present-here]")
     await page.waitFor("!!document.fullscreenElement", 5000)
+    // The menu lets go of the page once it has closed.
+    await page.waitFor("!document.querySelector('[role=menu]')", 5000)
+    await sleep(300)
     const start = await liveLabel(page)
     const live = await box("[data-live-present]")
     await press(live.x + live.w * 0.8, live.y + live.h / 2)

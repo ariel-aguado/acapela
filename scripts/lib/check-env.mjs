@@ -32,3 +32,11 @@ export function openChrome(args) {
     process.once(signal, () => process.exit(1))
   return chrome
 }
+
+/** Picks an entry of the live console's «Opciones» menu, by its selector. */
+export async function pickOption(page, selector) {
+  await page.waitFor("document.querySelector('[data-options-button]')", 20000)
+  await page.evaluate("document.querySelector('[data-options-button]').click()")
+  await page.waitFor(`document.querySelector('[role=menuitem]${selector}')`, 5000)
+  await page.evaluate(`document.querySelector('[role=menuitem]${selector}').click()`)
+}

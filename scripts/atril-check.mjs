@@ -19,7 +19,7 @@ import os from "node:os"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
-import { openChrome } from "./lib/check-env.mjs"
+import { openChrome, pickOption } from "./lib/check-env.mjs"
 
 const SHOTS = process.env.SHOTS
 const PORT = 3310
@@ -279,7 +279,7 @@ try {
 
   // ------------------------------------------------------------ live
   await pc.goto(`${ACAPELA}/culto/vivo`)
-  await pc.waitFor("document.querySelector('[data-atril-button] .rounded-full')", 40000)
+  await pc.waitFor("document.querySelector('[data-atril-on]')", 40000)
   pass("al iniciar el culto, la consola vuelve a emparejar el mismo código y ve a SúperBiblia")
   await sbp.waitFor("JSON.parse(localStorage.getItem('superbible:acapela-atril-state'))?.state.items[0].screens.length === 3", 20000)
   pass("y le publica las diapositivas ya medidas (nunca a medias)")
@@ -306,7 +306,7 @@ try {
   pass("«Anterior» en SúperBiblia vuelve Acapela a la diapositiva del ancla vigente (DIAPO-DOS)")
 
   // Tomar el control.
-  await pc.evaluate("document.querySelector('[data-atril-button]').click()")
+  await pickOption(pc, "[data-atril-button]")
   await pc.waitFor("document.querySelector('[data-atril-pause]')", 10000)
   await pc.evaluate("document.querySelector('[data-atril-pause]').click()")
   await sleep(800)
@@ -655,8 +655,7 @@ try {
 
   // Live: the anchors come from the text, with no one choosing.
   await pc.goto(`${ACAPELA}/culto/vivo`)
-  await pc.waitFor("document.querySelector('[data-atril-button]')", 30000)
-  await pc.evaluate("document.querySelector('[data-atril-button]').click()")
+  await pickOption(pc, "[data-atril-button]")
   const link2 = await pc.waitFor("document.querySelector('[data-atril-qr]')?.getAttribute('data-atril-link')", 20000)
   await pc.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
   await sbp.goto(link2)

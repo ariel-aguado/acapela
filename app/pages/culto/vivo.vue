@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { DropdownMenuItem } from "@nuxt/ui";
+
 import { createReusableTemplate, StorageSerializers } from "@vueuse/core";
 
 import type { ShortcutGroup } from "~/components/app/shortcuts-help.vue";
@@ -917,9 +919,6 @@ const { connected } = useProjectorSender(liveState);
 // is a second screen with its own content; the projector goes there.
 const secondScreen = useSecondScreen();
 const isLarge = useMediaQuery("(min-width: 1024px)");
-/** The congregation's controls (the remote, the QR, the link): in the header
- * on a computer, under «Anterior» and «Siguiente» on a phone. */
-const [DefineCongregation, Congregation] = createReusableTemplate();
 
 // On a computer, the order of the service beside the screen on air, with a
 // line between them dragged to give one more room (as in the editor); kept
@@ -938,7 +937,7 @@ const vivoColumns = computed(() => isLarge.value
       columnGap: 0,
     }
   : undefined);
-/** The projector's state, read aloud (the button shows it with a dot). */
+/** The projector's state, read aloud (the button shows it). */
 const projectorStatus = computed(() => secondScreen.native
   ? (secondScreen.status.value.showing ? "Proyectando en el televisor" : "Sin televisor")
   : (connected.value ? "Proyector conectado" : "Sin proyector"));
@@ -1106,7 +1105,8 @@ function goToOrder() {
   });
 }
 /** The time of day and the stopwatch, small: in the header and the bar on a phone. */
-const [DefineClock, Clock] = createReusableTemplate();
+const [DefineClock, Clock] = createReusableTemplate<{ size: "md" | "lg" }>();
+const [DefineOptions, Options] = createReusableTemplate();
 
 // ------------------------------------------------------------ keyboard
 
@@ -1161,6 +1161,104 @@ keys(["+", "="], () => changeScale(SCALE_STEP));
 keys(["-", "_"], () => changeScale(-SCALE_STEP));
 keys(["f", "F"], () => toggleFullscreen());
 keys(["?"], () => (showHelp.value = true));
+
+// A control with a state says it with its icon first (another drawing, not
+// only another colour) and its text; no dot apart (NN/g, «State-Switch
+// Controls»).
+const projectorIcon = computed(() => secondScreen.native
+  ? "i-tabler-cast"
+  : (connected.value ? "i-tabler-device-desktop-check" : "i-tabler-device-desktop-share"));
+const remoteIcon = computed(() => remoteConnected.value ? "i-tabler-device-mobile-check" : "i-tabler-device-mobile-cog");
+
+// The header keeps what the service needs at hand (the projector, inserting);
+// the rest is in «Opciones», in groups. On a phone the congregation's own
+// buttons stay under «Anterior» and «Siguiente», so they are not repeated.
+/** A smart TV following the room, on the web: the app already sends the projector to the TV. */
+const offersTv = computed(() => !quick.value && !secondScreen.native);
+/** No keyboard: its shortcuts are not offered (as .kbd-hint does). */
+const touch = useMediaQuery("(hover: none) and (pointer: coarse)");
+const optionItems = computed<DropdownMenuItem[][]>(() => {
+  const project: DropdownMenuItem[] = [
+    {
+      "label": "Presentar aquí",
+      "icon": "i-tabler-maximize",
+      "kbds": ["F"],
+      "data-present-here": "",
+      "onSelect": () => toggleFullscreen(),
+    },
+  ];
+  if (offersTv.value) {
+    project.unshift({
+      "label": "En un televisor",
+      "icon": "i-tabler-device-tv",
+      "data-tv-button": "",
+      "onSelect": () => openTv(),
+    });
+  }
+
+  const congregation: DropdownMenuItem[] = [];
+  const leading: DropdownMenuItem[] = [];
+  if (isLarge.value && !quick.value) {
+    congregation.push(
+      {
+        label: showQr.value ? "Quitar el código QR" : "Mostrar el código QR",
+        icon: "i-tabler-qrcode",
+        kbds: ["Q"],
+        onSelect: () => toggleQr(),
+      },
+      {
+        "label": "Compartir el enlace",
+        "icon": "i-tabler-share",
+        "data-share-button": "",
+        "onSelect": () => (showShare.value = true),
+      },
+    );
+    leading.push(
+      {
+        "label": remoteConnected.value ? "Mando conectado" : "Mando en el teléfono",
+        "icon": remoteIcon.value,
+        "data-remote-button": "",
+        "onSelect": () => openRemote(),
+      },
+      {
+        "label": atrilConnected.value ? "SúperBiblia conectado" : "Conectar con SúperBiblia",
+        "icon": "i-tabler-presentation",
+        "data-atril-button": "",
+        "onSelect": () => atril.openAtril(),
+      },
+    );
+  }
+  // Said here, next to what it affects: without the room server the phones
+  // follow the service, but not what is on air.
+  if (roomCode.value && phones.value === null)
+    congregation.push({ label: "Teléfonos sin conexión", icon: "i-tabler-wifi-off", disabled: true });
+  if (listening.supported) {
+    leading.push({
+      "label": listenStatus.value === "off"
+        ? "Escuchar las citas"
+        : "Dejar de escuchar",
+      "icon": "i-tabler-ear",
+      "kbds": ["E"],
+      "data-listen-button": "",
+      "onSelect": () => listening.toggle(),
+    });
+  }
+  return [
+    project,
+    congregation,
+    leading,
+    touch.value
+      ? []
+      : [
+          {
+            label: "Atajos de teclado",
+            icon: "i-tabler-keyboard",
+            kbds: ["?"],
+            onSelect: () => (showHelp.value = true),
+          },
+        ],
+  ].filter(group => group.length);
+});
 keys(["c", "C"], () => fix(live.value?.itemId));
 keys(["m", "M"], newMessage);
 keys(["x", "X"], hideMessage);
@@ -1376,92 +1474,18 @@ function saveAsService() {
 
 <template>
   <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-muted text-default">
-    <DefineCongregation>
-      <!-- The congregation: the remote, the QR and the link, with the phones
-      that follow the service next to them. -->
-      <div
-        v-if="!quick"
-        class="flex items-center gap-2 max-lg:w-full"
-        role="group"
-        aria-label="La congregación"
-      >
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-device-mobile-cog"
-          :aria-label="remoteConnected ? 'Mando conectado' : 'Mando en el teléfono'"
-          :title="remoteConnected ? 'Mando conectado: el teléfono de quien dirige pasa las pantallas' : 'Usar el teléfono como mando'"
-          data-remote-button
-          data-guia="vivo-mando"
-          @click="openRemote()"
-        >
-          <span v-if="remoteConnected" class="size-2 rounded-full bg-success" />
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-presentation"
-          :aria-label="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: el control es tuyo' : 'SúperBiblia lleva el sermón') : 'Conectar con SúperBiblia'"
-          :title="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: tomaste el control del sermón' : 'SúperBiblia lleva el sermón: quien predica pasa las diapositivas') : 'Que quien predica pase las diapositivas del sermón desde SúperBiblia'"
-          data-atril-button
-          @click="atril.openAtril()"
-        >
-          <span v-if="atrilConnected" class="size-2 rounded-full" :class="atrilPaused ? 'bg-warning' : 'bg-success'" />
-        </UButton>
-        <UButton
-          :color="showQr ? 'primary' : 'neutral'"
-          :variant="showQr ? 'soft' : 'outline'"
-          size="lg"
-          icon="i-tabler-qrcode"
-          :aria-pressed="showQr"
-          data-guia="vivo-qr"
-          :aria-label="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar el código QR en la pantalla'"
-          :title="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar en la pantalla el código QR para seguir el culto en el teléfono'"
-          @click="toggleQr"
-        >
-          <UKbd value="Q" class="kbd-hint" />
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-share"
-          aria-label="Compartir el enlace del culto"
-          title="Compartir el enlace del culto: WhatsApp, copiar, el código QR"
-          data-guia="vivo-compartir"
-          data-share-button
-          @click="showShare = true"
-        />
-        <span
-          v-if="roomCode"
-          class="ms-auto inline-flex items-center gap-1.5 ps-1 text-sm font-semibold lg:ms-0"
-          :class="phones !== null ? 'text-primary' : 'opacity-60'"
-          role="status"
-          data-phones
-          :title="phones !== null ? `${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto (sala ${roomCode})` : 'Sin conexión con el servidor de salas: los teléfonos siguen con el programa, sin la marca de lo que se proyecta'"
-        >
-          <UIcon name="i-tabler-users" class="size-4" />
-          <span class="tabular-nums" aria-hidden="true">{{ phones ?? '–' }}</span>
-          <span class="text-xs font-normal text-muted lg:hidden" aria-hidden="true">{{ phones === null ? 'sin conexión' : phones === 1 ? 'sigue el culto' : 'siguen el culto' }}</span>
-          <span class="sr-only">{{ phones === null ? 'Teléfonos sin conexión' : phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
-        </span>
-      </div>
-    </DefineCongregation>
-    <DefineClock>
-      <!-- The time of day over the stopwatch; a tap offers putting it at zero. -->
+    <DefineClock v-slot="{ size }">
+      <!-- The time of day and, lighter, how long the service has been going;
+           a tap offers putting it at zero. -->
       <UPopover :content="{ align: 'start', sideOffset: 6 }">
         <button
           type="button"
-          class="flex shrink-0 flex-col rounded-item px-1.5 py-0.5 text-start leading-tight tabular-nums hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+          class="flex shrink-0 flex-col rounded-item text-start tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          :class="size === 'lg' ? 'text-sm/5' : 'text-xs/4'"
           :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
         >
-          <span class="text-sm font-bold">{{ clock }}</span>
-          <span class="flex items-center gap-1 text-xs text-muted">
-            <UIcon name="i-tabler-stopwatch" class="size-3.5" aria-hidden="true" />
-            <span role="timer">{{ elapsed }}</span>
-          </span>
+          <span class="font-semibold text-highlighted">{{ clock }}</span>
+          <span class="text-muted" role="timer">{{ elapsed }}</span>
         </button>
         <template #content>
           <div class="flex items-center gap-3 p-3">
@@ -1480,6 +1504,26 @@ function saveAsService() {
         </template>
       </UPopover>
     </DefineClock>
+    <DefineOptions>
+      <UDropdownMenu
+        :items="optionItems"
+        :ui="{ itemTrailingKbds: 'kbd-hint' }"
+        :content="{ align: 'end', sideOffset: 6 }"
+      >
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="lg"
+          icon="i-tabler-dots"
+          class="shrink-0"
+          aria-label="Opciones"
+          data-options-button
+          data-guia="vivo-opciones"
+        >
+          <span class="max-sm:hidden">Opciones</span>
+        </UButton>
+      </UDropdownMenu>
+    </DefineOptions>
     <!-- On a phone, once the header has scrolled away: one row at the top with
       the time, the projector, the link, the order and «Insertar». -->
     <div
@@ -1488,7 +1532,7 @@ function saveAsService() {
       role="toolbar"
       aria-label="Controles del culto en vivo"
     >
-      <Clock />
+      <Clock size="md" />
       <span class="flex-1" />
       <UDropdownMenu
         v-if="secondScreen.native && secondScreen.status.value.showing"
@@ -1499,28 +1543,18 @@ function saveAsService() {
           variant="soft"
           icon="i-tabler-cast"
           square
-          class="relative"
           aria-label="En el televisor"
-        >
-          <span class="absolute end-1 top-1 size-2 rounded-full bg-success" aria-hidden="true" />
-        </UButton>
+        />
       </UDropdownMenu>
       <UButton
         v-else
-        color="neutral"
-        variant="outline"
-        :icon="secondScreen.native ? 'i-tabler-cast' : 'i-tabler-device-desktop-share'"
+        :color="connected ? 'success' : 'neutral'"
+        :variant="connected ? 'soft' : 'outline'"
+        :icon="projectorIcon"
         square
-        class="relative"
         :aria-label="secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector')"
         @click="openProjector"
-      >
-        <span
-          class="absolute end-1 top-1 size-2 rounded-full"
-          :class="connected ? 'bg-success' : 'bg-inverted/30'"
-          aria-hidden="true"
-        />
-      </UButton>
+      />
       <UButton
         v-if="!quick"
         color="neutral"
@@ -1550,6 +1584,7 @@ function saveAsService() {
         :variant="quick ? 'outline' : 'solid'"
         icon="i-tabler-plus"
         :label="quick ? undefined : 'Insertar'"
+        :ui="{ leadingIcon: quick ? '' : 'max-[24rem]:hidden' }"
         :square="quick"
         aria-label="Insertar"
         @click="showInsert = true"
@@ -1560,15 +1595,14 @@ function saveAsService() {
       1. where you are: back, EN VIVO (and on a phone the time and the
          stopwatch, which on a computer have their panel);
       2. what is projected: the service's name and date;
-      3. the projection: the projector or TV, with its state on the button,
-         and «Presentar aquí»;
-      4. the congregation: the remote, the QR and the link, with how many
-         phones follow;
-      5. the action: «Insertar» (on a phone, as wide as the thumb reaches).
+      3. the projection: the projector or TV, with its state on the button;
+      4. on a computer, who is connected: the remote, SúperBiblia and how
+         many phones follow;
+      5. the action: «Insertar», and the rest in «Opciones».
       On a computer the groups flow in one bar; from 1440 px, always one
       line: a long name or date is cut before a button goes to another. -->
-    <header ref="headerRef" class="flex flex-wrap items-center gap-2 px-3 py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
-      <div class="flex w-full items-center gap-2 lg:contents">
+    <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 px-3 py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
+      <div class="flex w-full items-center gap-2 max-sm:gap-1.5 lg:contents">
         <UButton
           v-if="quick"
           color="neutral"
@@ -1587,16 +1621,29 @@ function saveAsService() {
           icon="i-tabler-arrow-left"
           label="Editar"
         />
-        <span class="flex-1 lg:hidden" />
-        <Clock v-if="!isLarge" />
         <UBadge
           color="error"
           variant="soft"
           size="lg"
-          class="font-bold tracking-wider"
+          class="h-9 shrink-0 whitespace-nowrap px-3 font-bold tracking-wider"
         >
           <span class="size-2 rounded-full bg-error animate-pulse" aria-hidden="true" />
           EN VIVO
+        </UBadge>
+        <!-- How many follow it: a state like «EN VIVO», not a button. -->
+        <UBadge
+          v-if="phones"
+          color="success"
+          variant="soft"
+          size="lg"
+          class="h-9 shrink-0 whitespace-nowrap px-3 font-semibold tabular-nums text-highlighted"
+          role="status"
+          :title="`${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto`"
+          data-phones
+        >
+          <span class="size-2 rounded-full bg-success animate-pulse" aria-hidden="true" />
+          <span aria-hidden="true">{{ phones }}<span class="max-[24rem]:hidden">{{ phones === 1 ? ' conectado' : ' conectados' }}</span></span>
+          <span class="sr-only">{{ phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
         </UBadge>
       </div>
       <!-- What is being projected, in words: the service or the free projection. -->
@@ -1615,16 +1662,24 @@ function saveAsService() {
           variant="soft"
           size="lg"
           icon="i-tabler-device-floppy"
-          label="Guardar como culto"
+          aria-label="Guardar como culto"
           @click="saveAsService"
-        />
+        >
+          <span class="max-sm:hidden">Guardar como culto</span>
+        </UButton>
+        <Clock v-if="!isLarge" size="lg" />
       </div>
       <span class="hidden flex-1 lg:block" />
-      <!-- The projection: the button says its state (a dot, green when on
-        air), so state and control are one thing. In the Android app the
+      <!-- The projection: the button says its state (its icon, its
+        colour and its text), so state and control are one thing. In the Android app the
         projector is the TV linked to the phone; taking it away is in a menu,
         never one tap away in the middle of the service. -->
-      <div class="flex w-full items-center gap-2 lg:w-auto" role="group" aria-label="Proyección">
+      <div
+        class="flex min-w-0 items-center gap-2 max-sm:gap-1.5"
+        :class="quick ? 'max-lg:w-full' : 'max-lg:flex-1'"
+        role="group"
+        aria-label="Proyección"
+      >
         <span class="sr-only" role="status">{{ projectorStatus }}</span>
         <UDropdownMenu
           v-if="secondScreen.native && secondScreen.status.value.showing"
@@ -1636,65 +1691,71 @@ function saveAsService() {
             size="lg"
             icon="i-tabler-cast"
             trailing-icon="i-tabler-chevron-down"
-            class="max-lg:flex-1"
+            class="min-w-0 text-highlighted"
+            :ui="{ leadingIcon: 'text-success' }"
             data-guia="vivo-proyector"
           >
-            <span class="size-2 rounded-full bg-success" aria-hidden="true" />
             En el televisor
           </UButton>
         </UDropdownMenu>
         <UButton
           v-else
-          color="neutral"
-          variant="outline"
+          :color="connected ? 'success' : 'neutral'"
+          :variant="connected ? 'soft' : 'outline'"
           size="lg"
-          :icon="secondScreen.native ? 'i-tabler-cast' : 'i-tabler-device-desktop-share'"
-          class="max-lg:flex-1"
+          :icon="projectorIcon"
+          class="min-w-0 max-sm:px-2.5"
+          :class="{ 'text-highlighted': connected }"
+          :ui="{ leadingIcon: connected ? 'text-success' : '' }"
           :title="secondScreen.native
             ? (secondScreen.status.value.available ? `Proyectar en ${secondScreen.status.value.name}` : 'Conecta el teléfono a un televisor')
             : (connected ? 'El proyector está abierto: tráelo al frente' : 'Abrir la ventana del proyector')"
           data-guia="vivo-proyector"
           @click="openProjector"
         >
-          <span
-            class="size-2 rounded-full"
-            :class="connected ? 'bg-success' : 'bg-inverted/30'"
-            aria-hidden="true"
-          />
-          {{ secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector') }}
+          <span class="truncate">{{ secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector') }}</span>
         </UButton>
-        <!-- A smart TV following the room (acapela.app/tv): on the web.
-          In the app the phone already sends the projector to the TV. -->
+        <template v-if="quick && !isLarge">
+          <span class="flex-1" />
+          <Options />
+        </template>
+      </div>
+      <!-- On a computer, who else is in the service: shown once they are. -->
+      <div
+        v-if="isLarge && !quick"
+        class="flex items-center gap-2 empty:hidden"
+        role="group"
+        aria-label="Conectados"
+      >
         <UButton
-          v-if="!quick && !secondScreen.native"
-          color="neutral"
-          variant="outline"
+          v-if="remoteConnected"
+          color="success"
+          variant="soft"
           size="lg"
-          icon="i-tabler-device-tv"
-          :label="isLarge ? 'En un televisor' : undefined"
-          aria-label="En un televisor"
-          title="Proyectar en un televisor inteligente: abre acapela.app/tv y escribe el código de la sala"
-          data-guia="vivo-tv"
-          data-tv-button
-          @click="openTv"
+          :icon="remoteIcon"
+          label="Mando"
+          class="text-highlighted"
+          :ui="{ leadingIcon: 'text-success' }"
+          title="Mando conectado: el teléfono de quien dirige pasa las pantallas"
+          data-remote-on
+          @click="openRemote()"
         />
         <UButton
-          color="neutral"
-          variant="outline"
+          v-if="atrilConnected"
+          :color="atrilPaused ? 'warning' : 'success'"
+          variant="soft"
           size="lg"
-          icon="i-tabler-maximize"
-          aria-label="Presentar aquí"
-          title="Proyectar en esta misma pantalla (F)"
-          @click="toggleFullscreen()"
-        >
-          <template v-if="isLarge">
-            Presentar aquí <UKbd value="F" />
-          </template>
-        </UButton>
+          :icon="atrilPaused ? 'i-tabler-player-pause' : 'i-tabler-presentation'"
+          label="SúperBiblia"
+          class="text-highlighted"
+          :ui="{ leadingIcon: atrilPaused ? 'text-warning' : 'text-success' }"
+          :title="atrilPaused ? 'SúperBiblia conectado: tomaste el control del sermón' : 'SúperBiblia lleva el sermón: quien predica pasa las diapositivas'"
+          data-atril-on
+          @click="atril.openAtril()"
+        />
       </div>
-      <Congregation v-if="isLarge" />
       <!-- The action: going to a hymn (free projection) and inserting. -->
-      <div class="flex w-full items-center gap-2 lg:contents">
+      <div class="flex items-center gap-2 max-sm:gap-1.5 lg:contents" :class="{ 'max-lg:w-full': quick }">
         <!-- Free projection: going to a hymn is the usual step, as it was in
           the old hymn console. -->
         <UButton
@@ -1706,44 +1767,20 @@ function saveAsService() {
         >
           Ir al himno <UKbd value="G" class="kbd-hint" />
         </UButton>
-        <!-- Passages as they are said: its bar opens under this header. -->
-        <UButton
-          v-if="listening.supported"
-          :color="listenStatus === 'off' ? 'neutral' : 'error'"
-          :variant="listenStatus === 'off' ? 'outline' : 'soft'"
-          size="lg"
-          icon="i-tabler-ear"
-          :aria-pressed="listenStatus !== 'off'"
-          :aria-label="listenStatus === 'off' ? 'Escuchar las citas' : 'Dejar de escuchar'"
-          title="Escuchar: reconoce la cita que se anuncia o se lee y la deja lista para mostrar (E)"
-          data-listen-button
-          data-guia="vivo-escuchar"
-          @click="listening.toggle()"
-        >
-          <span class="lg:max-[100rem]:hidden">Escuchar</span> <UKbd value="E" class="kbd-hint max-[100rem]:hidden" />
-        </UButton>
         <UButton
           size="lg"
           icon="i-tabler-plus"
           :color="quick ? 'neutral' : 'primary'"
           :variant="quick ? 'outline' : 'solid'"
-          class="max-lg:flex-1 max-lg:justify-center"
+          class="max-sm:px-2.5"
+          :class="{ 'max-lg:flex-1 max-lg:justify-center': quick }"
+          :ui="{ leadingIcon: 'max-[24rem]:hidden' }"
           data-guia="vivo-insertar"
           @click="showInsert = true"
         >
-          Insertar <UKbd value="I" class="kbd-hint" />
+          Insertar <UKbd value="I" class="kbd-hint max-lg:hidden" />
         </UButton>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          icon="i-tabler-keyboard"
-          square
-          class="kbd-hint"
-          aria-label="Atajos de teclado"
-          data-guia="vivo-atajos"
-          @click="showHelp = true"
-        />
+        <Options v-if="isLarge || !quick" />
       </div>
     </header>
 
@@ -2150,7 +2187,58 @@ function saveAsService() {
               </div>
               <!-- On a phone the congregation's controls come here, under
                 «Anterior» and «Siguiente», next to what they act on. -->
-              <Congregation v-if="!isLarge" />
+              <div
+                v-if="!quick && !isLarge"
+                class="flex w-full items-center gap-2"
+                role="group"
+                aria-label="La congregación"
+              >
+                <UButton
+                  :color="remoteConnected ? 'success' : 'neutral'"
+                  :variant="remoteConnected ? 'soft' : 'outline'"
+                  size="lg"
+                  :icon="remoteIcon"
+                  :aria-label="remoteConnected ? 'Mando conectado' : 'Mando en el teléfono'"
+                  :title="remoteConnected ? 'Mando conectado: el teléfono de quien dirige pasa las pantallas' : 'Usar el teléfono como mando'"
+                  data-remote-button
+                  data-guia="vivo-mando"
+                  @click="openRemote()"
+                />
+                <UButton
+                  :color="!atrilConnected ? 'neutral' : atrilPaused ? 'warning' : 'success'"
+                  :variant="atrilConnected ? 'soft' : 'outline'"
+                  size="lg"
+                  :icon="atrilPaused && atrilConnected ? 'i-tabler-player-pause' : 'i-tabler-presentation'"
+                  :aria-label="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: el control es tuyo' : 'SúperBiblia lleva el sermón') : 'Conectar con SúperBiblia'"
+                  :title="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: tomaste el control del sermón' : 'SúperBiblia lleva el sermón: quien predica pasa las diapositivas') : 'Que quien predica pase las diapositivas del sermón desde SúperBiblia'"
+                  data-atril-button
+                  @click="atril.openAtril()"
+                />
+                <UButton
+                  :color="showQr ? 'primary' : 'neutral'"
+                  :variant="showQr ? 'soft' : 'outline'"
+                  size="lg"
+                  icon="i-tabler-qrcode"
+                  :aria-pressed="showQr"
+                  data-guia="vivo-qr"
+                  :aria-label="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar el código QR en la pantalla'"
+                  :title="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar en la pantalla el código QR para seguir el culto en el teléfono'"
+                  @click="toggleQr"
+                >
+                  <UKbd value="Q" class="kbd-hint" />
+                </UButton>
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="lg"
+                  icon="i-tabler-share"
+                  aria-label="Compartir el enlace del culto"
+                  title="Compartir el enlace del culto: WhatsApp, copiar, el código QR"
+                  data-guia="vivo-compartir"
+                  data-share-button
+                  @click="showShare = true"
+                />
+              </div>
             </div>
           </template>
         </CultoPanel>

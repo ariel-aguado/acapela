@@ -16,7 +16,7 @@ import { createServer, request } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
-import { openChrome } from "./lib/check-env.mjs"
+import { openChrome, pickOption } from "./lib/check-env.mjs"
 
 const PORT = 3260
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -343,6 +343,9 @@ try {
   await pc2.goto(`${ORIGIN}/culto/vivo`)
   await pc2.waitFor(`document.querySelector('#v-live')?.innerText.toUpperCase().includes('NOS ALEGRA')`, 20000)
   await pc2.waitFor("/1 teléfono siguiendo/.test(document.querySelector('[data-phones]')?.textContent ?? '')", 15000)
+  await pc2.send("Page.bringToFront")
+  await sleep(500)
+  await shot(pc2, "consola-telefonos")
   pass("la consola cuenta «1 teléfono»")
   await phone2.waitFor("document.querySelector('[data-on-air]')?.getAttribute('data-program-item') === 'screen'", 10000)
   check((await phone2.evaluate("document.querySelector('[data-program-live]').innerText")).includes("En vivo"), "el teléfono marca «Ahora» la bienvenida, en vivo")
@@ -414,7 +417,7 @@ try {
 
   // A smart TV as the projector, following the room.
   await pc2.send("Page.bringToFront")
-  await pc2.evaluate("document.querySelector('[data-tv-button]').click()")
+  await pickOption(pc2, "[data-tv-button]")
   const tvCode = await pc2.waitFor("document.querySelector('[data-tv-room]')?.innerText.trim()", 10000)
   check(tvCode === code, `«En un televisor» muestra el código de la sala (${tvCode})`)
   await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
@@ -449,7 +452,7 @@ try {
   pass("un cambio en la consola llega solo al teléfono")
 
   // The console shares the link too, without leaving the service.
-  await pc2.evaluate("document.querySelector('[data-share-button]').click()")
+  await pickOption(pc2, "[data-share-button]")
   await pc2.waitFor("document.querySelector('[role=dialog] [data-share-whatsapp]') && document.querySelector('[role=dialog] [data-program-qr] svg')", 15000)
   pass("la consola en vivo comparte el enlace: WhatsApp y el QR")
   await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
@@ -487,7 +490,7 @@ try {
   await key(pc2, "b")
 
   // ------------------------------------------------------------ the remote
-  await pc2.evaluate("document.querySelector('[data-remote-button]').click()")
+  await pickOption(pc2, "[data-remote-button]")
   const remoteLink = await pc2.waitFor("document.querySelector('[data-remote-qr]')?.getAttribute('data-remote-link')", 15000)
   check(/\/mando\?sala=[A-Z2-9]{6}#k=\S{16,}/.test(remoteLink), "«Mando»: un QR con la sala y, tras el «#», la clave")
   await shot(pc2, "mando-emparejar")
@@ -550,7 +553,7 @@ try {
   await remote.waitFor("document.querySelector('[data-mando-live]')?.innerText.includes('Pantalla en negro')", 10000)
   pass("«Negro» desde el teléfono, y el mando lo muestra")
   await remote.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Negro').click()")
-  await pc2.evaluate("document.querySelector('[data-remote-button]').click()")
+  await pickOption(pc2, "[data-remote-button]")
   await sleep(600)
   await pc2.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.includes('Código nuevo')).click()")
   await remote.waitFor("document.querySelector('[data-mando-unpaired]')", 10000)
