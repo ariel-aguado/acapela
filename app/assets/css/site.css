@@ -88,6 +88,18 @@
 .hero__link {
   padding-block: 0.75rem;
 }
+/* The menu's items, in the bar and in the phone's menu: soft, and white
+   under the pointer. The primary one keeps its colour and gets lighter.
+   (:where, so that the primary colour wins in the phone's menu too.) */
+.hero__link,
+:where(.hero__menu > *) {
+  color: #b5aecd;
+  transition: color 0.15s;
+}
+.hero__link:hover,
+:where(.hero__menu > *):hover {
+  color: #fff;
+}
 /* The primary colour, in the shade that reads on the dark. */
 .hero__eyebrow,
 .hero__link--primary {
@@ -97,9 +109,8 @@
 .hero__eyebrow {
   font-size: 1.0625rem;
 }
-.hero__link:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+.hero__link--primary:hover {
+  color: var(--color-iris-300);
 }
 .hero__inner {
   display: grid;
