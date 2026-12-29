@@ -83,7 +83,7 @@ const device = computed({
         >
           <span class="flex min-w-0 max-w-64 flex-col">
             <span class="truncate font-bold">{{ p.label }}</span>
-            <span class="truncate text-xs opacity-80">{{ p.text }}</span>
+            <span class="truncate text-xs opacity-80">{{ p.text || "Preparando la Biblia…" }}</span>
           </span>
           <span class="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold">
             Mostrar <UKbd v-if="i === 0" value="V" class="kbd-hint" />

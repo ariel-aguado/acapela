@@ -364,6 +364,14 @@ try {
   await onAir("fortalece")
   pass("y entonces la cita sale sola")
 
+  // The first time the Bible is still downloading: the passage is offered at once.
+  await page.evaluate("(() => { const b = document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.get('bible'); window.__passage = b.passage; b.passage = async (...a) => { await new Promise(r => setTimeout(r, 3000)); return window.__passage(...a) } })()")
+  await say("santiago uno cinco")
+  await offered("Santiago 1:5", 2000)
+  check((await offers()).includes("Preparando la Biblia"), "con la Biblia aún descargándose, la cita aparece enseguida")
+  await page.waitFor("document.querySelector('[data-listen-offer]')?.innerText.includes('sabidur')", 8000)
+  pass("y su texto llega después")
+
   await key(page, "e", "KeyE")
   await page.waitFor("!document.querySelector('[data-listen-bar]')", 5000)
   pass("E otra vez: deja de escuchar")
