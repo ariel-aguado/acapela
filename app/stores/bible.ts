@@ -149,6 +149,11 @@ export const useBibleStore = defineStore("bible", () => {
     };
   }
 
+  /** Verses with these words in a row (accents ignored), in the version in use. */
+  async function search(words: string, limit: number): Promise<VerseRow[]> {
+    return useBibleWorker().search(await resolveVersionId(), words, { limit });
+  }
+
   return {
     versions,
     loaded,
@@ -162,5 +167,6 @@ export const useBibleStore = defineStore("bible", () => {
     parse,
     predict,
     passage,
+    search,
   };
 });

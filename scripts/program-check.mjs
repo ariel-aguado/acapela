@@ -37,6 +37,9 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 // The room relay, as in production behind acapela.app/sala.
 const RELAY_PORT = PORT + 5
 const relay = spawn(process.execPath, ["relay/server.mjs"], { env: { ...process.env, PORT: String(RELAY_PORT) }, stdio: "ignore" })
+// Closed with the check however it ends: one left behind keeps the port, and
+// the next run would talk to its old code.
+process.on("exit", () => relay.kill())
 function proxy(req, res) {
   const up = request({ host: "127.0.0.1", port: RELAY_PORT, path: req.url, method: req.method, headers: req.headers }, (r) => {
     res.writeHead(r.statusCode ?? 502, r.headers)
@@ -511,6 +514,28 @@ try {
   await remote.evaluate("document.querySelector('[data-mando-next]').click()")
   await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Pantalla 3 de 3')", 10000)
   pass("«Siguiente» en el teléfono avanza la consola")
+  // A tap that does not arrive is said, and the next one that does clears it.
+  check(!(await remote.evaluate("!!document.querySelector('[data-mando-lost]')")), "sin aviso mientras los toques llegan")
+  await remote.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+  await remote.evaluate("document.querySelector('[data-mando-next]').click()")
+  await remote.waitFor("document.querySelector('[data-mando-lost]')?.innerText.includes('No llegó, toca otra vez')", 8000)
+  pass("sin red, el mando avisa: «No llegó, toca otra vez»")
+  await shot(remote, "mando-no-llego")
+  await remote.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+  await remote.evaluate("document.querySelector('[aria-label=\"Pantalla anterior\"]').click()")
+  await remote.waitFor("!document.querySelector('[data-mando-lost]')", 8000)
+  pass("y el aviso se quita con el toque que llega")
+  // No console following (its window closed): the relay says no one heard.
+  const relayRoom = `http://127.0.0.1:${RELAY_PORT}/sala/ABCDEF/mando`
+  const send = (method, body, key) => fetch(relayRoom, { method, headers: { "authorization": `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json())
+  const ears = new AbortController()
+  await send("PUT", { key: "k".repeat(24) }, "o".repeat(24))
+  await fetch(`${relayRoom}/eventos?de=telefono`, { signal: ears.signal })
+  const alone = await send("POST", { cmd: "next" }, "k".repeat(24))
+  await fetch(`${relayRoom}/eventos`, { signal: ears.signal })
+  const followed = await send("POST", { cmd: "next" }, "k".repeat(24))
+  ears.abort()
+  check(alone.heard === false && followed.heard === true, "el servidor de salas distingue si hay una consola escuchando")
   await remote.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.includes('Ir a'))?.click()")
   await remote.waitFor("[...document.querySelectorAll('[role=dialog] button')].some(b => b.innerText.includes('Nos alegra'))", 5000)
   await remote.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.includes('Nos alegra')).click()")

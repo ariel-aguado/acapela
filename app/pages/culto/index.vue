@@ -1466,7 +1466,7 @@ const barMenu = computed(() => {
             </NuxtLink>
             <span class="mx-1.5 h-8 w-px bg-(--ui-border)" aria-hidden="true" />
           </div>
-          <!-- Its name: a click on it, or on «Editar», and it is typed over. -->
+          <!-- Its name: a click on it, or on its pencil, and it is typed over. -->
           <div class="title-edit flex w-full min-w-0 items-center gap-1 lg:w-auto lg:min-w-40 lg:flex-1" data-guia="culto-nombre">
             <UInput
               ref="titleInput"
@@ -1474,11 +1474,27 @@ const barMenu = computed(() => {
               variant="ghost"
               size="xl"
               class="min-w-0 max-w-full"
-              :ui="{ base: 'title-edit__input text-xl font-bold text-highlighted px-2.5 [field-sizing:content] min-w-24 max-w-full text-ellipsis' }"
+              :ui="{ base: 'title-edit__input text-xl font-bold text-highlighted ps-2.5 pe-11 [field-sizing:content] min-w-24 max-w-full text-ellipsis', trailing: 'pe-1.5' }"
               aria-label="Nombre del culto"
               title="Cambiar el nombre"
               @keydown.enter="($event.target as HTMLInputElement).blur()"
-            />
+            >
+              <!-- Inside the field, at the end of the name it changes. -->
+              <template #trailing>
+                <UButton
+                  color="primary"
+                  variant="soft"
+                  size="sm"
+                  square
+                  class="title-edit__button"
+                  icon="i-tabler-pencil"
+                  aria-label="Editar el nombre del culto"
+                  title="Cambiar el nombre"
+                  data-culto-title-edit
+                  @click="editTitle"
+                />
+              </template>
+            </UInput>
             <UDropdownMenu :items="switchItems">
               <UButton
                 color="neutral"
@@ -1491,19 +1507,6 @@ const barMenu = computed(() => {
                 :title="sorted.length > 1 ? `${sorted.length} cultos guardados` : 'Todos los cultos'"
               />
             </UDropdownMenu>
-            <UButton
-              color="primary"
-              variant="soft"
-              :size="isLarge ? 'md' : 'xl'"
-              class="title-edit__button shrink-0"
-              :ui="{ label: 'max-xl:sr-only' }"
-              icon="i-tabler-pencil"
-              label="Editar"
-              aria-label="Editar el nombre del culto"
-              title="Cambiar el nombre"
-              data-culto-title-edit
-              @click="editTitle"
-            />
           </div>
           <!-- The church, beside the service: its theme always in sight. -->
           <CultoChurchChip

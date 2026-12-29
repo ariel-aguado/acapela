@@ -242,7 +242,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         variants: [
           {
             media: KEYBOARD,
-            description: "Haz clic en el nombre, o en «Editar» al pasar el ratón, y escribe el nuevo. La flecha abre tus otros cultos, crea uno nuevo, lo duplica para otro día o los muestra todos para organizarlos. El logo, a la izquierda, te lleva al inicio.",
+            description: "Haz clic en el nombre, o en el lápiz que aparece dentro al pasar el ratón, y escribe el nuevo. La flecha abre tus otros cultos, crea uno nuevo, lo duplica para otro día o los muestra todos para organizarlos. El logo, a la izquierda, te lleva al inicio.",
           },
         ],
       },
@@ -372,6 +372,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         target: "vivo-mensajes",
         title: "Mensajes",
         description: "Arriba de lo que está al aire: muestra un aviso sobre la pantalla en el momento, o prepara uno nuevo. Llega también a los teléfonos que siguen el culto y al mando.",
+        side: "bottom",
+      },
+      {
+        target: "vivo-escuchar",
+        title: "Las citas, mientras se dicen",
+        description: "Con «Escuchar» (E), Acapela reconoce la cita que se anuncia, o el pasaje que se lee, y la deja lista: «Mostrar» (V) la pone en la pantalla. Mientras se lee, sus pantallas avanzan solas. El sonido no sale de esta computadora.",
         side: "bottom",
       },
       {

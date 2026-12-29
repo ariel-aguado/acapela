@@ -71,21 +71,37 @@ async function loadProgram() {
   catch {}
 }
 
-const sending = ref<RemoteCommand | null>(null);
+/** The last tap did not reach the console: said until another one does. */
+const lost = ref(false);
+let taps = 0;
 async function command(cmd: RemoteCommand, itemId = "") {
   if (!key.value)
     return;
-  navigator.vibrate?.(12);
-  sending.value = cmd;
+  // «hello» is the phone's own, no one tapped: it only clears the notice.
+  const tapped = cmd !== "hello";
+  const mine = tapped
+    ? ++taps
+    : taps;
+  if (tapped)
+    navigator.vibrate?.(12);
+  let arrived = false;
   try {
-    await sendCommand(code.value, key.value, cmd, itemId);
+    arrived = await sendCommand(code.value, key.value, cmd, itemId);
   }
   catch (err) {
-    if (err instanceof NotPairedError)
+    if (err instanceof NotPairedError) {
       unpaired.value = true;
+      return;
+    }
   }
-  finally {
-    sending.value = null;
+  if (mine !== taps)
+    return;
+  if (arrived) {
+    lost.value = false;
+  }
+  else if (tapped) {
+    lost.value = true;
+    navigator.vibrate?.([60, 60, 60]);
   }
 }
 
@@ -163,6 +179,7 @@ onMounted(async () => {
       },
     }),
     followRemote(code.value, {
+      phone: true,
       sealed: async (sealed) => {
         const opened = await unseal<RemotePrivate>(key.value, sealed);
         if (opened)
@@ -295,6 +312,18 @@ onBeforeUnmount(() => {
       </section>
 
       <div class="flex-1" />
+
+      <!-- Right above the buttons, where the thumb and the eye are. -->
+      <div role="alert">
+        <p
+          v-if="lost"
+          class="flex items-center gap-2.5 rounded-panel bg-[#f4b740] px-4 py-3 font-semibold text-[#17142b]"
+          data-mando-lost
+        >
+          <UIcon name="i-tabler-wifi-off" class="size-6 shrink-0" aria-hidden="true" />
+          No llegó, toca otra vez
+        </p>
+      </div>
 
       <div class="grid grid-cols-4 gap-2" data-guia="mando-acciones">
         <button

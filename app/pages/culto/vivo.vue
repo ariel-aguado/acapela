@@ -334,6 +334,47 @@ function insert(item: CultoItem, where: InsertWhere) {
   }
 }
 
+// ------------------------------------------------------------ listening
+/**
+ * A passage said during the service, on the screen. In the element on air,
+ * the next one or the same section (the sermon's own slide), the console
+ * goes there; anywhere else it is a detour: it shows and → comes back to
+ * where the service was, also after several passages one after another.
+ */
+function showPassage(label: string, at: number) {
+  projectorMode.value = "content";
+  const target = flat.value[at];
+  const here = live.value;
+  const section = liveEntry.value?.item.sectionId;
+  if (target && here && (target.itemId === here.itemId || target.itemIndex === here.itemIndex + 1 || (section && entries.value[target.itemIndex]?.item.sectionId === section)))
+    return goTo(at);
+  const detour = returnTo.value && returnTo.value.afterItemId === here?.itemId
+    ? returnTo.value
+    : null;
+  if (!target) {
+    const item = culto.newReading(label, bible.currentId, { inserted: true });
+    insert(item, "now");
+    if (detour)
+      returnTo.value = { ...detour, afterItemId: item.id };
+    return;
+  }
+  const after = flat.value[liveIndex.value + 1];
+  returnTo.value = detour
+    ? { ...detour, afterItemId: target.itemId }
+    : after
+      ? { itemId: after.itemId, key: after.screenKey, afterItemId: target.itemId }
+      : null;
+  goTo(at);
+}
+const listening = useSpokenPassages({
+  flat,
+  liveIndex,
+  liveEntry,
+  goTo,
+  show: showPassage,
+});
+const { status: listenStatus, error: listenError, heard: listenHeard, offers: listenOffers, devices: listenDevices, settings: listenSettings } = listening;
+
 function insertHymn(songId: number) {
   if (quick.value) {
     // The free projection is just the hymns in the order they were shown.
@@ -1124,6 +1165,14 @@ keys(["c", "C"], () => fix(live.value?.itemId));
 keys(["m", "M"], newMessage);
 keys(["x", "X"], hideMessage);
 keys(["q", "Q"], toggleQr);
+if (listening.supported) {
+  keys(["e", "E"], listening.toggle);
+  keys(["v", "V"], () => {
+    const first = listenOffers.value[0];
+    if (first)
+      listening.show(first);
+  });
+}
 keys(["h", "H"], () => (highlighting.value = !highlighting.value));
 onKeyStroke("Escape", () => {
   highlighting.value = false;
@@ -1170,6 +1219,18 @@ const serviceShortcuts: ShortcutGroup[] = [
         keys: ["C"],
         label: "Editar lo que está en el proyector (la cita, el himno, la pantalla…)",
       },
+      ...(listening.supported
+        ? [
+            {
+              keys: ["E"],
+              label: "Escuchar las citas que se anuncian / dejar de escuchar",
+            },
+            {
+              keys: ["V"],
+              label: "Mostrar la cita que se acaba de escuchar",
+            },
+          ]
+        : []),
     ],
   },
   {
@@ -1644,6 +1705,22 @@ function saveAsService() {
         >
           Ir al himno <UKbd value="G" class="kbd-hint" />
         </UButton>
+        <!-- Passages as they are said: its bar opens under this header. -->
+        <UButton
+          v-if="listening.supported"
+          :color="listenStatus === 'off' ? 'neutral' : 'error'"
+          :variant="listenStatus === 'off' ? 'outline' : 'soft'"
+          size="lg"
+          icon="i-tabler-microphone"
+          :aria-pressed="listenStatus !== 'off'"
+          :aria-label="listenStatus === 'off' ? 'Escuchar las citas' : 'Dejar de escuchar'"
+          title="Escuchar: reconoce la cita que se anuncia o se lee y la deja lista para mostrar (E)"
+          data-listen-button
+          data-guia="vivo-escuchar"
+          @click="listening.toggle()"
+        >
+          <span class="lg:max-2xl:hidden">Escuchar</span> <UKbd value="E" class="kbd-hint" />
+        </UButton>
         <UButton
           size="lg"
           icon="i-tabler-plus"
@@ -1668,6 +1745,23 @@ function saveAsService() {
         />
       </div>
     </header>
+
+    <CultoListenBar
+      v-if="listenStatus !== 'off'"
+      v-model:follow="listenSettings.follow"
+      v-model:auto="listenSettings.auto"
+      :device-id="listenSettings.deviceId"
+      :status="listenStatus"
+      :error="listenError"
+      :heard="listenHeard"
+      :offers="listenOffers"
+      :devices="listenDevices"
+      @show="listening.show"
+      @dismiss="listening.dismiss"
+      @device="listening.setDevice"
+      @retry="listening.start"
+      @stop="listening.stop"
+    />
 
     <div v-if="!flat.length" class="flex-1 grid place-items-center p-6 text-center">
       <div class="flex flex-col items-center gap-3">
