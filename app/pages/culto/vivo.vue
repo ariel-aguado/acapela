@@ -2143,7 +2143,7 @@ function saveAsService() {
                           <span class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
                             <CultoMomentTile :item="prevCard.item" class="shrink-0 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
                             <span class="flex min-w-0 flex-1 flex-col">
-                              <span class="line-clamp-2 break-words text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard.title">{{ prevCard.title }}</span>
+                              <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard.title">{{ prevCard.title }}</span>
                               <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard.place }}</span>
                             </span>
                           </span>
@@ -2178,7 +2178,7 @@ function saveAsService() {
                         <span v-if="nextCard" class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
                           <CultoMomentTile :item="nextCard.item" class="shrink-0 ring-2 ring-white/80 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
                           <span class="flex min-w-0 flex-1 flex-col">
-                            <span class="line-clamp-2 break-words text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard.title">{{ nextCard.title }}</span>
+                            <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard.title">{{ nextCard.title }}</span>
                             <span class="truncate text-sm tabular-nums opacity-85 sm:@max-[25rem]:text-xs" data-next-count>
                               <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
                               <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>

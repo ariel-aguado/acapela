@@ -225,6 +225,8 @@ try {
         return { next: Math.round(box(next).width), back: Math.round(box(back).width), edge: Math.round(area.right - box(next).right), gap: Math.round(box(next).left - box(back).right), tall: Math.abs(box(next).height - box(back).height) <= 1, fits: text.scrollHeight <= text.clientHeight + 1 && text.scrollWidth <= text.clientWidth + 1, title: Math.abs(box(document.querySelector('[data-on-air-title]')).left - box(document.querySelector('.live-wrap')).left) <= 1 }
       })()`)
       check(Math.abs(foot.next - foot.back) <= 1 && foot.tall && foot.edge === 16 && foot.gap === 12 && foot.fits, `a ${width} px, «Anterior» y «Siguiente» son iguales y llenan la línea (${JSON.stringify(foot)})`)
+      const lines = await page.evaluate("[...document.querySelectorAll('[data-live-prev] [title], [data-guia=vivo-siguiente] [title]')].filter(e => e.offsetParent).map(e => Math.round(e.offsetHeight / Number.parseFloat(getComputedStyle(e).lineHeight)))")
+      check(lines.length > 0 && lines.every(n => n === 1), `y sus títulos van en una sola línea (${lines})`)
       check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
       const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
       const gaps = []
