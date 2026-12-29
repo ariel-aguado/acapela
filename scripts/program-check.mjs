@@ -356,9 +356,9 @@ try {
     const head = await pc2.evaluate(`(() => {
       const time = document.querySelector('header button[aria-label^="Son las"]')
       const tag = document.querySelector('header [data-phones]')
-      const timer = time.lastElementChild.firstChild, count = tag.querySelectorAll('span[aria-hidden]')[1].firstChild
+      const timer = time.lastElementChild.firstChild, count = tag.querySelector('span[aria-hidden]').firstChild
       const was = [timer.data, count.data]
-      timer.data = '1:02:03'; count.data = '120'
+      timer.data = '1:02:03'; count.data = '· 120'
       const box = e => e.getBoundingClientRect()
       const mid = r => (r.top + r.bottom) / 2
       const a = box(tag), b = box(time), back = box(document.querySelector('header a[href="/culto"]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').nextElementSibling)

@@ -1109,7 +1109,10 @@ const airFixLabel = computed(() => liveEntry.value?.item.kind === "reading"
   ? "Corregir cita"
   : "Editar");
 /** «EN VIVO» and how many follow it: in the header and in the bar on a phone. */
-const [DefineStatus, Status] = createReusableTemplate<{ short?: boolean }>();
+const [DefineStatus, Status] = createReusableTemplate();
+const followers = computed(() => phones.value === 1
+  ? "1 teléfono siguiendo el culto"
+  : `${phones.value} teléfonos siguiendo el culto`);
 /** «Opciones»: in the header and in that bar. */
 const [DefineOptions, Options] = createReusableTemplate<{ size: "md" | "lg" }>();
 
@@ -1488,30 +1491,27 @@ function saveAsService() {
 
 <template>
   <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-muted text-default">
-    <DefineStatus v-slot="{ short }">
+    <DefineStatus>
+      <!-- One tag: red is «on air» here, as the edge of what is projected;
+        green is left to what is connected (the projector). -->
       <UBadge
         color="error"
         variant="soft"
         size="sm"
         class="h-5.5 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-semibold tracking-wide"
+        :title="phones ? `En vivo · ${followers}` : undefined"
       >
         <span class="size-1.5 rounded-full bg-error animate-pulse" aria-hidden="true" />
         EN VIVO
-      </UBadge>
-      <!-- How many follow it: a state like «EN VIVO», not a button. -->
-      <UBadge
-        v-if="phones"
-        color="success"
-        variant="soft"
-        size="sm"
-        class="h-5.5 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-medium tabular-nums text-highlighted"
-        role="status"
-        :title="`${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto`"
-        data-phones
-      >
-        <span class="size-1.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
-        <span aria-hidden="true">{{ phones }}<span :class="{ 'max-sm:hidden': short }">{{ phones === 1 ? ' conectado' : ' conectados' }}</span></span>
-        <span class="sr-only">{{ phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
+        <span
+          v-if="phones"
+          class="tabular-nums tracking-normal text-highlighted"
+          role="status"
+          data-phones
+        >
+          <span aria-hidden="true">· {{ phones }}</span>
+          <span class="sr-only">{{ followers }}</span>
+        </span>
       </UBadge>
     </DefineStatus>
     <DefineOptions v-slot="{ size }">
@@ -1542,7 +1542,7 @@ function saveAsService() {
       role="toolbar"
       aria-label="Controles del culto en vivo"
     >
-      <Status :short="true" />
+      <Status />
       <span class="flex-1" />
       <UDropdownMenu
         v-if="secondScreen.native && secondScreen.status.value.showing"
@@ -1627,7 +1627,7 @@ function saveAsService() {
             {{ quick ? 'Himnos sueltos, sin culto preparado' : (liveCulto ? cultoWhen(liveCulto) : 'Culto preparado') }}
           </span>
           <!-- Its state, under its name. -->
-          <div v-if="!isLarge" class="flex items-center gap-1.5 pt-2 pb-0.5">
+          <div v-if="!isLarge" class="flex pt-2 pb-0.5">
             <Status />
           </div>
         </div>
