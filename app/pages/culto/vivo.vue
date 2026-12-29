@@ -1878,7 +1878,7 @@ function saveAsService() {
             <UPopover :content="{ align: 'end', sideOffset: 6 }">
               <UButton
                 color="neutral"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 class="tabular-nums"
                 :aria-label="`Tamaño del texto: ${Math.round(liveScale * 100)} %`"
