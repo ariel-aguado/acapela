@@ -94,7 +94,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         variants: [
           {
             media: DESKTOP_UP,
-            description: "Buscar, Favoritos, Culto y Ajustes. En Ajustes está la Guía, donde puedes repetir este recorrido.",
+            description: "Buscar, Favoritos y Ajustes. En Ajustes está la Guía, donde puedes repetir este recorrido. Para preparar el culto, vuelve al inicio con el logo.",
             side: "bottom",
           },
         ],

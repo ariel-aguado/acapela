@@ -74,8 +74,8 @@ const currentIsFavorite = computed(() => (current.value
 // On large screens everything lives in one top bar (Diaconeo's Boltshift
 // header): the brand on the left, the sections as a segmented control in
 // the middle (active in black; lime in dark mode) and the actions on the
-// right. The bottom navigation is only for the phone. Culto is a desktop
-// task, so it only appears here.
+// right. The bottom navigation is only for the phone. These are the
+// hymnal's: Culto is reached from the home page (the logo).
 const sections = [
   {
     to: "/cantar",
@@ -94,12 +94,6 @@ const sections = [
     label: "Favoritos",
     icon: "i-tabler-heart",
     match: ["/favorites"],
-  },
-  {
-    to: "/culto",
-    label: "Culto",
-    icon: "i-tabler-list-details",
-    match: ["/culto"],
   },
   {
     to: "/settings",
