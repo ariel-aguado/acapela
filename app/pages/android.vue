@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { qrSvg, siteOrigin } from "~/utils/culto/relay";
+import { ANDROID_META, ANDROID_PAGE } from "~~/lib/android-page";
 
 // The Android app's own page (acapela.app/android): what it adds, the
 // download (the APK lives on our server until it is in Google Play, see
@@ -9,14 +10,10 @@ import { qrSvg, siteOrigin } from "~/utils/culto/relay";
 // this page on the phone. Inside the app, it says so.
 definePageMeta({ bare: true });
 useHead({
-  title: "Acapela para Android",
-  meta: [
-    { name: "description", content: "Proyecta en el televisor de la iglesia y dirige el culto desde el teléfono, sin computadora. Gratis, sin cuentas y sin anuncios." },
-    { property: "og:title", content: "Acapela para Android" },
-    { property: "og:description", content: "El culto en tu mano, la Palabra en la pantalla." },
-    { property: "og:image", content: "https://acapela.app/img/android-og.jpg" },
-    { property: "og:url", content: "https://acapela.app/android" },
-  ],
+  title: ANDROID_PAGE.title,
+  meta: Object.entries(ANDROID_META).map(([key, content]) => key.startsWith("og:")
+    ? { property: key, content }
+    : { name: key, content }),
 });
 
 const { native, ios, android } = usePlatform();
