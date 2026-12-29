@@ -1621,10 +1621,10 @@ function saveAsService() {
         </UButton>
         <!-- The time of day and, lighter, how long the service has been going;
              a tap offers putting it at zero. -->
-        <UPopover v-if="!isLarge" :content="{ align: 'start', sideOffset: 6 }">
+        <UPopover v-if="!isLarge" :content="{ align: 'end', sideOffset: 6 }">
           <button
             type="button"
-            class="flex shrink-0 flex-col rounded-item text-start text-sm/5 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            class="flex shrink-0 flex-col items-end rounded-item text-end text-sm/5 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
           >
             <span class="font-semibold text-highlighted">{{ clock }}</span>
