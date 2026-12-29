@@ -89,10 +89,13 @@
   padding-block: 0.75rem;
 }
 /* The primary colour, in the shade that reads on the dark. */
-.hero__eyebrow {
-  font-size: 1.0625rem;
+.hero__eyebrow,
+.hero__link--primary {
   font-weight: 600;
   color: var(--color-iris-400);
+}
+.hero__eyebrow {
+  font-size: 1.0625rem;
 }
 .hero__link:hover {
   text-decoration: underline;

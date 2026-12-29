@@ -33,8 +33,9 @@ const hasMine = computed(() => !!program.value || ownCultoReady.value || !!lastS
 
 const { openHymnal } = useOpenHymnal();
 
-// The page's sections. On a computer they are in the bar;
-// on a phone or tablet, in the menu, with the two actions as plain links.
+// The page's sections. On a computer they are in the bar; on a phone or
+// tablet, in the menu. The two actions go with them as text, not as buttons:
+// the hymnal like any other item, the service in the primary colour.
 const SECTIONS = [
   { id: "culto", label: "Funcionalidades en el culto" },
   { id: "himnario", label: "Funcionalidades en el himnario" },
@@ -172,11 +173,11 @@ const HIMNARIO = [
               @click.prevent="goToSection(item.id)"
             >{{ item.label }}</a>
           </nav>
-          <div class="hidden items-center justify-end gap-2.5 lg:flex" data-home-actions>
-            <button type="button" class="pill pill--small pill--outline" @click="openHymnal">
+          <div class="hidden items-center justify-end gap-6 whitespace-nowrap text-sm font-medium min-[70rem]:gap-8 min-[70rem]:text-base lg:flex" data-home-actions>
+            <button type="button" class="hero__link" @click="openHymnal">
               Abrir el himnario
             </button>
-            <NuxtLink to="/culto" class="pill pill--small pill--primary">
+            <NuxtLink to="/culto" class="hero__link hero__link--primary">
               Preparar el culto
             </NuxtLink>
           </div>
@@ -205,13 +206,12 @@ const HIMNARIO = [
             :href="`#${item.id}`"
             @click.prevent="goToSection(item.id)"
           >{{ item.label }}</a>
-          <hr class="my-2 border-[#3a3357]">
-          <NuxtLink to="/culto" class="hero__menu-action">
-            Preparar el culto
-          </NuxtLink>
-          <button type="button" class="hero__menu-action" @click="openHymnal">
+          <button type="button" @click="openHymnal">
             Abrir el himnario
           </button>
+          <NuxtLink to="/culto" class="hero__link--primary">
+            Preparar el culto
+          </NuxtLink>
         </nav>
       </div>
 
@@ -443,10 +443,6 @@ const HIMNARIO = [
   font-size: 1.1875rem;
   font-weight: 500;
   text-align: start;
-}
-.hero__menu > .hero__menu-action {
-  font-weight: 600;
-  color: var(--color-iris-400);
 }
 .mine {
   display: flex;
