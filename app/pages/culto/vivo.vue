@@ -1712,7 +1712,7 @@ function saveAsService() {
           :color="listenStatus === 'off' ? 'neutral' : 'error'"
           :variant="listenStatus === 'off' ? 'outline' : 'soft'"
           size="lg"
-          icon="i-tabler-microphone"
+          icon="i-tabler-ear"
           :aria-pressed="listenStatus !== 'off'"
           :aria-label="listenStatus === 'off' ? 'Escuchar las citas' : 'Dejar de escuchar'"
           title="Escuchar: reconoce la cita que se anuncia o se lee y la deja lista para mostrar (E)"
