@@ -3,7 +3,6 @@ const emit = defineEmits(["update:open"]);
 
 const route = useRoute();
 const songStore = useSongStore();
-const { songs, songId } = storeToRefs(songStore);
 const { toggle, isFavorite } = useFavoriteToggle();
 const { show: showGoTo } = useGoToHymn();
 const { projectHymn } = useProjectHymn();
@@ -58,13 +57,10 @@ const titles: Record<string, string> = {
 };
 const title = computed(() => titles[route.path] ?? "Acapela");
 
-// ------------------------------------------------------------ hymn capsule
-// While reading, the brand comes with the open hymn's number; tapping it
-// opens "Ir al himno". The title is at the top of the lyric. Changing hymn:
-// swipe, the # button, or ← → on a keyboard.
+// ------------------------------------------------------------ open hymn
+// Its number and title are at the top of the lyric, not here. Changing
+// hymn: swipe, the # button, or ← → on a keyboard.
 const current = computed(() => songStore.currentSong);
-const total = computed(() => songs.value.length);
-const number = computed(() => Number(songId.value) || 1);
 
 const currentIsFavorite = computed(() => (current.value
   ? isFavorite(current.value.songId)
@@ -118,36 +114,8 @@ function isActive(match: string[]) {
     :class="{ 'chrome-away': !chromeVisible }"
     data-chrome-top
   >
-    <!-- Reading: the open hymn -->
-    <div
-      v-if="isReading && current"
-      class="glass pointer-events-auto h-12 inline-flex items-center rounded-full px-1"
-    >
-      <!-- The brand goes home (as in Superbiblia); the hymn number opens
-        "Ir al himno". -->
-      <NuxtLink
-        to="/"
-        class="h-10 pl-0.5 pr-2 inline-flex items-center gap-2 rounded-full hover:bg-(--control-bg)"
-        aria-label="Acapela, ir al inicio"
-      >
-        <span class="brand-dot size-9" aria-hidden="true"><AppBrandMark class="size-6" /></span>
-        <span class="wordmark text-[1.2rem] leading-none text-highlighted">Acapela</span>
-      </NuxtLink>
-      <button
-        type="button"
-        class="ml-0.5 min-w-10 h-10 px-1 inline-flex items-center justify-center rounded-full hover:bg-(--control-bg)"
-        :aria-label="`Himno ${number} de ${total}: ${current.title}. Ir a otro himno`"
-        @click="showGoTo"
-      >
-        <span class="min-w-8 h-7 px-2 inline-flex items-center justify-center rounded-full bg-(--well-bg) text-highlighted text-base font-bold tabular-nums">
-          {{ number }}
-        </span>
-      </button>
-    </div>
-
-    <!-- Other screens: the brand -->
+    <!-- The brand goes home (as in Superbiblia). -->
     <NuxtLink
-      v-else
       to="/"
       class="glass pointer-events-auto h-12 inline-flex items-center gap-2 rounded-full pl-1.5 pr-4"
       aria-label="Acapela, ir al inicio"
@@ -197,7 +165,7 @@ function isActive(match: string[]) {
   >
     <!-- As wide as the pages' content: max-w-7xl less its px-4. -->
     <div class="mx-auto max-w-[78rem] h-16 flex items-center gap-3 rounded-full bg-default shadow-card ring ring-(--ui-border-muted) px-2">
-      <!-- Brand (home) and, while reading, the open hymn -->
+      <!-- Brand (home) -->
       <div class="flex-1 min-w-0 flex items-center gap-1">
         <NuxtLink
           to="/"
@@ -207,18 +175,6 @@ function isActive(match: string[]) {
           <span class="brand-dot size-10" aria-hidden="true"><AppBrandMark class="size-7" /></span>
           <span class="wordmark text-[1.3rem] leading-none text-highlighted">Acapela</span>
         </NuxtLink>
-        <button
-          v-if="isReading && current"
-          type="button"
-          class="min-w-0 h-12 pl-1.5 pr-3 inline-flex items-center gap-2 rounded-full hover:bg-(--control-bg)"
-          :aria-label="`Himno ${number} de ${total}: ${current.title}. Ir a otro himno`"
-          @click="showGoTo"
-        >
-          <span class="min-w-9 h-8 px-2 inline-flex items-center justify-center rounded-full bg-(--well-bg) text-highlighted text-base font-bold tabular-nums">
-            {{ number }}
-          </span>
-          <span class="hidden xl:block truncate text-sm text-muted max-w-56">{{ current.title }}</span>
-        </button>
       </div>
 
       <!-- Sections: segmented control -->
