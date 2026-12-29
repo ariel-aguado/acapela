@@ -47,7 +47,6 @@ watch(() => route.path, () => {
 
 // Section name for screen readers outside the reading view.
 const titles: Record<string, string> = {
-  "/": "Inicio",
   "/search": "Buscar",
   "/fully-search": "Buscar",
   "/himno": "Himno de otro himnario",

@@ -219,13 +219,13 @@ try {
   const homeCheck = await cdpEval(page.webSocketDebuggerUrl, `(() => JSON.stringify({
     path: location.pathname,
     title: document.querySelector("#home-title")?.textContent?.trim() ?? null,
-    hasCta: !!document.querySelector(".cta"),
+    hasCta: !!document.querySelector("[data-home-hymnal]"),
   }))()`)
   const home = JSON.parse(homeCheck.result.value)
   log("Home after logo:", JSON.stringify(home))
-  if (home.path === "/" && home.title?.includes("Cantemos juntos") && home.hasCta) pass("Logo opens the home page with its main button")
+  if (home.path === "/" && home.title?.includes("Comparte la adoración") && home.hasCta) pass("Logo opens the home page with its main button")
   else fail(`Home page issue: ${JSON.stringify(home)}`)
-  await cdpEval(page.webSocketDebuggerUrl, `(() => { document.querySelector(".cta")?.click(); })()`)
+  await cdpEval(page.webSocketDebuggerUrl, `(() => { document.querySelector("[data-home-hymnal]")?.click(); })()`)
   await sleep(2000)
   const back = await cdpEval(page.webSocketDebuggerUrl, `(() => JSON.stringify({ path: location.pathname, slides: document.querySelectorAll(".reader-slide").length }))()`)
   const b = JSON.parse(back.result.value)

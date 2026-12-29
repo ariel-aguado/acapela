@@ -205,12 +205,12 @@ try {
   await sleep(1500)
   check(await cur() === "s3", `al salir, la página y la fila quedan en ese elemento (${await cur()})`)
 
-  // The service from the phone, in plain sight on the home («Para quien
-  // dirige»), in Ajustes, and then as «Tu culto».
+  // The service from the phone, in plain sight on the home («Preparar
+  // el culto»), in Ajustes, and then as «Tu culto».
   await page.goto(`${ORIGIN}/`)
-  await page.waitFor("document.querySelector('[data-home-lead]')", 15000)
+  await page.waitFor("document.querySelector('[data-home-culto]')", 15000)
   check(!(await page.evaluate("!!document.querySelector('[data-home-own-culto]')")), "sin un culto en el teléfono, el inicio no muestra «Tu culto»")
-  check(await page.evaluate("!!document.querySelector('[data-home-lead] a[href=\\'/culto\\']')"), "el inicio ofrece, a la vista, preparar el culto (fuera de Android: en el navegador)")
+  check(await page.evaluate("!!document.querySelector('[data-home-culto][href=\\'/culto\\']')"), "el inicio ofrece, a la vista, preparar el culto (fuera de Android: en el navegador)")
   await page.goto(`${ORIGIN}/settings`)
   await page.waitFor("document.querySelector('[data-settings-culto]')", 15000)
   pass("Ajustes tiene «Preparar y proyectar el culto»")

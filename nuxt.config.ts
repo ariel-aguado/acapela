@@ -217,7 +217,7 @@ export default defineNuxtConfig({
         name: "Literata",
         provider: "google",
         global: true,
-        weights: [400, 600],
+        weights: [400, 600, 700],
         styles: ["normal", "italic"],
       },
       // Lyrics (Ajustes › Letra › Himnos).
