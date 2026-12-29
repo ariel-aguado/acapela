@@ -359,6 +359,7 @@ try {
       return [panel.querySelector('header > *'), panel.querySelector('[data-on-air-title]'), panel.querySelector('.live-wrap'), panel.querySelector('ol li button'), panel.querySelector('[data-guia=vivo-congregacion]')].map(e => Math.round(e.getBoundingClientRect().left))
     })()`)
     check(new Set(starts).size === 1, `en «Al aire», el título, la vista previa, sus pantallas y los botones parten de la misma línea (${starts})`)
+    check(await pc2.evaluate("document.querySelector('[data-guia=vivo-siguiente]').getBoundingClientRect().bottom <= document.querySelector('[data-guia=vivo-congregacion]').getBoundingClientRect().top"), "«Anterior» y «Siguiente» van antes que «La congregación ve»")
     // With the longest texts: many phones, over an hour.
     const head = await pc2.evaluate(`(() => {
       const time = document.querySelector('header button[aria-label^="Son las"]')

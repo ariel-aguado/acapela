@@ -2046,40 +2046,14 @@ function saveAsService() {
 
           <template #footer>
             <!-- Everything as tall as «Siguiente» (its preview sets the height):
-              tiles with an icon over the label, nothing floating in the middle. -->
-            <div class="flex flex-wrap items-stretch gap-3">
-              <!-- What the congregation sees: one of three. -->
-              <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default max-lg:w-full" data-guia="vivo-congregacion">
-                <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
-                <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
-                  <button
-                    v-for="m in projectorModes"
-                    :key="m.value"
-                    type="button"
-                    role="radio"
-                    :aria-checked="projectorMode === m.value"
-                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors lg:w-24 lg:flex-none"
-                    :class="projectorMode === m.value
-                      ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
-                      : 'text-toned hover:bg-default/70'"
-                    @click="projectorMode = m.value"
-                  >
-                    <UIcon :name="m.icon" class="size-6" />
-                    {{ m.label }}
-                    <UKbd
-                      v-if="m.key"
-                      :value="m.key"
-                      size="sm"
-                      class="kbd-hint absolute end-1.5 top-1.5"
-                    />
-                  </button>
-                </div>
-              </div>
-              <span class="flex-1 max-lg:hidden" />
+              tiles with an icon over the label, nothing floating in the middle.
+              Moving on comes first; on a computer it is at the right of the
+              line, or over the other when they do not fit in one. -->
+            <div class="flex flex-wrap items-stretch gap-3 lg:flex-wrap-reverse">
               <!-- Back and forward together, back on the left (where it
                 points) and narrow, «Siguiente» wide under the thumb (NN/g:
                 Fitts's law, the frequent action the biggest target). -->
-              <div class="flex min-w-0 items-stretch gap-3 max-lg:w-full">
+              <div class="flex min-w-0 items-stretch gap-3 max-lg:w-full lg:order-3">
                 <button
                   type="button"
                   class="flex min-h-20 w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20"
@@ -2130,6 +2104,34 @@ function saveAsService() {
                   </span>
                 </button>
               </div>
+              <!-- What the congregation sees: one of three. -->
+              <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated lg:order-1 p-1.5 ring-1 ring-default max-lg:w-full" data-guia="vivo-congregacion">
+                <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
+                <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
+                  <button
+                    v-for="m in projectorModes"
+                    :key="m.value"
+                    type="button"
+                    role="radio"
+                    :aria-checked="projectorMode === m.value"
+                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors lg:w-24 lg:flex-none"
+                    :class="projectorMode === m.value
+                      ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
+                      : 'text-toned hover:bg-default/70'"
+                    @click="projectorMode = m.value"
+                  >
+                    <UIcon :name="m.icon" class="size-6" />
+                    {{ m.label }}
+                    <UKbd
+                      v-if="m.key"
+                      :value="m.key"
+                      size="sm"
+                      class="kbd-hint absolute end-1.5 top-1.5"
+                    />
+                  </button>
+                </div>
+              </div>
+              <span class="flex-1 lg:order-2 max-lg:hidden" />
             </div>
           </template>
         </CultoPanel>
