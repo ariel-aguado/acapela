@@ -237,6 +237,13 @@ try {
           await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
         await page.waitFor(`Math.abs(${off}) <= 1`, 5000).catch(() => {})
         gaps.push(Math.round(await page.evaluate(off)))
+        if (gaps.length === 2) {
+          const back = await page.evaluate(`(() => {
+            const button = document.querySelector('[data-live-prev]'), card = button.querySelector('[data-prev-card]')
+            return { off: button.disabled, label: button.ariaLabel, wide: button.offsetWidth, card: !!card?.offsetParent, picture: !!card?.lastElementChild.offsetParent, inside: button.scrollWidth <= button.clientWidth }
+          })()`)
+          check(back.inside && !back.off && back.card === back.wide >= 208 && back.picture === back.wide >= 432 && /^Anterior: ./.test(back.label), `y «Anterior» dice a qué vuelve si tiene sitio (${JSON.stringify(back)})`)
+        }
       }
       check(gaps.every(gap => Math.abs(gap) <= 1), `a ${width} px, la pantalla al aire queda en la fila justo donde empieza la vista previa (${gaps})`)
     }

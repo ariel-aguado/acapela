@@ -282,6 +282,21 @@ function next() {
     returnTo.value = null;
   goTo(target);
 }
+/** «Anterior»'s card: the screen ← goes back to. */
+const prevCard = computed(() => {
+  const s = flat.value[liveIndex.value - 1];
+  const entry = s && entries.value[s.itemIndex];
+  if (!s || !entry)
+    return null;
+  return {
+    screen: s.screen,
+    item: entry.item,
+    title: rowTitle(entry),
+    place: entry.screens.length === 1
+      ? "1 pantalla"
+      : `Pantalla ${s.index + 1} de ${entry.screens.length}`,
+  };
+});
 function prev() {
   goTo(liveIndex.value - 1);
 }
@@ -2103,16 +2118,43 @@ function saveAsService() {
                 <!-- Back and forward together, back on the left (where it
                 points), «Siguiente» under the thumb (NN/g: Fitts's law). -->
                 <div class="flex min-w-0 items-stretch gap-3 @min-[56.25rem]:order-2 @min-[56.25rem]:flex-1">
-                  <button
-                    type="button"
-                    class="flex min-h-20 min-w-28 flex-1 flex-col items-center justify-center gap-1.5 rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20 max-sm:min-w-0 max-sm:flex-none"
-                    :disabled="liveIndex <= 0"
-                    @click="prev"
-                  >
-                    <span class="text-sm font-semibold">Anterior</span>
-                    <UKbd value="←" size="lg" class="kbd-hint order-first" />
-                    <UIcon name="i-tabler-arrow-left" class="touch-hint order-first size-6" aria-hidden="true" />
-                  </button>
+                  <!-- The same card as «Siguiente», but plain, so the two do not
+                    compete. By the room it has: an arrow and its name (a
+                    phone), what it goes back to, and then its picture. -->
+                  <div class="@container flex min-w-28 flex-1 max-sm:w-20 max-sm:min-w-0 max-sm:flex-none">
+                    <button
+                      type="button"
+                      class="flex min-h-20 w-full min-w-0 items-center justify-center gap-4 overflow-hidden rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      :disabled="!prevCard"
+                      :aria-label="prevCard ? `Anterior: ${prevCard.title}, ${prevCard.place}` : 'Anterior'"
+                      data-live-prev
+                      @click="prev"
+                    >
+                      <span class="flex flex-col items-center gap-1.5 text-sm font-semibold" :class="{ '@min-[13rem]:hidden': prevCard }">
+                        <UKbd value="←" size="lg" class="kbd-hint" />
+                        <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
+                        Anterior
+                      </span>
+                      <span v-if="prevCard" class="hidden min-w-0 flex-1 items-center gap-4 self-stretch py-2 ps-5 pe-2 text-start @min-[13rem]:flex" data-prev-card>
+                        <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5">
+                          <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
+                            <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
+                            Anterior <UKbd value="←" size="md" class="kbd-hint ms-1" />
+                          </span>
+                          <span class="flex min-w-0 items-center gap-3">
+                            <CultoMomentTile :item="prevCard.item" class="shrink-0" />
+                            <span class="flex min-w-0 flex-1 flex-col">
+                              <span class="line-clamp-2 break-words text-base font-semibold leading-snug" :title="prevCard.title">{{ prevCard.title }}</span>
+                              <span class="truncate text-sm tabular-nums text-muted">{{ prevCard.place }}</span>
+                            </span>
+                          </span>
+                        </span>
+                        <span class="hidden w-48 shrink-0 overflow-hidden rounded-tile opacity-80 ring-1 ring-default @min-[27rem]:block xl:w-52">
+                          <CultoScreen :screen="prevCard.screen" />
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                   <!-- The primary action, with what comes next large enough to
                   read from where the operator sits. On a phone the preview
                   goes under the label, with room between them. -->
