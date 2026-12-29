@@ -8,10 +8,9 @@ import { cultoWhen } from "~/stores/culto";
 // already uses it finds theirs first, under the buttons: today's program,
 // their own service and the hymns they were singing.
 const songStore = useSongStore();
-const { songs, songId, currentSong, recentSongIds } = storeToRefs(songStore);
+const { songs, currentSong, recentSongIds } = storeToRefs(songStore);
 const { currentId } = storeToRefs(useSongbookStore());
 const { canInstall, showBanner, install, isInstalled } = usePwaInstall();
-const { shareApp } = useShareApp();
 const platform = usePlatform();
 // A service program received from the church's group: today's, or the next one.
 const { featured: program } = storeToRefs(useProgramsStore());
@@ -32,16 +31,7 @@ const recents = computed(() =>
 );
 const hasMine = computed(() => !!program.value || ownCultoReady.value || !!lastSong.value);
 
-/**
- * "Abrir el himnario": the hymn they were on. With no songbook chosen yet,
- * the reader itself asks which one (AppSongbookSelector).
- */
-function openHymnal() {
-  if (currentId.value && currentSong.value)
-    songStore.navigateToSong(Number(songId.value) || 1);
-  else
-    navigateTo("/cantar");
-}
+const { openHymnal } = useOpenHymnal();
 
 // The page's sections, one word each. On a computer they are in the bar;
 // on a phone or tablet, in the menu, with the two actions as plain links.
@@ -75,8 +65,6 @@ function goToSection(id: string) {
 // button, so the two steps are shown.
 const offersInstall = computed(() => canInstall.value && !isInstalled.value && !platform.ios && !(platform.android && showBanner.value));
 const offersIosInstall = platform.ios && !platform.standalone;
-// The APK: not inside it, and never on an iPhone (there is none for it).
-const offersAndroid = !platform.native && !platform.ios;
 
 const CULTO = [
   {
@@ -408,7 +396,7 @@ const HIMNARIO = [
             <ol class="flex flex-col gap-2.5">
               <li class="flex items-center gap-3">
                 <span class="own__step">1</span>
-                <span>En Safari, toca <b>Compartir</b> <UIcon name="i-tabler-square-arrow-up" class="inline size-5 align-[-3px]" aria-hidden="true" /></span>
+                <span>En Safari, toca <b>Compartir</b> <UIcon name="i-tabler-square-arrow-up" class="inline-block size-5 align-[-3px]" aria-hidden="true" /></span>
               </li>
               <li class="flex items-center gap-3">
                 <span class="own__step">2</span>
@@ -420,165 +408,13 @@ const HIMNARIO = [
       </div>
     </section>
 
-    <!-- ===================== Footer ===================== -->
-    <footer class="foot">
-      <div class="home__wrap foot__grid">
-        <div class="foot__brand">
-          <HomeLogo />
-          <p class="mt-3 max-w-[19em] text-[1.0625rem]/[1.55] text-[#cfc9e4]">
-            La adoración y la alabanza, en cada pantalla.
-          </p>
-        </div>
-        <nav aria-labelledby="foot-culto">
-          <h2 id="foot-culto">
-            Culto
-          </h2>
-          <ul>
-            <li>
-              <NuxtLink to="/culto">
-                Preparar el culto
-              </NuxtLink>
-            </li>
-            <li v-if="offersAndroid">
-              <NuxtLink to="/android">
-                App para Android
-              </NuxtLink>
-            </li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="foot-himnario">
-          <h2 id="foot-himnario">
-            Himnario
-          </h2>
-          <ul>
-            <li>
-              <button type="button" @click="openHymnal">
-                Abrir el himnario
-              </button>
-            </li>
-            <li>
-              <NuxtLink to="/search">
-                Buscar un himno
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/favorites">
-                Favoritos
-              </NuxtLink>
-            </li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="foot-acapela">
-          <h2 id="foot-acapela">
-            Acapela
-          </h2>
-          <ul>
-            <li>
-              <NuxtLink to="/guia">
-                Guía
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/about">
-                Acerca de
-              </NuxtLink>
-            </li>
-            <li>
-              <button type="button" @click="shareApp">
-                Compartir Acapela
-              </button>
-            </li>
-          </ul>
-        </nav>
-      </div>
-    </footer>
+    <HomeFooter />
   </div>
 </template>
 
-<style scoped>
-/* The page's colours; each section sets its own, and the cards inside
-   (components/home) take them from there. */
-.home {
-  --home-ink: #17142b;
-  --home-soft: #55516a;
-  --home-line: #dcd6f0;
-  --home-card: #fff;
-  --home-tint: #f3f0fc;
-  background: #fff;
-}
-.dark .home {
-  --home-ink: #fff;
-  --home-soft: #cfc9e4;
-  --home-line: #3a3357;
-  --home-card: #211b3b;
-  --home-tint: #17142b;
-  background: #100d20;
-}
-.home__dark {
-  --home-ink: #fff;
-  --home-soft: #cfc9e4;
-  --home-line: #3a3357;
-  --home-card: #211b3b;
-  background: #17142b;
-}
-.home__tinted {
-  background: var(--home-tint);
-}
-.home__wrap {
-  width: 100%;
-  max-width: 72.5rem;
-  margin-inline: auto;
-  padding-inline: 1.5rem;
-}
-.home__room {
-  padding-block: clamp(4.5rem, 10vw, 8.5rem);
-}
-.home__head {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  margin-bottom: 3rem;
-}
-.home__title {
-  max-width: 17em;
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(2rem, 4.2vw, 3.25rem);
-  line-height: 1.08;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-  color: var(--home-ink);
-}
-.home__lead {
-  max-width: 34em;
-  font-size: 1.25rem;
-  line-height: 1.55;
-  color: var(--home-soft);
-}
+<style src="~/assets/css/site.css"></style>
 
-.hero {
-  padding-top: env(safe-area-inset-top, 0px);
-  background: #100d20;
-  color: #fff;
-}
-.hero,
-.hero__bar {
-  border-bottom: 1px solid #2c2647;
-}
-.hero__bar {
-  position: relative;
-  z-index: 10;
-}
-.hero__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  min-height: 4.25rem;
-}
-.hero__link {
-  padding-block: 0.75rem;
-}
+<style scoped>
 .hero__menu-button {
   display: grid;
   place-items: center;
@@ -613,114 +449,6 @@ const HIMNARIO = [
   font-weight: 600;
   color: var(--color-iris-400);
 }
-/* The primary colour, in the shade that reads on the dark. */
-.hero__eyebrow {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--color-iris-400);
-}
-.hero__link:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-.hero__inner {
-  display: grid;
-  gap: 2.5rem;
-  padding-block: 2.25rem 3.5rem;
-}
-.hero__title {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(2.625rem, 5vw, 3.875rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.hero__card {
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  border: 1px solid #3a3357;
-  border-radius: 1rem;
-  box-shadow: 0 36px 70px -28px rgb(0 0 0 / 0.85);
-}
-.hero__card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* The cross, the big screen, the computer and the phone. */
-  object-position: 88% 50%;
-}
-@media (min-width: 1024px) {
-  .hero__inner {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-    align-items: center;
-    gap: 3.5rem;
-    padding-block: clamp(3.5rem, 7vw, 6rem) clamp(4rem, 8vw, 7rem);
-  }
-  .hero__card {
-    aspect-ratio: 5 / 4;
-    border-radius: 1.25rem;
-  }
-  .hero__row {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-  }
-  .hero__menu-button,
-  .hero__menu {
-    display: none;
-  }
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  min-height: 3.375rem;
-  padding-inline: 1.625rem;
-  border-radius: 999px;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  transition: background-color 0.15s;
-}
-.pill--small {
-  min-height: 2.75rem;
-  padding-inline: 1.125rem;
-  font-size: 1rem;
-  white-space: nowrap;
-}
-.pill--primary {
-  background: var(--color-iris-500);
-  color: #fff;
-}
-.pill--primary:hover {
-  background: var(--color-iris-600);
-}
-.pill--white {
-  background: #fff;
-  color: #17142b;
-}
-.pill--white:hover {
-  background: #e4defb;
-}
-.pill--outline {
-  border: 1px solid rgb(255 255 255 / 0.55);
-}
-.pill--outline:hover {
-  background: rgb(255 255 255 / 0.1);
-}
-.pill--violet {
-  background: #5e46d6;
-  color: #fff;
-}
-.pill--violet:hover {
-  background: #4b36c4;
-}
-.home :is(a, button):focus-visible {
-  outline: 3px solid #9583ea;
-  outline-offset: 3px;
-}
-
 .mine {
   display: flex;
   align-items: center;
@@ -768,72 +496,10 @@ const HIMNARIO = [
   border-radius: 999px;
 }
 
-.own {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21.25rem), 1fr));
-  align-items: end;
-  gap: 2rem 4.5rem;
-  padding-block: clamp(4.5rem, 9vw, 8rem);
-}
-.own__title {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(2.625rem, 6vw, 4.75rem);
-  line-height: 1.04;
-  letter-spacing: -0.015em;
-}
-.own__step {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.16);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-/* The footer closes the page: the room the floating bottom menu needs is
-   inside it (its dark runs to the edge), not a strip under it. */
-.foot {
-  padding-bottom: var(--bar-bottom);
-  background: #17142b;
-  color: #fff;
-}
-.foot__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.5rem 2rem;
-  padding-block: clamp(3.5rem, 7vw, 5.5rem) 2.5rem;
-}
-.foot__brand {
-  grid-column: 1 / -1;
-}
-.foot h2 {
-  margin-bottom: 0.375rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-.foot li > * {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  font-size: 1.0625rem;
-  text-align: start;
-  color: #d9d4ec;
-}
-.foot li > *:hover {
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-@media (min-width: 860px) {
-  .foot__grid {
-    grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(0, 1fr));
-  }
-  .foot__brand {
-    grid-column: auto;
+@media (min-width: 1024px) {
+  .hero__menu-button,
+  .hero__menu {
+    display: none;
   }
 }
 </style>

@@ -7,6 +7,7 @@
 //          (<v>: ICONS_V below)
 //   public/screenshots/*.png  (install dialog screenshots, from the real app)
 //   public/og-image.jpg       (link preview, 1200×630)
+//   public/img/android-og.jpg (the same for /android)
 //
 // Run after `pnpm build` (the screenshots come from .output):
 //   node scripts/brand-assets.mjs            → everything
@@ -284,6 +285,21 @@ async function linkPreview(cdp) {
   </div>`
   writeFileSync("public/og-image.jpg", await render(cdp, og, 1200, 630, { jpeg: 86 }))
   console.log("✓ og-image.jpg")
+
+  const phone = `data:image/webp;base64,${readFileSync("public/img/android/templo.webp").toString("base64")}`
+  const android = `<div style="width:1200px;height:630px;display:grid;grid-template-columns:1fr 660px;color:#fff;overflow:hidden;background:${NIGHT}">
+    <div style="padding:0 12px 0 64px;display:flex;flex-direction:column;justify-content:center;gap:28px">
+      <div style="display:flex;align-items:center;gap:18px">
+        <div style="width:72px;height:72px;border-radius:17px;background:${BRAND};display:grid;place-items:center">${mark(50)}</div>
+        <div style="font:700 44px/1 Literata,Georgia,serif;letter-spacing:-.01em">Acapela</div>
+      </div>
+      <div style="font:700 58px/1.06 Literata,Georgia,serif;letter-spacing:-.02em">El culto en tu mano, la Palabra en la pantalla.</div>
+      <div style="font:600 28px/1 Inter,sans-serif;color:#cfc9e4">Acapela para Android</div>
+    </div>
+    <img src="${phone}" style="width:660px;height:630px;object-fit:cover;object-position:78% 50%">
+  </div>`
+  writeFileSync("public/img/android-og.jpg", await render(cdp, android, 1200, 630, { jpeg: 86 }))
+  console.log("✓ img/android-og.jpg")
 }
 
 try {
