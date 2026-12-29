@@ -352,20 +352,21 @@ try {
     await pc2.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 2, mobile: true })
     await sleep(500)
     check(await pc2.evaluate("document.documentElement.scrollWidth") <= width, `en el teléfono (${width}), la consola no se sale de la pantalla`)
-    // With the longest texts: two figures of phones, over an hour.
-    const line = await pc2.evaluate(`(() => {
+    // With the longest texts: many phones, over an hour.
+    const head = await pc2.evaluate(`(() => {
       const time = document.querySelector('header button[aria-label^="Son las"]')
       const tag = document.querySelector('header [data-phones]')
       const timer = time.lastElementChild.firstChild, count = tag.querySelectorAll('span[aria-hidden]')[1].firstChild
       const was = [timer.data, count.data]
       timer.data = '1:02:03'; count.data = '120'
-      const a = tag.getBoundingClientRect(), b = time.getBoundingClientRect()
-      const back = document.querySelector('header a[href="/culto"]').getBoundingClientRect()
-      const res = { below: back.top >= a.bottom, gap: Math.round(b.left - a.right), right: Math.round(b.right), same: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 2 };
+      const box = e => e.getBoundingClientRect()
+      const mid = r => (r.top + r.bottom) / 2
+      const a = box(tag), b = box(time), back = box(document.querySelector('header a[href="/culto"]')), title = box(document.querySelector('header h1').parentElement)
+      const res = { tags: Math.round(a.right), back: back.top >= a.bottom && title.top >= back.bottom, time: Math.abs(mid(b) - mid(title)) < 3 && b.left >= title.right, right: Math.round(b.right) };
       [timer.data, count.data] = was
       return res
     })()`)
-    check(line.same && line.below && line.gap >= 4 && line.right <= width, `«EN VIVO», los conectados y el tiempo, en la primera línea; «Editar», debajo (${JSON.stringify(line)})`)
+    check(head.back && head.time && head.tags <= width && head.right <= width, `los estados arriba, «Editar» debajo y el tiempo a la derecha del nombre del culto (${JSON.stringify(head)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     await sleep(400)
     await shot(pc2, `consola-aire-${width}`)

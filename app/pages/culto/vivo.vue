@@ -1587,10 +1587,10 @@ function saveAsService() {
     </div>
     <!-- The header in groups (NN/g: proximity and common region; visibility
       of system status next to the control it belongs to):
-      1. the state: EN VIVO and how many follow it (and on a phone the time
-         and the stopwatch, which on a computer have their panel); then the
-         way back, which on a computer goes first;
-      2. what is projected: the service's name and date;
+      1. the state: EN VIVO and how many follow it; then the way back,
+         which on a computer goes first;
+      2. what is projected: the service's name and date (and on a phone the
+         time and the stopwatch, which on a computer have their panel);
       3. the projection: the projector or TV, with its state on the button;
       4. on a computer, what is connected: the remote and SúperBiblia;
       5. the action: «Insertar», and the rest in «Opciones».
@@ -1599,33 +1599,6 @@ function saveAsService() {
     <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 px-3 py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <div class="flex w-full items-center gap-2 max-sm:gap-1.5 lg:contents">
         <Status size="lg" />
-        <!-- At the end of the line, the time of day and, lighter, how long the service has been going;
-             a tap offers putting it at zero. -->
-        <UPopover v-if="!isLarge" :content="{ align: 'end', sideOffset: 6 }">
-          <button
-            type="button"
-            class="ms-auto flex shrink-0 flex-col items-end rounded-item text-end text-sm/4.5 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-            :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
-          >
-            <span class="font-semibold text-highlighted">{{ clock }}</span>
-            <span class="text-muted" role="timer">{{ elapsed }}</span>
-          </button>
-          <template #content>
-            <div class="flex items-center gap-3 p-3">
-              <div class="flex flex-col gap-1">
-                <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Transcurrido</span>
-                <span class="text-2xl font-semibold tabular-nums leading-none">{{ elapsed }}</span>
-              </div>
-              <UButton
-                color="neutral"
-                variant="outline"
-                icon="i-tabler-restore"
-                label="Poner en cero"
-                @click="restartElapsed"
-              />
-            </div>
-          </template>
-        </UPopover>
       </div>
       <!-- The way back, on its own line; on a computer, the first of the bar. -->
       <div class="flex w-full items-center lg:contents">
@@ -1671,6 +1644,33 @@ function saveAsService() {
         >
           <span class="max-sm:hidden">Guardar como culto</span>
         </UButton>
+        <!-- At the end of the line, the time of day and, lighter, how long the service has been going;
+             a tap offers putting it at zero. -->
+        <UPopover v-if="!isLarge" :content="{ align: 'end', sideOffset: 6 }">
+          <button
+            type="button"
+            class="flex shrink-0 flex-col items-end rounded-item text-end text-sm/5 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
+          >
+            <span class="font-semibold text-highlighted">{{ clock }}</span>
+            <span class="text-muted" role="timer">{{ elapsed }}</span>
+          </button>
+          <template #content>
+            <div class="flex items-center gap-3 p-3">
+              <div class="flex flex-col gap-1">
+                <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Transcurrido</span>
+                <span class="text-2xl font-semibold tabular-nums leading-none">{{ elapsed }}</span>
+              </div>
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-tabler-restore"
+                label="Poner en cero"
+                @click="restartElapsed"
+              />
+            </div>
+          </template>
+        </UPopover>
       </div>
       <span class="hidden flex-1 lg:block" />
       <!-- The projection: the button says its state (its icon, its
