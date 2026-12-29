@@ -591,6 +591,48 @@ try {
   await sbp.evaluate("document.querySelector('[data-audience-tab=text]').click()")
   await sleep(400)
   await shot(sbp, "10c-superbiblia-auditorio-texto")
+
+  {
+    const T = "document.querySelector('[data-audience-text]')"
+    const saved = await sbp.evaluate(`${T}.value`)
+    const setText = v => sbp.evaluate(`(() => { const t = ${T}; t.value = ${JSON.stringify(v)}; t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+    const tab = async (k) => { await sbp.evaluate(`document.querySelector('[data-audience-tab=${k}]').click()`); await sleep(400) }
+    const menu = async (name) => {
+      await sbp.evaluate("[...document.querySelectorAll('[data-audience-add-menu]')].find(x => x.getBoundingClientRect().width > 0)?.click()")
+      await sleep(400)
+      return sbp.evaluate(`(() => { const b = [...document.querySelectorAll('.ae-menu [role=menuitem]')].find(x => x.textContent.includes('${name}')); b?.click(); return !!b })()`)
+    }
+    const state = () => sbp.evaluate(`(() => { const t = ${T}; const i = t.selectionStart; return { i, before: t.value.slice(Math.max(0, i - 30), i), after: t.value.slice(i, i + 30), shown: t.clientHeight, top: t.scrollTop, focus: document.activeElement === t } })()`)
+    // Nueva diapositiva desde Vista
+    await tab("view")
+    const okMenu = await menu("Nueva diapositiva")
+    await sleep(500)
+    const n = await state()
+    console.log("PHONE new", okMenu, JSON.stringify(n))
+    check(okMenu && n.shown > 0 && n.before.endsWith("\n## "), "TEL: nueva diapositiva deja el cursor después de «## »")
+    // Cita desde Vista, con el cursor en medio de una diapositiva
+    await setText(saved); await sleep(300)
+    await tab("text")
+    const mark = "Hay que nacer otra vez"
+    const at = saved.indexOf(mark) + mark.length
+    await sbp.evaluate(`(() => { const t = ${T}; t.focus(); t.setSelectionRange(${at}, ${at}); t.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true })); t.blur() })()`)
+    await sleep(300)
+    await tab("view")
+    const okCite = await menu("Cita bíblica")
+    await sleep(500)
+    const c = await state()
+    console.log("PHONE cite", okCite, at, JSON.stringify(c), await sbp.evaluate("!!document.querySelector('[data-audience-verse-picker]')"))
+    check(saved.includes(mark) && okCite && c.i === at && c.shown > 0, "TEL: «Cita bíblica» conserva el cursor")
+    await shot(sbp, "10d-tel-cita")
+    await sbp.evaluate("document.querySelector('[data-audience-verse-picker]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+    await sleep(300)
+    // Vista → Texto a mano: sigue yendo a la diapositiva elegida
+    await setText(saved); await sleep(300)
+    await tab("view"); await tab("text")
+    const m = await state()
+    console.log("PHONE manual", JSON.stringify(m))
+    check(m.shown > 0, "TEL: pasar a Texto a mano muestra el texto")
+  }
   await sbp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
   await sleep(400)
   await sbp.evaluate("document.querySelector('[data-audience-editor] [aria-label=Cerrar]').click()")
