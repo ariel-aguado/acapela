@@ -216,7 +216,7 @@ try {
     for (let i = 0; i < 3; i++) await step("ArrowRight")
     for (let i = 0; i < 3; i++) await step("ArrowLeft")
     check(new Set(seen).size > 1 && seen.every(s => !s.includes("fuera")), `la fila de pantallas siempre deja ver la que está al aire (${seen.join(", ")})`)
-    for (const [width, height] of [[1024, 768], [1280, 800], [1920, 1080]]) {
+    for (const [width, height] of [[1024, 768], [1280, 640], [1280, 800], [1920, 1080]]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
       await sleep(500)
       const foot = await page.evaluate(`(() => {
@@ -227,6 +227,16 @@ try {
       check(Math.abs(foot.next - foot.back) <= 1 && foot.tall && foot.edge === 16 && foot.gap === 12 && foot.fits, `a ${width} px, «Anterior» y «Siguiente» son iguales y llenan la línea (${JSON.stringify(foot)})`)
       const lines = await page.evaluate("[...document.querySelectorAll('[data-live-prev] [title], [data-guia=vivo-siguiente] [title]')].filter(e => e.offsetParent).map(e => Math.round(e.offsetHeight / Number.parseFloat(getComputedStyle(e).lineHeight)))")
       check(lines.length > 0 && lines.every(n => n === 1), `y sus títulos van en una sola línea (${lines})`)
+      const size = await page.evaluate(`(() => {
+        const column = document.querySelector('[data-air-column]'), box = e => e.getBoundingClientRect(), live = document.querySelector('.live-wrap')
+        const width = Math.round(box(live).width), room = Math.round(box(live.parentElement).width)
+        const nextShows = box(document.querySelector('[data-guia=vivo-siguiente]')).bottom <= innerHeight
+        column.scrollTop = 1e5
+        const all = box(document.querySelector('[data-guia=vivo-congregacion]')).bottom <= innerHeight
+        column.scrollTop = 0
+        return { width, room, nextShows, all, page: document.documentElement.scrollHeight <= innerHeight }
+      })()`)
+      check(size.width >= Math.min(size.room, 640) && size.all && size.page, `la vista previa no se achica con la altura y lo demás se alcanza desplazando (${JSON.stringify(size)})`)
       check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
       const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
       const gaps = []

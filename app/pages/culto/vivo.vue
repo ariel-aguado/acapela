@@ -1901,7 +1901,9 @@ function saveAsService() {
       class="flex-1 grid gap-4 py-3 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] min-h-0 lg:overflow-hidden"
       :style="vivoColumns"
     >
-      <div class="flex flex-col gap-3 min-w-0 min-h-0">
+      <!-- On a computer this column scrolls when it does not fit, beside the
+        time and the order, which stay. -->
+      <div v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" data-air-column>
         <!-- On air (NN/g: one primary action, related controls together, the
           occasional ones one level down): the screen with the element's
           screens under it, and one bar with what the congregation sees and
@@ -1909,8 +1911,8 @@ function saveAsService() {
         <CultoPanel
           title="Al aire"
           icon="i-tabler-broadcast"
-          class="lg:flex-1 lg:min-h-0"
-          body-class="flex flex-col gap-3 px-4 py-3 lg:flex-1 lg:min-h-0"
+          class="lg:flex-[1_0_auto]"
+          body-class="flex flex-col gap-3 px-4 py-3 lg:flex-1"
         >
           <template #actions>
             <!-- While one shows, taking it off is one click from the heading. -->
@@ -2024,8 +2026,8 @@ function saveAsService() {
               Pantalla {{ (live?.index ?? 0) + 1 }} de {{ liveEntry.screens.length }}
             </span>
           </div>
-          <!-- As large as the room left allows, always 16:9. -->
-          <div class="live-fit-box lg:flex-1 lg:min-h-0 flex items-center justify-center">
+          <!-- Always 16:9, and never small: see .live-fit. -->
+          <div class="flex items-center justify-center">
             <div
               ref="liveWrapRef"
               data-guia="vivo-al-aire"
@@ -2518,16 +2520,16 @@ function saveAsService() {
 .live-wrap {
   position: relative;
 }
-/* The live screen as large as the room left allows, always 16:9. */
+/* The live screen: as wide as its panel on a phone. On a computer, of a good
+   size whatever the window's height (40rem), and larger when there is room
+   for it over its strip and the two cards (what they and the headers take:
+   28.5rem). What does not fit scrolls. */
 .live-fit {
   width: 100%;
 }
 @media (min-width: 1024px) {
-  .live-fit-box {
-    container-type: size;
-  }
   .live-fit {
-    width: min(100cqw, 100cqh * 16 / 9);
+    width: min(100%, max(40rem, (100dvh - 28.5rem) * 16 / 9));
   }
 }
 .live-wrap:fullscreen {
