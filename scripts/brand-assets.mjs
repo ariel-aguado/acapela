@@ -6,19 +6,21 @@
 //          maskable-icon-512x512.<v>.png, shortcut-{sing,search,favorites}.<v>.png
 //          (<v>: ICONS_V below)
 //   public/screenshots/*.png  (install dialog screenshots, from the real app)
-//   public/og-image.png       (link preview, 1200×630)
+//   public/og-image.jpg       (link preview, 1200×630)
 //
 // Run after `pnpm build` (the screenshots come from .output):
 //   node scripts/brand-assets.mjs            → everything
 //   node scripts/brand-assets.mjs --icons    → icons only (no build needed)
 
 import { spawn } from "node:child_process"
-import { mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
 import { openChrome } from "./lib/check-env.mjs"
 
 const BRAND = "#715DE3"
+// The home hero's background (pages/index.vue).
+const NIGHT = "#100d20"
 // In the install icons' names (nuxt.config.ts too): a colour change gets new
 // URLs, so an installed app fetches them again instead of keeping the old
 // icon over the new launch colour. Raise it whenever BRAND changes.
@@ -79,8 +81,8 @@ async function waitUntil(cdp, condition, label, timeoutMs = 30000) {
   throw new Error(`timed out waiting for ${label}`)
 }
 
-/** Renders an HTML snippet at width×height CSS px and returns PNG bytes. */
-async function render(cdp, html, width, height, { scale = 1, transparent = false } = {}) {
+/** Renders an HTML snippet at width×height CSS px and returns PNG bytes (or a JPEG of that quality). */
+async function render(cdp, html, width, height, { scale = 1, transparent = false, jpeg = 0 } = {}) {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false })
   await cdp.send("Emulation.setDefaultBackgroundColorOverride", transparent ? { color: { r: 0, g: 0, b: 0, a: 0 } } : {})
   await cdp.send("Page.navigate", { url: "about:blank" })
@@ -98,7 +100,7 @@ async function render(cdp, html, width, height, { scale = 1, transparent = false
     .then(() => document.fonts.ready).then(() => true)`)
   await waitUntil(cdp, `document.fonts.status === "loaded" && [...document.images].every(i => i.complete)`, "fonts and images")
   await sleep(100)
-  const shot = await cdp.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width, height, scale: 1 } })
+  const shot = await cdp.send("Page.captureScreenshot", { ...(jpeg ? { format: "jpeg", quality: jpeg } : { format: "png" }), clip: { x: 0, y: 0, width, height, scale: 1 } })
   return Buffer.from(shot.result.data, "base64")
 }
 
@@ -186,73 +188,111 @@ async function capture(cdp, path, { width, height, scale = 3, mobile = true, set
   return `data:image/png;base64,${shot.result.data}`
 }
 
-const phone = (src, w) => `<div style="width:${w}px;border-radius:${w * 0.11}px;background:#0f0c22;padding:${w * 0.03}px;box-shadow:0 30px 60px -30px rgb(0 0 0/.6)"><img src="${src}" style="display:block;width:100%;border-radius:${w * 0.085}px"></div>`
+const phone = (src, w) => `<div style="width:${w}px;border-radius:${w * 0.11}px;background:#0f0c22;padding:${w * 0.03}px;box-shadow:0 0 0 1.5px #4a4270"><img src="${src}" style="display:block;width:100%;border-radius:${w * 0.085}px"></div>`
+
+// The service the captures show: this Sunday's, in a made-up church.
+const sunday = new Date()
+sunday.setDate(sunday.getDate() + (7 - sunday.getDay()) % 7)
+const bg = id => ({ background: { kind: "gallery", id } })
+const SERVICE = {
+  id: "muestra",
+  title: "Culto del domingo",
+  date: `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, "0")}-${String(sunday.getDate()).padStart(2, "0")}`,
+  time: "10:00",
+  updatedAt: Date.now(),
+  items: [
+    { id: "a", kind: "screen", moment: "welcome", layout: "title", eyebrow: "Bienvenidos", title: "Nos alegra verte hoy", body: "", reference: "", ...bg("bienvenida-ventana") },
+    { id: "b", kind: "hymn", songbookId: "songbook-lavilla", songId: 4, ...bg("bienvenida-amanecer") },
+    { id: "c", kind: "screen", moment: "prayer", layout: "title", eyebrow: "", title: "Oremos", body: "", reference: "", ...bg("general-ondas") },
+    { id: "d", kind: "screen", moment: "sermon", layout: "title", eyebrow: "Sermón", title: "El Sermón del monte", body: "", reference: "Mateo 5", ...bg("predica-monte") },
+    { id: "e", kind: "screen", moment: "supper", layout: "quote", eyebrow: "Santa Cena", title: "«Haced esto en memoria de mí».", body: "", reference: "1 Corintios 11:24", ...bg("cena-pan-partido") },
+    { id: "f", kind: "screen", moment: "offering", layout: "quote", eyebrow: "Ofrenda", title: "«Dios ama al dador alegre».", body: "", reference: "2 Corintios 9:7", ...bg("ofrenda-trigo-dorado") },
+  ],
+}
+// The guided tours stay out of the captures.
+const WITH_SERVICE = `localStorage.setItem("cultos", ${JSON.stringify(JSON.stringify([SERVICE]))}); localStorage.setItem("cultoId", "muestra"); localStorage.setItem("cultoTheme", JSON.stringify({ churchName: "Iglesia de Cristo", background: { kind: "acapela" }, accent: "#ffffff", font: "inter" })); localStorage.setItem("guideSeen", JSON.stringify(["cantar", "buscar", "favoritos", "ajustes", "culto", "vivo", "programa", "mando"]))`
 
 async function screenshots(cdp) {
   mkdirSync("public/screenshots", { recursive: true })
+  const PHONE = { width: 390, height: 780 }
   const shots = {
-    reading: await capture(cdp, "/cantar", { width: 390, height: 780 }),
-    search: await capture(cdp, "/search?q=gracia", { width: 390, height: 780 }),
+    home: await capture(cdp, "/", { ...PHONE, setup: `localStorage.removeItem("recentBySongbook")` }),
+    reading: await capture(cdp, "/cantar", PHONE),
+    search: await capture(cdp, "/search?q=gracia", PHONE),
     dark: await capture(cdp, "/cantar", {
-      width: 390,
-      height: 780,
+      ...PHONE,
       setup: `localStorage.setItem("nuxt-color-mode", "dark"); localStorage.setItem("acappellaFontSize", "20")`,
       after: `document.querySelector("[aria-label^='Apariencia']").click()`,
     }),
   }
+  // The same words as in nuxt.config.ts (manifest.screenshots).
   const captions = {
+    home: "Comparte la adoración en cada pantalla",
     reading: "Lee y canta cada himno con letra grande y clara",
     search: "Encuentra un himno por número, título o una frase",
     dark: "Tamaño, interlineado y letra a tu medida",
   }
   // Narrow: 360×640 CSS px at 3× = 1080×1920.
   for (const [name, src] of Object.entries(shots)) {
-    const html = `<div style="width:360px;height:640px;background:${BRAND};color:#fff;display:flex;flex-direction:column;align-items:center;overflow:hidden">
+    const html = `<div style="width:360px;height:640px;background:${NIGHT};color:#fff;display:flex;flex-direction:column;align-items:center;overflow:hidden">
       <div style="padding:30px 26px 22px;font:700 25px/1.2 Literata,Georgia,serif;text-align:center;text-wrap:balance">${captions[name]}</div>
       ${phone(src, 270)}
     </div>`
     writeFileSync(`public/screenshots/${name}.png`, await render(cdp, html, 360, 640, { scale: 3 }))
     console.log(`✓ screenshots/${name}.png`)
   }
-  // Wide: the projection console, 1280×720 at 1.5× = 1920×1080.
-  // If the console cannot be captured, keep the current wide.png and go on.
-  const consoleShot = await capture(cdp, "/fullscreen", { width: 1280, height: 720, scale: 1.5, mobile: false })
-    .catch((err) => { console.warn(`⚠ screenshots/wide.png skipped: ${err.message}`) })
-  if (consoleShot) {
-  const wide = `<div style="width:1280px;height:720px;background:${BRAND};color:#fff;display:flex;flex-direction:column;align-items:center;overflow:hidden">
-    <div style="padding:34px 0 26px;font:700 36px/1.2 Literata,Georgia,serif">Proyecta la letra en la pantalla</div>
-    <img src="${consoleShot}" style="width:1040px;border-radius:18px;box-shadow:0 30px 60px -30px rgb(0 0 0/.6)">
-  </div>`
-  writeFileSync("public/screenshots/wide.png", await render(cdp, wide, 1280, 720, { scale: 1.5 }))
-  console.log("✓ screenshots/wide.png")
+  // Wide: preparing the service and leading it, 1280×720 at 1.5× = 1920×1080.
+  const COMPUTER = { width: 1440, height: 810, scale: 1.5, mobile: false, setup: WITH_SERVICE }
+  const wides = {
+    culto: ["Prepara el culto entero, en una sola ventana", await capture(cdp, "/culto", {
+      ...COMPUTER,
+      ready: `document.querySelectorAll(".culto-screen").length > 5`,
+      after: `document.querySelector("[data-item-id=b] button, [data-item-id=b]").click()`,
+    })],
+    vivo: ["Dirígelo en vivo y siempre sabes qué sigue", await capture(cdp, "/culto/vivo", {
+      ...COMPUTER,
+      ready: `document.querySelector("[data-guia=vivo-siguiente]")`,
+    })],
   }
+  for (const [name, [caption, src]] of Object.entries(wides)) {
+    const html = `<div style="width:1280px;height:720px;background:${NIGHT};color:#fff;display:flex;flex-direction:column;align-items:center;overflow:hidden">
+      <div style="padding:34px 0 26px;font:700 36px/1.2 Literata,Georgia,serif">${caption}</div>
+      <img src="${src}" style="width:1080px;border-radius:14px;box-shadow:0 30px 60px -30px rgb(0 0 0/.8)">
+    </div>`
+    writeFileSync(`public/screenshots/${name}.png`, await render(cdp, html, 1280, 720, { scale: 1.5 }))
+    console.log(`✓ screenshots/${name}.png`)
+  }
+}
 
-  // Link preview (WhatsApp, social networks): 1200×630, same words as the
-  // home hero. WhatsApp often shows it cropped to the centred square
-  // (x 285–915), so the phone with the hymn sits inside that window.
-  const og = `<div style="width:1200px;height:630px;position:relative;color:#fff;overflow:hidden;
-      background:radial-gradient(120% 140% at 85% 15%,#9583EA 0%,#715DE3 45%,#372B79 100%)">
-    <div style="position:absolute;left:84px;top:0;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center;gap:22px">
+// Link preview (WhatsApp, social networks): 1200×630, the home hero's words
+// over its picture. WhatsApp may crop it to the centred square (x 285–915):
+// the cross and most of the big screen fall inside. A JPEG: WhatsApp leaves out
+// heavy pictures, and as a PNG the photo weighs 600 KB.
+async function linkPreview(cdp) {
+  const temple = `data:image/webp;base64,${readFileSync("public/img/inicio/templo.webp").toString("base64")}`
+  const og = `<div style="width:1200px;height:630px;position:relative;color:#fff;overflow:hidden;background:${NIGHT}">
+    <img src="${temple}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgb(16 13 32/.97) 0%,rgb(16 13 32/.93) 36%,rgb(16 13 32/.45) 50%,rgb(16 13 32/0) 62%)"></div>
+    <div style="position:absolute;left:64px;top:0;bottom:0;width:520px;display:flex;flex-direction:column;justify-content:center;gap:30px">
       <div style="display:flex;align-items:center;gap:18px">
-        <div style="width:72px;height:72px;border-radius:17px;background:#fff;display:grid;place-items:center">${mark(52, BRAND)}</div>
+        <div style="width:72px;height:72px;border-radius:17px;background:${BRAND};display:grid;place-items:center">${mark(50)}</div>
         <div style="font:700 44px/1 Literata,Georgia,serif;letter-spacing:-.01em">Acapela</div>
       </div>
-      <div style="font:700 17px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-top:14px">En comunión</div>
-      <div style="font:700 70px/1.04 Literata,Georgia,serif;letter-spacing:-.01em">Cantemos juntos, <em style="font-style:italic;font-weight:400;color:#ddd6ff">a&nbsp;capela.</em></div>
-      <div style="font:400 28px/1.35 Inter,sans-serif;opacity:.9">Sin instrumentos y a una voz.</div>
-      <div style="font:600 24px/1 Inter,sans-serif;opacity:.75;margin-top:10px">acapela.app</div>
+      <div style="font:700 66px/1.04 Literata,Georgia,serif;letter-spacing:-.02em">Comparte la adoración en cada pantalla.</div>
+      <div style="font:600 28px/1 Inter,sans-serif;color:#cfc9e4">acapela.app</div>
     </div>
-    <div style="position:absolute;left:600px;top:52px">${phone(shots.reading, 290)}</div>
   </div>`
-  writeFileSync("public/og-image.png", await render(cdp, og, 1200, 630))
-  console.log("✓ og-image.png")
+  writeFileSync("public/og-image.jpg", await render(cdp, og, 1200, 630, { jpeg: 86 }))
+  console.log("✓ og-image.jpg")
 }
 
 try {
   const cdp = await connect()
   await icons(cdp)
-  if (!ICONS_ONLY)
+  if (!ICONS_ONLY) {
+    await linkPreview(cdp)
     await screenshots(cdp)
+  }
   cdp.ws.close()
 }
 catch (err) {

@@ -30,7 +30,7 @@ export function useShareApp() {
   }
 
   function shareApp() {
-    return shareLink(siteOrigin(), "En comunión, a capela", "Enlace copiado. Pégalo donde quieras compartirlo.");
+    return shareLink(siteOrigin(), "Acapela: comparte la adoración en cada pantalla", "Enlace copiado. Pégalo donde quieras compartirlo.");
   }
 
   return { shareApp };
