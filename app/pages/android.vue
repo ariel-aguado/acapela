@@ -3,22 +3,23 @@ import { qrSvg, siteOrigin } from "~/utils/culto/relay";
 
 // The Android app's own page (acapela.app/android): what it adds, the
 // download (the APK lives on our server until it is in Google Play, see
-// scripts/android-publish.sh), how to install it and connect the TV.
+// scripts/android-publish.sh), how to install it and connect the TV. Same
+// look as the home (assets/css/site.css, components/home).
 // On a phone it leads with the download; on a computer, with a QR to open
 // this page on the phone. Inside the app, it says so.
 definePageMeta({ bare: true });
 useHead({
   title: "Acapela para Android",
   meta: [
-    { name: "description", content: "Proyecta en el televisor de la iglesia y sigue dirigiendo desde el teléfono: el himnario, el orden del culto y los avisos. Gratis, sin cuentas y sin anuncios." },
+    { name: "description", content: "Proyecta en el televisor de la iglesia y dirige el culto desde el teléfono, sin computadora. Gratis, sin cuentas y sin anuncios." },
     { property: "og:title", content: "Acapela para Android" },
     { property: "og:description", content: "El culto en tu mano, la Palabra en la pantalla." },
-    { property: "og:image", content: "https://acapela.app/img/android-og.png" },
+    { property: "og:image", content: "https://acapela.app/img/android-og.jpg" },
     { property: "og:url", content: "https://acapela.app/android" },
   ],
 });
 
-const { native, ios } = usePlatform();
+const { native, ios, android } = usePlatform();
 const router = useRouter();
 function back() {
   if (window.history.state?.back)
@@ -28,316 +29,470 @@ function back() {
 }
 const { release, loaded, sizeLabel, dateLabel } = useAndroidRelease();
 const isLarge = useMediaQuery("(min-width: 1024px)");
+const onComputer = computed(() => isLarge.value && !ios && !android);
 const pageQr = computed(() => import.meta.client
   ? qrSvg(`${siteOrigin()}/android`)
   : "");
+const offersDownload = !native && !ios;
 
-const STEPS = [
-  { title: "Toca «Descargar Acapela»", text: "Se guarda el archivo acapela.apk en Descargas." },
-  { title: "Ábrelo y permite la instalación", text: "Android pregunta si tu navegador puede instalar apps. Toca Configuración y activa «Permitir de esta fuente».", prompt: true },
-  { title: "Instalar y abrir", text: "Acapela queda en tu pantalla de inicio. Lo que guardaste en el navegador no pasa solo: exporta tus cultos desde Culto si los necesitas." },
+const SECTIONS = [
+  { id: "ventajas", label: "Ventajas" },
+  ...(offersDownload
+    ? [
+        { id: "instalacion", label: "Instalación" },
+      ]
+    : []),
+  { id: "televisor", label: "Televisor" },
+  { id: "detalles", label: "Detalles" },
 ];
+function goToSection(id: string) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById(id)?.scrollIntoView({
+    behavior: still ? "auto" : "smooth",
+  });
+}
 
 const ADDS = [
-  { icon: "i-tabler-cast", title: "Dos pantallas, no un espejo", text: "El televisor muestra solo lo proyectado. En el teléfono sigues editando, insertando y mostrando avisos sin que la congregación lo vea." },
-  { icon: "i-tabler-device-mobile", title: "La pantalla no se apaga", text: "Mientras proyectas, el teléfono no se bloquea a mitad del himno." },
-  { icon: "i-tabler-book", title: "Tu himnario, como siempre", text: "Acapela sigue siendo el himnario para cantar, también sin conexión desde el primer día: los himnarios y las Biblias vienen dentro. Internet solo hace falta para el QR de la congregación." },
+  {
+    title: "Dos pantallas, no un espejo",
+    text: "El televisor muestra solo lo proyectado. En el teléfono sigues editando, insertando y preparando avisos sin que la congregación lo vea.",
+  },
+  {
+    title: "La pantalla no se apaga",
+    text: "Mientras proyectas, el teléfono no se bloquea a mitad del himno.",
+  },
+  {
+    title: "Sin conexión desde el primer día",
+    text: "Los himnarios y las cuatro Biblias vienen dentro. Internet solo hace falta para que la congregación te siga en sus teléfonos.",
+  },
+] as const;
+
+const STEPS = [
+  { title: "Toca «Descargar Acapela»", text: "El archivo acapela.apk se guarda en Descargas." },
+  { title: "Ábrelo y permite la instalación", text: "Android pregunta si tu navegador puede instalar apps. Toca Configuración y activa «Permitir de esta fuente».", prompt: true },
+  { title: "Instala y abre", text: "Acapela queda en tu pantalla de inicio, lista para usar." },
 ];
+
+const TV = [
+  {
+    title: "Sin cables",
+    text: "En el panel rápido del teléfono, toca Smart View o Transmitir y elige el televisor.",
+  },
+  {
+    title: "Con cable",
+    text: "Usa un adaptador de USB-C a HDMI, si tu teléfono tiene salida de video.",
+  },
+  {
+    title: "Chromecast o navegador",
+    text: "Abre acapela.app/tv en el televisor y escribe el código de la sala. Este camino necesita internet.",
+  },
+] as const;
 </script>
 
 <template>
-  <div class="android-page min-h-dvh bg-muted text-default">
+  <div class="home android min-h-dvh">
     <!-- ===================== Hero ===================== -->
-    <section class="bg-[#17142b] text-white">
-      <div class="mx-auto max-w-6xl px-5 lg:px-10 pt-3 lg:pt-6 pb-0 lg:pb-16">
-        <nav class="flex items-center gap-2" aria-label="Acapela">
-          <!-- Back where the person came from (the home, Ajustes…); opened
-            straight from a link or the QR, to the home. -->
-          <button
-            type="button"
-            class="-ms-2 grid size-11 shrink-0 place-items-center rounded-full text-[#d6d2ea] hover:bg-white/10 hover:text-white"
-            aria-label="Volver"
-            title="Volver"
-            data-android-back
-            @click="back"
-          >
-            <UIcon name="i-tabler-arrow-left" class="size-6" />
-          </button>
-          <NuxtLink to="/" class="flex min-h-11 items-center gap-2.5 font-extrabold text-lg">
-            <img src="/logo.svg" alt="" class="size-9">
-            Acapela
-          </NuxtLink>
-        </nav>
+    <header class="hero">
+      <div class="hero__bar">
+        <div class="home__wrap hero__row">
+          <div class="flex items-center gap-1.5">
+            <!-- Back where the person came from (the home, Ajustes…); opened
+              straight from a link or the QR, to the home. -->
+            <button
+              type="button"
+              class="-ms-3 grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/10"
+              aria-label="Volver"
+              title="Volver"
+              data-android-back
+              @click="back"
+            >
+              <UIcon name="i-tabler-arrow-left" class="size-6" />
+            </button>
+            <NuxtLink to="/" aria-label="Acapela, ir al inicio">
+              <HomeLogo />
+            </NuxtLink>
+          </div>
+          <nav class="hidden items-center gap-8 font-medium lg:flex" aria-label="Secciones">
+            <a
+              v-for="item in SECTIONS"
+              :key="item.id"
+              :href="`#${item.id}`"
+              class="hero__link"
+              @click.prevent="goToSection(item.id)"
+            >{{ item.label }}</a>
+          </nav>
+          <div class="hidden justify-end lg:flex">
+            <a
+              v-if="offersDownload && release"
+              :href="release.url"
+              download="acapela.apk"
+              class="pill pill--small pill--primary"
+            >
+              Descargar
+            </a>
+          </div>
+        </div>
+      </div>
 
-        <div class="grid gap-8 pt-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:pt-12">
-          <div class="flex flex-col items-center gap-4 text-center lg:items-start lg:text-start">
-            <img src="/logo.svg" alt="" class="size-24 rounded-[1.4rem] shadow-[0_18px_40px_-12px_rgb(113_93_227/0.7)] lg:hidden">
-            <p class="android-kicker">
+      <div class="home__wrap hero__inner">
+        <div class="flex min-w-0 flex-col gap-6.5">
+          <div class="flex flex-col gap-3.5">
+            <p class="hero__eyebrow">
               Acapela para Android
             </p>
-            <h1 class="text-[2.15rem]/[1.08] lg:text-[3.4rem]/[1.04] font-extrabold tracking-tight">
-              El culto en tu mano,<br><em class="font-lyric font-semibold text-[#b9aeff]">la Palabra en la pantalla.</em>
+            <h1 class="hero__title">
+              El culto en tu mano, la Palabra en la pantalla.
             </h1>
-            <p class="max-w-[34ch] lg:max-w-[46ch] text-base/relaxed lg:text-lg/relaxed text-[#d6d2ea]">
-              Prepara el orden del culto en la computadora o en el teléfono, y dirígelo desde el teléfono: proyecta en el televisor y sigue siendo tu consola. Y si la iglesia no tiene computadora, el teléfono basta.
-            </p>
+          </div>
+          <p class="max-w-[27em] text-xl/[1.55] text-[#f4efff]">
+            Dirige desde el teléfono mientras el televisor muestra solo lo que proyectas. No hace falta computadora.
+          </p>
 
-            <!-- Inside the app: nothing to download. -->
-            <div v-if="native" class="mt-2 flex w-full max-w-md items-center gap-3 rounded-panel bg-white/10 px-4 py-3.5 text-start">
-              <UIcon name="i-tabler-circle-check" class="size-7 shrink-0 text-[#9be3b0]" />
-              <span>Ya estás usando la app. <template v-if="release">La última versión es la {{ release.version }}.</template></span>
-            </div>
-
-            <!-- A computer: open this page on the phone. -->
-            <div v-else-if="isLarge && !ios" class="mt-3 flex items-center gap-5 rounded-[1.75rem] bg-[#221e3d] p-4">
-              <!-- eslint-disable-next-line vue/no-v-html -- our own QR (uqr) -->
-              <div
-                class="size-32 shrink-0 overflow-hidden rounded-item bg-white p-1.5 [&>svg]:size-full"
-                role="img"
-                aria-label="Código QR que abre acapela.app/android en el teléfono"
-                v-html="pageQr"
-              />
-              <div class="flex max-w-64 flex-col gap-1.5">
-                <b class="text-lg">Escanéalo con tu teléfono Android</b>
-                <span class="text-[0.95rem]/snug text-[#d6d2ea]">Abre esta página en el teléfono, con el botón para descargar.</span>
-                <a
-                  v-if="release"
-                  :href="release.url"
-                  download
-                  class="mt-1 text-sm font-semibold text-[#f4b740] hover:underline"
-                >O descarga el .apk aquí · {{ sizeLabel }}</a>
-              </div>
-            </div>
-
-            <!-- An iPhone or iPad: never the APK. Acapela there is the web app. -->
-            <div v-else-if="ios" class="mt-2 flex w-full max-w-md flex-col gap-3 rounded-[1.5rem] bg-white/10 p-4 text-start" data-android-ios>
-              <b class="text-lg">Estás en un iPhone</b>
-              <span class="text-[0.95rem]/relaxed text-[#d6d2ea]">La app es solo para Android. En tu iPhone, Acapela funciona completa en el navegador, y puedes tenerla en la pantalla de inicio:</span>
-              <ol class="flex flex-col gap-2 text-[0.95rem]/snug">
-                <li class="flex items-center gap-2.5">
-                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-bold">1</span>
-                  <span>En Safari, toca <b>Compartir</b> <UIcon name="i-tabler-square-arrow-up" class="inline size-4 align-[-2px]" aria-hidden="true" /></span>
-                </li>
-                <li class="flex items-center gap-2.5">
-                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-bold">2</span>
-                  <span>Elige <b>Agregar a pantalla de inicio</b></span>
-                </li>
-              </ol>
-              <NuxtLink to="/" class="mt-1 flex min-h-12 items-center justify-center gap-2 rounded-item bg-[#f4b740] font-bold text-[#17142b]">
-                Ir a Acapela
-              </NuxtLink>
-            </div>
-
-            <!-- A phone: the download. -->
-            <template v-else>
-              <a
-                v-if="release"
-                :href="release.url"
-                download="acapela.apk"
-                class="android-download mt-2"
-                data-android-download
-              >
-                <UIcon name="i-tabler-download" class="size-8 shrink-0" />
-                <span class="flex flex-1 flex-col text-start">
-                  <span class="text-lg font-extrabold">Descargar Acapela</span>
-                  <span class="text-sm font-semibold opacity-80">Versión {{ release.version }} · {{ sizeLabel }} · archivo .apk</span>
-                </span>
-              </a>
-              <span v-else-if="loaded" class="android-download android-download--off mt-2">
-                <UIcon name="i-tabler-clock" class="size-8 shrink-0" />
-                <span class="flex flex-1 flex-col text-start">
-                  <span class="text-lg font-extrabold">Muy pronto</span>
-                  <span class="text-sm font-semibold opacity-80">La primera versión está por publicarse</span>
-                </span>
-              </span>
-              <p class="text-sm text-[#d6d2ea]">
-                Gratis, sin cuentas y sin anuncios. Android {{ release?.minAndroid ?? '7' }} o superior.
-              </p>
-            </template>
+          <!-- Inside the app: nothing to download. -->
+          <div v-if="native" class="panel flex items-center gap-3.5">
+            <UIcon name="i-tabler-circle-check" class="size-7 shrink-0 text-(--color-iris-400)" />
+            <span>Ya estás usando la app. <template v-if="release">La última versión es la {{ release.version }}.</template></span>
           </div>
 
-          <div class="-mx-1 lg:mx-0">
-            <AndroidHeroArt />
+          <!-- An iPhone or iPad: never the APK. Acapela there is the web app. -->
+          <div v-else-if="ios" class="panel flex flex-col gap-4" data-android-ios>
+            <h2 class="text-xl font-semibold">
+              Estás en un iPhone
+            </h2>
+            <p class="text-[#cfc9e4]">
+              La app es solo para Android. En tu iPhone, Acapela funciona completa en el navegador, y puedes tenerla en la pantalla de inicio:
+            </p>
+            <ol class="flex flex-col gap-2.5">
+              <li class="flex items-center gap-3">
+                <span class="own__step">1</span>
+                <span>En Safari, toca <b>Compartir</b> <UIcon name="i-tabler-square-arrow-up" class="inline-block size-5 align-[-3px]" aria-hidden="true" /></span>
+              </li>
+              <li class="flex items-center gap-3">
+                <span class="own__step">2</span>
+                <span>Elige <b>Agregar a pantalla de inicio</b></span>
+              </li>
+            </ol>
+            <NuxtLink to="/" class="pill pill--primary">
+              Ir a Acapela
+            </NuxtLink>
+          </div>
+
+          <!-- A computer: open this page on the phone. -->
+          <div v-else-if="onComputer" class="panel flex items-center gap-6">
+            <!-- eslint-disable-next-line vue/no-v-html -- our own QR (uqr) -->
+            <div
+              class="size-34 shrink-0 overflow-hidden rounded-xl bg-white p-2 [&>svg]:size-full"
+              role="img"
+              aria-label="Código QR que abre acapela.app/android en el teléfono"
+              v-html="pageQr"
+            />
+            <div class="flex flex-col gap-2">
+              <h2 class="text-xl font-semibold">
+                Escanéalo con tu teléfono
+              </h2>
+              <p class="text-[#cfc9e4]">
+                Abre esta página en tu Android, con el botón para descargar.
+              </p>
+            </div>
+          </div>
+
+          <!-- A phone: the download. -->
+          <div v-else class="flex flex-col items-start gap-3.5">
+            <a
+              v-if="release"
+              :href="release.url"
+              download="acapela.apk"
+              class="pill pill--primary"
+              data-android-download
+            >
+              <UIcon name="i-tabler-download" class="size-5.5" />
+              Descargar Acapela
+            </a>
+            <p v-else-if="loaded" class="panel">
+              No pudimos consultar la descarga. Revisa tu conexión y vuelve a abrir esta página.
+            </p>
+            <p v-if="release" class="text-[#cfc9e4]">
+              Versión {{ release.version }} · {{ sizeLabel }} · Android {{ release.minAndroid }} o superior
+            </p>
+          </div>
+
+          <p v-if="offersDownload" class="text-[#f4efff]">
+            Gratis, sin cuentas y sin anuncios.
+          </p>
+        </div>
+
+        <div class="hero__card">
+          <img
+            src="/img/android/templo.webp"
+            width="1600"
+            height="1280"
+            fetchpriority="high"
+            alt="Un teléfono con el mando del culto y, al fondo del templo, la pantalla grande con Hebreos 13:15."
+          >
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================== What it adds ===================== -->
+    <section id="ventajas" class="home__dark" aria-labelledby="android-adds">
+      <div class="home__wrap home__room">
+        <div class="home__head">
+          <h2 id="android-adds" class="home__title">
+            Todo Acapela, y el televisor como segunda pantalla.
+          </h2>
+          <p class="home__lead">
+            El mismo himnario y el mismo culto que en el navegador, con lo que hace falta para proyectar desde el teléfono.
+          </p>
+        </div>
+        <HomeFeatureList :items="ADDS" :foldable="false" />
+      </div>
+    </section>
+
+    <!-- ===================== Install ===================== -->
+    <section v-if="offersDownload" id="instalacion" aria-labelledby="android-install">
+      <div class="home__wrap home__room">
+        <div class="home__head">
+          <h2 id="android-install" class="home__title">
+            Instálala en tres pasos.
+          </h2>
+          <p class="home__lead">
+            Mientras llega a Google Play, se descarga solo desde acapela.app.
+          </p>
+        </div>
+        <ol class="steps">
+          <li v-for="(s, i) in STEPS" :key="s.title" class="steps__item">
+            <span class="steps__number" aria-hidden="true">{{ i + 1 }}</span>
+            <h3 class="card__title">
+              {{ s.title }}
+            </h3>
+            <p class="card__text">
+              {{ s.text }}
+            </p>
+            <!-- Android's prompt, as it looks. -->
+            <div v-if="s.prompt" class="prompt" aria-hidden="true">
+              <span>Por tu seguridad, no puedes instalar apps desconocidas de esta fuente en el teléfono.</span>
+              <span class="prompt__actions"><span>Cancelar</span><span class="prompt__on">Configuración</span></span>
+            </div>
+          </li>
+        </ol>
+        <div class="why">
+          <h3 class="card__title">
+            ¿Por qué ese aviso?
+          </h3>
+          <p class="card__text">
+            Android lo muestra con cualquier app que llega de fuera de su tienda. Cada versión de Acapela va firmada con la misma clave, y Android rechaza una actualización que no la tenga.
+          </p>
+          <p v-if="release" class="why__key">
+            Firma SHA-256: {{ release.certificate }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== The TV ===================== -->
+    <section id="televisor" class="home__tinted" aria-labelledby="android-tv">
+      <div class="home__wrap home__room">
+        <div class="home__head">
+          <h2 id="android-tv" class="home__title">
+            Conéctala al televisor.
+          </h2>
+          <p class="home__lead">
+            Elige cómo unir el teléfono y el televisor. Después, en el culto en vivo, toca <b class="text-(--home-ink)">«Al televisor»</b>.
+          </p>
+        </div>
+        <HomeFeatureList :items="TV" :foldable="false" />
+      </div>
+    </section>
+
+    <!-- ===================== Details ===================== -->
+    <section id="detalles" aria-labelledby="android-details">
+      <div class="home__wrap home__room details">
+        <div>
+          <h2 id="android-details" class="home__title">
+            Antes de descargarla.
+          </h2>
+          <dl class="facts">
+            <template v-if="release">
+              <div>
+                <dt>Versión</dt><dd>{{ release.version }}</dd>
+              </div>
+              <div>
+                <dt>Actualizada</dt><dd>{{ dateLabel }}</dd>
+              </div>
+              <div>
+                <dt>Tamaño</dt><dd>{{ sizeLabel }}</dd>
+              </div>
+            </template>
+            <div>
+              <dt>Requiere</dt><dd>Android {{ release?.minAndroid ?? '7.0' }} o superior</dd>
+            </div>
+            <div>
+              <dt>Permisos</dt><dd>Solo internet</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="flex flex-col gap-9">
+          <div class="flex flex-col gap-2.5">
+            <h3 class="card__title">
+              ¿La app o el navegador?
+            </h3>
+            <p class="card__text">
+              Para cantar basta con el navegador, que también se instala y funciona sin conexión. Elige la app si vas a proyectar en un televisor desde el teléfono.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2.5">
+            <h3 class="card__title">
+              ¿Y los cultos que ya preparé?
+            </h3>
+            <p class="card__text">
+              La app y el navegador no comparten lo guardado. Exporta tus cultos desde Culto en el navegador e impórtalos en la app.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2.5">
+            <h3 class="card__title">
+              ¿Y en iPhone?
+            </h3>
+            <p class="card__text">
+              La app es solo para Android. En iPhone, Acapela funciona completa en el navegador y se agrega a la pantalla de inicio desde Safari, con Compartir.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-10 lg:px-10 lg:py-16">
-      <!-- ===================== What it adds ===================== -->
-      <section aria-labelledby="android-adds" class="flex flex-col gap-4">
-        <h2 id="android-adds" class="android-h2">
-          Lo que suma la app
-        </h2>
-        <div class="grid gap-3 lg:grid-cols-3 lg:gap-5">
-          <div v-for="a in ADDS" :key="a.title" class="flex gap-4 rounded-panel bg-default p-4 shadow-card lg:flex-col lg:p-6">
-            <span class="grid size-11 shrink-0 place-items-center rounded-item bg-primary/10 text-primary lg:size-12"><UIcon :name="a.icon" class="size-6" /></span>
-            <span class="flex flex-col gap-1">
-              <b class="text-base lg:text-lg">{{ a.title }}</b>
-              <span class="text-[0.95rem]/relaxed text-muted">{{ a.text }}</span>
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <div class="grid gap-10 lg:grid-cols-2 lg:gap-5">
-        <!-- ===================== Install ===================== -->
-        <section v-if="!native && !ios" aria-labelledby="android-install" class="flex flex-col gap-4 lg:rounded-panel lg:bg-default lg:p-7 lg:shadow-card">
-          <h2 id="android-install" class="android-h2">
-            Cómo instalarla
-          </h2>
-          <ol class="flex flex-col gap-5">
-            <li v-for="(s, i) in STEPS" :key="s.title" class="flex gap-3.5">
-              <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary font-extrabold text-white">{{ i + 1 }}</span>
-              <span class="flex flex-col gap-2 pt-1.5">
-                <b>{{ s.title }}</b>
-                <span class="text-[0.95rem]/relaxed text-muted">{{ s.text }}</span>
-                <!-- Android's prompt, as it looks. -->
-                <span v-if="s.prompt" class="flex flex-col gap-2 rounded-item bg-default p-3.5 ring-1 ring-default lg:bg-muted" aria-hidden="true">
-                  <span class="text-sm/snug text-muted">Por tu seguridad, no puedes instalar apps desconocidas de esta fuente en el teléfono.</span>
-                  <span class="flex justify-end gap-4 text-sm font-bold text-primary"><span>Cancelar</span><span class="rounded-full bg-primary/10 px-2.5">Configuración</span></span>
-                </span>
-              </span>
-            </li>
-          </ol>
-          <aside class="flex flex-col gap-1.5 rounded-panel bg-[#fff7e6] p-4 text-[#5a3d00] dark:bg-[#3a2e12] dark:text-[#f4d58a]">
-            <b class="flex items-center gap-2"><UIcon name="i-tabler-shield-check" class="size-5" />¿Por qué ese aviso?</b>
-            <span class="text-sm/relaxed">Todavía no estamos en Google Play, y Android avisa con cualquier app que llega de fuera de la tienda. Descárgala solo desde acapela.app: cada versión va firmada con la misma clave.</span>
-            <span v-if="release" class="break-all font-mono text-xs/snug opacity-80">Firma SHA-256 {{ release.certificate }}</span>
-          </aside>
-        </section>
-
-        <!-- ===================== The TV ===================== -->
-        <section aria-labelledby="android-tv" class="flex flex-col gap-4 lg:rounded-panel lg:bg-[#17142b] lg:p-7 lg:text-white">
-          <h2 id="android-tv" class="android-h2 lg:text-white!">
-            Conéctala al televisor
-          </h2>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="flex flex-col gap-2 rounded-item bg-[#17142b] p-4 text-white lg:bg-white/8">
-              <UIcon name="i-tabler-cast" class="size-7 text-[#f4b740]" />
-              <b>Sin cables</b>
-              <span class="text-sm/snug text-[#d6d2ea]">En el panel rápido: <b class="text-white">Smart View</b> o <b class="text-white">Transmitir</b>, y elige el televisor.</span>
-            </div>
-            <div class="flex flex-col gap-2 rounded-item bg-[#17142b] p-4 text-white lg:bg-white/8">
-              <UIcon name="i-tabler-plug-connected" class="size-7 text-[#f4b740]" />
-              <b>Con cable</b>
-              <span class="text-sm/snug text-[#d6d2ea]">Un adaptador <b class="text-white">USB-C a HDMI</b>, si tu teléfono tiene salida de video.</span>
-            </div>
-          </div>
-          <p class="text-[0.95rem]/relaxed text-muted lg:text-[#d6d2ea]">
-            Después, en Acapela: <b class="text-default lg:text-white">En vivo › Al televisor</b>. El punto se pone verde y el televisor muestra solo la proyección.
-          </p>
-          <p class="text-sm/relaxed text-muted lg:text-[#b9aeff]">
-            ¿Chromecast o un televisor con navegador? Abre <b>acapela.app/tv</b> en el televisor y escribe el código de la sala.
-          </p>
-        </section>
-      </div>
-
-      <!-- ===================== Details ===================== -->
-      <section aria-labelledby="android-details" class="flex flex-col gap-4 lg:max-w-xl">
-        <h2 id="android-details" class="android-h2">
-          Detalles
-        </h2>
-        <dl class="grid grid-cols-[auto_1fr] rounded-panel bg-default px-4 shadow-card">
-          <template v-if="release">
-            <dt class="android-dt">
-              Versión
-            </dt><dd class="android-dd">
-              {{ release.version }}
-            </dd>
-            <dt class="android-dt">
-              Tamaño
-            </dt><dd class="android-dd">
-              {{ sizeLabel }}
-            </dd>
-          </template>
-          <dt class="android-dt">
-            Requiere
-          </dt><dd class="android-dd">
-            Android {{ release?.minAndroid ?? '7.0' }} o superior
-          </dd>
-          <dt class="android-dt">
-            Permisos
-          </dt><dd class="android-dd">
-            Solo internet
-          </dd>
-          <template v-if="release">
-            <dt class="android-dt border-0">
-              Actualizada
-            </dt><dd class="android-dd border-0">
-              {{ dateLabel }}
-            </dd>
-          </template>
-        </dl>
-        <div class="flex flex-col gap-1.5 rounded-panel bg-default p-4 shadow-card">
-          <h3 class="font-bold">
-            ¿Y la versión del navegador?
-          </h3>
-          <p class="text-[0.95rem]/relaxed text-muted">
-            Las dos son Acapela y tienen el mismo himnario. Para cantar basta con la del navegador, que también se instala (en Ajustes, «Instalar en este dispositivo») y funciona sin conexión. La app de Android suma el televisor como segunda pantalla y que el teléfono no se apague mientras proyectas. No comparten lo guardado: si preparaste cultos en el navegador, expórtalos desde Culto e impórtalos en la app.
-          </p>
-        </div>
-        <div class="flex flex-col gap-1.5 rounded-panel bg-default p-4 shadow-card">
-          <h3 class="font-bold">
-            ¿Y en iPhone?
-          </h3>
-          <p class="text-[0.95rem]/relaxed text-muted">
-            La app es solo para Android. En iPhone, Acapela funciona completa en el navegador y se agrega a la pantalla de inicio desde Safari: Compartir › Agregar a pantalla de inicio.
-          </p>
-        </div>
-        <p class="text-sm font-bold text-primary">
-          Próximamente en Google Play.
-        </p>
-      </section>
-    </div>
+    <HomeFooter />
   </div>
 </template>
 
+<style src="~/assets/css/site.css"></style>
+
 <style scoped>
-.android-kicker {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #f4b740;
+/* No floating menu here (bare page): the footer needs no room for it. */
+.android {
+  --bar-bottom: env(safe-area-inset-bottom, 0px);
 }
-.android-h2 {
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--ui-text-highlighted);
+.hero__card img {
+  object-position: 50% 60%;
 }
-.android-download {
-  display: flex;
+/* Phone: the whole picture, with the phone in it. */
+@media (max-width: 1023px) {
+  .hero__card {
+    aspect-ratio: 5 / 4;
+  }
+}
+.panel {
   width: 100%;
-  max-width: 28rem;
-  align-items: center;
-  gap: 0.875rem;
-  min-height: 4.5rem;
-  box-sizing: border-box;
-  border-radius: 1.375rem;
-  padding: 0.875rem 1.125rem;
-  background: #f4b740;
-  color: #17142b;
+  max-width: 31rem;
+  padding: 1.25rem;
+  border: 1px solid #3a3357;
+  border-radius: 1.25rem;
+  background: #211b3b;
 }
-.android-download--off {
-  background: rgb(255 255 255 / 0.1);
+.card__title {
+  font-family: var(--font-brand);
+  font-weight: 600;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  color: var(--home-ink);
+}
+.card__text {
+  max-width: 40em;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--home-soft);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.125rem;
+}
+.steps__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1.625rem 1.625rem 1.875rem;
+  border: 1px solid var(--home-line);
+  border-radius: 1.25rem;
+  background: var(--home-card);
+}
+.steps__number {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-iris-500);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--home-tint);
+  color: var(--home-soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.prompt__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  font-weight: 600;
+  color: var(--home-ink);
+}
+.prompt__on {
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
+  background: var(--color-iris-500);
   color: #fff;
 }
-.android-dt {
-  padding: 0.75rem 0;
-  color: var(--ui-text-muted);
-  border-bottom: 1px solid var(--ui-border);
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 2.75rem;
 }
-.android-dd {
-  margin: 0;
-  padding: 0.75rem 0;
+.why__key {
+  max-width: 48em;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--home-soft);
+}
+.details {
+  display: grid;
+  gap: 3rem 4.5rem;
+}
+.facts {
+  margin-top: 2rem;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--home-line);
+  font-size: 1.0625rem;
+}
+.facts dt {
+  color: var(--home-soft);
+}
+.facts dd {
   text-align: end;
   font-weight: 600;
-  border-bottom: 1px solid var(--ui-border);
+  color: var(--home-ink);
 }
-.android-dt.border-0,
-.android-dd.border-0 {
-  border-bottom: 0;
+@media (min-width: 900px) {
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

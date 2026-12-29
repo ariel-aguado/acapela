@@ -1,10 +1,14 @@
 <script setup lang="ts">
 // The home's cards of what Acapela does. On a phone, with a dozen of them
 // one under another, only the titles show and each opens at a tap; from a
-// tablet up every card is open.
-defineProps<{ items: readonly { title: string; text: string }[] }>();
+// tablet up every card is open. A short list (`foldable` false) is always open.
+const props = withDefaults(defineProps<{
+  items: readonly { title: string; text: string }[];
+  foldable?: boolean;
+}>(), { foldable: true });
 
-const folded = useMediaQuery("(max-width: 639px)");
+const isPhone = useMediaQuery("(max-width: 639px)");
+const folded = computed(() => props.foldable && isPhone.value);
 const id = useId();
 const open = ref<Record<number, boolean>>({});
 </script>

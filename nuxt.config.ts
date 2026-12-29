@@ -399,7 +399,7 @@ export default defineNuxtConfig({
       globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],
       // Install-time images (store screenshots, link preview) are not
       // needed offline.
-      globIgnores: ["**/screenshots/**", "**/img/android-og.png"],
+      globIgnores: ["**/screenshots/**", "**/img/android-og.jpg"],
       // Mermaid: kept by the service worker when first used, not on install.
       manifestTransforms: [
         async entries => ({
