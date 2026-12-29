@@ -45,7 +45,7 @@ const device = computed({
         aria-hidden="true"
       >
         <UIcon
-          :name="status === 'on' ? 'i-tabler-microphone' : status === 'error' ? 'i-tabler-microphone-off' : 'i-tabler-loader-2'"
+          :name="status === 'on' ? 'i-tabler-ear' : status === 'error' ? 'i-tabler-ear-off' : 'i-tabler-loader-2'"
           class="size-5"
           :class="{ 'animate-spin': status === 'starting' || status === 'downloading' }"
         />

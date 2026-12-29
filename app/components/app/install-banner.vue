@@ -29,95 +29,90 @@ const bottomOffset = computed(() => {
 </script>
 
 <template>
-  <Transition name="banner-slide">
+  <!-- The same card as SúperBiblia's: the logo is drawn as it appears and,
+       below, what installing gives. Not in <body> as there: it would cover
+       the songbook picker, the dialogs and what is being projected. -->
+  <Transition name="install-banner-slide">
     <div
       v-if="visible"
-      class="install-banner"
+      class="glass fixed inset-x-4 z-40 mx-auto flex max-w-md flex-col gap-3 rounded-xl p-4"
       :style="{ bottom: bottomOffset }"
       role="region"
       aria-label="Instalar aplicación"
       data-install-banner
     >
-      <!-- The real app icon: what will appear on the home screen. -->
-      <AppIcon class="size-11" />
-      <div class="install-banner__text">
-        <p class="install-banner__title">
-          Instala Acapela
-        </p>
-        <p class="install-banner__subtitle">
-          Ábrela desde tu pantalla de inicio, también sin conexión
-        </p>
-      </div>
-      <div class="install-banner__actions">
-        <UButton label="Instalar" @click="install" />
+      <div class="flex items-center gap-3">
+        <!-- The real app icon: what will appear on the home screen. -->
+        <AppIcon class="size-12" animated />
+        <div class="min-w-0 flex-1 pr-6">
+          <p class="font-semibold">
+            Instala Acapela
+          </p>
+          <p class="text-sm text-muted">
+            Ábrela desde tu pantalla de inicio, a pantalla completa.
+          </p>
+        </div>
         <UButton
-          color="neutral"
-          variant="ghost"
           icon="i-tabler-x"
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          class="absolute top-2 right-2 rounded-full"
+          title="Más tarde"
           aria-label="Más tarde"
           @click="dismiss"
         />
       </div>
+      <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        <li class="flex items-center gap-1.5">
+          <UIcon name="i-tabler-wifi-off" class="size-3.5 text-primary" />
+          Canta sin conexión
+        </li>
+        <li class="flex items-center gap-1.5">
+          <UIcon name="i-tabler-bolt" class="size-3.5 text-primary" />
+          Abre al instante
+        </li>
+        <li class="flex items-center gap-1.5">
+          <UIcon name="i-tabler-device-floppy" class="size-3.5 text-primary" />
+          Tus datos, en tu equipo
+        </li>
+      </ul>
+      <UButton
+        label="Instalar la app"
+        icon="i-tabler-download"
+        block
+        class="install-cta h-11 rounded-full bg-iris-500 font-semibold text-white hover:bg-iris-600"
+        @click="install"
+      />
     </div>
   </Transition>
 </template>
 
 <style scoped>
-.install-banner {
-  position: fixed;
-  bottom: 0.75rem;
-  left: 0.75rem;
-  right: 0.75rem;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  background: var(--ui-bg, #fff);
-  color: var(--ui-text, #3f3f46);
-  border-radius: 1rem;
-  box-shadow:
-    0 -4px 24px rgba(0, 0, 0, 0.15),
-    0 0 0 1px rgba(0, 0, 0, 0.05);
-  max-width: 32rem;
-  margin: 0 auto;
-}
-
-.install-banner__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.install-banner__title {
-  font-weight: 600;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.install-banner__subtitle {
-  font-size: 0.8125rem;
-  opacity: 0.7;
-  line-height: 1.25;
-  margin: 0;
-}
-
-.install-banner__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  flex-shrink: 0;
-}
-
-.banner-slide-enter-active,
-.banner-slide-leave-active {
+.install-banner-slide-enter-active,
+.install-banner-slide-leave-active {
   transition:
-    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 200ms ease;
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s ease;
 }
-
-.banner-slide-enter-from,
-.banner-slide-leave-to {
+.install-banner-slide-enter-from,
+.install-banner-slide-leave-to {
   transform: translateY(120%);
   opacity: 0;
+}
+/* «Instalar la app» beats with a halo. */
+@media (prefers-reduced-motion: no-preference) {
+  .install-cta {
+    animation: install-pulse 2.8s 1s ease-out infinite;
+  }
+}
+@keyframes install-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-iris-500) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
 }
 </style>
