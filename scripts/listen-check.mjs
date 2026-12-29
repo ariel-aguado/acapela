@@ -36,6 +36,9 @@ const PUBLIC = path.resolve(".output/public")
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8" }
 const server = createServer(async (req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, ORIGIN).pathname)
+  // Slow, as on a first visit: what is said meanwhile must not be lost.
+  if (urlPath.endsWith(".books.json"))
+    await sleep(4000)
   let file = path.join(PUBLIC, urlPath)
   if (!file.startsWith(PUBLIC))
     return res.writeHead(403).end()
@@ -282,7 +285,10 @@ try {
   await say("hermanos abramos la biblia en hebreos")
   await say("hermanos abramos la biblia en hebreos trece")
   await say("hermanos abramos la biblia en hebreos trece quince")
-  await offered("Hebreos 13:15")
+  await offered("Hebreos 13:15", 40000)
+  pass("dicha antes de que lleguen los libros de la Biblia, no se pierde")
+  // On a first visit, the whole Bible downloads now.
+  await page.waitFor("document.querySelector('[data-listen-offer]')?.innerText.includes('ofrezcamos')", 60000)
   check((await offers()).includes("ofrezcamos"), `la cita anunciada aparece con su texto (${await offers()})`)
   check((await air()).includes("Nos alegra"), "sin tocar lo que está al aire")
   await shot(page, "escuchar-cita")

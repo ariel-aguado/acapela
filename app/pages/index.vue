@@ -351,7 +351,7 @@ const HIMNARIO = [
         <div class="foot__brand">
           <HomeLogo />
           <p class="mt-3 max-w-[19em] text-[1.0625rem]/[1.55] text-[#cfc9e4]">
-            El himnario y el culto de tu iglesia, en cada pantalla.
+            La adoración y la alabanza, en cada pantalla.
           </p>
         </div>
         <nav aria-labelledby="foot-culto">

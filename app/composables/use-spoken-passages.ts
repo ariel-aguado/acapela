@@ -255,8 +255,19 @@ export function useSpokenPassages(o: {
   }
 
   // ------------------------------------------------------------- what is said
+  /** Said before the Bible's books were here: understood once they are. */
+  let waiting: Parameters<typeof hear> | null = null;
+  watch(books, (list) => {
+    if (list.length && waiting)
+      hear(...waiting);
+  });
   function hear(text: string, segment: number, final: boolean) {
     heard.value = text;
+    if (!books.value.length) {
+      waiting = [text, segment, final];
+      return;
+    }
+    waiting = null;
     const all = `${carried} ${text}`.trim();
     const before = spokenWords(carried).length;
     const refs = findSpokenReferences(all, books.value, context).filter(r => r.end > before);
@@ -289,6 +300,7 @@ export function useSpokenPassages(o: {
     offers.value = [];
     settled.clear();
     heard.value = "";
+    waiting = null;
     carried = "";
     context = null;
     speech.start();
