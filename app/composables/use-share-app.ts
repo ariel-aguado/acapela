@@ -30,13 +30,8 @@ export function useShareApp() {
   }
 
   function shareApp() {
-    return shareLink(siteOrigin(), "En comunión, a capela", "Enlace copiado. Pégalo donde quieras compartirlo.");
+    return shareLink(siteOrigin(), "Acapela: comparte la adoración en cada pantalla", "Enlace copiado. Pégalo donde quieras compartirlo.");
   }
 
-  /** From the phone: the service console's link, to open on the computer. */
-  function shareCulto() {
-    return shareLink(`${siteOrigin()}/culto`, "Prepara y proyecta el culto con Acapela", "Enlace copiado. Ábrelo en la computadora para preparar el culto.");
-  }
-
-  return { shareApp, shareCulto };
+  return { shareApp };
 }

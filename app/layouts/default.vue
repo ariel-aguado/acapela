@@ -28,11 +28,13 @@ watch(() => route.path, () => showChrome());
 const showFontSidebar = useState<boolean>("app-font-sidebar", () => false);
 // Projection screens (console and projector window) have no app chrome.
 const bare = computed(() => route.meta.bare === true);
+// The home page has its own top bar, with its own title.
+const isHome = computed(() => route.path === "/");
 </script>
 
 <template>
   <div class="relative" :class="bare ? 'min-h-dvh' : 'flex flex-col h-dvh overflow-hidden'">
-    <AppOptionsBar v-if="!bare" @update:open="showFontSidebar = !showFontSidebar" />
+    <AppOptionsBar v-if="!bare && !isHome" @update:open="showFontSidebar = !showFontSidebar" />
     <main class="flex-1 flex flex-col min-h-0">
       <slot />
     </main>

@@ -63,6 +63,9 @@ else
 const PROFILE = "/tmp/pwa-chrome-validation-templates"
 rmSync(PROFILE, { recursive: true, force: true })
 const chrome = openChrome([
+  // A headless Chrome says it has no mouse: as on a computer, it does.
+  "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+  
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
@@ -303,21 +306,42 @@ try {
   const blank = await current()
   check(blank.items.length === 1 && blank.items[0].moment === "welcome", "«En blanco» empieza solo con la bienvenida, como antes")
 
-  // The editor's fixed bar (computer): Acapela's sections and the service's
-  // actions, always at the top, in place of Acapela's bar.
+  // The editor's fixed bar (computer): the logo to the home page, the
+  // service's name and its actions, always at the top, in place of Acapela's bar.
   await page.evaluate("localStorage.setItem('cultoId', 'antes')")
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-culto-head]')?.getBoundingClientRect().top === 0", 10000)
   const bar = () => page.evaluate(`(() => {
     const h = document.querySelector('[data-culto-head]')
     const r = h.getBoundingClientRect()
-    const links = [...h.querySelectorAll('nav a')].map(a => a.getAttribute('href'))
+    const links = [...h.querySelectorAll('a')].map(a => a.getAttribute('href'))
     const out = [...h.querySelectorAll('button, a, input')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 1 || b.left < -1) }).length
     return { top: r.top, height: r.height, links, out, fits: h.scrollWidth <= h.clientWidth + 1, start: [...h.querySelectorAll('a')].some(a => a.innerText.includes('Iniciar culto')), appBar: !!document.querySelector('header [aria-label="Navegación principal"]:not([data-culto-head] *)') }
   })()`)
   const wide = await bar()
-  check(wide.top === 0 && wide.height <= 65 && ["/cantar", "/search", "/favorites", "/culto", "/settings"].every(l => wide.links.includes(l)) && wide.start && !wide.appBar && wide.fits, `en la computadora, una barra fija arriba con las secciones de Acapela y las acciones del culto (${JSON.stringify(wide)})`)
+  check(wide.top === 0 && wide.height <= 65 && wide.links.includes("/") && !wide.links.includes("/search") && wide.start && !wide.appBar && wide.fits, `en la computadora, una barra fija arriba con el logo al inicio y las acciones del culto (${JSON.stringify(wide)})`)
   await shot(page, "5-barra-arriba")
+  // Its name: «Editar» comes with the mouse and puts the cursor in it.
+  const edit = await page.evaluate("(() => { const r = document.querySelector('[data-culto-title-edit]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()")
+  const editShown = () => page.evaluate("getComputedStyle(document.querySelector('[data-culto-title-edit]')).opacity")
+  const hiddenAtFirst = await editShown()
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: edit.x, y: edit.y })
+  await sleep(400)
+  check(hiddenAtFirst === "0" && await editShown() === "1", "al pasar el ratón por el nombre del culto aparece «Editar»")
+  await shot(page, "5-nombre-editar")
+  for (const type of ["mousePressed", "mouseReleased"])
+    await page.send("Input.dispatchMouseEvent", { type, ...edit, button: "left", clickCount: 1 })
+  await sleep(200)
+  const oldName = (await current()).title
+  await page.send("Input.insertText", { text: "Culto de aniversario" })
+  await sleep(500)
+  check((await current()).title === "Culto de aniversario", "«Editar» deja escribir el nombre nuevo encima")
+  await page.send("Input.insertText", { text: " de la iglesia, con la visita de los hermanos" })
+  await sleep(400)
+  check((await bar()).fits, "un nombre largo cabe en la barra")
+  await shot(page, "5-nombre-largo")
+  await page.evaluate(`(() => { document.activeElement.select(); document.execCommand('insertText', false, ${JSON.stringify(oldName)}); document.activeElement.blur() })()`)
+  await sleep(300)
   await page.evaluate("document.querySelector('.page-scroll').scrollTop = 600")
   await sleep(300)
   check((await bar()).top === 0, "la barra queda a la vista al bajar por la página")

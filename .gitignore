@@ -35,3 +35,6 @@ data/biblias/*.sqlite
 
 # Android app build (see capacitor.config.ts)
 .nuxt-android
+
+# Materiales de diseño y propuestas, solo en esta máquina
+.work/

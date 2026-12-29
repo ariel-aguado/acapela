@@ -38,6 +38,10 @@ function findDiagramChunks(manifest: Record<string, ManifestChunk>) {
 }
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
+// What search engines, shared links and the install dialog say of Acapela:
+// the home page's own words (pages/index.vue).
+const DESCRIPTION = "Comparte la adoración en cada pantalla: cánticos espirituales, pasajes bíblicos y diapositivas de sermones. Gratis, sin cuentas y también sin conexión.";
+
 export default defineNuxtConfig({
   compatibilityDate: "2024-11-01",
   ssr: false,
@@ -74,20 +78,20 @@ export default defineNuxtConfig({
         // open graph social image
         { property: "og:url", content: "https://acapela.app" },
         { property: "og:title", content: "Acapela" },
-        { name: "description", content: "Cantemos juntos, a capela: himnos y cánticos espirituales sin instrumentos y a una voz. Letra grande y clara, sin conexión y gratis." },
-        { property: "og:description", content: "Cantemos juntos, a capela. Himnos y cánticos espirituales, sin instrumentos y a una voz." },
+        { name: "description", content: DESCRIPTION },
+        { property: "og:description", content: DESCRIPTION },
         { property: "og:type", content: "website" },
-        { property: "og:image", content: "https://acapela.app/og-image.png?v=2" },
-        { property: "og:image:type", content: "image/png" },
+        { property: "og:image", content: "https://acapela.app/og-image.jpg?v=3" },
+        { property: "og:image:type", content: "image/jpeg" },
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
-        { property: "og:image:alt", content: "Acapela: Cantemos juntos, a capela. Un teléfono muestra un himno abierto." },
+        { property: "og:image:alt", content: "Acapela: comparte la adoración en cada pantalla. Un templo con el mismo versículo en la pantalla grande, la computadora y el teléfono." },
         { property: "og:site_name", content: "Acapela" },
         { property: "og:locale", content: "es_UY" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: "Acapela" },
-        { name: "twitter:description", content: "Cantemos juntos, a capela. Himnos y cánticos espirituales, sin instrumentos y a una voz." },
-        { name: "twitter:image", content: "https://acapela.app/og-image.png?v=2" },
+        { name: "twitter:description", content: DESCRIPTION },
+        { name: "twitter:image", content: "https://acapela.app/og-image.jpg?v=3" },
       ],
     },
     pageTransition: {
@@ -217,7 +221,7 @@ export default defineNuxtConfig({
         name: "Literata",
         provider: "google",
         global: true,
-        weights: [400, 600],
+        weights: [400, 600, 700],
         styles: ["normal", "italic"],
       },
       // Lyrics (Ajustes › Letra › Himnos).
@@ -282,7 +286,7 @@ export default defineNuxtConfig({
       id: "/",
       name: "Acapela",
       short_name: "Acapela",
-      description: "Cantemos juntos, a capela: himnos y cánticos espirituales sin instrumentos y a una voz. Letra grande y clara, sin conexión y gratis.",
+      description: DESCRIPTION,
       start_url: "/?source=pwa",
       scope: "/",
       display: "standalone",
@@ -313,7 +317,15 @@ export default defineNuxtConfig({
           purpose: "maskable",
         },
       ],
+      // Made by scripts/brand-assets.mjs, from the app itself.
       screenshots: [
+        {
+          src: "screenshots/home.png",
+          sizes: "1080x1920",
+          type: "image/png",
+          form_factor: "narrow",
+          label: "Comparte la adoración en cada pantalla",
+        },
         {
           src: "screenshots/reading.png",
           sizes: "1080x1920",
@@ -336,11 +348,18 @@ export default defineNuxtConfig({
           label: "Tamaño, interlineado y letra a tu medida",
         },
         {
-          src: "screenshots/wide.png",
+          src: "screenshots/culto.png",
           sizes: "1920x1080",
           type: "image/png",
           form_factor: "wide",
-          label: "Proyecta la letra en la pantalla",
+          label: "Prepara el culto entero, en una sola ventana",
+        },
+        {
+          src: "screenshots/vivo.png",
+          sizes: "1920x1080",
+          type: "image/png",
+          form_factor: "wide",
+          label: "Dirígelo en vivo y siempre sabes qué sigue",
         },
       ],
       // The installed app opens the home page; "Cantar" goes straight back
@@ -380,7 +399,7 @@ export default defineNuxtConfig({
       globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],
       // Install-time images (store screenshots, link preview) are not
       // needed offline.
-      globIgnores: ["**/screenshots/**", "**/og-image.png", "**/img/android-og.png"],
+      globIgnores: ["**/screenshots/**", "**/img/android-og.png"],
       // Mermaid: kept by the service worker when first used, not on install.
       manifestTransforms: [
         async entries => ({

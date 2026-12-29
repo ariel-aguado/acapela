@@ -59,14 +59,6 @@ const nextEntry = computed(() => {
 // settings); on a phone or a tablet held upright only the strip and the order
 // are on the page, and the chosen element opens on a view of its own.
 const isLarge = useMediaQuery("(min-width: 1024px)");
-// The fixed bar's links: Acapela's sections, as in its own top bar.
-const APP_SECTIONS = [
-  { to: "/cantar", label: "Cantar", icon: "i-tabler-music" },
-  { to: "/search", label: "Buscar", icon: "i-tabler-search" },
-  { to: "/favorites", label: "Favoritos", icon: "i-tabler-heart" },
-  { to: "/culto", label: "Culto", icon: "i-tabler-list-details" },
-  { to: "/settings", label: "Ajustes", icon: "i-tabler-settings" },
-];
 // «Apariencia», the panel of the layout (layouts/default.vue).
 const fontSidebarOpen = useState<boolean>("app-font-sidebar", () => false);
 
@@ -283,6 +275,11 @@ const titleModel = computed({
   get: () => current.value?.title ?? "",
   set: (title: string) => culto.patch({ title }),
 });
+const titleInput = useTemplateRef<{ inputRef: HTMLInputElement | null }>("titleInput");
+function editTitle() {
+  titleInput.value?.inputRef?.focus();
+  titleInput.value?.inputRef?.select();
+}
 // The date, with Nuxt UI's calendar (a button with the date that opens it).
 const dateOpen = ref(false);
 const calendarDate = computed({
@@ -1448,15 +1445,15 @@ const barMenu = computed(() => {
         by side; and the main action across, the largest target. Every
         action keeps its label (icons alone are guessed).
         On a computer it is the page's fixed bar, always in sight, in place
-        of Acapela's (which goes up with the page): Acapela's sections on
-        the left, so any page is one click away, then the service and its
-        actions. Moved to the body, so nothing in the page holds it. -->
+        of Acapela's (which goes up with the page): the logo, which goes to
+        the home page, then the service, with room for its whole name, and
+        its actions. Moved to the body, so nothing in the page holds it. -->
       <Teleport to="body" :disabled="!isLarge">
         <header
           class="culto-head flex flex-wrap items-center gap-x-3 gap-y-2 lg:fixed lg:inset-x-0 lg:top-0 lg:z-30 lg:h-16 lg:flex-nowrap lg:gap-2 lg:border-b lg:border-default lg:bg-default lg:px-3"
           data-culto-head
         >
-          <!-- Computer: Acapela and its sections. -->
+          <!-- Computer: Acapela, the way back to the home page. -->
           <div class="hidden shrink-0 items-center gap-1 lg:flex">
             <NuxtLink
               to="/"
@@ -1465,38 +1462,22 @@ const barMenu = computed(() => {
               title="Inicio"
             >
               <span class="brand-dot size-9" aria-hidden="true"><AppBrandMark class="size-6" /></span>
-              <span class="wordmark hidden text-[1.2rem] leading-none text-highlighted 2xl:block">Acapela</span>
+              <span class="wordmark hidden text-[1.2rem] leading-none text-highlighted xl:block">Acapela</span>
             </NuxtLink>
-            <nav aria-label="Navegación principal" data-guia="secciones">
-              <ul class="flex items-center gap-0.5 rounded-full bg-(--well-bg) p-1">
-                <li v-for="sec in APP_SECTIONS" :key="sec.to">
-                  <NuxtLink
-                    :to="sec.to"
-                    :title="sec.label"
-                    class="flex h-9 items-center gap-2 rounded-full px-2.5 text-sm font-medium transition-colors"
-                    :class="sec.to === '/culto'
-                      ? 'bg-neutral-950 text-white dark:bg-lime-300 dark:text-neutral-950'
-                      : 'text-toned hover:bg-default hover:text-highlighted'"
-                    :aria-current="sec.to === '/culto' ? 'page' : undefined"
-                  >
-                    <UIcon :name="sec.icon" class="size-4.5" />
-                    <span class="sr-only">{{ sec.label }}</span>
-                  </NuxtLink>
-                </li>
-              </ul>
-            </nav>
             <span class="mx-1.5 h-8 w-px bg-(--ui-border)" aria-hidden="true" />
           </div>
-          <div class="flex w-full min-w-0 items-center gap-1 lg:w-auto lg:min-w-40 lg:flex-1" data-guia="culto-nombre">
+          <!-- Its name: a click on it, or on «Editar», and it is typed over. -->
+          <div class="title-edit flex w-full min-w-0 items-center gap-1 lg:w-auto lg:min-w-40 lg:flex-1" data-guia="culto-nombre">
             <UInput
+              ref="titleInput"
               v-model="titleModel"
               variant="ghost"
               size="xl"
-              class="title-edit min-w-0 max-w-full"
-              trailing-icon="i-tabler-pencil"
-              :ui="{ base: 'text-xl lg:text-lg xl:text-xl font-bold text-highlighted px-2 [field-sizing:content] min-w-40 max-w-full', trailingIcon: 'title-edit__pencil' }"
+              class="min-w-0 max-w-full"
+              :ui="{ base: 'title-edit__input text-xl font-bold text-highlighted px-2.5 [field-sizing:content] min-w-24 max-w-full text-ellipsis' }"
               aria-label="Nombre del culto"
               title="Cambiar el nombre"
+              @keydown.enter="($event.target as HTMLInputElement).blur()"
             />
             <UDropdownMenu :items="switchItems">
               <UButton
@@ -1504,11 +1485,25 @@ const barMenu = computed(() => {
                 variant="ghost"
                 :size="isLarge ? 'lg' : 'xl'"
                 square
+                class="shrink-0"
                 icon="i-tabler-chevron-down"
                 aria-label="Elegir otro culto"
                 :title="sorted.length > 1 ? `${sorted.length} cultos guardados` : 'Todos los cultos'"
               />
             </UDropdownMenu>
+            <UButton
+              color="primary"
+              variant="soft"
+              :size="isLarge ? 'md' : 'xl'"
+              class="title-edit__button shrink-0"
+              :ui="{ label: 'max-xl:sr-only' }"
+              icon="i-tabler-pencil"
+              label="Editar"
+              aria-label="Editar el nombre del culto"
+              title="Cambiar el nombre"
+              data-culto-title-edit
+              @click="editTitle"
+            />
           </div>
           <!-- The church, beside the service: its theme always in sight. -->
           <CultoChurchChip
@@ -1592,7 +1587,7 @@ const barMenu = computed(() => {
               variant="outline"
               :size="isLarge ? 'lg' : 'xl'"
               class="justify-center lg:order-3"
-              :ui="{ label: 'lg:max-2xl:sr-only' }"
+              :ui="{ label: 'lg:max-[90rem]:sr-only' }"
               icon="i-tabler-message-2"
               :label="current?.messages?.length ? `Mensajes (${current.messages.length})` : 'Mensajes'"
               data-guia="culto-mensajes"
@@ -1603,7 +1598,7 @@ const barMenu = computed(() => {
               variant="outline"
               :size="isLarge ? 'lg' : 'xl'"
               class="justify-center lg:order-3"
-              :ui="{ label: 'lg:max-2xl:sr-only' }"
+              :ui="{ label: 'lg:max-[90rem]:sr-only' }"
               icon="i-tabler-users"
               label="Compartir"
               title="Compartir con la congregación: un enlace para seguir el culto en el teléfono"
@@ -2260,14 +2255,30 @@ const barMenu = computed(() => {
     opacity: 1;
   }
 }
-/* The service's name, edited in place: the pencil shows it can be. */
-.title-edit .title-edit__pencil {
-  opacity: 0;
-  transition: opacity 120ms ease;
+/* The service's name, edited in place. With a mouse, being anywhere over it
+   frames the name and brings «Editar»; on a touch screen the pencil is
+   always there. While typing, only the frame. */
+.title-edit__input {
+  transition: box-shadow 120ms ease;
 }
-.title-edit:hover .title-edit__pencil,
-.title-edit:focus-within .title-edit__pencil {
-  opacity: 0.6;
+@media (hover: hover) {
+  .title-edit__button {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .title-edit:hover .title-edit__button,
+  .title-edit__button:focus-visible {
+    opacity: 1;
+  }
+  .title-edit:hover .title-edit__input {
+    box-shadow: inset 0 0 0 1px var(--ui-border-accented);
+  }
+}
+.title-edit .title-edit__input:focus {
+  box-shadow: inset 0 0 0 2px var(--ui-primary);
+}
+.title-edit:has(.title-edit__input:focus) .title-edit__button {
+  visibility: hidden;
 }
 
 /* Just added: lit for a moment, so the eye finds it. */
