@@ -21,7 +21,7 @@ const tours = computed(() => [
   { id: "favoritos", path: "/favorites" },
   { id: "ajustes", path: "/settings" },
   // Everywhere: the service is prepared on the computer or the phone, and
-  // led from either (the home's «Para quien dirige», Ajustes).
+  // led from either (the home's «Preparar el culto», Ajustes).
   { id: "culto", path: "/culto" },
   ...(culto.current?.items.length
     ? [
@@ -70,8 +70,16 @@ const FAQ = [
     content: "Búscalo igual: si no está en el tuyo, Buscar te dice en qué otro himnario está y puedes cantarlo desde allí sin cambiar el tuyo.",
   },
   {
+    label: "¿Cómo le cambio el nombre al culto?",
+    content: "Toca el nombre, arriba en la página del culto, y escribe el nuevo: se guarda solo. En la computadora, al pasar el ratón aparece «Editar»; en el teléfono, el lápiz está siempre a la vista. La flecha de al lado abre tus otros cultos.",
+  },
+  {
+    label: "¿Cómo vuelvo al inicio?",
+    content: "Con el logo de Acapela, arriba a la izquierda, desde cualquier página. En el inicio están «Preparar el culto» y «Abrir el himnario» y, en el teléfono, el culto de hoy y los himnos que estabas cantando.",
+  },
+  {
     label: "¿Cómo agrando la letra?",
-    content: "Con «Aa», arriba a la derecha. Allí cambias el tamaño, el interlineado, el margen, la letra y el tema claro u oscuro. Lo mismo está en Ajustes, en «Apariencia».",
+    content: "Con «Aa», arriba a la derecha al cantar, buscar o preparar el culto. Allí cambias el tamaño, el interlineado, el margen, la letra y el tema claro u oscuro. Lo mismo está en Ajustes, en «Apariencia».",
   },
   {
     label: "¿Cómo proyecto un himno?",
@@ -79,13 +87,13 @@ const FAQ = [
   },
   {
     label: "¿Cómo preparo un culto?",
-    content: "En la computadora, en la sección Culto, o en el teléfono, desde «Para quien dirige» en el inicio (o en Ajustes, «Preparar y proyectar el culto»). Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón, en PDF, imágenes o escritas en Markdown. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
+    content: "En la computadora o en el teléfono, toca «Preparar el culto» en el inicio (al inicio se llega con el logo de Acapela). También está en Ajustes, en «Preparar y proyectar el culto». Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón, en PDF, imágenes o escritas en Markdown. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
   },
   {
     label: "¿Puedo dirigir el culto desde el teléfono?",
     content: `Sí, haya o no computadora en la iglesia. Prepáralo en la computadora (y pásalo al teléfono como archivo) o en el mismo teléfono: tiene lo mismo. ${ios
       ? "La consola funciona en Safari, y un televisor inteligente proyecta con acapela.app/tv."
-      : "En Android, con la app de Acapela, el televisor muestra solo lo proyectado y el teléfono sigue siendo la consola. En el iPhone, la consola funciona en Safari, y un televisor inteligente proyecta con acapela.app/tv."} En el inicio, «Para quien dirige» te lleva a todo esto.`,
+      : "En Android, con la app de Acapela, el televisor muestra solo lo proyectado y el teléfono sigue siendo la consola. En el iPhone, la consola funciona en Safari, y un televisor inteligente proyecta con acapela.app/tv."} Empieza en el inicio, con «Preparar el culto».`,
   },
   {
     label: "¿Cómo proyecto en un televisor?",
@@ -113,7 +121,7 @@ const FAQ = [
     label: "¿Cómo la instalo?",
     content: ios
       ? "En Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». Se abre como una app más y funciona sin conexión."
-      : "Depende del dispositivo. En un teléfono Android, toca «Instalar» en el aviso «Instala Acapela», o en Ajustes, «Instalar en este dispositivo». Si vas a proyectar en el televisor desde el teléfono, descarga la app para Android desde acapela.app/android: es gratis. En el iPhone o el iPad, en Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». En la computadora, en Ajustes, «Instalar en este dispositivo», o desde el menú del navegador, «Instalar app». Se abre como una app más y funciona sin conexión.",
+      : "Depende del dispositivo. En un teléfono Android, toca «Instalar» en el aviso «Instala Acapela», al final del inicio con «Instalar Acapela», o en Ajustes, «Instalar en este dispositivo». Si vas a proyectar en el televisor desde el teléfono, descarga la app para Android desde acapela.app/android: es gratis. En el iPhone o el iPad, en Safari, toca «Compartir» y luego «Agregar a pantalla de inicio». En la computadora, al final del inicio o en Ajustes, o desde el menú del navegador, «Instalar app». Se abre como una app más y funciona sin conexión.",
   },
   ...(ios
     ? []

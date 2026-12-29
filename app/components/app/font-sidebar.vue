@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // "Apariencia" sheet of the reading view (the Aa of reading apps): the
-// reading settings and the theme, the same controls as in Ajustes. A
-// drawer, so it can also be dragged down to close; "Listo" stays visible.
+// reading settings and the theme, the same controls as in Ajustes. From a
+// tablet up it comes from the right side, so the page stays in sight and
+// shows each change; on a phone, from the bottom, by the thumb. A drawer,
+// so it can also be dragged away to close; "Listo" stays visible.
 const open = defineModel<boolean>("open", { default: false });
+const fromSide = useMediaQuery("(min-width: 640px)");
 </script>
 
 <template>
@@ -10,8 +13,11 @@ const open = defineModel<boolean>("open", { default: false });
     v-model:open="open"
     title="Apariencia"
     description="Tamaño, interlineado, margen, letra y tema"
+    :direction="fromSide ? 'right' : 'bottom'"
+    :handle="!fromSide"
     :ui="{
-      content: 'max-w-lg mx-auto max-h-[88dvh]',
+      ...(fromSide ? { overlay: 'bg-black/20' } : {}),
+      content: fromSide ? 'w-full max-w-md' : 'max-h-[88dvh]',
       description: 'sr-only',
       body: 'overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom,0px))]',
     }"

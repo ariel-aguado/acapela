@@ -237,8 +237,14 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-nombre",
         title: "Tu culto",
-        description: "Cámbiale el nombre aquí mismo. La flecha abre tus otros cultos, crea uno nuevo, lo duplica para otro día o los muestra todos para organizarlos.",
+        description: "Toca el nombre, o el lápiz, y escribe el nuevo. La flecha abre tus otros cultos, crea uno nuevo, lo duplica para otro día o los muestra todos para organizarlos.",
         side: "bottom",
+        variants: [
+          {
+            media: KEYBOARD,
+            description: "Haz clic en el nombre, o en «Editar» al pasar el ratón, y escribe el nuevo. La flecha abre tus otros cultos, crea uno nuevo, lo duplica para otro día o los muestra todos para organizarlos. El logo, a la izquierda, te lleva al inicio.",
+          },
+        ],
       },
       {
         target: "culto-iglesia",
