@@ -222,6 +222,31 @@ const liveStrip = computed(() => {
   return flat.value.map((s, at) => ({ s, at })).filter(x => x.s.itemId === id);
 });
 
+// Its strip follows the screen on air sideways, with its neighbour in view
+// too; also when the strip appears, another element goes on air or the
+// width changes (a phone turned). At once, without a glide: moving fast or
+// on a slow device a glide falls behind, and the one on air must always show.
+const stripRef = useTemplateRef<HTMLElement>("stripRef");
+function followStrip() {
+  const box = stripRef.value;
+  const on = box?.querySelector<HTMLElement>("[data-live-strip=on]");
+  if (!box || !on)
+    return;
+  const b = box.getBoundingClientRect();
+  const r = on.getBoundingClientRect();
+  const margin = Math.max(0, Math.min(r.width * 0.75, (b.width - r.width) / 2));
+  if (r.left < b.left + margin)
+    box.scrollLeft += r.left - b.left - margin;
+  else if (r.right > b.right - margin)
+    box.scrollLeft += r.right - b.right + margin;
+}
+watch([
+  liveIndex,
+  () => live.value?.itemId,
+  () => liveStrip.value.length,
+], followStrip, { flush: "post" });
+useResizeObserver(stripRef, followStrip);
+
 /** The next screens in the order they will be shown. */
 const upcoming = computed(() => {
   const list: { s: (typeof flat.value)[number]; at: number }[] = [];
@@ -1175,8 +1200,8 @@ const remoteIcon = computed(() => remoteConnected.value ? "i-tabler-device-mobil
 // the rest is in «Opciones», in groups, the same on a phone.
 /** A smart TV following the room, on the web: the app already sends the projector to the TV. */
 const offersTv = computed(() => !quick.value && !secondScreen.native);
-/** No keyboard: its shortcuts are not offered (as .kbd-hint does). */
-const touch = useMediaQuery("(hover: none) and (pointer: coarse)");
+/** Not a computer: its shortcuts are not offered (as .kbd-hint does). */
+const touch = useMediaQuery("(hover: none) and (pointer: coarse), not all and (min-width: 64rem)");
 const optionItems = computed<DropdownMenuItem[][]>(() => {
   const project: DropdownMenuItem[] = [
     {
@@ -1778,7 +1803,7 @@ function saveAsService() {
           data-guia="vivo-insertar"
           @click="showInsert = true"
         >
-          Insertar <UKbd value="I" class="kbd-hint max-lg:hidden" />
+          Insertar <UKbd value="I" class="kbd-hint" />
         </UButton>
         <Options v-if="isLarge || !quick" size="lg" />
       </div>
@@ -1950,7 +1975,7 @@ function saveAsService() {
             >
               <!-- On a phone, the pencil alone when a notice needs the room. -->
               <span :class="{ 'max-sm:hidden': onAirMessage || frozen }">{{ airFixLabel }}</span>
-              <UKbd value="C" size="sm" class="kbd-hint max-lg:hidden" />
+              <UKbd value="C" size="sm" class="kbd-hint" />
             </UButton>
           </template>
           <!-- What is on air, by name: below the computer, over its picture. -->
@@ -2014,6 +2039,7 @@ function saveAsService() {
             moved each time such an element went on air. -->
           <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0">
             <ol
+              ref="stripRef"
               v-scroll-fade-x
               class="-mx-1 flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
               aria-label="Pantallas del elemento al aire"
@@ -2398,11 +2424,12 @@ function saveAsService() {
   background: color-mix(in oklab, var(--m-seg) 12%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--m-seg) 30%, transparent);
 }
-/* Keyboard hints, only where there is a keyboard; on touch, arrows instead. */
+/* Keyboard hints, only on a computer; on touch or in the phone's and tablet's
+   layout, arrows instead. */
 .touch-hint {
   display: none;
 }
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none) and (pointer: coarse), not all and (min-width: 64rem) {
   .kbd-hint {
     display: none !important;
   }

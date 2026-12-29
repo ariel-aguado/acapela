@@ -197,6 +197,29 @@ try {
   await page.goto(`${ORIGIN}/culto/vivo`)
   await page.waitFor("document.querySelector('#v-live')?.innerText.toUpperCase().includes('NOS ALEGRA')", 20000)
 
+  // On a phone: no key hints, and the strip follows the screen on air.
+  {
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: true })
+    await sleep(500)
+    check(await page.evaluate("[...document.querySelectorAll('kbd')].every(k => !k.offsetParent)"), "en el teléfono no se muestran los atajos de teclado")
+    const seen = []
+    const step = async (name) => {
+      await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+      await sleep(150)
+      seen.push(await page.evaluate(`(() => {
+        const box = document.querySelector('[data-guia=vivo-pantallas]').getBoundingClientRect()
+        const on = document.querySelector('[data-live-strip=on]')
+        const r = on.getBoundingClientRect()
+        return on.innerText.trim() + (r.left >= box.left - 1 && r.right <= box.right + 1 ? '' : ' fuera')
+      })()`))
+    }
+    for (let i = 0; i < 3; i++) await step("ArrowRight")
+    for (let i = 0; i < 3; i++) await step("ArrowLeft")
+    check(new Set(seen).size > 1 && seen.every(s => !s.includes("fuera")), `la fila de pantallas siempre deja ver la que está al aire (${seen.join(", ")})`)
+    await page.send("Emulation.clearDeviceMetricsOverride")
+    await sleep(500)
+  }
+
   // A reading with the editor's passage picker, at the end.
   await openInsert()
   check(await page.evaluate("!!document.querySelector('[data-insert-kind=reading]')"), "«Insertar» ofrece himno, lectura, pantalla y diapositivas")
