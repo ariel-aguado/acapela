@@ -216,6 +216,12 @@ try {
     for (let i = 0; i < 3; i++) await step("ArrowRight")
     for (let i = 0; i < 3; i++) await step("ArrowLeft")
     check(new Set(seen).size > 1 && seen.every(s => !s.includes("fuera")), `la fila de pantallas siempre deja ver la que está al aire (${seen.join(", ")})`)
+    for (const [width, height] of [[1024, 768], [1280, 800], [1920, 1080]]) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
+      await sleep(500)
+      const [preview, strip] = await page.evaluate("[document.querySelector('.live-wrap'), document.querySelector('[data-guia=vivo-pantallas] li')].map(e => Math.round(e.getBoundingClientRect().left))")
+      check(Math.abs(preview - strip) <= 1, `a ${width} px, la fila de pantallas parte de donde empieza la vista previa (${preview} y ${strip})`)
+    }
     await page.send("Emulation.clearDeviceMetricsOverride")
     await sleep(500)
   }

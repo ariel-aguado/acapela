@@ -1000,6 +1000,12 @@ async function toggleProjector() {
 
 const liveWrapRef = shallowRef<HTMLElement | null>(null);
 const { isFullscreen, toggle: toggleFullscreen, exit: exitFullscreen } = useFullscreen(liveWrapRef);
+// On a computer the preview is centred, as wide as the height allows: its
+// strip starts where it starts and ends where it ends, to read as its own.
+const { width: liveWidth } = useElementSize(liveWrapRef);
+const stripPlace = computed(() => isLarge.value && liveWidth.value
+  ? { marginInlineStart: `calc((100% - ${liveWidth.value}px) / 2)`, width: `max(${liveWidth.value}px, 18rem)` }
+  : undefined);
 
 // «Presentar aquí» on a phone or a tablet, with nothing over the screen: a
 // tap on its right half goes on, on its left half goes back; a swipe to the
@@ -2037,7 +2043,7 @@ function saveAsService() {
             red, the next one dashed, the ones shown dimmed). Also for an
             element of one screen: without the strip the preview grew and
             moved each time such an element went on air. -->
-          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0">
+          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0" :style="stripPlace">
             <ol
               ref="stripRef"
               v-scroll-fade-x
