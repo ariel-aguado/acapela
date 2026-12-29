@@ -1109,7 +1109,7 @@ const airFixLabel = computed(() => liveEntry.value?.item.kind === "reading"
   ? "Corregir cita"
   : "Editar");
 /** «EN VIVO» and how many follow it: in the header and in the bar on a phone. */
-const [DefineStatus, Status] = createReusableTemplate<{ size: "md" | "lg" }>();
+const [DefineStatus, Status] = createReusableTemplate<{ short?: boolean }>();
 /** «Opciones»: in the header and in that bar. */
 const [DefineOptions, Options] = createReusableTemplate<{ size: "md" | "lg" }>();
 
@@ -1488,15 +1488,14 @@ function saveAsService() {
 
 <template>
   <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-muted text-default">
-    <DefineStatus v-slot="{ size }">
+    <DefineStatus v-slot="{ short }">
       <UBadge
         color="error"
         variant="soft"
-        :size="size"
-        class="shrink-0 whitespace-nowrap font-bold tracking-wider"
-        :class="size === 'lg' ? 'h-9 px-3' : 'h-8 px-2'"
+        size="sm"
+        class="h-5.5 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-semibold tracking-wide"
       >
-        <span class="size-2 rounded-full bg-error animate-pulse" aria-hidden="true" />
+        <span class="size-1.5 rounded-full bg-error animate-pulse" aria-hidden="true" />
         EN VIVO
       </UBadge>
       <!-- How many follow it: a state like «EN VIVO», not a button. -->
@@ -1504,15 +1503,14 @@ function saveAsService() {
         v-if="phones"
         color="success"
         variant="soft"
-        :size="size"
-        class="shrink-0 whitespace-nowrap font-semibold tabular-nums text-highlighted"
-        :class="size === 'lg' ? 'h-9 px-3' : 'h-8 px-2'"
+        size="sm"
+        class="h-5.5 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-medium tabular-nums text-highlighted"
         role="status"
         :title="`${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto`"
         data-phones
       >
-        <span class="size-2 rounded-full bg-success animate-pulse" aria-hidden="true" />
-        <span aria-hidden="true">{{ phones }}<span :class="{ 'max-sm:hidden': size === 'md' }">{{ phones === 1 ? ' conectado' : ' conectados' }}</span></span>
+        <span class="size-1.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
+        <span aria-hidden="true">{{ phones }}<span :class="{ 'max-sm:hidden': short }">{{ phones === 1 ? ' conectado' : ' conectados' }}</span></span>
         <span class="sr-only">{{ phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
       </UBadge>
     </DefineStatus>
@@ -1544,7 +1542,7 @@ function saveAsService() {
       role="toolbar"
       aria-label="Controles del culto en vivo"
     >
-      <Status size="md" />
+      <Status :short="true" />
       <span class="flex-1" />
       <UDropdownMenu
         v-if="secondScreen.native && secondScreen.status.value.showing"
@@ -1587,27 +1585,23 @@ function saveAsService() {
     </div>
     <!-- The header in groups (NN/g: proximity and common region; visibility
       of system status next to the control it belongs to):
-      1. the state: EN VIVO and how many follow it; then the way back,
-         which on a computer goes first;
-      2. what is projected: the service's name and date (and on a phone the
-         time and the stopwatch, which on a computer have their panel);
+      1. the way back;
+      2. what is projected: the service's name and date, with its state (EN
+         VIVO and how many follow it) and, on a phone, the time and the
+         stopwatch, which on a computer have their panel;
       3. the projection: the projector or TV, with its state on the button;
       4. on a computer, what is connected: the remote and SúperBiblia;
       5. the action: «Insertar», and the rest in «Opciones».
       On a computer the groups flow in one bar; from 1440 px, always one
       line: a long name or date is cut before a button goes to another. -->
     <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 px-3 py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
-      <div class="flex w-full items-center gap-2 max-sm:gap-1.5 lg:contents">
-        <Status size="lg" />
-      </div>
-      <!-- The way back, on its own line; on a computer, the first of the bar. -->
+      <!-- The way back, on its own line but on a computer. -->
       <div class="flex w-full items-center lg:contents">
         <UButton
           v-if="quick"
           color="neutral"
           variant="ghost"
           size="lg"
-          class="lg:-order-1"
           icon="i-tabler-arrow-left"
           label="Volver"
           @click="leave"
@@ -1618,13 +1612,13 @@ function saveAsService() {
           color="neutral"
           variant="ghost"
           size="lg"
-          class="lg:-order-1"
           icon="i-tabler-arrow-left"
           label="Editar"
         />
       </div>
+      <Status v-if="isLarge" />
       <!-- What is being projected, in words: the service or the free projection. -->
-      <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
+      <div class="flex w-full min-w-0 items-start gap-2 lg:contents">
         <div class="min-w-0 flex-1 px-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
           <h1 class="text-lg font-bold truncate">
             {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
@@ -1632,6 +1626,10 @@ function saveAsService() {
           <span class="text-xs text-muted truncate">
             {{ quick ? 'Himnos sueltos, sin culto preparado' : (liveCulto ? cultoWhen(liveCulto) : 'Culto preparado') }}
           </span>
+          <!-- Its state, under its name. -->
+          <div v-if="!isLarge" class="flex items-center gap-1.5 pt-2 pb-0.5">
+            <Status />
+          </div>
         </div>
         <UButton
           v-if="quick && items.length"
