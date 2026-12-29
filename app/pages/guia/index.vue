@@ -83,7 +83,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo proyecto un himno?",
-    content: "En la computadora, abre el himno y toca «Proyectar himno», arriba a la derecha. Se abre la consola: con «Abrir proyector» abres la ventana que va a la pantalla de la iglesia (llévala a esa pantalla y ponla a pantalla completa), o con «Presentar aquí», en «Opciones», proyectas en la misma pantalla. Las flechas pasan las estrofas.",
+    content: "En la computadora, abre el himno y toca «Proyectar himno», arriba a la derecha. Se abre la consola: con «Abrir proyector» abres la ventana que va a la pantalla de la iglesia (llévala a esa pantalla y ponla a pantalla completa; el mismo botón la cierra), o con «Presentar aquí», en «Opciones», proyectas en la misma pantalla. Las flechas pasan las estrofas.",
   },
   {
     label: "¿Cómo preparo un culto?",

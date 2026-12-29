@@ -913,7 +913,7 @@ const liveState = computed<ProjectorState>(() => ({
   message: liveMessage.value,
   qr: qr.value,
 }));
-const { connected } = useProjectorSender(liveState);
+const { connected, close: closeProjector } = useProjectorSender(liveState);
 
 // In the Android app: the TV linked to the phone (Miracast, Smart View, HDMI)
 // is a second screen with its own content; the projector goes there.
@@ -942,7 +942,8 @@ const projectorStatus = computed(() => secondScreen.native
   ? (secondScreen.status.value.showing ? "Proyectando en el televisor" : "Sin televisor")
   : (connected.value ? "Proyector conectado" : "Sin proyector"));
 
-async function openProjector() {
+/** The projector's button: opens it and, once connected, closes it. */
+async function toggleProjector() {
   if (secondScreen.native) {
     if (secondScreen.status.value.showing) {
       await secondScreen.hide();
@@ -958,6 +959,10 @@ async function openProjector() {
     catch {
       toast("No se pudo abrir el proyector en el televisor.", undefined, 6000);
     }
+    return;
+  }
+  if (connected.value) {
+    closeProjector();
     return;
   }
   const win = window.open("/projector", PROJECTOR_WINDOW_NAME, "popup,width=1280,height=720");
@@ -1552,8 +1557,8 @@ function saveAsService() {
         :variant="connected ? 'soft' : 'outline'"
         :icon="projectorIcon"
         square
-        :aria-label="secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector')"
-        @click="openProjector"
+        :aria-label="secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado: cerrarlo' : 'Abrir proyector')"
+        @click="toggleProjector"
       />
       <UButton
         v-if="!quick"
@@ -1709,9 +1714,9 @@ function saveAsService() {
           :ui="{ leadingIcon: connected ? 'text-success' : '' }"
           :title="secondScreen.native
             ? (secondScreen.status.value.available ? `Proyectar en ${secondScreen.status.value.name}` : 'Conecta el teléfono a un televisor')
-            : (connected ? 'El proyector está abierto: tráelo al frente' : 'Abrir la ventana del proyector')"
+            : (connected ? 'Proyector conectado: tócalo para cerrar su ventana' : 'Abrir la ventana del proyector')"
           data-guia="vivo-proyector"
-          @click="openProjector"
+          @click="toggleProjector"
         >
           <span class="truncate">{{ secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector') }}</span>
         </UButton>

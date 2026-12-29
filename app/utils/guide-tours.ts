@@ -322,7 +322,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         variants: [
           {
             media: DESKTOP_UP,
-            description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. El botón se pone verde cuando proyecta.",
+            description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. El botón se pone verde cuando proyecta. Tócalo otra vez para cerrarla.",
           },
         ],
       },
