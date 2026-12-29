@@ -219,6 +219,17 @@ try {
     for (const [width, height] of [[1024, 768], [1280, 800], [1920, 1080]]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
       await sleep(500)
+      const foot = await page.evaluate(`(() => {
+        const next = document.querySelector('[data-guia=vivo-siguiente]'), area = next.closest('footer').getBoundingClientRect()
+        const text = next.querySelector('span'), left = e => e.getBoundingClientRect().left, back = next.previousElementSibling
+        const was = next.offsetWidth, name = next.querySelector('[title]'), old = name?.textContent
+        if (name) name.textContent = 'Fe'
+        const short = next.offsetWidth
+        if (name) name.textContent = old
+        return { was, short, edge: Math.round(area.right - next.getBoundingClientRect().right), gap: Math.round(left(next) - back.getBoundingClientRect().right), fits: text.scrollHeight <= text.clientHeight + 1, title: Math.abs(left(document.querySelector('[data-on-air-title]')) - left(document.querySelector('.live-wrap'))) <= 1 }
+      })()`)
+      check(foot.edge === 16 && foot.gap === 12 && foot.fits && foot.short < foot.was, `a ${width} px, «Siguiente» es del ancho de su contenido y «Anterior» llena el resto (${JSON.stringify(foot)})`)
+      check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
       const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
       const gaps = []
       for (const name of [null, "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft"]) {

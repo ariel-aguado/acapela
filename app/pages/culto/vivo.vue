@@ -989,6 +989,9 @@ const stripRoom = computed(() => isLarge.value && liveWidth.value
       paddingInlineEnd: `calc((100% + ${liveWidth.value}px) / 2 - 7rem)`,
     }
   : undefined);
+const titlePlace = computed(() => isLarge.value && liveWidth.value
+  ? { marginInlineStart: `calc((100% - ${liveWidth.value}px) / 2)`, width: `max(${liveWidth.value}px, 18rem)` }
+  : undefined);
 function followStrip(glide: boolean) {
   const box = stripRef.value;
   const on = box?.querySelector<HTMLElement>("[data-live-strip=on]");
@@ -1891,19 +1894,9 @@ function saveAsService() {
         <CultoPanel
           title="Al aire"
           icon="i-tabler-broadcast"
-          head-id="v-live"
           class="lg:flex-1 lg:min-h-0"
           body-class="flex flex-col gap-3 px-4 py-3 lg:flex-1 lg:min-h-0"
         >
-          <template v-if="isLarge" #meta>
-            <span class="inline-flex items-center gap-1.5">
-              <CultoMomentTile v-if="liveEntry" :item="liveEntry.item" size="sm" />
-              <span class="font-semibold text-default">{{ onAirName }}</span>
-              <template v-if="(liveEntry?.screens.length ?? 0) > 1">
-                · Pantalla {{ (live?.index ?? 0) + 1 }} de {{ liveEntry?.screens.length }}
-              </template>
-            </span>
-          </template>
           <template #actions>
             <!-- While one shows, taking it off is one click from the heading. -->
             <UButton
@@ -2002,8 +1995,14 @@ function saveAsService() {
               <UKbd value="C" size="sm" class="kbd-hint" />
             </UButton>
           </template>
-          <!-- What is on air, by name: below the computer, over its picture. -->
-          <div v-if="!isLarge && liveEntry" class="flex min-w-0 items-center gap-2 text-sm" data-on-air-title>
+          <!-- What is on air, by name, over its picture and as wide. -->
+          <div
+            v-if="liveEntry"
+            id="v-live"
+            class="flex min-w-0 shrink-0 items-center gap-2 text-sm"
+            :style="titlePlace"
+            data-on-air-title
+          >
             <CultoMomentTile :item="liveEntry.item" size="sm" />
             <span class="min-w-0 flex-1 truncate font-semibold">{{ onAirName }}</span>
             <span v-if="liveEntry.screens.length > 1" class="shrink-0 text-xs text-muted tabular-nums">
@@ -2095,90 +2094,90 @@ function saveAsService() {
           </div>
 
           <template #footer>
-            <!-- Everything as tall as «Siguiente» (its preview sets the height):
-              tiles with an icon over the label, nothing floating in the middle.
-              Moving on comes first; on a computer it is at the right of the
-              line, or over the other when they do not fit in one. -->
-            <div class="flex flex-wrap items-stretch gap-3 lg:flex-wrap-reverse">
-              <!-- Back and forward together, back on the left (where it
-                points) and narrow, «Siguiente» wide under the thumb (NN/g:
-                Fitts's law, the frequent action the biggest target). -->
-              <div class="flex min-w-0 items-stretch gap-3 max-lg:w-full lg:order-3">
-                <button
-                  type="button"
-                  class="flex min-h-20 w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20"
-                  :disabled="liveIndex <= 0"
-                  @click="prev"
-                >
-                  <span class="text-sm font-semibold">Anterior</span>
-                  <UKbd value="←" size="lg" class="kbd-hint order-first" />
-                  <UIcon name="i-tabler-arrow-left" class="touch-hint order-first size-6" aria-hidden="true" />
-                </button>
-                <!-- The primary action, with what comes next large enough to
+            <!-- Moving on comes first; what the congregation sees goes under it,
+              or at its left when both fit in one line (measured on this panel,
+              whose width can change). But on a phone, «Siguiente» is as
+              wide as what it says and «Anterior» takes the rest of the line. Tiles with an icon over the label. -->
+            <div class="@container">
+              <div class="flex flex-col gap-3 @min-[56.25rem]:flex-row">
+                <!-- Back and forward together, back on the left (where it
+                points), «Siguiente» under the thumb (NN/g: Fitts's law). -->
+                <div class="flex min-w-0 items-stretch gap-3 @min-[56.25rem]:order-2 @min-[56.25rem]:flex-1">
+                  <button
+                    type="button"
+                    class="flex min-h-20 min-w-28 flex-1 flex-col items-center justify-center gap-1.5 rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20 max-sm:min-w-0 max-sm:flex-none"
+                    :disabled="liveIndex <= 0"
+                    @click="prev"
+                  >
+                    <span class="text-sm font-semibold">Anterior</span>
+                    <UKbd value="←" size="lg" class="kbd-hint order-first" />
+                    <UIcon name="i-tabler-arrow-left" class="touch-hint order-first size-6" aria-hidden="true" />
+                  </button>
+                  <!-- The primary action, with what comes next large enough to
                   read from where the operator sits. On a phone the preview
                   goes under the label, with room between them. -->
-                <button
-                  type="button"
-                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 lg:h-32 lg:w-[28rem] lg:flex-none lg:shrink xl:h-[8.5rem] xl:w-[30rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
-                  :disabled="!upcoming.length"
-                  data-guia="vivo-siguiente"
-                  :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
-                  @click="next"
-                >
-                  <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
-                    <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
-                      <!-- One arrow: the key's, which also says how to do it. -->
-                      Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
-                      <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
-                    </span>
-                    <!-- What comes: the same tile as in the order (a hymn's
+                  <button
+                    type="button"
+                    class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary sm:max-w-[36rem] sm:flex-initial py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
+                    :disabled="!upcoming.length"
+                    data-guia="vivo-siguiente"
+                    :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
+                    @click="next"
+                  >
+                    <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
+                      <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
+                        <!-- One arrow: the key's, which also says how to do it. -->
+                        Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
+                        <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
+                      </span>
+                      <!-- What comes: the same tile as in the order (a hymn's
                       number, the reading's book, the supper's cup…), its
                       name and how many screens. -->
-                    <span v-if="nextCard" class="flex min-w-0 items-center gap-3">
-                      <CultoMomentTile :item="nextCard.item" class="shrink-0 ring-2 ring-white/80" />
-                      <span class="flex min-w-0 flex-1 flex-col">
-                        <span class="line-clamp-2 break-words text-base font-semibold leading-snug" :title="nextCard.title">{{ nextCard.title }}</span>
-                        <span class="truncate text-sm tabular-nums opacity-85" data-next-count>
-                          <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
-                          <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                      <span v-if="nextCard" class="flex min-w-0 items-center gap-3">
+                        <CultoMomentTile :item="nextCard.item" class="shrink-0 ring-2 ring-white/80" />
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="line-clamp-2 break-words text-base font-semibold leading-snug" :title="nextCard.title">{{ nextCard.title }}</span>
+                          <span class="truncate text-sm tabular-nums opacity-85" data-next-count>
+                            <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
+                            <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                          </span>
                         </span>
                       </span>
+                      <span v-else class="text-sm opacity-90">Es la última pantalla</span>
                     </span>
-                    <span v-else class="text-sm opacity-90">Es la última pantalla</span>
-                  </span>
-                  <span v-if="nextUp" class="w-48 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 xl:w-52 max-sm:w-full">
-                    <CultoScreen :screen="nextUp.s.screen" />
-                  </span>
-                </button>
-              </div>
-              <!-- What the congregation sees: one of three. -->
-              <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated lg:order-1 p-1.5 ring-1 ring-default max-lg:w-full" data-guia="vivo-congregacion">
-                <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
-                <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
-                  <button
-                    v-for="m in projectorModes"
-                    :key="m.value"
-                    type="button"
-                    role="radio"
-                    :aria-checked="projectorMode === m.value"
-                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors lg:w-24 lg:flex-none"
-                    :class="projectorMode === m.value
-                      ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
-                      : 'text-toned hover:bg-default/70'"
-                    @click="projectorMode = m.value"
-                  >
-                    <UIcon :name="m.icon" class="size-6" />
-                    {{ m.label }}
-                    <UKbd
-                      v-if="m.key"
-                      :value="m.key"
-                      size="sm"
-                      class="kbd-hint absolute end-1.5 top-1.5"
-                    />
+                    <span v-if="nextUp" class="w-48 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 xl:w-52 max-sm:w-full">
+                      <CultoScreen :screen="nextUp.s.screen" />
+                    </span>
                   </button>
                 </div>
+                <!-- What the congregation sees: one of three. -->
+                <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default lg:shrink-0 lg:self-start @min-[56.25rem]:self-stretch" data-guia="vivo-congregacion">
+                  <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
+                  <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
+                    <button
+                      v-for="m in projectorModes"
+                      :key="m.value"
+                      type="button"
+                      role="radio"
+                      :aria-checked="projectorMode === m.value"
+                      class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors lg:w-24 lg:flex-none"
+                      :class="projectorMode === m.value
+                        ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
+                        : 'text-toned hover:bg-default/70'"
+                      @click="projectorMode = m.value"
+                    >
+                      <UIcon :name="m.icon" class="size-6" />
+                      {{ m.label }}
+                      <UKbd
+                        v-if="m.key"
+                        :value="m.key"
+                        size="sm"
+                        class="kbd-hint absolute end-1.5 top-1.5"
+                      />
+                    </button>
+                  </div>
+                </div>
               </div>
-              <span class="flex-1 lg:order-2 max-lg:hidden" />
             </div>
           </template>
         </CultoPanel>
