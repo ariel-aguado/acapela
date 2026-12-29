@@ -4,7 +4,7 @@ import { cultoWhen } from "~/stores/culto";
 // Home, reached from the logo (as in Superbiblia), never from the bottom
 // menu. It says what Acapela is, for whoever arrives: one line, two buttons
 // (the service and the hymnal) and what each one does. It has its own top
-// bar instead of the app's (layouts/default.vue). On the phone, whoever
+// bar instead of the app's (layouts/default.vue), with a menu of its sections. On the phone, whoever
 // already uses it finds theirs first, under the buttons: today's program,
 // their own service and the hymns they were singing.
 const songStore = useSongStore();
@@ -41,6 +41,33 @@ function openHymnal() {
     songStore.navigateToSong(Number(songId.value) || 1);
   else
     navigateTo("/cantar");
+}
+
+// The page's sections, one word each. On a computer they are in the bar;
+// on a phone or tablet, in the menu, with the two actions as plain links.
+const SECTIONS = [
+  { id: "culto", label: "Culto" },
+  { id: "himnario", label: "Himnario" },
+  { id: "privacidad", label: "Privacidad" },
+] as const;
+const menuOpen = ref(false);
+const bar = useTemplateRef<HTMLElement>("bar");
+const menuButton = useTemplateRef<HTMLButtonElement>("menuButton");
+onClickOutside(bar, () => {
+  menuOpen.value = false;
+});
+onKeyStroke("Escape", () => {
+  if (!menuOpen.value)
+    return;
+  menuOpen.value = false;
+  menuButton.value?.focus();
+});
+function goToSection(id: string) {
+  menuOpen.value = false;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById(id)?.scrollIntoView({
+    behavior: still ? "auto" : "smooth",
+  });
 }
 
 // The browser's own install (on Android, once the floating banner, which
@@ -146,28 +173,76 @@ const HIMNARIO = [
   <div class="home h-dvh overflow-y-auto">
     <!-- ===================== Hero ===================== -->
     <header class="hero">
-      <div class="hero__bar">
-        <nav class="home__wrap flex min-h-17 items-center justify-between gap-6" aria-label="Principal">
+      <div ref="bar" class="hero__bar">
+        <div class="home__wrap hero__row">
           <HomeLogo />
-          <div class="flex items-center gap-7 font-medium">
-            <NuxtLink to="/culto" class="hero__link">
-              Culto
+          <nav class="hidden items-center gap-8 font-medium lg:flex" aria-label="Secciones" data-home-sections>
+            <a
+              v-for="item in SECTIONS"
+              :key="item.id"
+              :href="`#${item.id}`"
+              class="hero__link"
+              @click.prevent="goToSection(item.id)"
+            >{{ item.label }}</a>
+          </nav>
+          <div class="hidden items-center justify-end gap-2.5 lg:flex" data-home-actions>
+            <button type="button" class="pill pill--small pill--outline" @click="openHymnal">
+              Abrir el himnario
+            </button>
+            <NuxtLink to="/culto" class="pill pill--small pill--primary">
+              Preparar el culto
             </NuxtLink>
-            <a href="/cantar" class="hero__link" @click.prevent="openHymnal">Himnario</a>
           </div>
+          <button
+            ref="menuButton"
+            type="button"
+            class="hero__menu-button"
+            :aria-expanded="menuOpen"
+            aria-controls="home-menu"
+            :aria-label="menuOpen ? 'Cerrar el menú' : 'Abrir el menú'"
+            data-home-menu-button
+            @click="menuOpen = !menuOpen"
+          >
+            <UIcon :name="menuOpen ? 'i-tabler-x' : 'i-tabler-menu-2'" class="size-6.5" />
+          </button>
+        </div>
+        <nav
+          v-show="menuOpen"
+          id="home-menu"
+          class="hero__menu"
+          aria-label="Menú"
+        >
+          <a
+            v-for="item in SECTIONS"
+            :key="item.id"
+            :href="`#${item.id}`"
+            @click.prevent="goToSection(item.id)"
+          >{{ item.label }}</a>
+          <hr class="my-2 border-[#3a3357]">
+          <NuxtLink to="/culto" class="hero__menu-action">
+            Preparar el culto
+          </NuxtLink>
+          <button type="button" class="hero__menu-action" @click="openHymnal">
+            Abrir el himnario
+          </button>
         </nav>
       </div>
 
       <div class="home__wrap hero__inner">
         <div class="flex min-w-0 flex-col gap-6.5">
-          <h1 id="home-title" class="hero__title">
-            Comparte la adoración en cada pantalla.
-          </h1>
+          <div class="flex flex-col gap-3.5">
+            <p class="hero__eyebrow">
+              Herramienta de presentación
+            </p>
+            <h1 id="home-title" class="hero__title">
+              Comparte la adoración en cada pantalla.
+            </h1>
+          </div>
           <p class="max-w-[27em] text-xl/[1.55] text-[#f4efff]">
             Cánticos espirituales, pasajes bíblicos y diapositivas de sermones en tus pantallas.
           </p>
           <div class="flex flex-wrap gap-3">
-            <NuxtLink to="/culto" class="pill pill--white" data-home-culto>
+            <NuxtLink to="/culto" class="pill pill--primary" data-home-culto>
               Preparar el culto
             </NuxtLink>
             <button
@@ -256,7 +331,7 @@ const HIMNARIO = [
     </header>
 
     <!-- ===================== The service ===================== -->
-    <section id="funciones" class="home__dark" aria-labelledby="home-culto">
+    <section id="culto" class="home__dark" aria-labelledby="home-culto">
       <div class="home__wrap home__room">
         <div class="home__head">
           <h2 id="home-culto" class="home__title">
@@ -307,7 +382,7 @@ const HIMNARIO = [
     </section>
 
     <!-- ===================== Yours, and installed ===================== -->
-    <section class="bg-[#4b36c4] text-white" aria-labelledby="home-own">
+    <section id="privacidad" class="bg-[#4b36c4] text-white" aria-labelledby="home-own">
       <div class="home__wrap own">
         <h2 id="home-own" class="own__title">
           Sin cuentas.<br>Sin nube.<br>Sin conexión.
@@ -490,8 +565,59 @@ const HIMNARIO = [
 .hero__bar {
   border-bottom: 1px solid #2c2647;
 }
+.hero__bar {
+  position: relative;
+  z-index: 10;
+}
+.hero__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 4.25rem;
+}
 .hero__link {
   padding-block: 0.75rem;
+}
+.hero__menu-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.625rem;
+  border-radius: 999px;
+}
+.hero__menu-button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+/* Over the page, not pushing it. */
+.hero__menu {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1.5rem 1.25rem;
+  border-block: 1px solid #2c2647;
+  background: #17142b;
+  box-shadow: 0 28px 40px -20px rgb(0 0 0 / 0.7);
+}
+.hero__menu > :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  font-size: 1.1875rem;
+  font-weight: 500;
+  text-align: start;
+}
+.hero__menu > .hero__menu-action {
+  font-weight: 600;
+  color: var(--color-iris-400);
+}
+/* The primary colour, in the shade that reads on the dark. */
+.hero__eyebrow {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--color-iris-400);
 }
 .hero__link:hover {
   text-decoration: underline;
@@ -511,7 +637,7 @@ const HIMNARIO = [
   text-wrap: balance;
 }
 .hero__card {
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 3 / 2;
   overflow: hidden;
   border: 1px solid #3a3357;
   border-radius: 1rem;
@@ -526,13 +652,22 @@ const HIMNARIO = [
 }
 @media (min-width: 1024px) {
   .hero__inner {
-    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
     align-items: center;
     gap: 3.5rem;
     padding-block: clamp(3.5rem, 7vw, 6rem) clamp(4rem, 8vw, 7rem);
   }
   .hero__card {
+    aspect-ratio: 5 / 4;
     border-radius: 1.25rem;
+  }
+  .hero__row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .hero__menu-button,
+  .hero__menu {
+    display: none;
   }
 }
 
@@ -547,6 +682,19 @@ const HIMNARIO = [
   font-size: 1.0625rem;
   font-weight: 600;
   transition: background-color 0.15s;
+}
+.pill--small {
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.pill--primary {
+  background: var(--color-iris-500);
+  color: #fff;
+}
+.pill--primary:hover {
+  background: var(--color-iris-600);
 }
 .pill--white {
   background: #fff;
