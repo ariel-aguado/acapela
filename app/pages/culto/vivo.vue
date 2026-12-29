@@ -1090,28 +1090,16 @@ function restartElapsed() {
 // ------------------------------------------------------------ the bar on a phone
 
 // On a phone, once the header has scrolled away, a bar of one row stays at
-// the top with the time, the projector, the link, the way to the order and
-// «Insertar» (NN/g, sticky headers: small, opaque, no motion; always there,
+// the top with its states, the projector, the link, «Insertar» and «Opciones»
+// (NN/g, sticky headers: small, opaque, no motion; always there,
 // not hidden on scrolling down, since this is a console used live).
 const headerRef = useTemplateRef<HTMLElement>("headerRef");
 const headerVisible = useElementVisibility(headerRef);
 const showBar = computed(() => !isLarge.value && flat.value.length > 0 && !headerVisible.value);
-/** «Orden»: the page goes to the order, with the element on air in the middle. */
-function goToOrder() {
-  const id = live.value?.itemId;
-  const row = id
-    ? orderNav.value?.querySelector<HTMLElement>(`[data-order-item="${CSS.escape(id)}"]`)
-    : null;
-  (row ?? orderNav.value)?.scrollIntoView({
-    block: "center",
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "auto"
-      : "smooth",
-  });
-}
 /** «EN VIVO» and how many follow it: in the header and in the bar on a phone. */
 const [DefineStatus, Status] = createReusableTemplate<{ size: "md" | "lg" }>();
-const [DefineOptions, Options] = createReusableTemplate();
+/** «Opciones»: in the header and in that bar. */
+const [DefineOptions, Options] = createReusableTemplate<{ size: "md" | "lg" }>();
 
 // ------------------------------------------------------------ keyboard
 
@@ -1507,7 +1495,7 @@ function saveAsService() {
         <span class="sr-only">{{ phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
       </UBadge>
     </DefineStatus>
-    <DefineOptions>
+    <DefineOptions v-slot="{ size }">
       <UDropdownMenu
         :items="optionItems"
         :ui="{ itemTrailingKbds: 'kbd-hint' }"
@@ -1516,7 +1504,7 @@ function saveAsService() {
         <UButton
           color="neutral"
           variant="outline"
-          size="lg"
+          :size="size"
           icon="i-tabler-dots"
           class="shrink-0"
           aria-label="Opciones"
@@ -1528,7 +1516,7 @@ function saveAsService() {
       </UDropdownMenu>
     </DefineOptions>
     <!-- On a phone, once the header has scrolled away: one row at the top with
-      its states, the projector, the link, the order and «Insertar». -->
+      its states, the projector, the link, «Insertar» and «Opciones». -->
     <div
       v-if="showBar"
       class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default px-2 pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
@@ -1568,16 +1556,6 @@ function saveAsService() {
         @click="showShare = true"
       />
       <UButton
-        color="neutral"
-        variant="outline"
-        icon="i-tabler-list-numbers"
-        class="max-sm:size-8 max-sm:justify-center max-sm:p-0"
-        :aria-label="quick ? 'Ir a la lista de lo proyectado' : 'Ir al orden del culto'"
-        @click="goToOrder"
-      >
-        <span class="max-sm:hidden">{{ quick ? 'Lista' : 'Orden' }}</span>
-      </UButton>
-      <UButton
         v-if="quick"
         icon="i-tabler-hash"
         label="Himno"
@@ -1594,6 +1572,7 @@ function saveAsService() {
         aria-label="Insertar"
         @click="showInsert = true"
       />
+      <Options size="md" />
     </div>
     <!-- The header in groups (NN/g: proximity and common region; visibility
       of system status next to the control it belongs to):
@@ -1725,7 +1704,7 @@ function saveAsService() {
         </UButton>
         <template v-if="quick && !isLarge">
           <span class="flex-1" />
-          <Options />
+          <Options size="lg" />
         </template>
       </div>
       <!-- On a computer, who else is in the service: shown once they are. -->
@@ -1788,7 +1767,7 @@ function saveAsService() {
         >
           Insertar <UKbd value="I" class="kbd-hint max-lg:hidden" />
         </UButton>
-        <Options v-if="isLarge || !quick" />
+        <Options v-if="isLarge || !quick" size="lg" />
       </div>
     </header>
 

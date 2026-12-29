@@ -357,7 +357,12 @@ try {
     await sleep(300)
     const { text, right } = await pc2.evaluate(`(() => { const b = ${bar}; return { text: b.innerText.replace(/\\s+/g, ' '), right: Math.max(...[...b.children].map(c => c.getBoundingClientRect().right)) } })()`)
     check(text.includes("EN VIVO") && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)) && right <= width, `en el teléfono (${width}), la barra al bajar dice «EN VIVO» y cuántos siguen (llega a ${Math.round(right)})`)
+    await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
+    check(await pc2.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes('Presentar aquí'))", 5000), "y su «Opciones» abre el mismo menú")
+    await sleep(300)
     await shot(pc2, `consola-barra-${width}`)
+    await key(pc2, "Escape", "Escape", 27)
+    await pc2.waitFor("!document.querySelector('[role=menu]')", 5000)
   }
   await pc2.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await sleep(500)
