@@ -352,6 +352,8 @@ try {
     await pc2.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 2, mobile: true })
     await sleep(500)
     check(await pc2.evaluate("document.documentElement.scrollWidth") <= width, `en el teléfono (${width}), la consola no se sale de la pantalla`)
+    const sides = await pc2.evaluate("[...document.querySelectorAll('.culto-panel')].map(p => p.getBoundingClientRect()).map(r => [Math.round(r.left), Math.round(innerWidth - r.right)])")
+    check(sides.length > 1 && sides.every(([left, right]) => left === right), `las secciones dejan lo mismo a los dos lados (${JSON.stringify(sides)})`)
     // With the longest texts: many phones, over an hour.
     const head = await pc2.evaluate(`(() => {
       const time = document.querySelector('header button[aria-label^="Son las"]')

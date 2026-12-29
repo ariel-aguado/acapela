@@ -1538,7 +1538,7 @@ function saveAsService() {
       its states, the projector, «Insertar» and «Opciones». -->
     <div
       v-if="showBar"
-      class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default px-2 pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
+      class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default ps-2 pe-[max(0px,calc(0.5rem-(100vw-100%)))] pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
       role="toolbar"
       aria-label="Controles del culto en vivo"
     >
@@ -1594,7 +1594,7 @@ function saveAsService() {
       5. the action: «Insertar», and the rest in «Opciones».
       On a computer the groups flow in one bar; from 1440 px, always one
       line: a long name or date is cut before a button goes to another. -->
-    <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 px-3 py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
+    <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <!-- The way back, on its own line but on a computer. -->
       <div class="flex w-full items-center lg:contents">
         <UButton
@@ -1827,10 +1827,12 @@ function saveAsService() {
       </div>
     </div>
 
+    <!-- In a narrow window of a computer the scrollbar takes its width from the
+      right margin (100vw - 100%), so both sides look the same. -->
     <main
       v-else
       ref="vivoGrid"
-      class="flex-1 grid gap-4 p-3 min-h-0 lg:overflow-hidden"
+      class="flex-1 grid gap-4 py-3 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] min-h-0 lg:overflow-hidden"
       :style="vivoColumns"
     >
       <div class="flex flex-col gap-3 min-w-0 min-h-0">
@@ -2047,7 +2049,7 @@ function saveAsService() {
               tiles with an icon over the label, nothing floating in the middle. -->
             <div class="flex flex-wrap items-stretch gap-3">
               <!-- What the congregation sees: one of three. -->
-              <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default max-sm:w-full" data-guia="vivo-congregacion">
+              <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default max-lg:w-full" data-guia="vivo-congregacion">
                 <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
                 <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
                   <button
@@ -2056,7 +2058,7 @@ function saveAsService() {
                     type="button"
                     role="radio"
                     :aria-checked="projectorMode === m.value"
-                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors sm:w-24 sm:flex-none"
+                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors lg:w-24 lg:flex-none"
                     :class="projectorMode === m.value
                       ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
                       : 'text-toned hover:bg-default/70'"
@@ -2073,11 +2075,11 @@ function saveAsService() {
                   </button>
                 </div>
               </div>
-              <span class="flex-1 max-sm:hidden" />
+              <span class="flex-1 max-lg:hidden" />
               <!-- Back and forward together, back on the left (where it
                 points) and narrow, «Siguiente» wide under the thumb (NN/g:
                 Fitts's law, the frequent action the biggest target). -->
-              <div class="flex min-w-0 items-stretch gap-3 max-sm:w-full">
+              <div class="flex min-w-0 items-stretch gap-3 max-lg:w-full">
                 <button
                   type="button"
                   class="flex min-h-20 w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20"
@@ -2093,7 +2095,7 @@ function saveAsService() {
                   goes under the label, with room between them. -->
                 <button
                   type="button"
-                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-32 sm:w-[28rem] sm:flex-none sm:shrink xl:h-[8.5rem] xl:w-[30rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
+                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 lg:h-32 lg:w-[28rem] lg:flex-none lg:shrink xl:h-[8.5rem] xl:w-[30rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
                   :disabled="!upcoming.length"
                   data-guia="vivo-siguiente"
                   :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
