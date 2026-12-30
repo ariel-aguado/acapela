@@ -34,9 +34,11 @@ const phonesLink = computed(() => props.code
   <UModal
     v-model:open="open"
     title="Proyectar en un televisor"
-    description="Un televisor inteligente con navegador hace de proyector; este dispositivo sigue siendo la consola."
   >
     <template #body>
+      <AppDialogAbout>
+        Un televisor inteligente con navegador hace de proyector; este dispositivo sigue siendo la consola.
+      </AppDialogAbout>
       <div class="flex flex-col gap-5" data-tv-dialog>
         <ol class="flex flex-col gap-4">
           <li class="flex gap-3">

@@ -504,8 +504,8 @@ export const useCultoStore = defineStore("culto", () => {
     });
   }
 
-  function removeItem(itemId: string) {
-    const culto = current.value;
+  function removeItem(itemId: string, cultoId?: string) {
+    const culto = target(cultoId);
     if (culto) {
       save({
         ...culto,

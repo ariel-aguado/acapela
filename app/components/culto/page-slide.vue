@@ -2,6 +2,7 @@
 import type { Screen } from "~/utils/culto/screens";
 
 import { mediaUrl } from "~/utils/culto/media";
+import { readPainter } from "~/utils/culto/read-words";
 import { renderPage } from "~/utils/culto/screens";
 
 // A designed screen (welcome, Lord's supper, a reading…) on the same fixed
@@ -33,6 +34,14 @@ const stageRef = shallowRef<HTMLElement | null>(null);
 const k = ref(0.25);
 
 const html = computed(() => renderPage(props.screen));
+
+const paintRead = readPainter();
+onMounted(() => watch([
+  () => props.screen.read ?? 0,
+  html,
+  () => props.black,
+], ([count]) => paintRead(stageRef.value?.querySelector(".page-body"), count), { flush: "post", immediate: true }));
+onBeforeUnmount(() => paintRead(null, 0));
 
 function fitTitle() {
   const range = (props.screen.layout === "title" && props.screen.variant && TITLE_PX[props.screen.variant]) || TITLE_PX[props.screen.layout];

@@ -45,10 +45,12 @@ async function copy() {
   <UModal
     v-model:open="open"
     title="Conectar con SúperBiblia"
-    description="Quien predica presenta el sermón en SúperBiblia y pasa desde allí las diapositivas de la sección «Sermón»."
     :ui="{ content: 'sm:max-w-xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        Quien predica presenta el sermón en SúperBiblia y pasa desde allí las diapositivas de la sección «Sermón».
+      </AppDialogAbout>
       <div v-if="!items.length" class="rounded-tile bg-warning/10 px-3 py-3 text-sm" data-atril-empty>
         Este culto no tiene una sección «Sermón». Agrupa en una sección «Sermón» las diapositivas de la predicación: SúperBiblia solo puede pasar esas.
       </div>

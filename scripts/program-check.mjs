@@ -151,6 +151,30 @@ async function connect(wsUrl) {
   return { send, evaluate, waitFor, goto, close: () => ws.close() }
 }
 
+// «Poner en cero», beside the times: its room, its shape and whether 1:02:03 still fits.
+const resetOf = p => p.evaluate(`(() => {
+  const b = document.querySelector('[data-reset-time]'), r = b.getBoundingClientRect(), w = b.parentElement.getBoundingClientRect(), times = document.querySelector('[data-times]'), timer = times.querySelector('[role=timer]')
+  const was = timer.firstChild.data
+  timer.firstChild.data = '1:02:03'
+  const cell = timer.parentElement.getBoundingClientRect(), t = timer.getBoundingClientRect()
+  const range = document.createRange(); range.selectNodeContents(timer)
+  const fits = range.getBoundingClientRect().right <= cell.right && t.left >= cell.left && [...times.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline')
+  timer.firstChild.data = was
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, seen: getComputedStyle(b).pointerEvents !== 'none', room: Math.round(w.width), round: Math.abs(r.width - r.height) < 0.5 && r.height < times.closest('section').getBoundingClientRect().height - 4, fits, times: Math.round(times.firstElementChild.getBoundingClientRect().width), timer: was }
+})()`)
+// Headless Chrome moves its transitions only when it draws.
+async function settle(p) {
+  for (let n = 0; n < 10; n++) {
+    await p.send("Page.captureScreenshot", { format: "jpeg", quality: 10 })
+    await sleep(50)
+  }
+}
+// These are on the phone: a finger, not a mouse.
+async function clickAt(p, { x, y }) {
+  await p.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+  await p.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+}
+
 async function newPage(url) {
   const res = await fetch(`http://localhost:${PORT + 1}/json/new?about:blank`, { method: "PUT" })
   const target = await res.json()
@@ -215,23 +239,16 @@ try {
   check(await clickText(pc, "Compartir"), "el editor tiene «Compartir»")
   const link = await pc.waitFor(`document.querySelector('[data-program-link] input')?.value || document.querySelector('input[data-program-link]')?.value`, 30000)
   check(/\/programa\?sala=[A-Z2-9]{6}#v1\./.test(link), `el enlace lleva el programa en el «#» (${Math.round(link.length / 1024)} KB)`)
-  check(await pc.evaluate(`document.querySelector('[role=dialog]').innerText.includes('1 lectura con su texto')`), "dice qué va: la lectura con su texto")
+  const row = await pc.evaluate(`(() => {
+    const d = document.querySelector('[role=dialog]'), parts = [...d.querySelectorAll('[data-link-share] input, [data-link-share] button, [data-link-share] a')], mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 }
+    return { parts: parts.length, line: parts.every(e => Math.abs(mid(e) - mid(parts[0])) <= 2), icons: parts.slice(1).every(e => !e.innerText.trim() && e.ariaLabel), qr: !!d.querySelector('[data-program-qr]') }
+  })()`)
+  const about = "(() => { const d = document.querySelector('[role=dialog]'), p = document.getElementById(d.getAttribute('aria-describedby')); return !!p?.innerText.trim() && !d.querySelector('[data-slot=header] [data-slot=description]') && !!p.closest('[data-slot=body]') })()"
+  check(await pc.evaluate(about), "la descripción va debajo del encabezado y sigue describiendo la ventana")
+  check(row.parts === 3 && row.line && row.icons && !row.qr, `la ventana es una sola línea: el enlace, copiar y WhatsApp, estos dos con su icono (${JSON.stringify(row)})`)
   await shot(pc, "programa-compartir")
   const wa = await pc.evaluate("document.querySelector('[role=dialog] [data-share-whatsapp]')?.getAttribute('href') ?? ''")
   check(wa.startsWith("https://wa.me/?text=") && decodeURIComponent(wa).includes(link), "«Enviar por WhatsApp» lleva el mensaje con el enlace")
-  check(await pc.evaluate("!!document.querySelector('[role=dialog] [data-share-qr-copy]')"), "el QR se puede copiar como imagen")
-  const downloads = "/tmp/pwa-chrome-validation-program-downloads"
-  rmSync(downloads, { recursive: true, force: true })
-  await pc.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads })
-  await pc.evaluate("document.querySelector('[role=dialog] [data-share-qr-download]').click()")
-  let png = null
-  for (let i = 0; i < 40 && !png; i++) {
-    await sleep(250)
-    const file = existsSync(`${downloads}/programa-del-culto-qr.png`) && readFileSync(`${downloads}/programa-del-culto-qr.png`)
-    if (file && file.length > 1000)
-      png = file
-  }
-  check(!!png && png.subarray(1, 4).toString() === "PNG", `«Descargar» guarda el QR como imagen PNG (${png?.length ?? 0} bytes)`)
 
   // The phone: another browser profile would be truer; a fresh origin
   // storage is the same here (nothing of the computer's culto is read).
@@ -259,8 +276,9 @@ try {
   await shot(phone, "programa-pantallas")
 
   await phone.goto(`${ORIGIN}/`)
-  await phone.waitFor("document.querySelector('[data-home-program]')", 15000)
-  check((await phone.evaluate("document.querySelector('[data-home-program]').innerText")).includes("Hoy en el culto"), "el inicio muestra «Hoy en el culto»")
+  await phone.waitFor("document.querySelector('[data-home-culto]')", 15000)
+  await sleep(1000)
+  check(!await phone.evaluate("/Tu culto|Próximo culto|Hoy en el culto/.test(document.querySelector('.home').innerText)"), "con un programa recibido, el inicio no muestra «Próximo culto»")
   await shot(phone, "programa-inicio")
 
   // A newer link of the same service replaces it; an older one does not.
@@ -324,9 +342,7 @@ try {
   const full = await pc2.waitFor(`document.querySelector('[data-program-link] input')?.value || document.querySelector('input[data-program-link]')?.value`, 30000)
   const code = /sala=([A-Z2-9]{6})/.exec(full)?.[1]
   check(!!code && full.includes("#v1."), `el enlace nombra la sala (${code}) y sigue llevando el programa`)
-  check(await pc2.evaluate("!!document.querySelector('[data-program-qr] svg')"), "la ventana muestra el código QR de la sala")
   await pc2.waitFor("document.querySelector('[data-relay=ok]')", 15000)
-  check(!(await pc2.evaluate("document.querySelector('[role=dialog]').innerText.includes('Sin conexión con el servidor')")), "el servidor de salas confirmó: sin aviso de falta de conexión")
   const relayBase = ORIGIN.includes("staging.acapela.app") ? "https://acapela.app/sala" : `${ORIGIN}/sala`
   check(await fetch(`${relayBase}/${code}`).then(r => r.ok), "el programa quedó en la sala: el QR funciona")
   await shot(pc2, "programa-compartir-qr")
@@ -360,6 +376,8 @@ try {
     })()`)
     check(new Set(starts).size === 1, `en «Al aire», el título, la vista previa, sus pantallas y los botones parten de la misma línea (${starts})`)
     check(await pc2.evaluate("document.querySelector('[data-guia=vivo-siguiente]').getBoundingClientRect().bottom <= document.querySelector('[data-guia=vivo-congregacion]').getBoundingClientRect().top"), "«Anterior» y «Siguiente» van antes que «En pantalla»")
+    const low = await pc2.evaluate("(() => { const n = document.querySelector('[data-guia=vivo-siguiente]'), b = document.querySelector('[data-live-prev]'); return { next: n.offsetHeight, back: b.offsetHeight, picture: !!n.lastElementChild.offsetParent, title: n.querySelector('[title]').offsetWidth > 100 } })()")
+    check(low.next <= 96 && low.next === low.back && !low.picture && low.title, `en el teléfono, «Siguiente» va sin miniatura y ocupa poco (${JSON.stringify(low)})`)
     // With the longest texts: many phones, over an hour.
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     await sleep(300)
@@ -371,12 +389,74 @@ try {
       timer.data = '1:02:03'; count.data = '· 120'
       const box = e => e.getBoundingClientRect()
       const mid = r => (r.top + r.bottom) / 2
-      const a = box(tag.parentElement), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), projector = box(document.querySelector('header [data-guia=vivo-proyector]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
-      const res = { tags: Math.round(a.right), under: a.top >= date.bottom && Math.abs(a.left - title.left) <= 1, name: (h => h.scrollWidth <= h.clientWidth)(document.querySelector('header h1')), edit: edit.right <= insert.left && projector.right <= edit.left && edit.left - projector.right <= 9 && insert.top < date.bottom && title.right <= projector.left && Math.abs(projector.top - edit.top) <= 2 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top >= box(document.querySelector('header')).bottom && b.bottom <= box(document.querySelector('.live-wrap')).top && Math.abs(b.width - box(document.querySelector('[data-air-column]')).width) <= 1 && [...time.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), tall: Math.round(b.height), right: Math.round(b.right) };
+      const a = box(tag.parentElement), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), projector = box(document.querySelector('header [data-guia=vivo-proyector]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').nextElementSibling)
+      const res = { tags: Math.round(a.right), over: a.bottom <= title.top + 2 && Math.abs(a.left - title.left) <= 1, name: (h => h.scrollWidth <= h.clientWidth)(document.querySelector('header h1')), edit: edit.right <= insert.left && projector.right <= edit.left && edit.left - projector.right <= 9 && insert.top < date.bottom && title.right <= projector.left && Math.abs(projector.top - edit.top) <= 2 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top >= box(document.querySelector('header')).bottom && b.bottom <= box(document.querySelector('.live-wrap')).top && Math.abs(b.width - box(document.querySelector('[data-air-column]')).width) <= 1 && [...time.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), tall: Math.round(b.height), right: Math.round(b.right) };
       [timer.data, count.data] = was
       return res
     })()`)
-    check(head.under && head.name && head.edit && head.time && head.tags <= width && head.right <= width, `el nombre del culto comparte la primera línea con las opciones, y «EN VIVO» va bajo la fecha; la hora en su tarjeta a todo lo ancho encima de «Al aire» (${JSON.stringify(head)})`)
+    check(head.tall <= 44 && head.over && head.name && head.edit && head.time && head.tags <= width && head.right <= width, `el nombre del culto comparte la primera línea con las opciones, y «EN VIVO» va encima del nombre; la hora en su tarjeta a todo lo ancho encima de «Al aire» (${JSON.stringify(head)})`)
+    const mids = await pc2.evaluate(`(() => {
+      const card = document.querySelector('[data-time-card]'), walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT), out = []
+      while (walker.nextNode()) { if (!walker.currentNode.data.trim()) continue; const r = document.createRange(); r.selectNodeContents(walker.currentNode); const b = r.getBoundingClientRect(); out.push((b.top + b.bottom) / 2) }
+      const b = card.querySelector('button').getBoundingClientRect()
+      return [...out, (b.top + b.bottom) / 2]
+    })()`)
+    check(mids.length === 5 && Math.max(...mids) - Math.min(...mids) <= 1, `«Ahora», «Transcurrido», sus tiempos y el botón van centrados en la misma línea (${mids})`)
+    // «Poner en cero» out of reach until the time is touched; the touch that shows it does not press it.
+    const reset = () => resetOf(pc2)
+    const hidden = await reset()
+    await pc2.evaluate("document.querySelector('[data-times]').click()")
+    await settle(pc2)
+    const seen = await reset()
+    await shot(pc2, `consola-reinicio-${width}`)
+    check(!hidden.seen && hidden.room === 0 && seen.seen && seen.round && seen.fits && seen.times < hidden.times - 30, `«Poner en cero» está escondido; al tocar el tiempo los textos se corren y sale, redondo (${JSON.stringify([hidden, seen])})`)
+    await sleep(1200)
+    await clickAt(pc2, seen)
+    await settle(pc2)
+    const after = await reset()
+    check(/^00:0[01]$/.test(after.timer) && !after.seen && after.room === 0 && after.times === hidden.times, `y al reiniciar se esconde y todo vuelve a su sitio (${JSON.stringify(after)})`)
+    // The order, in a drawer from «Al aire»; not under it any more.
+    const inPage = await pc2.evaluate("document.querySelectorAll('[data-order-item]').length")
+    await pc2.evaluate("document.querySelector('[data-order-open]').click()")
+    await pc2.waitFor("document.querySelectorAll('[role=dialog] [data-order-item]').length === 3", 5000)
+    for (let n = 0; n < 15; n++) await pc2.send("Page.captureScreenshot", { format: "jpeg", quality: 10 })
+    await sleep(300)
+    await shot(pc2, `consola-orden-${width}`)
+    const drawer = await pc2.evaluate(`(() => { const d = document.querySelector('[role=dialog]'), r = d.getBoundingClientRect(); return { top: Math.round(r.top), free: r.top / innerHeight >= 0.25, bottom: Math.abs(r.bottom - innerHeight) <= 1, end: [...document.querySelectorAll('.live-wrap')].map(e => e.closest('section')).some(e => e && [...e.querySelectorAll('button')].at(-1).innerText.includes('Terminar el culto')) && !d.innerText.includes('Terminar') } })()`)
+    check(inPage === 0 && drawer.free && drawer.bottom && drawer.end, `el orden del culto sube desde abajo con su botón, sin tapar toda la pantalla, y «Terminar el culto» cierra «Al aire» (${JSON.stringify(drawer)})`)
+    // A slide to the left takes an element out; «Deshacer» puts it back where it was.
+    const order = () => pc2.evaluate("[...document.querySelectorAll('[role=dialog] [data-order-item]')].map(e => e.dataset.orderItem).join()")
+    const slide = async (at, by) => {
+      const p = await pc2.evaluate(`(() => { const r = document.querySelectorAll('[role=dialog] [data-order-item]')[${at}].getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height / 2 } })()`)
+      const touch = (type, x) => pc2.send("Input.dispatchTouchEvent", { type, touchPoints: x === null ? [] : [{ x, y: p.y }] })
+      await touch("touchStart", p.x)
+      for (let n = 1; n <= 8; n++) await touch("touchMove", p.x - by * n / 8)
+      if (by > 150) await shot(pc2, `consola-orden-quitar-${width}`)
+      await touch("touchEnd", null)
+      await settle(pc2)
+    }
+    const full = await order()
+    await slide(0, 260)
+    check(await order() === full, "lo que está al aire no se puede quitar deslizando")
+    await slide(1, 70)
+    const half = await pc2.evaluate("document.querySelector('[role=dialog] [data-order-remove]').parentElement.offsetWidth")
+    check(await order() === full && half === 88, `deslizar un poco deja a la vista «Quitar» (${half})`)
+    await pc2.evaluate("document.querySelector('[role=dialog] [data-order-remove]').click()")
+    await sleep(300)
+    check((await order()).split(",").length === 2, "y al tocarlo se quita")
+    const undo = async () => {
+      const p = await pc2.evaluate("(() => { const r = [...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Deshacer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()")
+      await clickAt(pc2, p)
+      await settle(pc2)
+    }
+    await undo()
+    check(await order() === full && await pc2.evaluate("document.querySelector('[role=dialog]').dataset.state === 'open'"), "«Deshacer» lo devuelve a su sitio, con el orden todavía abierto")
+    await slide(1, 260)
+    check((await order()).split(",").length === 2, "deslizar del todo lo quita de una vez")
+    await undo()
+    check(await order() === full, "y también se deshace")
+    await pc2.evaluate("document.querySelector('[role=dialog] [data-order-item][aria-current=step]').click()")
+    await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
     const round = await pc2.evaluate(`[...document.querySelectorAll('header [data-guia=vivo-proyector], header [data-edit-service], header [data-guia=vivo-insertar], header [data-options-button]')].map(e => [e.offsetWidth, e.offsetHeight])`)
     check(round.length === 4 && round.every(([w, h]) => w === 36 && h === 36), `y las cuatro opciones son redondas y del mismo tamaño (${JSON.stringify(round)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
@@ -397,7 +477,7 @@ try {
       const b = ${bar}, r = b.getBoundingClientRect(), buttons = [...b.querySelectorAll('a, button')]
       return { down: Math.round(scrollY), top: Math.round(r.top), right: Math.round(Math.max(...buttons.map(e => e.getBoundingClientRect().right))), buttons: buttons.length, name: !!b.querySelector('h1').innerText, front: b.contains(document.elementFromPoint(innerWidth / 2, r.top + r.height / 2)) }
     })()`)
-    check(pinned.down > 100 && pinned.top === 0 && pinned.front && pinned.buttons === 4 && pinned.name && pinned.right <= width && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), `en el teléfono (${width}), el encabezado sigue entero arriba al bajar (${JSON.stringify(pinned)})`)
+    check(pinned.down > 50 && pinned.top === 0 && pinned.front && pinned.buttons === 4 && pinned.name && pinned.right <= width && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), `en el teléfono (${width}), el encabezado sigue entero arriba al bajar (${JSON.stringify(pinned)})`)
     await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
     check(await pc2.waitFor("['Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: presentar, el QR, el enlace, el mando y SúperBiblia")
     await sleep(300)
@@ -513,8 +593,8 @@ try {
 
   // The console shares the link too, without leaving the service.
   await pickOption(pc2, "[data-share-button]")
-  await pc2.waitFor("document.querySelector('[role=dialog] [data-share-whatsapp]') && document.querySelector('[role=dialog] [data-program-qr] svg')", 15000)
-  pass("la consola en vivo comparte el enlace: WhatsApp y el QR")
+  await pc2.waitFor("document.querySelector('[role=dialog] [data-share-whatsapp]')", 15000)
+  pass("la consola en vivo comparte el enlace")
   await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
   await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
 
@@ -525,6 +605,19 @@ try {
   check(passed.includes(`sala=${code}`) && passed.includes("#v1."), "el teléfono comparte el mismo enlace, con la sala y el programa")
   const phoneWa = await phone2.evaluate("document.querySelector('[role=dialog] [data-share-whatsapp]')?.getAttribute('href') ?? ''")
   check(decodeURIComponent(phoneWa).includes(passed), "y lo envía por WhatsApp")
+  check(await phone2.evaluate("!!document.querySelector('[role=dialog] [data-share-qr-copy]')"), "el QR se puede copiar como imagen")
+  const downloads = "/tmp/pwa-chrome-validation-program-downloads"
+  rmSync(downloads, { recursive: true, force: true })
+  await phone2.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads })
+  await phone2.evaluate("document.querySelector('[role=dialog] [data-share-qr-download]').click()")
+  let png = null
+  for (let i = 0; i < 40 && !png; i++) {
+    await sleep(250)
+    const file = existsSync(`${downloads}/programa-del-culto-qr.png`) && readFileSync(`${downloads}/programa-del-culto-qr.png`)
+    if (file && file.length > 1000)
+      png = file
+  }
+  check(!!png && png.subarray(1, 4).toString() === "PNG", `«Descargar» guarda el QR como imagen PNG (${png?.length ?? 0} bytes)`)
   await shot(phone2, "programa-compartir-telefono")
   await phone2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
   await phone2.waitFor("!document.querySelector('[role=dialog]')", 5000)
@@ -553,6 +646,7 @@ try {
   await pickOption(pc2, "[data-remote-button]")
   const remoteLink = await pc2.waitFor("document.querySelector('[data-remote-qr]')?.getAttribute('data-remote-link')", 15000)
   check(/\/mando\?sala=[A-Z2-9]{6}#k=\S{16,}/.test(remoteLink), "«Mando»: un QR con la sala y, tras el «#», la clave")
+  check(await pc2.evaluate(about), "y en «Mando en el teléfono», igual")
   await shot(pc2, "mando-emparejar")
   const remote = await isolatedPage(`${ORIGIN}/`)
   await remote.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
@@ -573,9 +667,9 @@ try {
   pass("el mando muestra el aviso sobre la pantalla")
   // From the second screen of the hymn to the third: waiting for the one it
   // was already on would pass without the tap, and fail when it is quick.
-  check((await pc2.evaluate("document.querySelector('#v-live')?.innerText")).includes("Pantalla 2 de 3"), "la consola está en la segunda pantalla del himno")
+  check((await pc2.evaluate("document.querySelector('#v-live')?.innerText")).includes("Diapositiva 2 de 3"), "la consola está en la segunda pantalla del himno")
   await remote.evaluate("document.querySelector('[data-mando-next]').click()")
-  await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Pantalla 3 de 3')", 10000)
+  await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Diapositiva 3 de 3')", 10000)
   pass("«Siguiente» en el teléfono avanza la consola")
   // A tap that does not arrive is said, and the next one that does clears it.
   check(!(await remote.evaluate("!!document.querySelector('[data-mando-lost]')")), "sin aviso mientras los toques llegan")

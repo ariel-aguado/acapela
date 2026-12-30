@@ -67,6 +67,8 @@ export function lookVars(look: Look | undefined, imageUrl: string | null): Recor
   if (look.darkText) {
     vars["--proj-fg"] = "#1b1a22";
     vars["--proj-shadow"] = "none";
+    // What is read aloud, in colour (gold on the dark ones, see main.css).
+    vars["--proj-read"] = "#a8480a";
   }
   return vars;
 }

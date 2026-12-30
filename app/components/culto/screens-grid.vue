@@ -38,9 +38,11 @@ function choose(id: string) {
     v-model:open="open"
     fullscreen
     title="Todas las pantallas"
-    :description="`${entries.length} ${entries.length === 1 ? 'elemento' : 'elementos'} · ${total} ${total === 1 ? 'pantalla' : 'pantallas'}. Elige una para editar su elemento.`"
   >
     <template #body>
+      <AppDialogAbout>
+        {{ `${entries.length} ${entries.length === 1 ? 'elemento' : 'elementos'} · ${total} ${total === 1 ? 'pantalla' : 'pantallas'}. Elige una para editar su elemento.` }}
+      </AppDialogAbout>
       <div class="flex flex-col gap-6" data-screens-grid>
         <div class="flex items-center gap-2">
           <span class="text-sm text-muted">Tamaño</span>

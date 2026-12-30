@@ -534,10 +534,11 @@ onMounted(() => {
     <!-- Reading -->
     <CultoEditorBlock v-else-if="item.kind === 'reading'" icon="i-tabler-book" title="Lectura">
       <div class="flex flex-wrap gap-3">
-        <UFormField label="Cita" class="flex-1 min-w-64" help="Escríbela o elige libro, capítulo y versículos.">
+        <UFormField label="Cita" class="flex-[999] min-w-64" help="Escríbela o elige libro, capítulo y versículos.">
           <CultoPassagePicker v-model="reference" :version-id="item.versionId" @done="emit('referenceDone')" />
         </UFormField>
-        <UFormField label="Versión" class="w-56">
+        <!-- On its own line, all of it; beside the passage, just what it needs. -->
+        <UFormField label="Versión" class="grow basis-56">
           <USelect
             :model-value="item.versionId || bible.currentId"
             :items="versionItems"
@@ -650,10 +651,12 @@ onMounted(() => {
         v-model:open="guideOpen"
         side="right"
         title="Diapositivas en Markdown"
-        description="Cómo escribir las diapositivas del sermón, paso a paso."
         :ui="{ content: 'max-w-3xl' }"
       >
         <template #body>
+          <AppDialogAbout>
+            Cómo escribir las diapositivas del sermón, paso a paso.
+          </AppDialogAbout>
           <CultoMarkdownGuide />
         </template>
       </USlideover>

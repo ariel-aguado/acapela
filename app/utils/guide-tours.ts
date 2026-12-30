@@ -291,7 +291,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-compartir",
         title: "Para la congregación",
-        description: "Un enlace y un código QR para que cada uno siga el culto en su teléfono: el programa, las lecturas y lo que se está proyectando. Envíalo por WhatsApp, cópialo, o copia o descarga el QR como imagen.",
+        description: "Un enlace para que cada uno siga el culto en su teléfono: el programa, las lecturas y lo que se está proyectando. Cópialo o envíalo por WhatsApp; el código QR lo muestras desde la consola en vivo.",
         side: "bottom",
       },
       {
@@ -341,12 +341,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-siguiente",
         title: "Siguiente",
-        description: "Pasa a la pantalla siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve a la que se acaba de ver.",
+        description: "Pasa a la diapositiva siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve a la que se acaba de ver.",
         side: "top",
         variants: [
           {
             media: KEYBOARD,
-            description: "Pasa a la pantalla siguiente y te muestra cuál es. También con → o la barra espaciadora; ← vuelve.",
+            description: "Pasa a la diapositiva siguiente y te muestra cuál es. También con → o la barra espaciadora; ← vuelve.",
           },
         ],
       },
@@ -367,6 +367,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         title: "El orden del culto",
         description: "Toca un elemento para ir a él. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
         side: "left",
+        variants: [
+          {
+            media: "(max-width: 47.99rem)",
+            description: "Este botón lo abre desde abajo. Toca un elemento para ir a él, o deslízalo hacia la izquierda para quitarlo. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
+          },
+        ],
       },
       {
         target: "vivo-insertar",
@@ -383,7 +389,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-opciones",
         title: "Más opciones",
-        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
+        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen y está activo desde que empieza el culto.",
         side: "bottom",
       },
     ],

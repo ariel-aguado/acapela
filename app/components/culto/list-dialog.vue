@@ -270,10 +270,12 @@ function menu(c: Culto) {
   <UModal
     v-model:open="open"
     title="Todos los cultos"
-    :description="`${sorted.length} ${sorted.length === 1 ? 'culto guardado' : 'cultos guardados'} en este dispositivo.`"
     :ui="{ content: 'sm:max-w-4xl', body: 'p-0 sm:p-0' }"
   >
     <template #body>
+      <AppDialogAbout class="mb-0 px-4 pt-4 sm:px-6">
+        {{ `${sorted.length} ${sorted.length === 1 ? 'culto guardado' : 'cultos guardados'} en este dispositivo.` }}
+      </AppDialogAbout>
       <div class="c-list-tools sticky top-0 z-10 flex flex-col gap-2 border-b border-default bg-default px-4 py-3 sm:px-6">
         <UInput
           v-model="query"

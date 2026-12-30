@@ -836,9 +836,11 @@ onMounted(() => useGuide().autoStart("programa"));
     <UModal
       v-model:open="showShare"
       title="Compartir el programa"
-      description="Envíalo a otra persona: lo abre en su teléfono sin escanear el código, y sigue el culto igual que tú."
     >
       <template #body>
+        <AppDialogAbout>
+          Envíalo a otra persona: lo abre en su teléfono sin escanear el código, y sigue el culto igual que tú.
+        </AppDialogAbout>
         <div v-if="!shareUrl" class="flex justify-center py-6">
           <UIcon name="i-tabler-loader-2" class="size-6 animate-spin text-primary" aria-label="Preparando el enlace" />
         </div>

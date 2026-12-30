@@ -190,10 +190,12 @@ function remove() {
   <UModal
     v-model:open="open"
     :title="isNew ? 'Mensaje nuevo' : 'Editar mensaje'"
-    description="Aparece encima de lo que se está proyectando, sin cambiar la pantalla."
     :ui="{ content: 'sm:max-w-5xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        Aparece encima de lo que se está proyectando, sin cambiar la pantalla.
+      </AppDialogAbout>
       <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div class="flex flex-col gap-3 min-w-0 lg:sticky lg:top-0 lg:self-start">
           <div class="overflow-hidden rounded-item ring-1 ring-default">

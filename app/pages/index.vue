@@ -1,24 +1,14 @@
 <script lang="ts" setup>
-import { cultoWhen } from "~/stores/culto";
-
 // Home, reached from the logo (as in Superbiblia), never from the bottom
 // menu. It says what Acapela is, for whoever arrives: one line, two buttons
 // (the service and the hymnal) and what each one does. It has its own top
 // bar instead of the app's (layouts/default.vue), with a menu of its sections. On the phone, whoever
-// already uses it finds theirs first, under the buttons: today's program,
-// their own service and the hymns they were singing.
+// already uses it finds theirs first, under the buttons: the hymns they were singing.
 const songStore = useSongStore();
 const { songs, currentSong, recentSongIds } = storeToRefs(songStore);
 const { currentId } = storeToRefs(useSongbookStore());
 const { canInstall, showBanner, install, isInstalled } = usePwaInstall();
 const platform = usePlatform();
-// A service program received from the church's group: today's, or the next one.
-const { featured: program } = storeToRefs(useProgramsStore());
-// A service prepared on this phone: it is offered here, so it is found
-// again without looking for it.
-const { current: ownCulto } = storeToRefs(useCultoStore());
-const ownCultoReady = computed(() => !!ownCulto.value?.items.length);
-
 /** The hymn they were singing (none on a first visit). */
 const lastSong = computed(() => (currentId.value && recentSongIds.value.length
   ? currentSong.value
@@ -29,7 +19,6 @@ const recents = computed(() =>
     .filter((s): s is NonNullable<typeof s> => !!s && s.songId !== lastSong.value?.songId)
     .slice(0, 6),
 );
-const hasMine = computed(() => !!program.value || ownCultoReady.value || !!lastSong.value);
 
 const { openHymnal } = useOpenHymnal();
 
@@ -108,8 +97,8 @@ const CULTO = [
     text: "¿No hay computadora? Con la app para Android, el televisor muestra la letra y tú diriges desde el móvil.",
   },
   {
-    title: "El sermón, desde el púlpito",
-    text: "Quien predica con SúperBiblia pasa sus propias diapositivas y aparecen aquí.",
+    title: "Las Escrituras que se muestran por sí mismas",
+    text: "Alguien lee «Juan, capítulo tres, versículo dieciséis», y Acapela lo proyecta en la pantalla, superponiéndolo a cualquier contenido que se esté reproduciendo en ese momento. El sistema procesa la información localmente en el propio equipo, sin necesidad de conexión a internet y sin que el audio salga de la sala.",
   },
   {
     title: "Con la imagen de tu iglesia",
@@ -247,36 +236,8 @@ const HIMNARIO = [
         </div>
 
         <!-- Phone: what is already theirs. -->
-        <section v-if="hasMine" class="flex min-w-0 flex-col gap-3 lg:hidden" aria-label="Lo tuyo">
-          <NuxtLink
-            v-if="program"
-            :to="{ path: '/programa', query: { id: program.program.id } }"
-            class="mine"
-            data-home-program
-          >
-            <span class="mine__icon"><UIcon name="i-tabler-list-details" class="size-6" /></span>
-            <span class="flex min-w-0 flex-1 flex-col">
-              <span class="text-sm font-semibold text-[#f4b740]">{{ program.today ? "Hoy en el culto" : "Próximo culto" }}</span>
-              <span class="truncate text-lg font-semibold">{{ program.program.title }}</span>
-              <span class="truncate text-sm text-[#cfc9e4] first-letter:uppercase">{{ cultoWhen(program.program) }}</span>
-            </span>
-            <UIcon name="i-tabler-chevron-right" class="size-5 shrink-0 text-[#cfc9e4]" />
-          </NuxtLink>
-
-          <div v-if="ownCultoReady && ownCulto" class="mine" data-home-own-culto>
-            <NuxtLink to="/culto" class="flex min-w-0 flex-1 flex-col" :aria-label="`Editar tu culto: ${ownCulto.title}`">
-              <span class="text-sm font-semibold text-[#b9aeff]">Tu culto</span>
-              <span class="truncate text-lg font-semibold">{{ ownCulto.title }}</span>
-              <span class="truncate text-sm text-[#cfc9e4] first-letter:uppercase">{{ cultoWhen(ownCulto) }}</span>
-            </NuxtLink>
-            <NuxtLink to="/culto/vivo" class="mine__start">
-              <UIcon name="i-tabler-player-play-filled" class="size-4.5" />
-              Iniciar
-            </NuxtLink>
-          </div>
-
+        <section v-if="lastSong" class="flex min-w-0 flex-col gap-3 lg:hidden" aria-label="Lo tuyo">
           <button
-            v-if="lastSong"
             type="button"
             class="mine"
             data-home-continue
@@ -463,17 +424,6 @@ const HIMNARIO = [
   padding-inline: 0.5rem;
   border-radius: 0.875rem;
   background: #4b36c4;
-}
-.mine__start {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2.75rem;
-  padding-inline: 1.125rem;
-  border-radius: 999px;
-  background: #fff;
-  color: #17142b;
-  font-weight: 600;
 }
 .recents {
   scrollbar-width: none;

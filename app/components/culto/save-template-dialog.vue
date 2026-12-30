@@ -42,9 +42,11 @@ function save() {
   <UModal
     v-model:open="open"
     title="Guardar como plantilla"
-    description="Para empezar con este mismo orden los cultos que vienen: aparece en «Nuevo culto»."
   >
     <template #body>
+      <AppDialogAbout>
+        Para empezar con este mismo orden los cultos que vienen: aparece en «Nuevo culto».
+      </AppDialogAbout>
       <form class="flex flex-col gap-4" data-save-template @submit.prevent="save">
         <UFormField label="Nombre de la plantilla">
           <UInput

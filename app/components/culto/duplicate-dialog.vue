@@ -112,10 +112,12 @@ function confirm() {
   <UModal
     v-model:open="open"
     title="Duplicar culto"
-    :description="source ? `«${source.title}» · ${cultoWhen(source)}` : undefined"
     :ui="{ content: 'sm:max-w-2xl' }"
   >
     <template #body>
+      <AppDialogAbout v-if="source">
+        «{{ source.title }}» · {{ cultoWhen(source) }}
+      </AppDialogAbout>
       <form class="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]" @submit.prevent="confirm">
         <div class="flex flex-col gap-2">
           <span class="text-sm font-medium">Para el día</span>

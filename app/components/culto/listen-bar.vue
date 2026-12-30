@@ -1,24 +1,33 @@
 <script setup lang="ts">
 import type { SpeechStatus } from "~/composables/use-speech";
 import type { SpokenPassage } from "~/composables/use-spoken-passages";
+import type { BibleVersionStatus } from "~~/lib/bible";
+
+import { shortVersion } from "~/utils/bible/spoken-version";
 
 // The console listening to the service, in one line of fixed height (so
 // the screen on air never moves): that it is listening and what it hears,
-// the passages it recognized, each one tap from the screen, and its
+// the passages it recognized, each one tap from the screen, the versions
+// the first one can be shown in (tapped, or said: «en la NVI»), and its
 // settings (the sound input, going on with the reader, showing by itself).
 defineProps<{
   status: SpeechStatus;
   error: string;
   heard: string;
   offers: SpokenPassage[];
+  versions: BibleVersionStatus[];
+  /** The version in use. */
+  versionId: string;
   devices: readonly { readonly id: string; readonly label: string }[];
 }>();
 const emit = defineEmits<{
   (e: "show" | "dismiss", passage: SpokenPassage): void;
+  (e: "version", passage: SpokenPassage, versionId: string): void;
   (e: "device", id: string): void;
   (e: "retry" | "stop"): void;
 }>();
 const follow = defineModel<boolean>("follow", { required: true });
+const paint = defineModel<boolean>("paint", { required: true });
 const auto = defineModel<boolean>("auto", { required: true });
 const deviceId = defineModel<string>("deviceId", { required: true });
 
@@ -62,7 +71,7 @@ const device = computed({
         </p>
         <!-- The end of it: what was just said. -->
         <p v-else class="heard text-muted" data-listen-heard>
-          <bdi>{{ heard || 'Anuncia una cita: «Juan tres, dieciséis».' }}</bdi>
+          <bdi>{{ heard || 'Anuncia una cita: «Juan tres, dieciséis», o «…en la NVI».' }}</bdi>
         </p>
       </div>
     </div>
@@ -100,6 +109,28 @@ const device = computed({
       </li>
     </ul>
 
+    <div
+      v-if="offers[0] && versions.length > 1"
+      class="flex shrink-0 gap-0.5 rounded-full bg-elevated p-0.5"
+      role="group"
+      :aria-label="`Versión de ${offers[0].label}`"
+      data-listen-versions
+    >
+      <button
+        v-for="v in versions"
+        :key="v.id"
+        type="button"
+        class="min-h-9 rounded-full px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary"
+        :class="v.id === (offers[0].versionId ?? versionId) ? 'bg-default text-primary shadow-sm' : 'text-muted hover:text-highlighted'"
+        :aria-pressed="v.id === (offers[0].versionId ?? versionId)"
+        :aria-label="v.label"
+        :title="v.isReady ? v.label : `${v.label} (se descarga la primera vez)`"
+        @click="emit('version', offers[0], v.id)"
+      >
+        {{ shortVersion(v.id) }}
+      </button>
+    </div>
+
     <div class="flex shrink-0 items-center gap-1 max-lg:ms-auto">
       <UButton
         v-if="status === 'error'"
@@ -135,11 +166,20 @@ const device = computed({
               data-listen-follow
             />
             <USwitch
+              v-model="paint"
+              label="Resaltar lo que se va leyendo"
+              description="En la pantalla, las palabras cambian de color a medida que se leen."
+              data-listen-paint
+            />
+            <USwitch
               v-model="auto"
               label="Mostrar sin confirmar"
               description="La cita que se anuncia sale sola. Puede equivocarse: pruébalo antes del culto."
               data-listen-auto
             />
+            <p class="text-sm text-muted">
+              Para corregir la cita que está al aire, di «dos versículos atrás», «el capítulo siguiente» o «corrige la cita: Hechos 2:36».
+            </p>
             <p class="text-xs text-muted">
               El sonido se reconoce en esta computadora: no se graba ni se envía a ningún sitio.
             </p>

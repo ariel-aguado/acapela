@@ -264,10 +264,12 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
   <UModal
     v-model:open="open"
     :title="dialogTitle"
-    :description="draft ? 'Las mismas herramientas que en el panel del culto. Así quedará:' : 'Un número de himno, una cita (Jn 3:16, Sal 46:1-7) o cualquier texto; o elige qué agregar.'"
     :ui="{ content: draft ? 'sm:max-w-3xl' : 'sm:max-w-2xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        {{ draft ? 'Las mismas herramientas que en el panel del culto. Así quedará:' : 'Un número de himno, una cita (Jn 3:16, Sal 46:1-7) o cualquier texto; o elige qué agregar.' }}
+      </AppDialogAbout>
       <!-- With every tool: the screens it will give, then the editor. -->
       <div
         v-if="draft && draftEntry"

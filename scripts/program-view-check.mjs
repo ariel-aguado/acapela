@@ -206,10 +206,9 @@ try {
   check(await cur() === "s3", `al salir, la página y la fila quedan en ese elemento (${await cur()})`)
 
   // The service from the phone, in plain sight on the home («Preparar
-  // el culto»), in Ajustes, and then as «Tu culto».
+  // el culto») and in Ajustes; the home does not list the services.
   await page.goto(`${ORIGIN}/`)
   await page.waitFor("document.querySelector('[data-home-culto]')", 15000)
-  check(!(await page.evaluate("!!document.querySelector('[data-home-own-culto]')")), "sin un culto en el teléfono, el inicio no muestra «Tu culto»")
   check(await page.evaluate("!!document.querySelector('[data-home-culto][href=\\'/culto\\']')"), "el inicio ofrece, a la vista, preparar el culto (fuera de Android: en el navegador)")
   await page.goto(`${ORIGIN}/settings`)
   await page.waitFor("document.querySelector('[data-settings-culto]')", 15000)
@@ -223,8 +222,9 @@ try {
   const fits = await page.evaluate("(() => { const s = document.querySelector('.page-scroll'); return s.scrollWidth <= s.clientWidth })()")
   check(fits, "el editor del culto cabe en el teléfono: sin desplazamiento lateral")
   await page.goto(`${ORIGIN}/`)
-  await page.waitFor("document.querySelector('[data-home-own-culto]')", 15000)
-  check((await page.evaluate("document.querySelector('[data-home-own-culto]').innerText")).includes("Culto del domingo"), "después, el inicio muestra «Tu culto» para editarlo o iniciarlo")
+  await page.waitFor("document.querySelector('[data-home-culto]')", 15000)
+  await sleep(1000)
+  check(!await page.evaluate("/Tu culto|Próximo culto|Hoy en el culto/.test(document.querySelector('.home').innerText)"), "con un culto en el teléfono, el inicio no muestra «Tu culto» ni «Próximo culto»")
 }
 catch (err) {
   fail(err.stack)

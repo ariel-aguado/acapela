@@ -75,7 +75,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo vuelvo al inicio?",
-    content: "Con el logo de Acapela, arriba a la izquierda, desde cualquier página. En el inicio están «Preparar el culto» y «Abrir el himnario» y, en el teléfono, el culto de hoy y los himnos que estabas cantando.",
+    content: "Con el logo de Acapela, arriba a la izquierda, desde cualquier página. En el inicio están «Preparar el culto» y «Abrir el himnario» y, en el teléfono, los himnos que estabas cantando.",
   },
   {
     label: "¿Cómo agrando la letra?",
@@ -111,11 +111,11 @@ const FAQ = [
   },
   {
     label: "¿Puede salir sola la cita que se anuncia?",
-    content: "En la computadora, con Chrome, sí. En la consola en vivo abre «Opciones» y toca «Escuchar las citas» (o la tecla E) y permite el micrófono; la primera vez se descarga el reconocimiento de voz en español, y después funciona sin conexión. Cuando alguien dice «Juan tres, dieciséis», o lee un pasaje sin anunciarlo, la cita aparece arriba con su texto: «Mostrar» (o la tecla V) la proyecta, y → vuelve a donde iba el culto. Si esa cita ya está en las diapositivas del sermón, va a esa diapositiva. Mientras se lee la cita proyectada, sus pantallas avanzan solas. En las opciones eliges la entrada de sonido (la de la consola de sonido se entiende mucho mejor que el micrófono de la computadora) y si la cita sale sin confirmar. El sonido no se graba ni sale de la computadora.",
+    content: "En la computadora, con Chrome, sí. La consola en vivo escucha desde que empieza el culto: permite el micrófono cuando el navegador lo pida. Para detenerla, la X de su barra o la tecla E, y confirma; en «Opciones», «Escuchar las citas» la vuelve a activar. La primera vez se descarga el reconocimiento de voz en español, y después funciona sin conexión. Cuando alguien dice «Juan tres, dieciséis» o «los cinco primeros versículos del capítulo tres de los Hechos», o lee un pasaje sin anunciarlo, la cita aparece arriba con su texto: «Mostrar» (o la tecla V) la proyecta, y → vuelve a donde iba el culto. Para otra versión de la Biblia, dila con la cita («Juan tres, dieciséis, en la Nueva Versión Internacional») o después («en la NVI»), o tócala junto a la cita; también cambia la lectura que ya está proyectada. Si te equivocaste de cita, corrígela de viva voz: «dos versículos atrás», «el capítulo siguiente» o «corrige la cita: Hechos dos, treinta y seis»; «Deshacer» la devuelve. Si esa cita ya está en las diapositivas del sermón, va a esa diapositiva. Mientras se lee la cita proyectada, las palabras cambian de color a medida que se leen y sus pantallas avanzan solas. En las opciones eliges la entrada de sonido (la de la consola de sonido se entiende mucho mejor que el micrófono de la computadora) y si la cita sale sin confirmar. El sonido no se graba ni sale de la computadora.",
   },
   {
     label: "¿Cómo sigue la congregación el culto en su teléfono?",
-    content: "En Culto, toca «Compartir»: te da un enlace para enviarlo al grupo de la iglesia (por WhatsApp, o copiándolo) y un código QR, que puedes copiar o descargar como imagen. En la consola en vivo también está, en «Opciones». Durante el culto, «Mostrar el código QR», ahí mismo (o la tecla Q), lo muestra sobre la pantalla. En el teléfono se ve el orden del culto, la letra de los himnos y las lecturas, y lo que se está proyectando se marca como «Ahora». Los avisos que salen sobre la pantalla (una alerta, una cuenta regresiva…) también aparecen en el teléfono mientras están proyectados. El programa queda guardado en el teléfono y aparece en el inicio como «Hoy en el culto». Desde allí, «Compartir» lo envía a otra persona, que lo abre sin escanear nada.",
+    content: "En Culto, toca «Compartir»: te da un enlace para copiarlo o enviarlo por WhatsApp al grupo de la iglesia. En la consola en vivo también está, en «Opciones». Durante el culto, «Mostrar el código QR», ahí mismo (o la tecla Q), lo muestra sobre la pantalla. En el teléfono se ve el orden del culto, la letra de los himnos y las lecturas, y lo que se está proyectando se marca como «Ahora». Los avisos que salen sobre la pantalla (una alerta, una cuenta regresiva…) también aparecen en el teléfono mientras están proyectados. El programa queda guardado en el teléfono y aparece en el inicio como «Hoy en el culto». Desde allí, «Compartir» lo envía a otra persona, que lo abre sin escanear nada.",
   },
   {
     label: "¿Cómo uso mi teléfono como mando?",
