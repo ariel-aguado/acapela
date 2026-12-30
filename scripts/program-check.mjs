@@ -215,23 +215,16 @@ try {
   check(await clickText(pc, "Compartir"), "el editor tiene «Compartir»")
   const link = await pc.waitFor(`document.querySelector('[data-program-link] input')?.value || document.querySelector('input[data-program-link]')?.value`, 30000)
   check(/\/programa\?sala=[A-Z2-9]{6}#v1\./.test(link), `el enlace lleva el programa en el «#» (${Math.round(link.length / 1024)} KB)`)
-  check(await pc.evaluate(`document.querySelector('[role=dialog]').innerText.includes('1 lectura con su texto')`), "dice qué va: la lectura con su texto")
+  const row = await pc.evaluate(`(() => {
+    const d = document.querySelector('[role=dialog]'), parts = [...d.querySelectorAll('[data-link-share] input, [data-link-share] button, [data-link-share] a')], mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 }
+    return { parts: parts.length, line: parts.every(e => Math.abs(mid(e) - mid(parts[0])) <= 2), icons: parts.slice(1).every(e => !e.innerText.trim() && e.ariaLabel), qr: !!d.querySelector('[data-program-qr]') }
+  })()`)
+  const about = "(() => { const d = document.querySelector('[role=dialog]'), p = document.getElementById(d.getAttribute('aria-describedby')); return !!p?.innerText.trim() && !d.querySelector('[data-slot=header] [data-slot=description]') && !!p.closest('[data-slot=body]') })()"
+  check(await pc.evaluate(about), "la descripción va debajo del encabezado y sigue describiendo la ventana")
+  check(row.parts === 3 && row.line && row.icons && !row.qr, `la ventana es una sola línea: el enlace, copiar y WhatsApp, estos dos con su icono (${JSON.stringify(row)})`)
   await shot(pc, "programa-compartir")
   const wa = await pc.evaluate("document.querySelector('[role=dialog] [data-share-whatsapp]')?.getAttribute('href') ?? ''")
   check(wa.startsWith("https://wa.me/?text=") && decodeURIComponent(wa).includes(link), "«Enviar por WhatsApp» lleva el mensaje con el enlace")
-  check(await pc.evaluate("!!document.querySelector('[role=dialog] [data-share-qr-copy]')"), "el QR se puede copiar como imagen")
-  const downloads = "/tmp/pwa-chrome-validation-program-downloads"
-  rmSync(downloads, { recursive: true, force: true })
-  await pc.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads })
-  await pc.evaluate("document.querySelector('[role=dialog] [data-share-qr-download]').click()")
-  let png = null
-  for (let i = 0; i < 40 && !png; i++) {
-    await sleep(250)
-    const file = existsSync(`${downloads}/programa-del-culto-qr.png`) && readFileSync(`${downloads}/programa-del-culto-qr.png`)
-    if (file && file.length > 1000)
-      png = file
-  }
-  check(!!png && png.subarray(1, 4).toString() === "PNG", `«Descargar» guarda el QR como imagen PNG (${png?.length ?? 0} bytes)`)
 
   // The phone: another browser profile would be truer; a fresh origin
   // storage is the same here (nothing of the computer's culto is read).
@@ -324,9 +317,7 @@ try {
   const full = await pc2.waitFor(`document.querySelector('[data-program-link] input')?.value || document.querySelector('input[data-program-link]')?.value`, 30000)
   const code = /sala=([A-Z2-9]{6})/.exec(full)?.[1]
   check(!!code && full.includes("#v1."), `el enlace nombra la sala (${code}) y sigue llevando el programa`)
-  check(await pc2.evaluate("!!document.querySelector('[data-program-qr] svg')"), "la ventana muestra el código QR de la sala")
   await pc2.waitFor("document.querySelector('[data-relay=ok]')", 15000)
-  check(!(await pc2.evaluate("document.querySelector('[role=dialog]').innerText.includes('Sin conexión con el servidor')")), "el servidor de salas confirmó: sin aviso de falta de conexión")
   const relayBase = ORIGIN.includes("staging.acapela.app") ? "https://acapela.app/sala" : `${ORIGIN}/sala`
   check(await fetch(`${relayBase}/${code}`).then(r => r.ok), "el programa quedó en la sala: el QR funciona")
   await shot(pc2, "programa-compartir-qr")
@@ -513,8 +504,8 @@ try {
 
   // The console shares the link too, without leaving the service.
   await pickOption(pc2, "[data-share-button]")
-  await pc2.waitFor("document.querySelector('[role=dialog] [data-share-whatsapp]') && document.querySelector('[role=dialog] [data-program-qr] svg')", 15000)
-  pass("la consola en vivo comparte el enlace: WhatsApp y el QR")
+  await pc2.waitFor("document.querySelector('[role=dialog] [data-share-whatsapp]')", 15000)
+  pass("la consola en vivo comparte el enlace")
   await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
   await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
 
@@ -525,6 +516,19 @@ try {
   check(passed.includes(`sala=${code}`) && passed.includes("#v1."), "el teléfono comparte el mismo enlace, con la sala y el programa")
   const phoneWa = await phone2.evaluate("document.querySelector('[role=dialog] [data-share-whatsapp]')?.getAttribute('href') ?? ''")
   check(decodeURIComponent(phoneWa).includes(passed), "y lo envía por WhatsApp")
+  check(await phone2.evaluate("!!document.querySelector('[role=dialog] [data-share-qr-copy]')"), "el QR se puede copiar como imagen")
+  const downloads = "/tmp/pwa-chrome-validation-program-downloads"
+  rmSync(downloads, { recursive: true, force: true })
+  await phone2.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads })
+  await phone2.evaluate("document.querySelector('[role=dialog] [data-share-qr-download]').click()")
+  let png = null
+  for (let i = 0; i < 40 && !png; i++) {
+    await sleep(250)
+    const file = existsSync(`${downloads}/programa-del-culto-qr.png`) && readFileSync(`${downloads}/programa-del-culto-qr.png`)
+    if (file && file.length > 1000)
+      png = file
+  }
+  check(!!png && png.subarray(1, 4).toString() === "PNG", `«Descargar» guarda el QR como imagen PNG (${png?.length ?? 0} bytes)`)
   await shot(phone2, "programa-compartir-telefono")
   await phone2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
   await phone2.waitFor("!document.querySelector('[role=dialog]')", 5000)
@@ -553,6 +557,7 @@ try {
   await pickOption(pc2, "[data-remote-button]")
   const remoteLink = await pc2.waitFor("document.querySelector('[data-remote-qr]')?.getAttribute('data-remote-link')", 15000)
   check(/\/mando\?sala=[A-Z2-9]{6}#k=\S{16,}/.test(remoteLink), "«Mando»: un QR con la sala y, tras el «#», la clave")
+  check(await pc2.evaluate(about), "y en «Mando en el teléfono», igual")
   await shot(pc2, "mando-emparejar")
   const remote = await isolatedPage(`${ORIGIN}/`)
   await remote.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })

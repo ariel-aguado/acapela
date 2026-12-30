@@ -2363,9 +2363,11 @@ function saveAsService() {
     <UModal
       v-model:open="messagesOpen"
       title="Mensajes"
-      description="Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla."
     >
       <template #body>
+        <AppDialogAbout>
+          Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla.
+        </AppDialogAbout>
         <div class="flex flex-col gap-1" data-messages-list>
           <p v-if="!messages.length" class="px-2 py-1.5 text-sm text-muted">
             Todavía no hay ninguno en este culto.

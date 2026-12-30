@@ -24,10 +24,12 @@ const svg = computed(() => props.url
   <UModal
     v-model:open="open"
     title="Mando en el teléfono"
-    description="Pasa las pantallas, pon negro o el logo y lee tus notas desde el teléfono de quien dirige."
     :ui="{ content: 'sm:max-w-xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        Pasa las pantallas, pon negro o el logo y lee tus notas desde el teléfono de quien dirige.
+      </AppDialogAbout>
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div
           class="remote-qr mx-auto size-48 shrink-0 overflow-hidden rounded-item bg-white p-1"

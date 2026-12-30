@@ -137,10 +137,12 @@ function apply(show: "now" | "later" | "none") {
     side="right"
     :overlay="false"
     :title="title"
-    :description="entry?.label"
     :ui="{ content: 'max-w-lg' }"
   >
     <template #body>
+      <AppDialogAbout v-if="entry">
+        {{ entry.label }}
+      </AppDialogAbout>
       <div v-if="entry && previewEntry" v-scroll-fade.parent class="flex flex-col gap-5">
         <section class="flex flex-col gap-2" aria-label="Cómo quedará">
           <h3 class="text-xs font-bold uppercase tracking-wider text-muted">

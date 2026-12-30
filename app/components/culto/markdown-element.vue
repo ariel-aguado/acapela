@@ -273,8 +273,11 @@ watch(selected, (id) => {
       </template>
     </div>
 
-    <UModal v-model:open="pictureOpen" title="Cambiar la imagen" description="Elige otra de la galería o sube una foto tuya.">
+    <UModal v-model:open="pictureOpen" title="Cambiar la imagen">
       <template #body>
+        <AppDialogAbout>
+          Elige otra de la galería o sube una foto tuya.
+        </AppDialogAbout>
         <CultoPicturePicker @pick="onPicture" />
       </template>
     </UModal>

@@ -650,10 +650,12 @@ onMounted(() => {
         v-model:open="guideOpen"
         side="right"
         title="Diapositivas en Markdown"
-        description="Cómo escribir las diapositivas del sermón, paso a paso."
         :ui="{ content: 'max-w-3xl' }"
       >
         <template #body>
+          <AppDialogAbout>
+            Cómo escribir las diapositivas del sermón, paso a paso.
+          </AppDialogAbout>
           <CultoMarkdownGuide />
         </template>
       </USlideover>

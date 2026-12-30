@@ -84,10 +84,12 @@ function remove(id: string) {
   <UModal
     v-model:open="open"
     title="Mensajes sobre la pantalla"
-    description="Alertas, avisos o felicitaciones que aparecen encima de lo que se proyecta, sin cambiar la pantalla."
     :ui="{ content: 'sm:max-w-2xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        Alertas, avisos o felicitaciones que aparecen encima de lo que se proyecta, sin cambiar la pantalla.
+      </AppDialogAbout>
       <div class="flex flex-col gap-2">
         <p v-if="!messages.length" class="rounded-item bg-elevated px-4 py-3 text-sm text-muted">
           Todavía no hay mensajes. Prepáralos aquí, o escríbelos durante el culto desde la consola en vivo (tecla M).

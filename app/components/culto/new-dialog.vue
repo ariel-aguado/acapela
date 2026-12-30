@@ -177,10 +177,12 @@ function removeOwn(t: CultoTemplate) {
   <UModal
     v-model:open="open"
     :title="chosen ? chosen.name : 'Nuevo culto'"
-    :description="chosen ? chosen.description : 'Empieza en blanco, repite el último o parte de una plantilla con las pantallas de siempre.'"
     :ui="{ content: 'sm:max-w-5xl', body: 'p-4 sm:p-6' }"
   >
     <template #body>
+      <AppDialogAbout>
+        {{ chosen ? chosen.description : 'Empieza en blanco, repite el último o parte de una plantilla con las pantallas de siempre.' }}
+      </AppDialogAbout>
       <!-- The gallery -->
       <div v-if="!chosen" class="flex flex-col gap-4" data-new-gallery>
         <div class="flex flex-wrap gap-2" role="group" aria-label="Qué plantillas mostrar">

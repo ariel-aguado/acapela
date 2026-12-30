@@ -20,6 +20,9 @@ const props = withDefaults(defineProps<{
   qrUrl?: string;
   /** File name when the QR is saved. */
   qrName?: string;
+  /** Only the link, copying it and WhatsApp, as icons on one line; without a
+   * link yet, the same line waits for it. */
+  compact?: boolean;
 }>(), {
   qr: "",
   qrUrl: "",
@@ -37,10 +40,18 @@ async function copy(text: string, done: string) {
   try {
     await navigator.clipboard.writeText(text);
     toast(done);
+    return true;
   }
   catch {
     toast("No se pudo copiar. Selecciona el enlace y cópialo a mano.");
+    return false;
   }
+}
+
+/** The link was just copied: its button says so for a moment. */
+const copied = refAutoReset(false, 2000);
+async function copyLink() {
+  copied.value = await copy(props.url, "Enlace copiado.");
 }
 
 async function share() {
@@ -65,7 +76,46 @@ async function copyQr() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3" data-link-share>
+  <div v-if="compact" class="flex items-center gap-2" data-link-share>
+    <UInput
+      :model-value="url"
+      readonly
+      size="lg"
+      class="min-w-0 flex-1"
+      icon="i-tabler-link"
+      :loading="!url"
+      placeholder="Preparando el enlace…"
+      aria-label="Enlace del programa"
+      data-program-link
+      @focus="($event.target as HTMLInputElement).select()"
+    />
+    <UButton
+      color="neutral"
+      variant="outline"
+      size="lg"
+      square
+      :icon="copied ? 'i-tabler-check' : 'i-tabler-copy'"
+      :disabled="!url"
+      aria-label="Copiar el enlace"
+      title="Copiar el enlace"
+      data-share-copy
+      @click="copyLink"
+    />
+    <UButton
+      size="lg"
+      square
+      icon="i-tabler-brand-whatsapp"
+      class="bg-[#1fa855] text-white hover:bg-[#1a9049] active:bg-[#1a9049]"
+      :disabled="!url"
+      :to="url ? whatsappUrl(message) : undefined"
+      target="_blank"
+      rel="noopener"
+      aria-label="Enviar por WhatsApp"
+      title="Enviar por WhatsApp"
+      data-share-whatsapp
+    />
+  </div>
+  <div v-else class="flex flex-col gap-3" data-link-share>
     <div class="flex items-center gap-2">
       <UInput
         :model-value="url"

@@ -1714,10 +1714,12 @@ function doneWriting() {
     <UModal
       :open="!!saveOpen"
       :title="saveOpen === 'model' ? 'Guardar como modelo' : 'Guardar como plantilla'"
-      :description="saveOpen === 'model' ? 'Esta diapositiva queda en «Nueva diapositiva», en «Mis modelos», con su diseño y su texto, para cualquier presentación.' : 'Toda la presentación, con su fondo y sus letras, queda en «Diapositivas», en «Mías», para empezar otras desde ella.'"
       @update:open="v => { if (!v) saveOpen = null }"
     >
       <template #body>
+        <AppDialogAbout>
+          {{ saveOpen === 'model' ? 'Esta diapositiva queda en «Nueva diapositiva», en «Mis modelos», con su diseño y su texto, para cualquier presentación.' : 'Toda la presentación, con su fondo y sus letras, queda en «Diapositivas», en «Mías», para empezar otras desde ella.' }}
+        </AppDialogAbout>
         <form class="flex flex-col gap-4" data-markdown-save @submit.prevent="save">
           <UFormField label="Nombre">
             <UInput
@@ -1739,8 +1741,11 @@ function doneWriting() {
         </form>
       </template>
     </UModal>
-    <UModal v-model:open="pictureOpen" title="Imagen en esta diapositiva" description="Va al final del texto de la diapositiva elegida.">
+    <UModal v-model:open="pictureOpen" title="Imagen en esta diapositiva">
       <template #body>
+        <AppDialogAbout>
+          Va al final del texto de la diapositiva elegida.
+        </AppDialogAbout>
         <CultoPicturePicker multiple @pick="onPicture" />
       </template>
     </UModal>
@@ -1748,10 +1753,12 @@ function doneWriting() {
       v-model:open="guideOpen"
       side="right"
       title="Cómo se escribe"
-      description="Las diapositivas en Markdown, paso a paso."
       :ui="{ content: 'max-w-3xl' }"
     >
       <template #body>
+        <AppDialogAbout>
+          Las diapositivas en Markdown, paso a paso.
+        </AppDialogAbout>
         <CultoMarkdownGuide />
       </template>
     </USlideover>

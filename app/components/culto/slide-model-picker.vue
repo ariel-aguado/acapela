@@ -95,10 +95,12 @@ function blank() {
   <UModal
     v-model:open="open"
     title="Nueva diapositiva"
-    description="Elige un modelo: llega con su diseño y textos de ejemplo, con las letras y el fondo de esta presentación."
     :ui="{ content: 'sm:max-w-4xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        Elige un modelo: llega con su diseño y textos de ejemplo, con las letras y el fondo de esta presentación.
+      </AppDialogAbout>
       <div class="flex flex-col gap-4" data-model-picker>
         <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Modelos">
           <button

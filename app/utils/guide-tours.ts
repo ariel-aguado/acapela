@@ -291,7 +291,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-compartir",
         title: "Para la congregación",
-        description: "Un enlace y un código QR para que cada uno siga el culto en su teléfono: el programa, las lecturas y lo que se está proyectando. Envíalo por WhatsApp, cópialo, o copia o descarga el QR como imagen.",
+        description: "Un enlace para que cada uno siga el culto en su teléfono: el programa, las lecturas y lo que se está proyectando. Cópialo o envíalo por WhatsApp; el código QR lo muestras desde la consola en vivo.",
         side: "bottom",
       },
       {

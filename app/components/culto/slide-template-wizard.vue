@@ -209,10 +209,12 @@ function useBlank() {
   <UModal
     v-model:open="open"
     :title="chosen ? chosen.label : 'Diapositivas desde una plantilla'"
-    :description="chosen ? chosen.description : 'Presentaciones ya pensadas y ajustadas: elige una, quita las diapositivas que no necesitas y rellénala.'"
     :ui="{ content: 'sm:max-w-6xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        {{ chosen ? chosen.description : 'Presentaciones ya pensadas y ajustadas: elige una, quita las diapositivas que no necesitas y rellénala.' }}
+      </AppDialogAbout>
       <!-- The gallery -->
       <div v-if="!chosen" class="flex flex-col gap-4" data-wizard-gallery>
         <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo de plantilla">

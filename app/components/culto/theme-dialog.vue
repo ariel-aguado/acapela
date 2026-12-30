@@ -113,10 +113,12 @@ const logoSample = computed<Screen>(() => ({
   <UModal
     v-model:open="open"
     title="Tema de la iglesia"
-    description="Cómo se ven en el proyector todas las pantallas de los cultos de este dispositivo."
     :ui="{ content: 'sm:max-w-4xl' }"
   >
     <template #body>
+      <AppDialogAbout>
+        Cómo se ven en el proyector todas las pantallas de los cultos de este dispositivo.
+      </AppDialogAbout>
       <div v-scroll-fade.parent class="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div class="flex flex-col gap-5">
           <UFormField label="Nombre de la iglesia" help="Abajo en las pantallas, y en la pantalla del logo.">
