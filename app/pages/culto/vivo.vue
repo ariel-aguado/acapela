@@ -2198,7 +2198,7 @@ function saveAsService() {
                 <!-- What the congregation sees: one of three, of one size and with no
                   box around them, so they weigh less than moving on. -->
                 <div class="flex min-w-0 flex-col gap-1.5 sm:shrink-0 sm:self-start @min-[56.25rem]:self-stretch" data-guia="vivo-congregacion">
-                  <span id="v-projector" class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
+                  <span id="v-projector" class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">En pantalla</span>
                   <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-2">
                     <button
                       v-for="m in projectorModes"

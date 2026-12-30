@@ -352,13 +352,13 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       },
       {
         target: "vivo-congregacion",
-        title: "Lo que ve la congregación",
-        description: "El contenido, la pantalla en negro o el logo de la iglesia, sin perder dónde ibas.",
+        title: "En pantalla",
+        description: "Lo que ve la congregación: el contenido, la pantalla en negro o el logo de la iglesia, sin perder dónde ibas.",
         side: "top",
         variants: [
           {
             media: KEYBOARD,
-            description: "El contenido, la pantalla en negro (B) o el logo de la iglesia (L), sin perder dónde ibas.",
+            description: "Lo que ve la congregación: el contenido, la pantalla en negro (B) o el logo de la iglesia (L), sin perder dónde ibas.",
           },
         ],
       },
