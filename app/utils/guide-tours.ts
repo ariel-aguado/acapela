@@ -317,12 +317,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-proyector",
         title: "Abre el proyector",
-        description: "En la app de Android, «Al televisor» lleva la proyección al televisor conectado al teléfono (Smart View o un cable HDMI) y el teléfono sigue siendo la consola; para quitarla, toca «En el televisor». El punto se pone verde cuando proyecta. «Presentar aquí» proyecta en esta misma pantalla.",
+        description: "En la app de Android, «Al televisor» lleva la proyección al televisor conectado al teléfono (Smart View o un cable HDMI) y el teléfono sigue siendo la consola; para quitarla, toca «En el televisor». El botón se pone verde cuando proyecta.",
         side: "bottom",
         variants: [
           {
             media: DESKTOP_UP,
-            description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. El punto se pone verde cuando proyecta. Con «Presentar aquí» (F) se proyecta en esta misma pantalla.",
+            description: "Abre la ventana del proyector y llévala a la pantalla de la iglesia. El botón se pone verde cuando proyecta. Tócalo otra vez para cerrarla.",
           },
         ],
       },
@@ -341,7 +341,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-siguiente",
         title: "Siguiente",
-        description: "Pasa a la pantalla siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve.",
+        description: "Pasa a la pantalla siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve a la que se acaba de ver.",
         side: "top",
         variants: [
           {
@@ -352,13 +352,13 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       },
       {
         target: "vivo-congregacion",
-        title: "Lo que ve la congregación",
-        description: "El contenido, la pantalla en negro o el logo de la iglesia, sin perder dónde ibas.",
+        title: "En pantalla",
+        description: "Lo que ve la congregación: el contenido, la pantalla en negro o el logo de la iglesia, sin perder dónde ibas.",
         side: "top",
         variants: [
           {
             media: KEYBOARD,
-            description: "El contenido, la pantalla en negro (B) o el logo de la iglesia (L), sin perder dónde ibas.",
+            description: "Lo que ve la congregación: el contenido, la pantalla en negro (B) o el logo de la iglesia (L), sin perder dónde ibas.",
           },
         ],
       },
@@ -367,18 +367,6 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         title: "El orden del culto",
         description: "Toca un elemento para ir a él. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
         side: "left",
-      },
-      {
-        target: "vivo-mensajes",
-        title: "Mensajes",
-        description: "Arriba de lo que está al aire: muestra un aviso sobre la pantalla en el momento, o prepara uno nuevo. Llega también a los teléfonos que siguen el culto y al mando.",
-        side: "bottom",
-      },
-      {
-        target: "vivo-escuchar",
-        title: "Las citas, mientras se dicen",
-        description: "Con «Escuchar» (E), Acapela reconoce la cita que se anuncia, o el pasaje que se lee, y la deja lista: «Mostrar» (V) la pone en la pantalla. Mientras se lee, sus pantallas avanzan solas. El sonido no sale de esta computadora.",
-        side: "bottom",
       },
       {
         target: "vivo-insertar",
@@ -393,39 +381,9 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         ],
       },
       {
-        target: "vivo-qr",
-        title: "El QR en la pantalla",
-        description: "Muestra el código QR sobre lo proyectado: la congregación lo escanea y sigue el culto en su teléfono. Al lado ves cuántos teléfonos lo siguen.",
-        side: "bottom",
-        variants: [
-          {
-            media: KEYBOARD,
-            description: "Muestra el código QR sobre lo proyectado (Q): la congregación lo escanea y sigue el culto en su teléfono. Al lado ves cuántos teléfonos lo siguen.",
-          },
-        ],
-      },
-      {
-        target: "vivo-tv",
-        title: "En un televisor inteligente",
-        description: "Sin cables ni la app: en el navegador del televisor, acapela.app/tv y el código de la sala. El televisor hace de proyector y este dispositivo sigue siendo la consola.",
-        side: "bottom",
-      },
-      {
-        target: "vivo-compartir",
-        title: "El enlace, sin escanear",
-        description: "En pleno culto: envía el enlace por WhatsApp, cópialo, o copia el QR como imagen, para quien no puede escanearlo.",
-        side: "bottom",
-      },
-      {
-        target: "vivo-mando",
-        title: "El teléfono como mando",
-        description: "Empareja el teléfono de quien dirige: pasa las pantallas, pone negro o el logo y lee sus notas desde el púlpito.",
-        side: "bottom",
-      },
-      {
-        target: "vivo-atajos",
-        title: "Atajos de teclado",
-        description: "Todos los atajos de la consola. Con la Guía en Ajustes repites este recorrido.",
+        target: "vivo-opciones",
+        title: "Más opciones",
+        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
         side: "bottom",
       },
     ],

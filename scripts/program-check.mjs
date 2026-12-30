@@ -16,7 +16,7 @@ import { createServer, request } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
-import { openChrome } from "./lib/check-env.mjs"
+import { openChrome, pickOption } from "./lib/check-env.mjs"
 
 const PORT = 3260
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -343,7 +343,70 @@ try {
   await pc2.goto(`${ORIGIN}/culto/vivo`)
   await pc2.waitFor(`document.querySelector('#v-live')?.innerText.toUpperCase().includes('NOS ALEGRA')`, 20000)
   await pc2.waitFor("/1 teléfono siguiendo/.test(document.querySelector('[data-phones]')?.textContent ?? '')", 15000)
+  await pc2.send("Page.bringToFront")
+  await sleep(500)
+  await shot(pc2, "consola-telefonos")
   pass("la consola cuenta «1 teléfono»")
+  // On a phone, scrolled down, the bar keeps those states and fits.
+  for (const width of [390, 360]) {
+    await pc2.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 2, mobile: true })
+    await sleep(500)
+    check(await pc2.evaluate("document.documentElement.scrollWidth") <= width, `en el teléfono (${width}), la consola no se sale de la pantalla`)
+    const sides = await pc2.evaluate("[...document.querySelectorAll('.culto-panel')].map(p => p.getBoundingClientRect()).map(r => [Math.round(r.left), Math.round(innerWidth - r.right)])")
+    check(sides.length > 1 && sides.every(([left, right]) => left === right), `las secciones dejan lo mismo a los dos lados (${JSON.stringify(sides)})`)
+    const starts = await pc2.evaluate(`(() => {
+      const panel = document.querySelector('.live-wrap').closest('.culto-panel')
+      return [panel.querySelector('header > *'), panel.querySelector('[data-on-air-title]'), panel.querySelector('.live-wrap'), panel.querySelector('ol li button'), panel.querySelector('[data-guia=vivo-congregacion]')].map(e => Math.round(e.getBoundingClientRect().left))
+    })()`)
+    check(new Set(starts).size === 1, `en «Al aire», el título, la vista previa, sus pantallas y los botones parten de la misma línea (${starts})`)
+    check(await pc2.evaluate("document.querySelector('[data-guia=vivo-siguiente]').getBoundingClientRect().bottom <= document.querySelector('[data-guia=vivo-congregacion]').getBoundingClientRect().top"), "«Anterior» y «Siguiente» van antes que «En pantalla»")
+    // With the longest texts: many phones, over an hour.
+    await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
+    await sleep(300)
+    const head = await pc2.evaluate(`(() => {
+      const time = document.querySelector('[data-time-card]')
+      const tag = document.querySelector('header [data-phones]')
+      const timer = time.querySelector('[role=timer]').firstChild, count = tag.querySelector('span[aria-hidden]').firstChild
+      const was = [timer.data, count.data]
+      timer.data = '1:02:03'; count.data = '· 120'
+      const box = e => e.getBoundingClientRect()
+      const mid = r => (r.top + r.bottom) / 2
+      const a = box(tag.parentElement), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), projector = box(document.querySelector('header [data-guia=vivo-proyector]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
+      const res = { tags: Math.round(a.right), under: a.top >= date.bottom && Math.abs(a.left - title.left) <= 1, name: (h => h.scrollWidth <= h.clientWidth)(document.querySelector('header h1')), edit: edit.right <= insert.left && projector.right <= edit.left && edit.left - projector.right <= 9 && insert.top < date.bottom && title.right <= projector.left && Math.abs(projector.top - edit.top) <= 2 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top >= box(document.querySelector('header')).bottom && b.bottom <= box(document.querySelector('.live-wrap')).top && Math.abs(b.width - box(document.querySelector('[data-air-column]')).width) <= 1 && [...time.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), tall: Math.round(b.height), right: Math.round(b.right) };
+      [timer.data, count.data] = was
+      return res
+    })()`)
+    check(head.under && head.name && head.edit && head.time && head.tags <= width && head.right <= width, `el nombre del culto comparte la primera línea con las opciones, y «EN VIVO» va bajo la fecha; la hora en su tarjeta a todo lo ancho encima de «Al aire» (${JSON.stringify(head)})`)
+    const round = await pc2.evaluate(`[...document.querySelectorAll('header [data-guia=vivo-proyector], header [data-edit-service], header [data-guia=vivo-insertar], header [data-options-button]')].map(e => [e.offsetWidth, e.offsetHeight])`)
+    check(round.length === 4 && round.every(([w, h]) => w === 36 && h === 36), `y las cuatro opciones son redondas y del mismo tamaño (${JSON.stringify(round)})`)
+    await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
+    await sleep(400)
+    await shot(pc2, `consola-aire-${width}`)
+    check(await pc2.evaluate("document.querySelector('[data-air-edit]')?.innerText.trim() === '' && document.querySelector('[data-air-edit]').ariaLabel.startsWith('Editar') && !!document.querySelector('[data-on-air-title]')"), "«Al aire»: el lápiz de «Editar» a la vista y el nombre encima de la vista previa")
+    await pickOption(pc2, "[data-messages-button]")
+    await pc2.waitFor("document.querySelector('[data-messages-list]')?.innerText.includes('Mostrar')", 5000)
+    pass("«Mensajes» se abre desde «Opciones»")
+    await sleep(300)
+    await shot(pc2, `consola-aire-mensajes-${width}`)
+    await key(pc2, "Escape", "Escape", 27)
+    await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
+    await pc2.evaluate("window.scrollTo({ top: 600, behavior: 'instant' })")
+    const bar = "document.querySelector('header:has([data-edit-service])')"
+    await sleep(300)
+    const pinned = await pc2.evaluate(`(() => {
+      const b = ${bar}, r = b.getBoundingClientRect(), buttons = [...b.querySelectorAll('a, button')]
+      return { down: Math.round(scrollY), top: Math.round(r.top), right: Math.round(Math.max(...buttons.map(e => e.getBoundingClientRect().right))), buttons: buttons.length, name: !!b.querySelector('h1').innerText, front: b.contains(document.elementFromPoint(innerWidth / 2, r.top + r.height / 2)) }
+    })()`)
+    check(pinned.down > 100 && pinned.top === 0 && pinned.front && pinned.buttons === 4 && pinned.name && pinned.right <= width && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), `en el teléfono (${width}), el encabezado sigue entero arriba al bajar (${JSON.stringify(pinned)})`)
+    await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
+    check(await pc2.waitFor("['Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: presentar, el QR, el enlace, el mando y SúperBiblia")
+    await sleep(300)
+    await shot(pc2, `consola-barra-${width}`)
+    await key(pc2, "Escape", "Escape", 27)
+    await pc2.waitFor("!document.querySelector('[role=menu]')", 5000)
+  }
+  await pc2.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(500)
   await phone2.waitFor("document.querySelector('[data-on-air]')?.getAttribute('data-program-item') === 'screen'", 10000)
   check((await phone2.evaluate("document.querySelector('[data-program-live]').innerText")).includes("En vivo"), "el teléfono marca «Ahora» la bienvenida, en vivo")
   await shot(phone2, "programa-en-vivo")
@@ -388,11 +451,11 @@ try {
   await pc2.send("Page.bringToFront")
 
   // A message over the screen reaches the phones while it is projected.
-  // «Mostrar» is in the console's «Mensajes» menu, which may be open already.
+  // «Mostrar» is in «Mensajes», from the console's «Opciones».
   const showNotice = async () => {
     const button = "[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))"
     if (!await pc2.evaluate(`!!${button}`))
-      await pc2.evaluate("document.querySelector('[data-guia=vivo-mensajes]').click()")
+      await pickOption(pc2, "[data-messages-button]")
     await pc2.waitFor(button, 5000)
     await pc2.evaluate(`${button}.click()`)
   }
@@ -414,7 +477,7 @@ try {
 
   // A smart TV as the projector, following the room.
   await pc2.send("Page.bringToFront")
-  await pc2.evaluate("document.querySelector('[data-tv-button]').click()")
+  await pickOption(pc2, "[data-tv-button]")
   const tvCode = await pc2.waitFor("document.querySelector('[data-tv-room]')?.innerText.trim()", 10000)
   check(tvCode === code, `«En un televisor» muestra el código de la sala (${tvCode})`)
   await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
@@ -449,7 +512,7 @@ try {
   pass("un cambio en la consola llega solo al teléfono")
 
   // The console shares the link too, without leaving the service.
-  await pc2.evaluate("document.querySelector('[data-share-button]').click()")
+  await pickOption(pc2, "[data-share-button]")
   await pc2.waitFor("document.querySelector('[role=dialog] [data-share-whatsapp]') && document.querySelector('[role=dialog] [data-program-qr] svg')", 15000)
   pass("la consola en vivo comparte el enlace: WhatsApp y el QR")
   await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
@@ -487,7 +550,7 @@ try {
   await key(pc2, "b")
 
   // ------------------------------------------------------------ the remote
-  await pc2.evaluate("document.querySelector('[data-remote-button]').click()")
+  await pickOption(pc2, "[data-remote-button]")
   const remoteLink = await pc2.waitFor("document.querySelector('[data-remote-qr]')?.getAttribute('data-remote-link')", 15000)
   check(/\/mando\?sala=[A-Z2-9]{6}#k=\S{16,}/.test(remoteLink), "«Mando»: un QR con la sala y, tras el «#», la clave")
   await shot(pc2, "mando-emparejar")
@@ -550,7 +613,7 @@ try {
   await remote.waitFor("document.querySelector('[data-mando-live]')?.innerText.includes('Pantalla en negro')", 10000)
   pass("«Negro» desde el teléfono, y el mando lo muestra")
   await remote.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Negro').click()")
-  await pc2.evaluate("document.querySelector('[data-remote-button]').click()")
+  await pickOption(pc2, "[data-remote-button]")
   await sleep(600)
   await pc2.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.includes('Código nuevo')).click()")
   await remote.waitFor("document.querySelector('[data-mando-unpaired]')", 10000)

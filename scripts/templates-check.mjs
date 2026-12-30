@@ -463,32 +463,39 @@ try {
 
   // «Resaltar» (H): a word touched on the screen on air is marked for all;
   // the next click of the same slide keeps it, another slide comes clean.
+  // Off for now in the console (OFFERS_HIGHLIGHT): then H does nothing.
   await key(page, "h", "KeyH", 72)
-  const at = await page.evaluate(`(() => {
-    const title = (${onAir}).querySelector('.page-title')
-    const text = [...title.childNodes].find(n => n.nodeType === 3 && n.textContent.includes('gracia'))
-    const range = document.createRange()
-    const i = text.textContent.indexOf('gracia')
-    range.setStart(text, i + 2)
-    range.setEnd(text, i + 3)
-    const r = range.getBoundingClientRect()
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-  })()`)
-  for (const type of ["mousePressed", "mouseReleased"])
-    await page.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 })
-  await sleep(500)
-  const marked = () => page.evaluate(`[...(${onAir}).querySelectorAll('mark.live-mark')].map(m => m.innerText).filter(Boolean)`)
-  const m1 = await marked()
-  check(m1.length === 1 && m1[0].toLowerCase() === "gracia", `con «Resaltar», tocar «gracia» la marca en la pantalla al aire (${m1})`)
-  await key(page, "Escape", "Escape", 27)
-  await key(page, "ArrowRight", "ArrowRight", 39)
-  await sleep(400)
-  const m2 = await marked()
-  check(m2.some(m => m.toLowerCase() === "gracia"), `el siguiente clic de la misma diapositiva la mantiene (${m2})`)
-  await key(page, "ArrowRight", "ArrowRight", 39)
-  await key(page, "ArrowRight", "ArrowRight", 39)
-  await sleep(400)
-  check((await marked()).length === 0, "la diapositiva siguiente llega sin resaltar")
+  await sleep(200)
+  if (await page.evaluate("!document.querySelector('[data-live-highlight]')")) {
+    check(await page.evaluate("!document.querySelector('[data-highlighting]')"), "«Resaltar» no se ofrece por ahora: ni el botón ni la tecla H")
+  }
+  else {
+    const at = await page.evaluate(`(() => {
+      const title = (${onAir}).querySelector('.page-title')
+      const text = [...title.childNodes].find(n => n.nodeType === 3 && n.textContent.includes('gracia'))
+      const range = document.createRange()
+      const i = text.textContent.indexOf('gracia')
+      range.setStart(text, i + 2)
+      range.setEnd(text, i + 3)
+      const r = range.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    })()`)
+    for (const type of ["mousePressed", "mouseReleased"])
+      await page.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 })
+    await sleep(500)
+    const marked = () => page.evaluate(`[...(${onAir}).querySelectorAll('mark.live-mark')].map(m => m.innerText).filter(Boolean)`)
+    const m1 = await marked()
+    check(m1.length === 1 && m1[0].toLowerCase() === "gracia", `con «Resaltar», tocar «gracia» la marca en la pantalla al aire (${m1})`)
+    await key(page, "Escape", "Escape", 27)
+    await key(page, "ArrowRight", "ArrowRight", 39)
+    await sleep(400)
+    const m2 = await marked()
+    check(m2.some(m => m.toLowerCase() === "gracia"), `el siguiente clic de la misma diapositiva la mantiene (${m2})`)
+    await key(page, "ArrowRight", "ArrowRight", 39)
+    await key(page, "ArrowRight", "ArrowRight", 39)
+    await sleep(400)
+    check((await marked()).length === 0, "la diapositiva siguiente llega sin resaltar")
+  }
 
   // Slides from a template (the wizard): the gallery, one template as Canva
   // shows it, filled; then, in the editor, its texts to change, a slide from

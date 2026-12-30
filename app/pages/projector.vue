@@ -4,7 +4,7 @@
 definePageMeta({ bare: true });
 useHead({ title: "Proyector" });
 
-const { state } = useProjectorReceiver();
+const { state, ended } = useProjectorReceiver();
 const rootRef = shallowRef<HTMLElement | null>(null);
 const { isFullscreen, toggle } = useFullscreen(rootRef);
 
@@ -45,10 +45,10 @@ onMounted(pokeHint);
         <div class="flex flex-col items-center gap-3">
           <AppBrandMark class="size-16 text-[#a9a6fa]" />
           <p class="text-xl font-semibold">
-            Esperando a la consola de Acapela…
+            {{ ended ? 'La proyección terminó' : 'Esperando a la consola de Acapela…' }}
           </p>
           <p class="text-sm opacity-80">
-            Deja esta ventana abierta y elige un himno en la consola.
+            {{ ended ? 'Ya puedes cerrar esta ventana.' : 'Deja esta ventana abierta y elige un himno en la consola.' }}
           </p>
         </div>
       </div>

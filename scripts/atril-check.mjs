@@ -19,7 +19,7 @@ import os from "node:os"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
-import { openChrome } from "./lib/check-env.mjs"
+import { openChrome, pickOption } from "./lib/check-env.mjs"
 
 const SHOTS = process.env.SHOTS
 const PORT = 3310
@@ -279,7 +279,7 @@ try {
 
   // ------------------------------------------------------------ live
   await pc.goto(`${ACAPELA}/culto/vivo`)
-  await pc.waitFor("document.querySelector('[data-atril-button] .rounded-full')", 40000)
+  await pc.waitFor("document.querySelector('[data-atril-on]')", 40000)
   pass("al iniciar el culto, la consola vuelve a emparejar el mismo código y ve a SúperBiblia")
   await sbp.waitFor("JSON.parse(localStorage.getItem('superbible:acapela-atril-state'))?.state.items[0].screens.length === 3", 20000)
   pass("y le publica las diapositivas ya medidas (nunca a medias)")
@@ -287,10 +287,10 @@ try {
   check(!(await live(pc)).includes("El nuevo nacimiento"), "elegir diapositivas no mueve Acapela")
   // Primer movimiento: la pantalla 2 sigue al ancla de la 1 → D1.
   await right(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 1 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 1 de 3')", 10000)
   pass("«Siguiente» en SúperBiblia pone DIAPO-UNO al aire en Acapela")
   await right(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 2 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 2 de 3')", 10000)
   pass("al llegar a la pantalla con ancla, DIAPO-DOS")
   // El operador se va a otra parte del culto.
   await pc.evaluate("[...document.querySelectorAll('[data-order-item=\"w\"] button, [data-order-item=\"w\"]')].find(Boolean)?.click()")
@@ -298,15 +298,15 @@ try {
   pass("el operador pasa a otro elemento (fuera del sermón)")
   for (let i = 2; i < slideCount - 1; i++)
     await right(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 3 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 3 de 3')", 10000)
   pass("el orador tiene precedencia: su ancla lleva Acapela de vuelta al sermón (DIAPO-TRES)")
   await shot(pc, "5-acapela-al-aire")
   await left(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 2 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 2 de 3')", 10000)
   pass("«Anterior» en SúperBiblia vuelve Acapela a la diapositiva del ancla vigente (DIAPO-DOS)")
 
   // Tomar el control.
-  await pc.evaluate("document.querySelector('[data-atril-button]').click()")
+  await pickOption(pc, "[data-atril-button]")
   await pc.waitFor("document.querySelector('[data-atril-pause]')", 10000)
   await pc.evaluate("document.querySelector('[data-atril-pause]').click()")
   await sleep(800)
@@ -320,7 +320,7 @@ try {
   await pc.evaluate("document.querySelector('[data-atril-pause]').click()")
   await sleep(800)
   await sbp.evaluate("[...document.querySelectorAll('[data-acapela-panel] button')].find(b => b.innerText.includes('Enviar ahora')).click()")
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento · Pantalla 3 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 3 de 3')", 10000)
   pass("devuelto el control, «Enviar ahora» pone la diapositiva vigente (DIAPO-TRES)")
 
   // Código nuevo: el atril queda desconectado.
@@ -655,8 +655,7 @@ try {
 
   // Live: the anchors come from the text, with no one choosing.
   await pc.goto(`${ACAPELA}/culto/vivo`)
-  await pc.waitFor("document.querySelector('[data-atril-button]')", 30000)
-  await pc.evaluate("document.querySelector('[data-atril-button]').click()")
+  await pickOption(pc, "[data-atril-button]")
   const link2 = await pc.waitFor("document.querySelector('[data-atril-qr]')?.getAttribute('data-atril-link')", 20000)
   await pc.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
   await sbp.goto(link2)

@@ -13,7 +13,7 @@ import { createServer } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
-import { openChrome, today } from "./lib/check-env.mjs"
+import { openChrome, pickOption, today } from "./lib/check-env.mjs"
 
 const PORT = 3240
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -223,7 +223,7 @@ try {
   await page.send("Page.bringToFront")
   await page.waitFor(`document.body.innerText.includes('Proyector conectado')`, 10000)
   check(!(await cmsg(page)), "sin mensajes al empezar")
-  await page.evaluate("document.querySelector('[data-guia=vivo-mensajes]').click()")
+  await pickOption(page, "[data-messages-button]")
   await page.waitFor(`[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))`, 5000)
   await page.evaluate(`[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy')).click()`)
   await page.waitFor(`document.querySelector('.cmsg')`, 3000)

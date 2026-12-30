@@ -197,6 +197,125 @@ try {
   await page.goto(`${ORIGIN}/culto/vivo`)
   await page.waitFor("document.querySelector('#v-live')?.innerText.toUpperCase().includes('NOS ALEGRA')", 20000)
 
+  // On a phone: no key hints, and the strip follows the screen on air.
+  {
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: true })
+    await sleep(500)
+    check(await page.evaluate("[...document.querySelectorAll('kbd')].every(k => !k.offsetParent)"), "en el teléfono no se muestran los atajos de teclado")
+    const seen = []
+    const step = async (name) => {
+      await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+      await sleep(150)
+      seen.push(await page.evaluate(`(() => {
+        const box = document.querySelector('[data-guia=vivo-pantallas]').getBoundingClientRect()
+        const on = document.querySelector('[data-live-strip=on]')
+        const r = on.getBoundingClientRect()
+        return on.innerText.trim() + (r.left >= box.left - 1 && r.right <= box.right + 1 ? '' : ' fuera')
+      })()`))
+    }
+    for (let i = 0; i < 3; i++) await step("ArrowRight")
+    for (let i = 0; i < 3; i++) await step("ArrowLeft")
+    check(new Set(seen).size > 1 && seen.every(s => !s.includes("fuera")), `la fila de pantallas siempre deja ver la que está al aire (${seen.join(", ")})`)
+    // As on a computer: the one on air stands where the preview starts.
+    const from = "Math.round(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
+    const starts = []
+    for (const name of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft", "ArrowLeft"]) {
+      await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+      await sleep(150)
+      await page.waitFor(`Math.abs(${from}) <= 1`, 5000).catch(() => {})
+      starts.push(await page.evaluate(from))
+    }
+    check(starts.every(n => Math.abs(n) <= 1), `en el teléfono, la que está al aire queda en la fila justo donde empieza la vista previa (${starts})`)
+    for (const [width, height] of [[768, 1024], [1024, 768], [1280, 640], [1280, 800], [1920, 1080]]) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
+      await sleep(500)
+      const foot = await page.evaluate(`(() => {
+        const next = document.querySelector('[data-guia=vivo-siguiente]'), back = document.querySelector('[data-live-prev]')
+        const box = e => e.getBoundingClientRect(), area = box(next.closest('footer')), text = next.querySelector('span')
+        return { next: Math.round(box(next).width), back: Math.round(box(back).width), edge: Math.round(area.right - box(next).right), gap: Math.round(box(next).left - box(back).right), tall: Math.abs(box(next).height - box(back).height) <= 1, fits: text.scrollHeight <= text.clientHeight + 1 && text.scrollWidth <= text.clientWidth + 1, title: Math.abs(box(document.querySelector('[data-on-air-title]')).left - box(document.querySelector('.live-wrap')).left) <= 1 }
+      })()`)
+      check(Math.abs(foot.next - foot.back) <= 1 && foot.tall && foot.edge === 16 && foot.gap === 12 && foot.fits, `a ${width} px, «Anterior» y «Siguiente» son iguales y llenan la línea (${JSON.stringify(foot)})`)
+      const lines = await page.evaluate("[...document.querySelectorAll('[data-live-prev] [title], [data-guia=vivo-siguiente] [title]')].filter(e => e.offsetParent).map(e => Math.round(e.offsetHeight / Number.parseFloat(getComputedStyle(e).lineHeight)))")
+      check(lines.length > 0 && lines.every(n => n === 1), `y sus títulos van en una sola línea (${lines})`)
+      const size = await page.evaluate(`(() => {
+        const column = document.querySelector('[data-air-column]'), box = e => e.getBoundingClientRect(), live = document.querySelector('.live-wrap')
+        const width = Math.round(box(live).width), room = Math.round(box(live.parentElement).width)
+        const nextShows = box(document.querySelector('[data-guia=vivo-siguiente]')).bottom <= innerHeight
+        column.scrollTop = 1e5
+        const all = box(document.querySelector('[data-guia=vivo-congregacion]')).bottom <= innerHeight
+        column.scrollTop = 0
+        return { width, room, nextShows, all, page: document.documentElement.scrollHeight <= innerHeight }
+      })()`)
+      check(size.width >= Math.min(size.room, 640) && size.all && size.page, `la vista previa no se achica con la altura y lo demás se alcanza desplazando (${JSON.stringify(size)})`)
+      const timer = await page.evaluate(`(() => {
+        const e = document.querySelector('aside [role=timer]'), was = e.textContent, panel = e.closest('.culto-panel'), before = panel.style.width
+        e.textContent = '10:02:03'
+        const fits = [null, '260px'].map((w) => {
+          panel.style.width = w ?? ''
+          const range = document.createRange()
+          range.selectNodeContents(e)
+          return Math.round(panel.getBoundingClientRect().right - range.getBoundingClientRect().right)
+        })
+        panel.style.width = before
+        e.textContent = was
+        return fits
+      })()`)
+      check(await page.evaluate("(() => { const box = q => document.querySelector(q).getBoundingClientRect(), under = box('[data-guia=vivo-congregacion]'); return under.top >= box('[data-guia=vivo-siguiente]').bottom && under.top >= box('[data-live-prev]').bottom && Math.abs(under.left - box('[data-live-prev]').left) <= 1 })()"), `a ${width} px, «En pantalla» va debajo de las dos tarjetas`)
+      check(await page.evaluate("(() => { const a = document.querySelector('[data-guia=vivo-orden]').getBoundingClientRect(), b = document.querySelector('[data-air-column]').getBoundingClientRect(); return a.left >= b.right && a.top < b.bottom && document.documentElement.scrollWidth <= innerWidth })()"), `a ${width} px, el orden del culto va al lado de «Al aire»`)
+      const cut = await page.evaluate("[...document.querySelectorAll('[data-prev-card] .tabular-nums, [data-next-count]')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth).map(e => e.textContent.trim())")
+      check(!cut.length, `a ${width} px, se lee entero qué pantalla es la anterior y la siguiente (${cut})`)
+      check(timer.every(room => room >= 12), `el tiempo transcurrido cabe con horas, también en el panel más estrecho (sobran ${timer} px)`)
+      const tag = await page.evaluate(`(() => {
+        const box = e => e.getBoundingClientRect(), name = document.querySelector('header h1'), state = name.nextElementSibling, a = box(name), b = box(state)
+        return { text: state.textContent.trim(), gap: Math.round(b.left - a.right), centred: Math.abs((a.top + a.bottom) - (b.top + b.bottom)) <= 3, tall: Math.round(box(name.closest('header')).height) }
+      })()`)
+      const edit = await page.evaluate(`(() => {
+        const box = e => e.getBoundingClientRect(), button = document.querySelector('header [data-edit-service]'), all = [...button.closest('header').querySelectorAll('a, button')].filter(e => e.offsetParent)
+        return { first: Math.round(box(document.querySelector('header h1')).left - box(document.querySelector('[data-air-column]')).left), line: all.every(e => Math.abs(box(e).top - box(button).top) <= 2), last: Math.round(innerWidth - box(all.at(-1)).right) }
+      })()`)
+      check(edit.first === 0 && edit.line && edit.last >= 0, `el nombre del culto parte del borde de los paneles y «Editar» está a la derecha, en la misma línea (${JSON.stringify(edit)})`)
+      check(/EN VIVO/.test(tag.text) && tag.gap === 8 && tag.centred, `«EN VIVO» va junto al nombre del culto, a su derecha (${JSON.stringify(tag)})`)
+      check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
+      const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
+      const gaps = []
+      for (const name of [null, "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft"]) {
+        if (name)
+          await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+        await page.waitFor(`Math.abs(${off}) <= 1`, 5000).catch(() => {})
+        gaps.push(Math.round(await page.evaluate(off)))
+        if (gaps.length === 2) {
+          const back = await page.evaluate(`(() => {
+            const button = document.querySelector('[data-live-prev]'), card = button.querySelector('[data-prev-card]')
+            return { off: button.disabled, label: button.ariaLabel, wide: button.offsetWidth, card: !!card?.offsetParent, picture: !!card?.lastElementChild.offsetParent, inside: button.scrollWidth <= button.clientWidth }
+          })()`)
+          check(back.inside && !back.off && back.card && back.picture && /^Anterior: ./.test(back.label), `y «Anterior» dice a qué vuelve, con su miniatura (${JSON.stringify(back)})`)
+        }
+      }
+      check(gaps.every(gap => Math.abs(gap) <= 1), `a ${width} px, la pantalla al aire queda en la fila justo donde empieza la vista previa (${gaps})`)
+      const cards = `(() => {
+  const next = document.querySelector('[data-guia=vivo-siguiente]'), back = document.querySelector('[data-live-prev]')
+  const box = e => { const r = e.getBoundingClientRect(); return [r.width, r.height].map(Math.round) }
+  return { next: box(next), back: box(back), footer: box(next.closest('footer')), text: next.innerText.replace(/\\s+/g, ' '), tile: box(next.querySelector('.moment-tile, .size-10')), picture: box(next.lastElementChild) }
+})()`
+      const press = name => page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+      await press("End")
+      await page.waitFor("/última pantalla/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await sleep(400)
+      const last = await page.evaluate(cards)
+      await press("ArrowLeft")
+      await page.waitFor("!/última pantalla/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await sleep(400)
+      const before = await page.evaluate(cards)
+      await press("Home")
+      await sleep(400)
+      const first = await page.evaluate(cards)
+      const same = ["next", "back", "footer", "tile", "picture"].every(p => [last, first].every(at => at[p].every((n, i) => Math.abs(n - before[p][i]) <= 1)))
+      check(same, `y las tarjetas no cambian de tamaño en la primera ni en la última pantalla (${JSON.stringify([first, before, last])})`)
+    }
+    await page.send("Emulation.clearDeviceMetricsOverride")
+    await sleep(500)
+  }
+
   // A reading with the editor's passage picker, at the end.
   await openInsert()
   check(await page.evaluate("!!document.querySelector('[data-insert-kind=reading]')"), "«Insertar» ofrece himno, lectura, pantalla y diapositivas")
@@ -233,6 +352,17 @@ try {
   await sleep(300)
   await insertNow()
   await page.waitFor("document.querySelector('#v-live')?.innerText.includes('15')", 10000)
+  const rows = await page.evaluate(`[...document.querySelectorAll('[data-order-item]')].filter(e => e.offsetParent).map((e) => {
+    const box = x => x.getBoundingClientRect(), title = e.querySelector('[data-order-title]'), count = e.querySelector('[data-order-count]'), tile = box(e.querySelector('.moment-tile')), badge = e.querySelector('[data-order-added]')
+    return {
+      text: title.textContent, count: count.textContent.trim(), top: Math.abs(box(title).top - tile.top) <= 1,
+      tall: box(title).height <= 21 && Math.abs(box(count).bottom - tile.bottom) <= 2,
+      badge: badge ? box(badge).top >= box(title).bottom - 1 : null,
+    }
+  })`)
+  check(rows.length > 0 && rows.every(r => r.top && r.tall && /^(\d+ diapositivas?|No disponible)$/.test(r.count)), `en el orden, el título y sus diapositivas van en una línea cada uno y miden lo que el icono (${JSON.stringify(rows)})`)
+  check(rows.every(r => r.text !== r.text.toUpperCase()), "y ningún título va en mayúsculas")
+  check(rows.some(r => r.badge) && rows.every(r => r.badge !== false), "y «Agregado» va debajo del título")
   const hymn = (await items()).find(i => i.kind === "hymn" && i.inserted)
   check(hymn?.songId === 15, `insertado ahora, con el número cambiado: himno ${hymn?.songId}`)
 

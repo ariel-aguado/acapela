@@ -83,7 +83,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo proyecto un himno?",
-    content: "En la computadora, abre el himno y toca «Proyectar himno», arriba a la derecha. Se abre la consola: con «Abrir proyector» abres la ventana que va a la pantalla de la iglesia (llévala a esa pantalla y ponla a pantalla completa), o con «Presentar aquí» proyectas en la misma pantalla. Las flechas pasan las estrofas.",
+    content: "En la computadora, abre el himno y toca «Proyectar himno», arriba a la derecha. Se abre la consola: con «Abrir proyector» abres la ventana que va a la pantalla de la iglesia (llévala a esa pantalla y ponla a pantalla completa; el mismo botón la cierra), o con «Presentar aquí», en «Opciones», proyectas en la misma pantalla. Las flechas pasan las estrofas.",
   },
   {
     label: "¿Cómo preparo un culto?",
@@ -99,7 +99,7 @@ const FAQ = [
     label: "¿Cómo proyecto en un televisor?",
     content: `${ios
       ? ""
-      : "Con la app de Android: conecta el teléfono al televisor (Smart View, Transmitir pantalla o un cable HDMI con adaptador USB-C) y en la consola en vivo toca «Al televisor». El televisor muestra solo lo que pongas al aire, también las diapositivas, y en el teléfono sigues con la consola: el orden, las notas, insertar. Sin la app, con un televisor inteligente: "}en la consola en vivo, toca «En un televisor». En el navegador del televisor entra a acapela.app/tv y escribe con el control el código de seis letras que te muestra la consola; luego, «Pantalla completa». El televisor muestra lo que pongas al aire, con los mensajes y el QR, y tu teléfono o computadora sigue siendo la consola. Las diapositivas en Markdown sí llegan, sin sus imágenes; las de PDF o imágenes, no: para ellas, ${ios ? "conéctalo por cable a una computadora" : "usa la app de Android o conéctalo por cable a una computadora"}.`,
+      : "Con la app de Android: conecta el teléfono al televisor (Smart View, Transmitir pantalla o un cable HDMI con adaptador USB-C) y en la consola en vivo toca «Al televisor». El televisor muestra solo lo que pongas al aire, también las diapositivas, y en el teléfono sigues con la consola: el orden, las notas, insertar. Sin la app, con un televisor inteligente: "}en la consola en vivo, abre «Opciones» y toca «En un televisor». En el navegador del televisor entra a acapela.app/tv y escribe con el control el código de seis letras que te muestra la consola; luego, «Pantalla completa». El televisor muestra lo que pongas al aire, con los mensajes y el QR, y tu teléfono o computadora sigue siendo la consola. Las diapositivas en Markdown sí llegan, sin sus imágenes; las de PDF o imágenes, no: para ellas, ${ios ? "conéctalo por cable a una computadora" : "usa la app de Android o conéctalo por cable a una computadora"}.`,
   },
   {
     label: "¿Cómo escribo diapositivas en Markdown?",
@@ -111,15 +111,15 @@ const FAQ = [
   },
   {
     label: "¿Puede salir sola la cita que se anuncia?",
-    content: "En la computadora, con Chrome, sí. En la consola en vivo toca «Escuchar» (o la tecla E) y permite el micrófono; la primera vez se descarga el reconocimiento de voz en español, y después funciona sin conexión. Cuando alguien dice «Juan tres, dieciséis», o lee un pasaje sin anunciarlo, la cita aparece arriba con su texto: «Mostrar» (o la tecla V) la proyecta, y → vuelve a donde iba el culto. Si esa cita ya está en las diapositivas del sermón, va a esa diapositiva. Mientras se lee la cita proyectada, sus pantallas avanzan solas. En las opciones eliges la entrada de sonido (la de la consola de sonido se entiende mucho mejor que el micrófono de la computadora) y si la cita sale sin confirmar. El sonido no se graba ni sale de la computadora.",
+    content: "En la computadora, con Chrome, sí. En la consola en vivo abre «Opciones» y toca «Escuchar las citas» (o la tecla E) y permite el micrófono; la primera vez se descarga el reconocimiento de voz en español, y después funciona sin conexión. Cuando alguien dice «Juan tres, dieciséis», o lee un pasaje sin anunciarlo, la cita aparece arriba con su texto: «Mostrar» (o la tecla V) la proyecta, y → vuelve a donde iba el culto. Si esa cita ya está en las diapositivas del sermón, va a esa diapositiva. Mientras se lee la cita proyectada, sus pantallas avanzan solas. En las opciones eliges la entrada de sonido (la de la consola de sonido se entiende mucho mejor que el micrófono de la computadora) y si la cita sale sin confirmar. El sonido no se graba ni sale de la computadora.",
   },
   {
     label: "¿Cómo sigue la congregación el culto en su teléfono?",
-    content: "En Culto, toca «Compartir»: te da un enlace para enviarlo al grupo de la iglesia (por WhatsApp, o copiándolo) y un código QR, que puedes copiar o descargar como imagen. En la consola en vivo está el mismo botón. Durante el culto, el botón del QR en la consola (o la tecla Q) lo muestra sobre la pantalla. En el teléfono se ve el orden del culto, la letra de los himnos y las lecturas, y lo que se está proyectando se marca como «Ahora». Los avisos que salen sobre la pantalla (una alerta, una cuenta regresiva…) también aparecen en el teléfono mientras están proyectados. El programa queda guardado en el teléfono y aparece en el inicio como «Hoy en el culto». Desde allí, «Compartir» lo envía a otra persona, que lo abre sin escanear nada.",
+    content: "En Culto, toca «Compartir»: te da un enlace para enviarlo al grupo de la iglesia (por WhatsApp, o copiándolo) y un código QR, que puedes copiar o descargar como imagen. En la consola en vivo también está, en «Opciones». Durante el culto, «Mostrar el código QR», ahí mismo (o la tecla Q), lo muestra sobre la pantalla. En el teléfono se ve el orden del culto, la letra de los himnos y las lecturas, y lo que se está proyectando se marca como «Ahora». Los avisos que salen sobre la pantalla (una alerta, una cuenta regresiva…) también aparecen en el teléfono mientras están proyectados. El programa queda guardado en el teléfono y aparece en el inicio como «Hoy en el culto». Desde allí, «Compartir» lo envía a otra persona, que lo abre sin escanear nada.",
   },
   {
     label: "¿Cómo uso mi teléfono como mando?",
-    content: "En la consola en vivo, toca el botón del teléfono con engranaje y escanea el código con el teléfono de quien dirige. Desde allí pasas las pantallas, pones negro o el logo, muestras el QR y lees tus notas. No muestres ese código en el proyector: quien lo tenga puede pasar las pantallas. Si un toque no llega a la consola, el mando avisa: «No llegó, toca otra vez». «Código nuevo» desconecta el teléfono.",
+    content: "En la consola en vivo, abre «Opciones», toca «Mando en el teléfono» y escanea el código con el teléfono de quien dirige. Desde allí pasas las pantallas, pones negro o el logo, muestras el QR y lees tus notas. No muestres ese código en el proyector: quien lo tenga puede pasar las pantallas. Si un toque no llega a la consola, el mando avisa: «No llegó, toca otra vez». «Código nuevo» desconecta el teléfono.",
   },
   {
     label: "¿Cómo la instalo?",

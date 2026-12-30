@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { DropdownMenuItem } from "@nuxt/ui";
+
 import { createReusableTemplate, StorageSerializers } from "@vueuse/core";
 
 import type { ShortcutGroup } from "~/components/app/shortcuts-help.vue";
@@ -12,7 +14,7 @@ import { PROJECTOR_WINDOW_NAME } from "~/composables/use-projector-channel";
 import { cultoWhen } from "~/stores/culto";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP } from "~/stores/presentation";
 import { resolveLook } from "~/utils/culto/look";
-import { itemLook, momentTone, rowTitle } from "~/utils/culto/moment";
+import { momentTone, plainCase, rowTitle } from "~/utils/culto/moment";
 import { endRoom, followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
 import { withMarks, wordAtPoint } from "~/utils/culto/screens";
 import { blocksOf } from "~/utils/culto/sections";
@@ -49,6 +51,8 @@ useHead(() => ({
   title: quick.value
     ? "Proyección libre"
     : "Culto en vivo",
+  // What is scrolled to (the tour, the keyboard) stops under the pinned header.
+  htmlAttrs: { class: "max-md:scroll-pt-28" },
 }));
 
 const items = computed<CultoItem[]>(() => liveCulto.value?.items ?? []);
@@ -247,7 +251,7 @@ const upcoming = computed(() => {
 const nextUp = computed(() => upcoming.value[0] ?? null);
 const nextAt = computed(() => nextUp.value?.at ?? -1);
 
-/** «Siguiente»'s card: the kind of what comes, its name and its screens. */
+/** «Siguiente»'s card: what comes (its tile tells the kind), its name and its screens. */
 const nextCard = computed(() => {
   const n = nextUp.value;
   const entry = n && entries.value[n.s.itemIndex];
@@ -255,7 +259,6 @@ const nextCard = computed(() => {
     return null;
   return {
     item: entry.item,
-    kind: itemLook(entry.item).label,
     title: rowTitle(entry),
     same: n.s.itemId === live.value?.itemId,
     at: n.s.index + 1,
@@ -281,6 +284,21 @@ function next() {
     returnTo.value = null;
   goTo(target);
 }
+/** «Anterior»'s card: the screen ← goes back to. */
+const prevCard = computed(() => {
+  const s = flat.value[liveIndex.value - 1];
+  const entry = s && entries.value[s.itemIndex];
+  if (!s || !entry)
+    return null;
+  return {
+    screen: s.screen,
+    item: entry.item,
+    title: rowTitle(entry),
+    place: entry.screens.length === 1
+      ? "1 pantalla"
+      : `Pantalla ${s.index + 1} de ${entry.screens.length}`,
+  };
+});
 function prev() {
   goTo(liveIndex.value - 1);
 }
@@ -445,6 +463,8 @@ const onAirBase = computed(() => showLogo.value
 // room sees it under a marker's stroke (again: it goes). Only for this
 // screen: the next one comes clean. Another click of the same slide
 // (<v-click>, «@2») keeps them.
+/** Off for now: no button and no key. `true` brings «Resaltar» back whole. */
+const OFFERS_HIGHLIGHT: boolean = false;
 const highlighting = ref(false);
 const marks = ref<string[]>([]);
 const onAir = computed(() => withMarks(onAirBase.value, marks.value));
@@ -911,17 +931,17 @@ const liveState = computed<ProjectorState>(() => ({
   message: liveMessage.value,
   qr: qr.value,
 }));
-const { connected } = useProjectorSender(liveState);
+const { connected, close: closeProjector } = useProjectorSender(liveState);
 
 // In the Android app: the TV linked to the phone (Miracast, Smart View, HDMI)
 // is a second screen with its own content; the projector goes there.
 const secondScreen = useSecondScreen();
 const isLarge = useMediaQuery("(min-width: 1024px)");
-/** The congregation's controls (the remote, the QR, the link): in the header
- * on a computer, under «Anterior» and «Siguiente» on a phone. */
-const [DefineCongregation, Congregation] = createReusableTemplate();
+/** Wide enough (a tablet too) for the time and the order beside «Al aire»: the
+ * page's `md:` classes and .live-fit change at the same width. */
+const beside = useMediaQuery("(min-width: 768px)");
 
-// On a computer, the order of the service beside the screen on air, with a
+// From a tablet up, the order of the service beside the screen on air, with a
 // line between them dragged to give one more room (as in the editor); kept
 // on this device. The screen keeps the least its controls need.
 const ASIDE_WIDTH = 320;
@@ -932,18 +952,19 @@ const vivoLayout = useLocalStorage("culto-vivo-layout", { asideWidth: ASIDE_WIDT
 const vivoGrid = useTemplateRef<HTMLElement>("vivoGrid");
 const { width: vivoWidth } = useElementSize(vivoGrid);
 const asideMax = computed(() => Math.max(ASIDE_MIN, vivoWidth.value - 24 - HANDLE - STAGE_MIN));
-const vivoColumns = computed(() => isLarge.value
+const vivoColumns = computed(() => beside.value
   ? {
       gridTemplateColumns: `minmax(0,1fr) ${HANDLE}px ${Math.min(asideMax.value, Math.max(ASIDE_MIN, vivoLayout.value.asideWidth))}px`,
       columnGap: 0,
     }
   : undefined);
-/** The projector's state, read aloud (the button shows it with a dot). */
+/** The projector's state, read aloud (the button shows it). */
 const projectorStatus = computed(() => secondScreen.native
   ? (secondScreen.status.value.showing ? "Proyectando en el televisor" : "Sin televisor")
   : (connected.value ? "Proyector conectado" : "Sin proyector"));
 
-async function openProjector() {
+/** The projector's button: opens it and, once connected, closes it. */
+async function toggleProjector() {
   if (secondScreen.native) {
     if (secondScreen.status.value.showing) {
       await secondScreen.hide();
@@ -961,6 +982,10 @@ async function openProjector() {
     }
     return;
   }
+  if (connected.value) {
+    closeProjector();
+    return;
+  }
   const win = window.open("/projector", PROJECTOR_WINDOW_NAME, "popup,width=1280,height=720");
   if (!win)
     toast("El navegador bloqueó la ventana. Permite las ventanas emergentes para este sitio y vuelve a intentarlo.", undefined, 8000);
@@ -970,6 +995,52 @@ async function openProjector() {
 
 const liveWrapRef = shallowRef<HTMLElement | null>(null);
 const { isFullscreen, toggle: toggleFullscreen, exit: exitFullscreen } = useFullscreen(liveWrapRef);
+// The strip of the element's screens takes the whole width of the panel, and
+// the one on air always stands right where the preview starts: the ones shown
+// leave to the left and fade out at the edge, the next ones wait at the right.
+const { width: liveWidth } = useElementSize(liveWrapRef);
+const stripRef = useTemplateRef<HTMLElement>("stripRef");
+// Room before the first and after the last (w-28), so each can stand there.
+const stripRoom = computed(() => liveWidth.value
+  ? {
+      "paddingInlineStart": `calc((100% - ${liveWidth.value}px) / 2)`,
+      "paddingInlineEnd": `calc((100% + ${liveWidth.value}px) / 2 - 7rem)`,
+      // The fade ends before the one on air, however little room there is.
+      "--fade-start": `min(2rem, calc((100% - ${liveWidth.value}px) / 2 - 4px))`,
+    }
+  : undefined);
+const titlePlace = computed(() => beside.value && liveWidth.value
+  ? { marginInlineStart: `calc((100% - ${liveWidth.value}px) / 2)`, width: `max(${liveWidth.value}px, 18rem)` }
+  : undefined);
+function followStrip(glide: boolean) {
+  const box = stripRef.value;
+  const on = box?.querySelector<HTMLElement>("[data-live-strip=on]");
+  if (!box || !on || !stripRoom.value)
+    return;
+  const b = box.getBoundingClientRect();
+  const r = on.getBoundingClientRect();
+  const start = Number.parseFloat(getComputedStyle(box).paddingInlineStart);
+  // It glides one step the same way forward and back; a longer way only
+  // while the one on air shows whole, so it is never left out of sight.
+  const left = r.left - b.left - start;
+  const near = Math.abs(left) <= r.width * 1.5 || (r.left >= b.left && r.right <= b.right);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.scrollBy({
+    left,
+    behavior: glide && near && !still
+      ? "smooth"
+      : "instant",
+  });
+}
+watch([
+  () => live.value?.itemId,
+  liveIndex,
+  () => liveStrip.value.length,
+  stripRoom,
+], (now, before) => {
+  followStrip(now[0] === before[0] && now[3] === before[3]);
+}, { flush: "post" });
+useResizeObserver(stripRef, () => followStrip(false), { box: "border-box" });
 
 // «Presentar aquí» on a phone or a tablet, with nothing over the screen: a
 // tap on its right half goes on, on its left half goes back; a swipe to the
@@ -1083,40 +1154,29 @@ function restartElapsed() {
   startedAt.value = Date.now();
 }
 
-// ------------------------------------------------------------ the bar on a phone
-
-// On a phone, once the header has scrolled away, a bar of one row stays at
-// the top with the time, the projector, the link, the way to the order and
-// «Insertar» (NN/g, sticky headers: small, opaque, no motion; always there,
-// not hidden on scrolling down, since this is a console used live).
-const headerRef = useTemplateRef<HTMLElement>("headerRef");
-const headerVisible = useElementVisibility(headerRef);
-const showBar = computed(() => !isLarge.value && flat.value.length > 0 && !headerVisible.value);
-/** «Orden»: the page goes to the order, with the element on air in the middle. */
-function goToOrder() {
-  const id = live.value?.itemId;
-  const row = id
-    ? orderNav.value?.querySelector<HTMLElement>(`[data-order-item="${CSS.escape(id)}"]`)
-    : null;
-  (row ?? orderNav.value)?.scrollIntoView({
-    block: "center",
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "auto"
-      : "smooth",
-  });
-}
-/** The time of day and the stopwatch, small: in the header and the bar on a phone. */
-const [DefineClock, Clock] = createReusableTemplate();
+/** The name of what is on air; a hymn's number is already on its tile. */
+const onAirName = computed(() => {
+  const entry = liveEntry.value;
+  return entry?.item.kind === "hymn"
+    ? entry.label.replace(`${entry.item.songId} · `, "")
+    : entry?.label;
+});
+const airFixLabel = computed(() => liveEntry.value?.item.kind === "reading"
+  ? "Corregir cita"
+  : "Editar");
+/** «EN VIVO» and how many follow it: in the header and in the bar on a phone. */
+const [DefineStatus, Status] = createReusableTemplate();
+const followers = computed(() => phones.value === 1
+  ? "1 teléfono siguiendo el culto"
+  : `${phones.value} teléfonos siguiendo el culto`);
+/** «Opciones»: in the header and in that bar. */
+/** The time of day and the stopwatch, shared by a computer and a phone. */
+const [DefineTimes, Times] = createReusableTemplate();
+const [DefineOptions, Options] = createReusableTemplate();
 
 // ------------------------------------------------------------ keyboard
 
-const dialogOpen = computed(() => showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || atril.open.value || showShare.value || showTv.value);
-// A dialog opened with its key while the «Mensajes» menu is open (which
-// shows the key M itself): the menu keeps the focus and closes it at once.
-watch(dialogOpen, (open) => {
-  if (open)
-    messagesOpen.value = false;
-}, { flush: "sync" });
+const dialogOpen = computed(() => showInsert.value || showGoTo.value || showHelp.value || showFix.value || showMessageDialog.value || showRemote.value || atril.open.value || showShare.value || showTv.value || messagesOpen.value);
 function blocked(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
@@ -1161,6 +1221,116 @@ keys(["+", "="], () => changeScale(SCALE_STEP));
 keys(["-", "_"], () => changeScale(-SCALE_STEP));
 keys(["f", "F"], () => toggleFullscreen());
 keys(["?"], () => (showHelp.value = true));
+
+// A control with a state says it with its icon first (another drawing, not
+// only another colour) and its text; no dot apart (NN/g, «State-Switch
+// Controls»).
+const projectorIcon = computed(() => secondScreen.native
+  ? "i-tabler-cast"
+  : (connected.value ? "i-tabler-device-desktop-check" : "i-tabler-device-desktop-share"));
+const remoteIcon = computed(() => remoteConnected.value ? "i-tabler-device-mobile-check" : "i-tabler-device-mobile-cog");
+
+// The header keeps what the service needs at hand (the projector, inserting);
+// the rest is in «Opciones», in groups, the same on a phone.
+/** A smart TV following the room, on the web: the app already sends the projector to the TV. */
+const offersTv = computed(() => !quick.value && !secondScreen.native);
+/** A phone: the header has room for icons only, and its state goes under the date. */
+const narrow = useMediaQuery("(max-width: 39.99rem)");
+/** Not a computer: its shortcuts are not offered (as .kbd-hint does). */
+const touch = useMediaQuery("(hover: none) and (pointer: coarse), not all and (min-width: 64rem)");
+const optionItems = computed<DropdownMenuItem[][]>(() => {
+  const project: DropdownMenuItem[] = [
+    {
+      "label": "Presentar aquí",
+      "icon": "i-tabler-maximize",
+      "kbds": ["F"],
+      "data-present-here": "",
+      "onSelect": () => toggleFullscreen(),
+    },
+  ];
+  if (offersTv.value) {
+    project.unshift({
+      "label": "En un televisor",
+      "icon": "i-tabler-device-tv",
+      "data-tv-button": "",
+      "onSelect": () => openTv(),
+    });
+  }
+
+  project.push({
+    "label": messages.value.length
+      ? `Mensajes (${messages.value.length})`
+      : "Mensajes",
+    "icon": "i-tabler-message-2",
+    "data-messages-button": "",
+    "onSelect": () => (messagesOpen.value = true),
+  });
+
+  const congregation: DropdownMenuItem[] = [];
+  const leading: DropdownMenuItem[] = [];
+  if (!quick.value) {
+    congregation.push(
+      {
+        label: showQr.value ? "Quitar el código QR" : "Mostrar el código QR",
+        icon: "i-tabler-qrcode",
+        kbds: ["Q"],
+        onSelect: () => toggleQr(),
+      },
+      {
+        "label": "Compartir el enlace",
+        "icon": "i-tabler-share",
+        "data-share-button": "",
+        "onSelect": () => (showShare.value = true),
+      },
+    );
+    leading.push(
+      {
+        "label": remoteConnected.value ? "Mando conectado" : "Mando en el teléfono",
+        "icon": remoteIcon.value,
+        "data-remote-button": "",
+        "onSelect": () => openRemote(),
+      },
+      {
+        "label": atrilConnected.value
+          ? (atrilPaused.value ? "SúperBiblia, en pausa" : "SúperBiblia conectado")
+          : "Conectar con SúperBiblia",
+        "icon": "i-tabler-presentation",
+        "data-atril-button": "",
+        "onSelect": () => atril.openAtril(),
+      },
+    );
+  }
+  // Said here, next to what it affects: without the room server the phones
+  // follow the service, but not what is on air.
+  if (roomCode.value && phones.value === null)
+    congregation.push({ label: "Teléfonos sin conexión", icon: "i-tabler-wifi-off", disabled: true });
+  if (listening.supported) {
+    leading.push({
+      "label": listenStatus.value === "off"
+        ? "Escuchar las citas"
+        : "Dejar de escuchar",
+      "icon": "i-tabler-ear",
+      "kbds": ["E"],
+      "data-listen-button": "",
+      "onSelect": () => listening.toggle(),
+    });
+  }
+  return [
+    project,
+    congregation,
+    leading,
+    touch.value
+      ? []
+      : [
+          {
+            label: "Atajos de teclado",
+            icon: "i-tabler-keyboard",
+            kbds: ["?"],
+            onSelect: () => (showHelp.value = true),
+          },
+        ],
+  ].filter(group => group.length);
+});
 keys(["c", "C"], () => fix(live.value?.itemId));
 keys(["m", "M"], newMessage);
 keys(["x", "X"], hideMessage);
@@ -1173,7 +1343,8 @@ if (listening.supported) {
       listening.show(first);
   });
 }
-keys(["h", "H"], () => (highlighting.value = !highlighting.value));
+if (OFFERS_HIGHLIGHT)
+  keys(["h", "H"], () => (highlighting.value = !highlighting.value));
 onKeyStroke("Escape", () => {
   highlighting.value = false;
 });
@@ -1236,10 +1407,14 @@ const serviceShortcuts: ShortcutGroup[] = [
   {
     title: "Pantalla",
     items: [
-      {
-        keys: ["H"],
-        label: "Resaltar: tocar una palabra de lo que está al aire la marca en la pantalla",
-      },
+      ...(OFFERS_HIGHLIGHT
+        ? [
+            {
+              keys: ["H"],
+              label: "Resaltar: tocar una palabra de lo que está al aire la marca en la pantalla",
+            },
+          ]
+        : []),
       {
         keys: ["B"],
         label: "Pantalla en negro / volver",
@@ -1375,202 +1550,100 @@ function saveAsService() {
 </script>
 
 <template>
-  <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-muted text-default">
-    <DefineCongregation>
-      <!-- The congregation: the remote, the QR and the link, with the phones
-      that follow the service next to them. -->
-      <div
-        v-if="!quick"
-        class="flex items-center gap-2 max-lg:w-full"
-        role="group"
-        aria-label="La congregación"
+  <div class="min-h-dvh md:h-dvh md:overflow-hidden flex flex-col bg-muted text-default">
+    <DefineStatus>
+      <!-- One tag: red is «on air» here, as the edge of what is projected;
+        green is left to what is connected (the projector). -->
+      <UBadge
+        color="error"
+        variant="soft"
+        size="sm"
+        class="h-5.5 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-semibold tracking-wide"
+        :title="phones ? `En vivo · ${followers}` : undefined"
       >
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-device-mobile-cog"
-          :aria-label="remoteConnected ? 'Mando conectado' : 'Mando en el teléfono'"
-          :title="remoteConnected ? 'Mando conectado: el teléfono de quien dirige pasa las pantallas' : 'Usar el teléfono como mando'"
-          data-remote-button
-          data-guia="vivo-mando"
-          @click="openRemote()"
-        >
-          <span v-if="remoteConnected" class="size-2 rounded-full bg-success" />
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-presentation"
-          :aria-label="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: el control es tuyo' : 'SúperBiblia lleva el sermón') : 'Conectar con SúperBiblia'"
-          :title="atrilConnected ? (atrilPaused ? 'SúperBiblia conectado: tomaste el control del sermón' : 'SúperBiblia lleva el sermón: quien predica pasa las diapositivas') : 'Que quien predica pase las diapositivas del sermón desde SúperBiblia'"
-          data-atril-button
-          @click="atril.openAtril()"
-        >
-          <span v-if="atrilConnected" class="size-2 rounded-full" :class="atrilPaused ? 'bg-warning' : 'bg-success'" />
-        </UButton>
-        <UButton
-          :color="showQr ? 'primary' : 'neutral'"
-          :variant="showQr ? 'soft' : 'outline'"
-          size="lg"
-          icon="i-tabler-qrcode"
-          :aria-pressed="showQr"
-          data-guia="vivo-qr"
-          :aria-label="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar el código QR en la pantalla'"
-          :title="showQr ? 'Quitar el código QR de la pantalla' : 'Mostrar en la pantalla el código QR para seguir el culto en el teléfono'"
-          @click="toggleQr"
-        >
-          <UKbd value="Q" class="kbd-hint" />
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-share"
-          aria-label="Compartir el enlace del culto"
-          title="Compartir el enlace del culto: WhatsApp, copiar, el código QR"
-          data-guia="vivo-compartir"
-          data-share-button
-          @click="showShare = true"
-        />
+        <span class="size-1.5 rounded-full bg-error animate-pulse" aria-hidden="true" />
+        <!-- Capitals sit high in their line: a pixel down centres them. -->
+        <span class="relative top-px">EN VIVO</span>
         <span
-          v-if="roomCode"
-          class="ms-auto inline-flex items-center gap-1.5 ps-1 text-sm font-semibold lg:ms-0"
-          :class="phones !== null ? 'text-primary' : 'opacity-60'"
+          v-if="phones"
+          class="relative top-px tabular-nums tracking-normal text-highlighted"
           role="status"
           data-phones
-          :title="phones !== null ? `${phones === 1 ? '1 teléfono sigue' : `${phones} teléfonos siguen`} el culto (sala ${roomCode})` : 'Sin conexión con el servidor de salas: los teléfonos siguen con el programa, sin la marca de lo que se proyecta'"
         >
-          <UIcon name="i-tabler-users" class="size-4" />
-          <span class="tabular-nums" aria-hidden="true">{{ phones ?? '–' }}</span>
-          <span class="text-xs font-normal text-muted lg:hidden" aria-hidden="true">{{ phones === null ? 'sin conexión' : phones === 1 ? 'sigue el culto' : 'siguen el culto' }}</span>
-          <span class="sr-only">{{ phones === null ? 'Teléfonos sin conexión' : phones === 1 ? '1 teléfono siguiendo el culto' : `${phones} teléfonos siguiendo el culto` }}</span>
+          <span aria-hidden="true">· {{ phones }}</span>
+          <span class="sr-only">{{ followers }}</span>
         </span>
-      </div>
-    </DefineCongregation>
-    <DefineClock>
-      <!-- The time of day over the stopwatch; a tap offers putting it at zero. -->
-      <UPopover :content="{ align: 'start', sideOffset: 6 }">
-        <button
-          type="button"
-          class="flex shrink-0 flex-col rounded-item px-1.5 py-0.5 text-start leading-tight tabular-nums hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
-          :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
-        >
-          <span class="text-sm font-bold">{{ clock }}</span>
-          <span class="flex items-center gap-1 text-xs text-muted">
-            <UIcon name="i-tabler-stopwatch" class="size-3.5" aria-hidden="true" />
-            <span role="timer">{{ elapsed }}</span>
-          </span>
-        </button>
-        <template #content>
-          <div class="flex items-center gap-3 p-3">
-            <div class="flex flex-col gap-1">
-              <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Transcurrido</span>
-              <span class="text-2xl font-semibold tabular-nums leading-none">{{ elapsed }}</span>
-            </div>
+      </UBadge>
+    </DefineStatus>
+    <!-- The time of day and how long the service has gone on: in its panel on
+      a computer, in a card over «Al aire» on a phone. -->
+    <DefineTimes>
+      <!-- The stopwatch takes what the time leaves: past the hour it has
+        three parts, and they fit at the panel's narrowest too. -->
+      <div class="grid grid-cols-2 divide-x divide-muted md:grid-cols-[auto_minmax(0,1fr)]">
+        <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
+          <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
+          <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none">{{ clock }}</span>
+        </div>
+        <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
+          <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
+            Transcurrido
             <UButton
               color="neutral"
-              variant="outline"
+              variant="ghost"
+              size="xs"
+              square
               icon="i-tabler-restore"
-              label="Poner en cero"
+              class="-my-1 ms-auto max-lg:-my-2.5 max-lg:size-9 max-lg:justify-center"
+              aria-label="Poner el cronómetro en cero"
+              title="Poner el cronómetro en cero"
               @click="restartElapsed"
             />
-          </div>
-        </template>
-      </UPopover>
-    </DefineClock>
-    <!-- On a phone, once the header has scrolled away: one row at the top with
-      the time, the projector, the link, the order and «Insertar». -->
-    <div
-      v-if="showBar"
-      class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default px-2 pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
-      role="toolbar"
-      aria-label="Controles del culto en vivo"
-    >
-      <Clock />
-      <span class="flex-1" />
+          </span>
+          <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
+        </div>
+      </div>
+    </DefineTimes>
+    <DefineOptions>
       <UDropdownMenu
-        v-if="secondScreen.native && secondScreen.status.value.showing"
-        :items="[[{ label: 'Quitar del televisor', icon: 'i-tabler-cast-off', color: 'error', onSelect: () => secondScreen.hide() }]]"
+        :items="optionItems"
+        :ui="{ itemTrailingKbds: 'kbd-hint' }"
+        :content="{ align: 'end', sideOffset: 6 }"
       >
         <UButton
-          color="success"
-          variant="soft"
-          icon="i-tabler-cast"
-          square
-          class="relative"
-          aria-label="En el televisor"
+          color="neutral"
+          variant="outline"
+          size="lg"
+          icon="i-tabler-dots"
+          class="shrink-0 max-lg:size-9 max-lg:justify-center max-lg:p-0"
+          aria-label="Opciones"
+          data-options-button
+          data-guia="vivo-opciones"
         >
-          <span class="absolute end-1 top-1 size-2 rounded-full bg-success" aria-hidden="true" />
+          <span class="max-lg:hidden">Opciones</span>
         </UButton>
       </UDropdownMenu>
-      <UButton
-        v-else
-        color="neutral"
-        variant="outline"
-        :icon="secondScreen.native ? 'i-tabler-cast' : 'i-tabler-device-desktop-share'"
-        square
-        class="relative"
-        :aria-label="secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector')"
-        @click="openProjector"
-      >
-        <span
-          class="absolute end-1 top-1 size-2 rounded-full"
-          :class="connected ? 'bg-success' : 'bg-inverted/30'"
-          aria-hidden="true"
-        />
-      </UButton>
-      <UButton
-        v-if="!quick"
-        color="neutral"
-        variant="outline"
-        icon="i-tabler-share"
-        square
-        aria-label="Compartir el enlace del culto"
-        @click="showShare = true"
-      />
-      <UButton
-        color="neutral"
-        variant="outline"
-        icon="i-tabler-list-numbers"
-        :label="quick ? 'Lista' : 'Orden'"
-        :aria-label="quick ? 'Ir a la lista de lo proyectado' : 'Ir al orden del culto'"
-        @click="goToOrder"
-      />
-      <UButton
-        v-if="quick"
-        icon="i-tabler-hash"
-        label="Himno"
-        aria-label="Ir al himno"
-        @click="showGoTo = true"
-      />
-      <UButton
-        :color="quick ? 'neutral' : 'primary'"
-        :variant="quick ? 'outline' : 'solid'"
-        icon="i-tabler-plus"
-        :label="quick ? undefined : 'Insertar'"
-        :square="quick"
-        aria-label="Insertar"
-        @click="showInsert = true"
-      />
-    </div>
+    </DefineOptions>
     <!-- The header in groups (NN/g: proximity and common region; visibility
       of system status next to the control it belongs to):
-      1. where you are: back, EN VIVO (and on a phone the time and the
-         stopwatch, which on a computer have their panel);
-      2. what is projected: the service's name and date;
-      3. the projection: the projector or TV, with its state on the button,
-         and «Presentar aquí»;
-      4. the congregation: the remote, the QR and the link, with how many
-         phones follow;
-      5. the action: «Insertar» (on a phone, as wide as the thumb reaches).
+      1. in the free projection, the way back;
+      2. what is projected: the service's name and date, with its state (EN
+         VIVO and how many follow it);
+      3. the projection: the projector or TV, with its state on the button;
+      4. on a computer, what is connected: the remote and SúperBiblia;
+      5. the actions: editing the service, «Insertar», and the rest in
+         «Opciones».
+      A service has it all on one line, its name at the start and the actions
+      at the end: on a tablet all but «Insertar» are icons, on a phone all are.
       On a computer the groups flow in one bar; from 1440 px, always one
-      line: a long name or date is cut before a button goes to another. -->
-    <header ref="headerRef" class="flex flex-wrap items-center gap-2 px-3 py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
-      <div class="flex w-full items-center gap-2 lg:contents">
+      line: a long name or date is cut before a button goes to another.
+      It stays at the top, whole, while the page scrolls under it: this
+      console is used live. -->
+    <header class="sticky top-0 z-40 md:static flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
+      <!-- The way back, on its own line but on a computer. A service has
+        none: its editor is a function, with the others on the right. -->
+      <div v-if="quick" class="flex w-full items-center lg:contents">
         <UButton
-          v-if="quick"
           color="neutral"
           variant="ghost"
           size="lg"
@@ -1578,36 +1651,24 @@ function saveAsService() {
           label="Volver"
           @click="leave"
         />
-        <UButton
-          v-else
-          to="/culto"
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          icon="i-tabler-arrow-left"
-          label="Editar"
-        />
-        <span class="flex-1 lg:hidden" />
-        <Clock v-if="!isLarge" />
-        <UBadge
-          color="error"
-          variant="soft"
-          size="lg"
-          class="font-bold tracking-wider"
-        >
-          <span class="size-2 rounded-full bg-error animate-pulse" aria-hidden="true" />
-          EN VIVO
-        </UBadge>
       </div>
       <!-- What is being projected, in words: the service or the free projection. -->
-      <div class="flex w-full min-w-0 items-center gap-2 lg:contents">
-        <div class="min-w-0 flex-1 px-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
-          <h1 class="text-lg font-bold truncate">
-            {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
-          </h1>
+      <div class="flex min-w-0 items-start gap-2 lg:contents" :class="quick ? 'w-full' : 'flex-1'">
+        <div class="min-w-0 flex-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
+          <!-- Its state, beside its name; a long name is cut before it. On a
+            phone there is no room there, and it goes under the date. -->
+          <div class="flex min-w-0 items-center gap-2">
+            <h1 class="text-lg font-bold truncate" :class="{ 'max-sm:text-base': !quick }">
+              {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
+            </h1>
+            <Status v-if="quick || !narrow" />
+          </div>
           <span class="text-xs text-muted truncate">
             {{ quick ? 'Himnos sueltos, sin culto preparado' : (liveCulto ? cultoWhen(liveCulto) : 'Culto preparado') }}
           </span>
+          <div v-if="narrow && !quick" class="flex pt-1">
+            <Status />
+          </div>
         </div>
         <UButton
           v-if="quick && items.length"
@@ -1615,16 +1676,23 @@ function saveAsService() {
           variant="soft"
           size="lg"
           icon="i-tabler-device-floppy"
-          label="Guardar como culto"
+          aria-label="Guardar como culto"
           @click="saveAsService"
-        />
+        >
+          <span class="max-sm:hidden">Guardar como culto</span>
+        </UButton>
       </div>
       <span class="hidden flex-1 lg:block" />
-      <!-- The projection: the button says its state (a dot, green when on
-        air), so state and control are one thing. In the Android app the
+      <!-- The projection: the button says its state (its icon, its
+        colour and its text), so state and control are one thing. In the Android app the
         projector is the TV linked to the phone; taking it away is in a menu,
         never one tap away in the middle of the service. -->
-      <div class="flex w-full items-center gap-2 lg:w-auto" role="group" aria-label="Proyección">
+      <div
+        class="flex min-w-0 items-center gap-2 max-sm:gap-1.5"
+        :class="quick ? 'max-lg:w-full' : 'max-lg:shrink-0'"
+        role="group"
+        aria-label="Proyección"
+      >
         <span class="sr-only" role="status">{{ projectorStatus }}</span>
         <UDropdownMenu
           v-if="secondScreen.native && secondScreen.status.value.showing"
@@ -1636,65 +1704,77 @@ function saveAsService() {
             size="lg"
             icon="i-tabler-cast"
             trailing-icon="i-tabler-chevron-down"
-            class="max-lg:flex-1"
+            class="min-w-0 text-highlighted"
+            :ui="{ leadingIcon: 'text-success' }"
             data-guia="vivo-proyector"
           >
-            <span class="size-2 rounded-full bg-success" aria-hidden="true" />
-            En el televisor
+            <span :class="{ 'max-lg:sr-only': !quick }">En el televisor</span>
           </UButton>
         </UDropdownMenu>
         <UButton
           v-else
-          color="neutral"
-          variant="outline"
+          :color="connected ? 'success' : 'neutral'"
+          :variant="connected ? 'soft' : 'outline'"
           size="lg"
-          :icon="secondScreen.native ? 'i-tabler-cast' : 'i-tabler-device-desktop-share'"
-          class="max-lg:flex-1"
+          :icon="projectorIcon"
+          class="min-w-0"
+          :class="[connected ? 'text-highlighted' : '', quick ? 'max-sm:px-2.5' : 'max-lg:size-9 max-lg:justify-center max-lg:p-0']"
+          :ui="{ leadingIcon: connected ? 'text-success' : '' }"
           :title="secondScreen.native
             ? (secondScreen.status.value.available ? `Proyectar en ${secondScreen.status.value.name}` : 'Conecta el teléfono a un televisor')
-            : (connected ? 'El proyector está abierto: tráelo al frente' : 'Abrir la ventana del proyector')"
+            : (connected ? 'Proyector conectado: tócalo para cerrar su ventana' : 'Abrir la ventana del proyector')"
           data-guia="vivo-proyector"
-          @click="openProjector"
+          @click="toggleProjector"
         >
-          <span
-            class="size-2 rounded-full"
-            :class="connected ? 'bg-success' : 'bg-inverted/30'"
-            aria-hidden="true"
-          />
-          {{ secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector') }}
+          <!-- But on a computer, its icon and its colour say it. -->
+          <span class="truncate" :class="{ 'max-lg:sr-only': !quick }">
+            <template v-if="secondScreen.native">Al televisor</template>
+            <template v-else-if="connected">Proyector<span class="max-sm:sr-only"> conectado</span></template>
+            <template v-else>Abrir proyector</template>
+          </span>
         </UButton>
-        <!-- A smart TV following the room (acapela.app/tv): on the web.
-          In the app the phone already sends the projector to the TV. -->
+        <template v-if="quick && !isLarge">
+          <span class="flex-1" />
+          <Options />
+        </template>
+      </div>
+      <!-- On a computer, who else is in the service: shown once they are. -->
+      <div
+        v-if="isLarge && !quick"
+        class="flex items-center gap-2 empty:hidden"
+        role="group"
+        aria-label="Conectados"
+      >
         <UButton
-          v-if="!quick && !secondScreen.native"
-          color="neutral"
-          variant="outline"
+          v-if="remoteConnected"
+          color="success"
+          variant="soft"
           size="lg"
-          icon="i-tabler-device-tv"
-          :label="isLarge ? 'En un televisor' : undefined"
-          aria-label="En un televisor"
-          title="Proyectar en un televisor inteligente: abre acapela.app/tv y escribe el código de la sala"
-          data-guia="vivo-tv"
-          data-tv-button
-          @click="openTv"
+          :icon="remoteIcon"
+          label="Mando"
+          class="text-highlighted"
+          :ui="{ leadingIcon: 'text-success' }"
+          title="Mando conectado: el teléfono de quien dirige pasa las pantallas"
+          data-remote-on
+          @click="openRemote()"
         />
         <UButton
-          color="neutral"
-          variant="outline"
+          v-if="atrilConnected"
+          :color="atrilPaused ? 'warning' : 'success'"
+          variant="soft"
           size="lg"
-          icon="i-tabler-maximize"
-          aria-label="Presentar aquí"
-          title="Proyectar en esta misma pantalla (F)"
-          @click="toggleFullscreen()"
-        >
-          <template v-if="isLarge">
-            Presentar aquí <UKbd value="F" />
-          </template>
-        </UButton>
+          :icon="atrilPaused ? 'i-tabler-player-pause' : 'i-tabler-presentation'"
+          label="SúperBiblia"
+          class="text-highlighted"
+          :ui="{ leadingIcon: atrilPaused ? 'text-warning' : 'text-success' }"
+          :title="atrilPaused ? 'SúperBiblia conectado: tomaste el control del sermón' : 'SúperBiblia lleva el sermón: quien predica pasa las diapositivas'"
+          data-atril-on
+          @click="atril.openAtril()"
+        />
       </div>
-      <Congregation v-if="isLarge" />
-      <!-- The action: going to a hymn (free projection) and inserting. -->
-      <div class="flex w-full items-center gap-2 lg:contents">
+      <!-- The actions: going to a hymn (free projection) or editing the
+        service, and inserting. -->
+      <div class="flex items-center gap-2 max-sm:gap-1.5 lg:contents" :class="quick ? 'max-lg:w-full' : 'max-lg:shrink-0'">
         <!-- Free projection: going to a hymn is the usual step, as it was in
           the old hymn console. -->
         <UButton
@@ -1706,44 +1786,34 @@ function saveAsService() {
         >
           Ir al himno <UKbd value="G" class="kbd-hint" />
         </UButton>
-        <!-- Passages as they are said: its bar opens under this header. -->
+        <!-- The whole service, in its editor; but on a computer, only the pencil. -->
         <UButton
-          v-if="listening.supported"
-          :color="listenStatus === 'off' ? 'neutral' : 'error'"
-          :variant="listenStatus === 'off' ? 'outline' : 'soft'"
+          v-else
+          to="/culto"
+          color="neutral"
+          variant="outline"
           size="lg"
-          icon="i-tabler-ear"
-          :aria-pressed="listenStatus !== 'off'"
-          :aria-label="listenStatus === 'off' ? 'Escuchar las citas' : 'Dejar de escuchar'"
-          title="Escuchar: reconoce la cita que se anuncia o se lee y la deja lista para mostrar (E)"
-          data-listen-button
-          data-guia="vivo-escuchar"
-          @click="listening.toggle()"
+          icon="i-tabler-pencil"
+          class="shrink-0 max-lg:size-9 max-lg:justify-center max-lg:p-0"
+          aria-label="Editar el culto"
+          title="Editar el culto"
+          data-edit-service
         >
-          <span class="lg:max-[100rem]:hidden">Escuchar</span> <UKbd value="E" class="kbd-hint max-[100rem]:hidden" />
+          <span class="max-lg:hidden">Editar<span class="max-xl:hidden"> el culto</span></span>
         </UButton>
         <UButton
           size="lg"
           icon="i-tabler-plus"
           :color="quick ? 'neutral' : 'primary'"
           :variant="quick ? 'outline' : 'solid'"
-          class="max-lg:flex-1 max-lg:justify-center"
+          :class="quick ? 'max-lg:flex-1 max-lg:justify-center max-sm:px-2.5' : 'max-sm:size-9 max-sm:justify-center max-sm:p-0'"
+          :ui="{ leadingIcon: quick ? 'max-[24rem]:hidden' : '' }"
           data-guia="vivo-insertar"
           @click="showInsert = true"
         >
-          Insertar <UKbd value="I" class="kbd-hint" />
+          <span :class="{ 'max-sm:sr-only': !quick }">Insertar</span> <UKbd value="I" class="kbd-hint" />
         </UButton>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          icon="i-tabler-keyboard"
-          square
-          class="kbd-hint"
-          aria-label="Atajos de teclado"
-          data-guia="vivo-atajos"
-          @click="showHelp = true"
-        />
+        <Options v-if="isLarge || !quick" />
       </div>
     </header>
 
@@ -1789,13 +1859,27 @@ function saveAsService() {
       </div>
     </div>
 
+    <!-- In a narrow window of a computer the scrollbar takes its width from the
+      right margin (100vw - 100%), so both sides look the same. -->
     <main
       v-else
       ref="vivoGrid"
-      class="flex-1 grid gap-4 p-3 min-h-0 lg:overflow-hidden"
+      class="flex-1 grid gap-4 py-3 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] min-h-0 md:overflow-hidden"
       :style="vivoColumns"
     >
-      <div class="flex flex-col gap-3 min-w-0 min-h-0">
+      <!-- On a computer this column scrolls when it does not fit, beside the
+        time and the order, which stay. -->
+      <div v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 md:overflow-y-auto soft-scrollbar" data-air-column>
+        <!-- On a phone, the same card as a computer's, across the page; its
+          two labels say what it is, so it has no heading. -->
+        <section
+          v-if="!beside"
+          class="culto-panel @container rounded-panel bg-default py-3 shadow-card"
+          aria-label="Hora"
+          data-time-card
+        >
+          <Times />
+        </section>
         <!-- On air (NN/g: one primary action, related controls together, the
           occasional ones one level down): the screen with the element's
           screens under it, and one bar with what the congregation sees and
@@ -1803,96 +1887,10 @@ function saveAsService() {
         <CultoPanel
           title="Al aire"
           icon="i-tabler-broadcast"
-          head-id="v-live"
-          class="lg:flex-1 lg:min-h-0"
-          body-class="flex flex-col gap-3 p-3 lg:flex-1 lg:min-h-0"
+          class="md:flex-[1_0_auto]"
+          body-class="flex flex-col gap-3 px-4 py-3 md:flex-1"
         >
-          <template #meta>
-            <span class="inline-flex items-center gap-1.5">
-              <CultoMomentTile v-if="liveEntry" :item="liveEntry.item" size="sm" />
-              <span class="font-semibold text-default">{{ liveEntry?.item.kind === 'hymn' ? liveEntry.label.replace(`${liveEntry.item.songId} · `, '') : liveEntry?.label }}</span>
-              <template v-if="(liveEntry?.screens.length ?? 0) > 1">
-                · Pantalla {{ (live?.index ?? 0) + 1 }} de {{ liveEntry?.screens.length }}
-              </template>
-            </span>
-          </template>
           <template #actions>
-            <!-- Messages go over whatever is on air, so they live on its
-              heading: one button, red with the time left while one shows. -->
-            <UPopover v-model:open="messagesOpen" :content="{ align: 'end', sideOffset: 6 }">
-              <UButton
-                :color="onAirMessage ? 'error' : 'neutral'"
-                :variant="onAirMessage ? 'soft' : 'ghost'"
-                size="sm"
-                icon="i-tabler-message-2"
-                class="tabular-nums"
-                data-guia="vivo-mensajes"
-                :aria-label="onAirMessage ? `Mensaje en pantalla, ${messageLeft}` : `Mensajes (${messages.length})`"
-              >
-                <template v-if="onAirMessage">
-                  {{ messageLeft }}
-                </template>
-                <template v-else>
-                  Mensajes<span v-if="messages.length" class="text-muted">{{ messages.length }}</span>
-                </template>
-              </UButton>
-              <template #content>
-                <div class="flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-1 p-2">
-                  <div class="flex items-center gap-2 px-2 pb-1">
-                    <span class="flex-1 text-sm font-bold text-highlighted">Mensajes</span>
-                    <UButton
-                      color="neutral"
-                      variant="soft"
-                      size="sm"
-                      icon="i-tabler-plus"
-                      @click="messagesOpen = false; newMessage()"
-                    >
-                      Nuevo <UKbd value="M" size="sm" class="kbd-hint" />
-                    </UButton>
-                  </div>
-                  <p v-if="!messages.length" class="px-2 py-1.5 text-sm text-muted">
-                    Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla.
-                  </p>
-                  <div
-                    v-for="m in messages"
-                    :key="m.id"
-                    class="flex items-center gap-2 rounded-item px-2 py-1.5"
-                    :class="onAirMessage?.id === m.id ? 'bg-error/10 ring-1 ring-error/40' : 'hover:bg-elevated'"
-                  >
-                    <UIcon :name="MESSAGE_ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
-                    <button
-                      type="button"
-                      class="flex min-w-0 flex-1 flex-col text-start"
-                      :aria-label="`Editar: ${messageLabel(m)}`"
-                      @click="messagesOpen = false; editMessage(m)"
-                    >
-                      <span class="truncate text-sm font-semibold">{{ messageLabel(m) }}</span>
-                      <span class="truncate text-xs text-muted">
-                        {{ MESSAGE_KIND_LABELS[m.kind] }}<template v-if="triggerLabel(m)"> · {{ triggerLabel(m) }}</template>
-                      </span>
-                    </button>
-                    <template v-if="onAirMessage?.id === m.id">
-                      <span class="text-xs font-bold tabular-nums text-error" role="status">{{ messageLeft }}</span>
-                      <UButton
-                        color="neutral"
-                        variant="outline"
-                        size="sm"
-                        label="Quitar"
-                        @click="hideMessage"
-                      />
-                    </template>
-                    <UButton
-                      v-else
-                      size="sm"
-                      icon="i-tabler-player-play-filled"
-                      label="Mostrar"
-                      :aria-label="`Mostrar: ${messageLabel(m)}`"
-                      @click="showMessage(m.id)"
-                    />
-                  </div>
-                </div>
-              </template>
-            </UPopover>
             <!-- While one shows, taking it off is one click from the heading. -->
             <UButton
               v-if="onAirMessage"
@@ -1900,26 +1898,31 @@ function saveAsService() {
               variant="outline"
               size="sm"
               icon="i-tabler-x"
-              label="Quitar mensaje"
+              class="tabular-nums text-error"
+              :aria-label="`Quitar mensaje, ${messageLeft}`"
               @click="hideMessage"
-            />
+            >
+              <span :class="{ 'max-sm:hidden': frozen }"><span class="max-lg:hidden">Quitar mensaje · </span>{{ messageLeft }}</span>
+            </UButton>
             <UBadge
               v-if="frozen"
               color="warning"
               variant="soft"
               icon="i-tabler-clock-pause"
-              label="Cambiado: se verá al pasar"
-            />
+              title="Cambiado: se verá al pasar"
+            >
+              <span :class="{ 'max-sm:sr-only': onAirMessage }">Cambiado</span><span class="max-sm:hidden">: se verá al pasar</span>
+            </UBadge>
             <!-- Text size: now and then, so behind «Aa». -->
             <UPopover :content="{ align: 'end', sideOffset: 6 }">
               <UButton
                 color="neutral"
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                class="tabular-nums"
+                class="tabular-nums max-lg:size-9 max-lg:justify-center max-lg:p-0"
                 :aria-label="`Tamaño del texto: ${Math.round(liveScale * 100)} %`"
               >
-                <span class="font-bold">Aa</span> {{ Math.round(liveScale * 100) }} %
+                <span class="font-bold">Aa</span> <span class="max-lg:hidden">{{ Math.round(liveScale * 100) }} %</span>
               </UButton>
               <template #content>
                 <div class="flex items-center gap-1.5 p-2" role="group" aria-label="Tamaño del texto de este elemento">
@@ -1947,6 +1950,7 @@ function saveAsService() {
               </template>
             </UPopover>
             <UButton
+              v-if="OFFERS_HIGHLIGHT"
               :color="highlighting ? 'primary' : 'neutral'"
               :variant="highlighting ? 'soft' : 'outline'"
               size="sm"
@@ -1975,13 +1979,33 @@ function saveAsService() {
               variant="outline"
               size="sm"
               icon="i-tabler-pencil"
+              class="max-lg:size-9 max-lg:justify-center max-lg:p-0"
+              :aria-label="airFixLabel"
+              :title="airFixLabel"
+              data-air-edit
               @click="fix(liveEntry?.item.id)"
             >
-              {{ liveEntry?.item.kind === 'reading' ? 'Corregir cita' : 'Editar' }} <UKbd value="C" size="sm" class="kbd-hint" />
+              <!-- But on a computer, the pencil alone. -->
+              <span class="max-lg:hidden">{{ airFixLabel }}</span>
+              <UKbd value="C" size="sm" class="kbd-hint" />
             </UButton>
           </template>
-          <!-- As large as the room left allows, always 16:9. -->
-          <div class="live-fit-box lg:flex-1 lg:min-h-0 flex items-center justify-center">
+          <!-- What is on air, by name, over its picture and as wide. -->
+          <div
+            v-if="liveEntry"
+            id="v-live"
+            class="flex min-w-0 shrink-0 items-center gap-2 text-sm"
+            :style="titlePlace"
+            data-on-air-title
+          >
+            <CultoMomentTile :item="liveEntry.item" size="sm" />
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ onAirName }}</span>
+            <span v-if="liveEntry.screens.length > 1" class="shrink-0 text-xs text-muted tabular-nums">
+              Pantalla {{ (live?.index ?? 0) + 1 }} de {{ liveEntry.screens.length }}
+            </span>
+          </div>
+          <!-- Always 16:9, and never small: see .live-fit. -->
+          <div class="flex items-center justify-center">
             <div
               ref="liveWrapRef"
               data-guia="vivo-al-aire"
@@ -2031,10 +2055,12 @@ function saveAsService() {
             red, the next one dashed, the ones shown dimmed). Also for an
             element of one screen: without the strip the preview grew and
             moved each time such an element went on air. -->
-          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0">
+          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0 -mx-4">
             <ol
+              ref="stripRef"
               v-scroll-fade-x
-              class="flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none]"
+              class="flex-1 min-w-0 flex gap-2 overflow-x-auto py-1.5 [scrollbar-width:none]"
+              :style="stripRoom"
               aria-label="Pantallas del elemento al aire"
               data-guia="vivo-pantallas"
             >
@@ -2063,23 +2089,119 @@ function saveAsService() {
           </div>
 
           <template #footer>
-            <!-- Everything as tall as «Siguiente» (its preview sets the height):
-              tiles with an icon over the label, nothing floating in the middle. -->
-            <div class="flex flex-wrap items-stretch gap-3">
-              <!-- What the congregation sees: one of three. -->
-              <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default max-sm:w-full" data-guia="vivo-congregacion">
-                <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
-                <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
+            <!-- Moving on has its line to itself; what the congregation sees
+              goes under it, at every width. But on a phone, the two cards are
+              halves of the line, so neither moves from one screen to the next. -->
+            <div class="flex flex-col gap-3">
+              <!-- Back and forward together, back on the left (where it
+                points), «Siguiente» under the thumb (NN/g: Fitts's law). -->
+              <div class="flex min-w-0 items-stretch gap-3">
+                <!-- The same card as «Siguiente», but plain, so the two do not
+                    compete; on a phone, only an arrow and its name. When they
+                    are narrow, the picture goes under the text. At either
+                    end of the service both keep every part, with an empty
+                    picture, so nothing jumps under the finger. -->
+                <div class="@container flex min-w-0 flex-1 max-sm:w-20 max-sm:flex-none">
+                  <button
+                    type="button"
+                    class="flex min-h-20 w-full min-w-0 items-center justify-center gap-4 overflow-hidden rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    :disabled="!prevCard"
+                    :aria-label="prevCard ? `Anterior: ${prevCard.title}, ${prevCard.place}` : 'Anterior: es la primera pantalla'"
+                    data-live-prev
+                    @click="prev"
+                  >
+                    <span class="flex flex-col items-center gap-1.5 text-sm font-semibold @min-[12rem]:hidden">
+                      <UKbd value="←" size="lg" class="kbd-hint" />
+                      <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
+                      Anterior
+                    </span>
+                    <span class="hidden min-w-0 flex-1 items-center self-stretch gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start @min-[12rem]:flex @max-[17rem]:flex-col @max-[17rem]:items-stretch @max-[17rem]:p-3" data-prev-card>
+                      <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5">
+                        <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
+                          <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
+                          Anterior <UKbd value="←" size="md" class="kbd-hint ms-1" />
+                        </span>
+                        <span class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
+                          <CultoMomentTile v-if="prevCard" :item="prevCard.item" class="shrink-0 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
+                          <span v-else class="grid size-10 shrink-0 place-items-center rounded-item bg-elevated sm:@max-[25rem]:size-7" aria-hidden="true">
+                            <UIcon name="i-tabler-flag" class="size-5 sm:@max-[25rem]:size-4" />
+                          </span>
+                          <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard?.title">{{ prevCard?.title ?? (quick ? 'Inicio' : 'Inicio del culto') }}</span>
+                            <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard?.place ?? 'Primera pantalla' }}</span>
+                          </span>
+                        </span>
+                      </span>
+                      <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'opacity-80 ring-1 ring-default': prevCard }">
+                        <CultoScreen v-if="prevCard" :screen="prevCard.screen" />
+                        <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-accented bg-elevated/50" aria-hidden="true">
+                          <UIcon name="i-tabler-arrow-bar-to-left" class="size-6" />
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                </div>
+                <!-- The primary action, with what comes next large enough to
+                  read from where the operator sits. On a phone the preview
+                  goes under the label, with room between them. -->
+                <div class="@container flex min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="flex w-full min-w-0 items-center overflow-hidden rounded-item gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3 @max-[17rem]:flex-col @max-[17rem]:items-stretch @max-[17rem]:p-3"
+                    :class="nextUp ? 'bg-primary text-inverted shadow-sm hover:bg-primary/90' : 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/25'"
+                    :disabled="!upcoming.length"
+                    data-guia="vivo-siguiente"
+                    :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente: es la última pantalla'"
+                    @click="next"
+                  >
+                    <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
+                      <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
+                        <!-- One arrow: the key's, which also says how to do it. -->
+                        Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
+                        <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
+                      </span>
+                      <!-- What comes: the same tile as in the order (a hymn's
+                        number, the reading's book, the supper's cup…), its
+                        name and how many screens. -->
+                      <span class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
+                        <CultoMomentTile v-if="nextCard" :item="nextCard.item" class="shrink-0 ring-2 ring-white/80 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
+                        <span v-else class="grid size-10 shrink-0 place-items-center rounded-item bg-primary/15 sm:@max-[25rem]:size-7" aria-hidden="true">
+                          <UIcon name="i-tabler-flag-check" class="size-5 sm:@max-[25rem]:size-4" />
+                        </span>
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard?.title">{{ nextCard?.title ?? (quick ? 'Fin' : 'Fin del culto') }}</span>
+                          <span class="truncate text-sm tabular-nums opacity-85 sm:@max-[25rem]:text-xs" data-next-count>
+                            <template v-if="!nextCard">Última pantalla</template>
+                            <template v-else-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
+                            <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                    <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile max-sm:w-full max-sm:max-w-none @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'ring-2 ring-white/70': nextUp }">
+                      <CultoScreen v-if="nextUp" :screen="nextUp.s.screen" />
+                      <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-primary/35 bg-primary/5" aria-hidden="true">
+                        <UIcon name="i-tabler-arrow-bar-to-right" class="size-6" />
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <!-- What the congregation sees: one of three, of one size and with no
+                  box around them, so they weigh less than moving on. -->
+              <div class="flex min-w-0 flex-col gap-1.5 sm:self-start" data-guia="vivo-congregacion">
+                <span id="v-projector" class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">En pantalla</span>
+                <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-2">
                   <button
                     v-for="m in projectorModes"
                     :key="m.value"
                     type="button"
                     role="radio"
                     :aria-checked="projectorMode === m.value"
-                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors sm:w-24 sm:flex-none"
+                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-24 sm:flex-none"
                     :class="projectorMode === m.value
-                      ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
-                      : 'text-toned hover:bg-default/70'"
+                      ? (m.value === 'content' ? 'bg-primary/10 font-semibold text-primary ring-primary/40' : 'bg-inverted font-semibold text-inverted ring-transparent')
+                      : 'bg-default text-toned ring-default hover:bg-elevated hover:text-highlighted'"
                     @click="projectorMode = m.value"
                   >
                     <UIcon :name="m.icon" class="size-6" />
@@ -2093,71 +2215,13 @@ function saveAsService() {
                   </button>
                 </div>
               </div>
-              <span class="flex-1 max-sm:hidden" />
-              <!-- Back and forward together, back on the left (where it
-                points) and narrow, «Siguiente» wide under the thumb (NN/g:
-                Fitts's law, the frequent action the biggest target). -->
-              <div class="flex min-w-0 items-stretch gap-3 max-sm:w-full">
-                <button
-                  type="button"
-                  class="flex min-h-20 w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:w-20"
-                  :disabled="liveIndex <= 0"
-                  @click="prev"
-                >
-                  <span class="text-sm font-semibold">Anterior</span>
-                  <UKbd value="←" size="lg" class="kbd-hint order-first" />
-                  <UIcon name="i-tabler-arrow-left" class="touch-hint order-first size-6" aria-hidden="true" />
-                </button>
-                <!-- The primary action, with what comes next large enough to
-                  read from where the operator sits. On a phone the preview
-                  goes under the label, with room between them. -->
-                <button
-                  type="button"
-                  class="flex min-w-0 max-w-full flex-1 items-center gap-4 overflow-hidden rounded-item bg-primary py-2 ps-5 pe-2 text-start text-inverted shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-32 sm:w-[28rem] sm:flex-none sm:shrink xl:h-[8.5rem] xl:w-[30rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
-                  :disabled="!upcoming.length"
-                  data-guia="vivo-siguiente"
-                  :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente'"
-                  @click="next"
-                >
-                  <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
-                    <span class="flex shrink-0 items-center gap-2 text-lg font-bold">
-                      <!-- One arrow: the key's, which also says how to do it. -->
-                      Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
-                      <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
-                    </span>
-                    <!-- What comes, told by its kind first (the same tile as in
-                      the order: a hymn's number, the reading's book, the
-                      supper's cup…), then its name, then how many screens. -->
-                    <span v-if="nextCard" class="flex min-w-0 items-center gap-3">
-                      <CultoMomentTile :item="nextCard.item" class="shrink-0 ring-2 ring-white/80" />
-                      <span class="flex min-w-0 flex-1 flex-col">
-                        <span class="truncate text-[0.7rem] font-bold uppercase tracking-wider opacity-80">
-                          {{ nextCard.same ? `Sigue · ${nextCard.kind}` : nextCard.kind }}
-                        </span>
-                        <span class="line-clamp-2 break-words text-base font-semibold leading-snug" :title="nextCard.title">{{ nextCard.title }}</span>
-                        <span class="truncate text-sm tabular-nums opacity-85" data-next-count>
-                          <template v-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
-                          <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
-                        </span>
-                      </span>
-                    </span>
-                    <span v-else class="text-sm opacity-90">Es la última pantalla</span>
-                  </span>
-                  <span v-if="nextUp" class="w-48 shrink-0 overflow-hidden rounded-tile ring-2 ring-white/70 xl:w-52 max-sm:w-full">
-                    <CultoScreen :screen="nextUp.s.screen" />
-                  </span>
-                </button>
-              </div>
-              <!-- On a phone the congregation's controls come here, under
-                «Anterior» and «Siguiente», next to what they act on. -->
-              <Congregation v-if="!isLarge" />
             </div>
           </template>
         </CultoPanel>
       </div>
 
       <CultoResizeHandle
-        v-if="isLarge"
+        v-if="beside && asideMax > ASIDE_MIN"
         v-model="vivoLayout.asideWidth"
         label="Ancho del orden del culto"
         :min="ASIDE_MIN"
@@ -2165,37 +2229,19 @@ function saveAsService() {
         :initial="ASIDE_WIDTH"
         reverse
       />
+      <!-- No room to give: only the space between the two. -->
+      <span v-else-if="beside" aria-hidden="true" />
 
-      <aside v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" aria-label="Culto">
+      <aside v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 md:overflow-y-auto soft-scrollbar" aria-label="Culto">
         <!-- The time of day and, beside it, how long the service has gone on,
           as a stopwatch to the second. -->
         <CultoPanel
-          v-if="isLarge"
+          v-if="beside"
           title="Hora"
           icon="i-tabler-clock"
-          body-class="grid grid-cols-2 divide-x divide-muted py-3"
+          body-class="@container py-3"
         >
-          <div class="flex flex-col gap-1 px-4">
-            <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
-            <span class="text-4xl font-semibold tabular-nums leading-none">{{ clock }}</span>
-          </div>
-          <div class="flex flex-col gap-1 px-4">
-            <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
-              Transcurrido
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                square
-                icon="i-tabler-restore"
-                class="-my-1 ms-auto"
-                aria-label="Poner el cronómetro en cero"
-                title="Poner el cronómetro en cero"
-                @click="restartElapsed"
-              />
-            </span>
-            <span class="text-4xl font-semibold tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
-          </div>
+          <Times />
         </CultoPanel>
 
         <CultoPanel
@@ -2213,8 +2259,8 @@ function saveAsService() {
           :title="quick ? 'Proyectados' : 'Orden del culto'"
           data-guia="vivo-orden"
           icon="i-tabler-list-numbers"
-          class="lg:flex-1 lg:min-h-0"
-          body-class="p-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto soft-scrollbar"
+          class="md:flex-1 md:min-h-0"
+          body-class="p-2 md:flex-1 md:min-h-0 md:overflow-y-auto soft-scrollbar"
         >
           <template #meta>
             {{ (live?.itemIndex ?? 0) + 1 }} de {{ entries.length }}
@@ -2230,7 +2276,7 @@ function saveAsService() {
                    name inside. It adds no indent, so numbers, tiles and titles
                    stay aligned with the rest of the order. -->
               <div :class="block.kind === 'section' ? ['order-band my-0.5 flex flex-col gap-1 rounded-item py-1', `moment--${momentTone(block.section.moment)}`] : 'contents'">
-                <p v-if="block.kind === 'section'" class="px-3 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-(--m-label)">
+                <p v-if="block.kind === 'section'" class="px-2.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-(--m-label)">
                   {{ block.section.title }}
                 </p>
                 <div
@@ -2240,43 +2286,49 @@ function saveAsService() {
                 >
                   <button
                     type="button"
-                    class="w-full flex items-center gap-2 rounded-item px-3 py-2 text-start text-sm"
+                    class="w-full flex items-start gap-2 rounded-item px-2.5 py-2 text-start text-sm"
                     :class="[
                       entry.item.id === live?.itemId ? 'bg-primary/15 font-semibold' : 'hover:bg-elevated',
                       i < (live?.itemIndex ?? 0) ? 'opacity-55' : '',
-                      canFix(entry.item) ? 'pe-11' : '',
+                      canFix(entry.item) ? 'pe-9' : '',
                     ]"
                     :aria-current="entry.item.id === live?.itemId ? 'step' : undefined"
                     :data-order-item="entry.item.id"
                     :disabled="!entry.screens.length"
                     @click="goToItem(entry.item.id)"
                   >
-                    <span class="w-5 text-xs tabular-nums opacity-60">{{ i + 1 }}</span>
-                    <CultoMomentTile :item="entry.item" size="sm" />
-                    <span class="flex-1 min-w-0 truncate">{{ entry.item.kind === 'hymn' ? entry.label.replace(`${entry.item.songId} · `, '') : entry.label }}</span>
-                    <UIcon
-                      v-if="entry.status === 'error'"
-                      name="i-tabler-alert-triangle"
-                      class="size-4 text-warning"
-                      :aria-label="entry.error"
-                    />
-                    <!-- Added during the service: a label of its own, apart
-                      from the number of screens. -->
-                    <UBadge
-                      v-if="entry.item.inserted && !quick"
-                      color="primary"
-                      variant="soft"
-                      size="sm"
-                      class="shrink-0"
-                      title="Se agregó durante el culto"
-                    >
-                      Agregado
-                    </UBadge>
-                    <span
-                      v-if="entry.status !== 'error'"
-                      class="w-6 shrink-0 text-end text-xs tabular-nums opacity-60"
-                      :title="entry.screens.length === 1 ? '1 pantalla' : `${entry.screens.length} pantallas`"
-                    >{{ entry.screens.length }}</span>
+                    <!-- As wide as the longest number of this order, no more. -->
+                    <span class="shrink-0 text-end text-xs leading-10 tabular-nums opacity-60" :style="{ width: `${String(entries.length).length}ch` }">{{ i + 1 }}</span>
+                    <CultoMomentTile :item="entry.item" />
+                    <!-- Its title, cut to one line, and below how many slides it
+                      has: two lines as tall as the tile. What was added during
+                      the service says so there too. -->
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="truncate leading-5" :title="plainCase(rowTitle(entry))" data-order-title>{{ plainCase(rowTitle(entry)) }}</span>
+                      <span class="flex flex-wrap items-center gap-x-2 text-xs font-normal leading-5 tabular-nums text-muted">
+                        <span
+                          v-if="entry.status === 'error'"
+                          class="flex items-center gap-1 text-warning"
+                          :title="entry.error"
+                          data-order-count
+                        >
+                          <UIcon name="i-tabler-alert-triangle" class="size-4 shrink-0" aria-hidden="true" />
+                          No disponible
+                        </span>
+                        <span v-else data-order-count>{{ entry.screens.length === 1 ? '1 diapositiva' : `${entry.screens.length} diapositivas` }}</span>
+                        <UBadge
+                          v-if="entry.item.inserted && !quick"
+                          color="primary"
+                          variant="soft"
+                          size="sm"
+                          class="py-0 leading-4"
+                          title="Se agregó durante el culto"
+                          data-order-added
+                        >
+                          Agregado
+                        </UBadge>
+                      </span>
+                    </span>
                   </button>
                   <UButton
                     v-if="canFix(entry.item)"
@@ -2285,7 +2337,7 @@ function saveAsService() {
                     size="xs"
                     square
                     icon="i-tabler-pencil"
-                    class="order-fix absolute end-1.5 top-1/2 -translate-y-1/2"
+                    class="order-fix absolute end-1.5 top-4"
                     :aria-label="`${fixLabel(entry.item)}: ${entry.label}`"
                     :title="fixLabel(entry.item)"
                     @click="fix(entry.item.id)"
@@ -2309,6 +2361,66 @@ function saveAsService() {
     </main>
 
     <CultoInsertDialog v-model:open="showInsert" @insert="insert" />
+    <!-- The messages of the service, from «Opciones». -->
+    <UModal
+      v-model:open="messagesOpen"
+      title="Mensajes"
+      description="Alertas, avisos o felicitaciones encima de la pantalla, sin cambiarla."
+    >
+      <template #body>
+        <div class="flex flex-col gap-1" data-messages-list>
+          <p v-if="!messages.length" class="px-2 py-1.5 text-sm text-muted">
+            Todavía no hay ninguno en este culto.
+          </p>
+          <div
+            v-for="m in messages"
+            :key="m.id"
+            class="flex items-center gap-2 rounded-item px-2 py-1.5"
+            :class="onAirMessage?.id === m.id ? 'bg-error/10 ring-1 ring-error/40' : 'hover:bg-elevated'"
+          >
+            <UIcon :name="MESSAGE_ICONS[m.kind]" class="size-5 shrink-0 text-primary" />
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 flex-col text-start"
+              :aria-label="`Editar: ${messageLabel(m)}`"
+              @click="messagesOpen = false; editMessage(m)"
+            >
+              <span class="truncate text-sm font-semibold">{{ messageLabel(m) }}</span>
+              <span class="truncate text-xs text-muted">
+                {{ MESSAGE_KIND_LABELS[m.kind] }}<template v-if="triggerLabel(m)"> · {{ triggerLabel(m) }}</template>
+              </span>
+            </button>
+            <template v-if="onAirMessage?.id === m.id">
+              <span class="text-xs font-bold tabular-nums text-error" role="status">{{ messageLeft }}</span>
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="sm"
+                label="Quitar"
+                @click="hideMessage"
+              />
+            </template>
+            <UButton
+              v-else
+              size="sm"
+              icon="i-tabler-player-play-filled"
+              label="Mostrar"
+              :aria-label="`Mostrar: ${messageLabel(m)}`"
+              @click="messagesOpen = false; showMessage(m.id)"
+            />
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <UButton
+          icon="i-tabler-plus"
+          label="Nuevo mensaje"
+          color="neutral"
+          variant="outline"
+          @click="messagesOpen = false; newMessage()"
+        />
+      </template>
+    </UModal>
     <CultoShareDialog v-if="!quick" v-model:open="showShare" />
     <CultoTvDialog v-if="!quick" v-model:open="showTv" :code="roomCode" />
     <CultoFixReference
@@ -2361,11 +2473,12 @@ function saveAsService() {
   background: color-mix(in oklab, var(--m-seg) 12%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--m-seg) 30%, transparent);
 }
-/* Keyboard hints, only where there is a keyboard; on touch, arrows instead. */
+/* Keyboard hints, only on a computer; on touch or in the phone's and tablet's
+   layout, arrows instead. */
 .touch-hint {
   display: none;
 }
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none) and (pointer: coarse), not all and (min-width: 64rem) {
   .kbd-hint {
     display: none !important;
   }
@@ -2387,16 +2500,16 @@ function saveAsService() {
 .live-wrap {
   position: relative;
 }
-/* The live screen as large as the room left allows, always 16:9. */
+/* The live screen: as wide as its panel on a phone. On a computer, of a good
+   size whatever the window's height (40rem), and larger when there is room
+   for it over its strip and the two cards (what they and the headers take:
+   28.5rem). What does not fit, «En pantalla» first, scrolls. */
 .live-fit {
   width: 100%;
 }
-@media (min-width: 1024px) {
-  .live-fit-box {
-    container-type: size;
-  }
+@media (min-width: 768px) {
   .live-fit {
-    width: min(100cqw, 100cqh * 16 / 9);
+    width: min(100%, max(40rem, (100dvh - 28.5rem) * 16 / 9));
   }
 }
 .live-wrap:fullscreen {

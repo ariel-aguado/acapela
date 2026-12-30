@@ -308,7 +308,7 @@ try {
   // «Presentar aquí»: no buttons over the screen; a tap on its right half
   // goes on, on its left half back; a swipe down leaves.
   {
-    const box = sel => page.evaluate(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
+    const box = sel => page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
     const press = async (x, y, to = { x, y }) => {
       await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
       await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 })
@@ -316,9 +316,18 @@ try {
         await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + (to.x - x) * i / 6, y: y + (to.y - y) * i / 6, button: "left", buttons: 1 })
       await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 })
     }
-    const b = await box('[aria-label="Presentar aquí"]')
-    await press(b.x + b.w / 2, b.y + b.h / 2)
+    const middle = async (sel) => {
+      const r = await box(sel)
+      await press(r.x + r.w / 2, r.y + r.h / 2)
+    }
+    await middle("[data-options-button]")
+    await page.waitFor("document.querySelector('[role=menuitem][data-present-here]')", 5000)
+    await sleep(300)
+    await middle("[role=menuitem][data-present-here]")
     await page.waitFor("!!document.fullscreenElement", 5000)
+    // The menu lets go of the page once it has closed.
+    await page.waitFor("!document.querySelector('[role=menu]')", 5000)
+    await sleep(300)
     const start = await liveLabel(page)
     const live = await box("[data-live-present]")
     await press(live.x + live.w * 0.8, live.y + live.h / 2)
@@ -341,6 +350,33 @@ try {
   await shot(proj, "proyector")
   const status = await page.evaluate(`document.body.innerText.includes('Proyector conectado')`)
   check(status, "la consola ve el proyector conectado")
+
+  // Its button again ends it: one opened by hand stays, with nothing on it;
+  // one opened by the console closes, also after reloading the console.
+  const projectorButton = async () => {
+    await page.send("Page.bringToFront")
+    const r = await page.evaluate("(() => { const r = document.querySelector('[data-guia=vivo-proyector]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()")
+    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"])
+      await page.send("Input.dispatchMouseEvent", { type, ...r, button: type === "mouseMoved" ? "none" : "left", clickCount: 1 })
+  }
+  const projectorSays = (text, ms = 10000) => page.waitFor(`document.querySelector('[data-guia=vivo-proyector]')?.innerText.includes('${text}')`, ms)
+  const projectors = async () => (await fetch(`http://localhost:${PORT + 1}/json`).then(r => r.json())).filter(t => t.type === "page" && t.url.endsWith("/projector")).length
+  await projectorButton()
+  await projectorSays("Abrir proyector")
+  await proj.waitFor("document.body.innerText.includes('La proyección terminó')", 5000)
+  await sleep(3000)
+  await projectorSays("Abrir proyector")
+  pass("el botón del proyector lo desconecta, y no vuelve a conectarse solo")
+  const byHand = await projectors()
+  await projectorButton()
+  await projectorSays("Proyector conectado")
+  check(await projectors() === byHand + 1, "otra vez: abre su ventana y se conecta")
+  await page.goto(`${ORIGIN}/culto/vivo`)
+  await projectorSays("Proyector conectado", 20000)
+  await projectorButton()
+  await projectorSays("Abrir proyector")
+  await sleep(1000)
+  check(await projectors() === byHand, "conectado, el botón cierra la ventana, también tras recargar la consola")
 
   const totalNow = await page.evaluate(`[...document.querySelectorAll('nav[aria-label="Orden del culto"] .order-fix-row')].length`)
   check(totalNow === 6, `el orden tiene 6 elementos con el insertado (${totalNow}); ${total} pantallas antes de insertar`)

@@ -43,7 +43,8 @@ type Message
   = | { type: "state"; state: ProjectorState }
     | { type: "hello" }
     | { type: "heartbeat" }
-    | { type: "bye" };
+    | { type: "bye" }
+    | { type: "close" };
 
 const CHANNEL = "acapela-projector";
 export const PROJECTOR_WINDOW_NAME = "acapela-projector";
@@ -89,18 +90,30 @@ export function useProjectorSender(state: Ref<ProjectorState> | ComputedRef<Proj
 
   watch(state, post, { deep: true });
 
+  /**
+   * Ends the projection: every projector window closes itself. Over the
+   * channel, so it works too after the console was reloaded.
+   */
+  function close() {
+    channel?.postMessage({ type: "close" } satisfies Message);
+    lastSeen = 0;
+    connected.value = false;
+  }
+
   onBeforeUnmount(() => {
     if (timer)
       clearInterval(timer);
     channel?.close();
   });
 
-  return { connected };
+  return { connected, close };
 }
 
 /** Projector side: receives the live state and keeps announcing itself. */
 export function useProjectorReceiver() {
   const state = ref<ProjectorState | null>(null);
+  /** The console ended it, and the browser kept the window open. */
+  const ended = ref(false);
   let channel: BroadcastChannel | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -113,8 +126,20 @@ export function useProjectorReceiver() {
       return;
     channel = new BroadcastChannel(CHANNEL);
     channel.onmessage = (e: MessageEvent<Message>) => {
-      if (e.data.type === "state")
+      if (ended.value)
+        return;
+      if (e.data.type === "state") {
         state.value = e.data.state;
+      }
+      else if (e.data.type === "close") {
+        ended.value = true;
+        state.value = null;
+        if (timer)
+          clearInterval(timer);
+        // Only a window the console opened may close itself; one opened by
+        // hand stays, with nothing projected.
+        window.close();
+      }
     };
     channel.postMessage({ type: "hello" } satisfies Message);
     timer = setInterval(() => channel?.postMessage({ type: "heartbeat" } satisfies Message), 2000);
@@ -129,5 +154,5 @@ export function useProjectorReceiver() {
     channel?.close();
   });
 
-  return { state };
+  return { state, ended };
 }
