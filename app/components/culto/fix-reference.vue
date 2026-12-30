@@ -18,6 +18,10 @@ const emit = defineEmits<{
   apply: [changes: Partial<CultoItem>, show: "now" | "later" | "none"];
 }>();
 const open = defineModel<boolean>("open", { required: true });
+/** Where the console scrolls with the page (its `md:` classes), the page is
+ * held from the start, as an overlay does: otherwise opening a list in the
+ * panel took the page's scrollbar away, and everything moved. */
+const pageScrolls = useMediaQuery("(max-width: 47.99rem)");
 
 /** What the operator changed, not yet applied. */
 const edits = ref<Partial<CultoItem>>({});
@@ -135,7 +139,7 @@ function apply(show: "now" | "later" | "none") {
   <USlideover
     v-model:open="open"
     side="right"
-    :overlay="false"
+    :overlay="pageScrolls"
     :title="title"
     :ui="{ content: 'max-w-lg' }"
   >

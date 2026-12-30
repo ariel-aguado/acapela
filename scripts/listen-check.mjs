@@ -463,6 +463,24 @@ try {
   await key(page, "Escape", "Escape", 27)
   await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
 
+  // On a phone's width, with the page scrolled: opening the list moves nothing.
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false })
+  await page.evaluate("document.querySelector('[data-air-edit]').click()")
+  await page.waitFor(`!!${picker}`, 10000)
+  // The panel slides in only as frames are drawn.
+  for (let n = 0; n < 12; n++) await page.send("Page.captureScreenshot", { format: "jpeg", quality: 10 })
+  const places = () => page.evaluate("JSON.stringify([...document.querySelectorAll('[role=dialog], [role=dialog] label, [role=dialog] button')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round) }))")
+  await page.evaluate(`${picker}.focus({ preventScroll: true })`)
+  const still = await places()
+  await key(page, "Enter", "Enter", 13)
+  await page.waitFor("document.querySelectorAll('[role=listbox] [role=option]').length === 4", 5000)
+  check(await places() === still, "en el teléfono, al desplegarlas no se mueve nada del panel")
+  await key(page, "Escape", "Escape", 27)
+  await key(page, "Escape", "Escape", 27)
+  await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(300)
+
   // In the sermon, the slide that has the passage; nothing is inserted.
   const before = (await items()).length
   await page.evaluate("document.querySelector('[data-order-item=d]').click()")
