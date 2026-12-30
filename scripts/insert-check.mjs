@@ -260,6 +260,7 @@ try {
         e.textContent = was
         return fits
       })()`)
+      check(await page.evaluate("(() => { const box = q => document.querySelector(q).getBoundingClientRect(), under = box('[data-guia=vivo-congregacion]'); return under.top >= box('[data-guia=vivo-siguiente]').bottom && under.top >= box('[data-live-prev]').bottom && Math.abs(under.left - box('[data-live-prev]').left) <= 1 })()"), `a ${width} px, «En pantalla» va debajo de las dos tarjetas`)
       check(timer.every(room => room >= 12), `el tiempo transcurrido cabe con horas, también en el panel más estrecho (sobran ${timer} px)`)
       const tag = await page.evaluate(`(() => {
         const box = e => e.getBoundingClientRect(), name = document.querySelector('header h1'), state = name.nextElementSibling, a = box(name), b = box(state)

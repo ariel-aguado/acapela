@@ -361,6 +361,8 @@ try {
     check(new Set(starts).size === 1, `en «Al aire», el título, la vista previa, sus pantallas y los botones parten de la misma línea (${starts})`)
     check(await pc2.evaluate("document.querySelector('[data-guia=vivo-siguiente]').getBoundingClientRect().bottom <= document.querySelector('[data-guia=vivo-congregacion]').getBoundingClientRect().top"), "«Anterior» y «Siguiente» van antes que «En pantalla»")
     // With the longest texts: many phones, over an hour.
+    await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
+    await sleep(300)
     const head = await pc2.evaluate(`(() => {
       const time = document.querySelector('[data-time-card]')
       const tag = document.querySelector('header [data-phones]')
@@ -389,11 +391,13 @@ try {
     await key(pc2, "Escape", "Escape", 27)
     await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
     await pc2.evaluate("window.scrollTo({ top: 600, behavior: 'instant' })")
-    const bar = "document.querySelector('[role=toolbar][aria-label^=Controles]')"
-    await pc2.waitFor(bar, 5000)
+    const bar = "document.querySelector('header:has([data-edit-service])')"
     await sleep(300)
-    const { text, right } = await pc2.evaluate(`(() => { const b = ${bar}; return { text: b.innerText.replace(/\\s+/g, ' '), right: Math.max(...[...b.children].map(c => c.getBoundingClientRect().right)) } })()`)
-    check(text.includes("EN VIVO") && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)) && right <= width, `en el teléfono (${width}), la barra al bajar dice «EN VIVO» y cuántos siguen (llega a ${Math.round(right)})`)
+    const pinned = await pc2.evaluate(`(() => {
+      const b = ${bar}, r = b.getBoundingClientRect(), buttons = [...b.querySelectorAll('a, button')]
+      return { down: Math.round(scrollY), top: Math.round(r.top), right: Math.round(Math.max(...buttons.map(e => e.getBoundingClientRect().right))), buttons: buttons.length, name: !!b.querySelector('h1').innerText, front: b.contains(document.elementFromPoint(innerWidth / 2, r.top + r.height / 2)) }
+    })()`)
+    check(pinned.down > 100 && pinned.top === 0 && pinned.front && pinned.buttons === 4 && pinned.name && pinned.right <= width && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), `en el teléfono (${width}), el encabezado sigue entero arriba al bajar (${JSON.stringify(pinned)})`)
     await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
     check(await pc2.waitFor("['Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: presentar, el QR, el enlace, el mando y SúperBiblia")
     await sleep(300)

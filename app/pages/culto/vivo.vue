@@ -51,6 +51,8 @@ useHead(() => ({
   title: quick.value
     ? "Proyección libre"
     : "Culto en vivo",
+  // What is scrolled to (the tour, the keyboard) stops under the pinned header.
+  htmlAttrs: { class: "max-lg:scroll-pt-28" },
 }));
 
 const items = computed<CultoItem[]>(() => liveCulto.value?.items ?? []);
@@ -1149,15 +1151,6 @@ function restartElapsed() {
   startedAt.value = Date.now();
 }
 
-// ------------------------------------------------------------ the bar on a phone
-
-// On a phone, once the header has scrolled away, a bar of one row stays at
-// the top with its states, the projector, «Insertar» and «Opciones»
-// (NN/g, sticky headers: small, opaque, no motion; always there,
-// not hidden on scrolling down, since this is a console used live).
-const headerRef = useTemplateRef<HTMLElement>("headerRef");
-const headerVisible = useElementVisibility(headerRef, { initialValue: true });
-const showBar = computed(() => !isLarge.value && flat.value.length > 0 && !headerVisible.value);
 /** The name of what is on air; a hymn's number is already on its tile. */
 const onAirName = computed(() => {
   const entry = liveEntry.value;
@@ -1176,7 +1169,7 @@ const followers = computed(() => phones.value === 1
 /** «Opciones»: in the header and in that bar. */
 /** The time of day and the stopwatch, shared by a computer and a phone. */
 const [DefineTimes, Times] = createReusableTemplate();
-const [DefineOptions, Options] = createReusableTemplate<{ size: "md" | "lg" }>();
+const [DefineOptions, Options] = createReusableTemplate();
 
 // ------------------------------------------------------------ keyboard
 
@@ -1608,7 +1601,7 @@ function saveAsService() {
         </div>
       </div>
     </DefineTimes>
-    <DefineOptions v-slot="{ size }">
+    <DefineOptions>
       <UDropdownMenu
         :items="optionItems"
         :ui="{ itemTrailingKbds: 'kbd-hint' }"
@@ -1617,10 +1610,9 @@ function saveAsService() {
         <UButton
           color="neutral"
           variant="outline"
-          :size="size"
+          size="lg"
           icon="i-tabler-dots"
-          class="shrink-0 max-lg:justify-center max-lg:p-0"
-          :class="size === 'lg' ? 'max-lg:size-9' : 'max-lg:size-8'"
+          class="shrink-0 max-lg:size-9 max-lg:justify-center max-lg:p-0"
           aria-label="Opciones"
           data-options-button
           data-guia="vivo-opciones"
@@ -1629,55 +1621,6 @@ function saveAsService() {
         </UButton>
       </UDropdownMenu>
     </DefineOptions>
-    <!-- On a phone, once the header has scrolled away: one row at the top with
-      its states, the projector, «Insertar» and «Opciones». -->
-    <div
-      v-if="showBar"
-      class="fixed inset-x-0 top-0 z-40 flex items-center gap-1.5 border-b border-default bg-default ps-2 pe-[max(0px,calc(0.5rem-(100vw-100%)))] pb-1.5 pt-[calc(env(safe-area-inset-top,0px)+0.375rem)] shadow-sm"
-      role="toolbar"
-      aria-label="Controles del culto en vivo"
-    >
-      <Status />
-      <span class="flex-1" />
-      <UDropdownMenu
-        v-if="secondScreen.native && secondScreen.status.value.showing"
-        :items="[[{ label: 'Quitar del televisor', icon: 'i-tabler-cast-off', color: 'error', onSelect: () => secondScreen.hide() }]]"
-      >
-        <UButton
-          color="success"
-          variant="soft"
-          icon="i-tabler-cast"
-          square
-          aria-label="En el televisor"
-        />
-      </UDropdownMenu>
-      <UButton
-        v-else
-        :color="connected ? 'success' : 'neutral'"
-        :variant="connected ? 'soft' : 'outline'"
-        :icon="projectorIcon"
-        square
-        :aria-label="secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado: cerrarlo' : 'Abrir proyector')"
-        @click="toggleProjector"
-      />
-      <UButton
-        v-if="quick"
-        icon="i-tabler-hash"
-        label="Himno"
-        aria-label="Ir al himno"
-        @click="showGoTo = true"
-      />
-      <UButton
-        :color="quick ? 'neutral' : 'primary'"
-        :variant="quick ? 'outline' : 'solid'"
-        icon="i-tabler-plus"
-        :label="quick ? undefined : 'Insertar'"
-        :square="quick"
-        aria-label="Insertar"
-        @click="showInsert = true"
-      />
-      <Options size="md" />
-    </div>
     <!-- The header in groups (NN/g: proximity and common region; visibility
       of system status next to the control it belongs to):
       1. in the free projection, the way back;
@@ -1690,8 +1633,10 @@ function saveAsService() {
       A service has it all on one line, its name at the start and the actions
       at the end: on a tablet all but «Insertar» are icons, on a phone all are.
       On a computer the groups flow in one bar; from 1440 px, always one
-      line: a long name or date is cut before a button goes to another. -->
-    <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
+      line: a long name or date is cut before a button goes to another.
+      It stays at the top, whole, while the page scrolls under it: this
+      console is used live. -->
+    <header class="sticky top-0 z-40 lg:static flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <!-- The way back, on its own line but on a computer. A service has
         none: its editor is a function, with the others on the right. -->
       <div v-if="quick" class="flex w-full items-center lg:contents">
@@ -1787,7 +1732,7 @@ function saveAsService() {
         </UButton>
         <template v-if="quick && !isLarge">
           <span class="flex-1" />
-          <Options size="lg" />
+          <Options />
         </template>
       </div>
       <!-- On a computer, who else is in the service: shown once they are. -->
@@ -1865,7 +1810,7 @@ function saveAsService() {
         >
           <span :class="{ 'max-sm:sr-only': !quick }">Insertar</span> <UKbd value="I" class="kbd-hint" />
         </UButton>
-        <Options v-if="isLarge || !quick" size="lg" />
+        <Options v-if="isLarge || !quick" />
       </div>
     </header>
 
@@ -2141,132 +2086,129 @@ function saveAsService() {
           </div>
 
           <template #footer>
-            <!-- Moving on comes first; what the congregation sees goes under it,
-              or at its left when both fit in one line (measured on this panel,
-              whose width can change). But on a phone, the two cards are
-              halves of the line, so neither moves from one screen to the next. Tiles with an icon over the label. -->
-            <div class="@container">
-              <div class="flex flex-col gap-3 @min-[56.25rem]:flex-row">
-                <!-- Back and forward together, back on the left (where it
+            <!-- Moving on has its line to itself; what the congregation sees
+              goes under it, at every width. But on a phone, the two cards are
+              halves of the line, so neither moves from one screen to the next. -->
+            <div class="flex flex-col gap-3">
+              <!-- Back and forward together, back on the left (where it
                 points), «Siguiente» under the thumb (NN/g: Fitts's law). -->
-                <div class="flex min-w-0 items-stretch gap-3 @min-[56.25rem]:order-2 @min-[56.25rem]:flex-1">
-                  <!-- The same card as «Siguiente», but plain, so the two do not
+              <div class="flex min-w-0 items-stretch gap-3">
+                <!-- The same card as «Siguiente», but plain, so the two do not
                     compete; on a phone, only an arrow and its name. At either
                     end of the service both keep every part, with an empty
                     picture, so nothing jumps under the finger. -->
-                  <div class="@container flex min-w-0 flex-1 max-sm:w-20 max-sm:flex-none">
-                    <button
-                      type="button"
-                      class="flex min-h-20 w-full min-w-0 items-center justify-center gap-4 overflow-hidden rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      :disabled="!prevCard"
-                      :aria-label="prevCard ? `Anterior: ${prevCard.title}, ${prevCard.place}` : 'Anterior: es la primera pantalla'"
-                      data-live-prev
-                      @click="prev"
-                    >
-                      <span class="flex flex-col items-center gap-1.5 text-sm font-semibold @min-[13rem]:hidden">
-                        <UKbd value="←" size="lg" class="kbd-hint" />
-                        <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
-                        Anterior
-                      </span>
-                      <span class="hidden min-w-0 flex-1 items-center self-stretch gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start @min-[13rem]:flex" data-prev-card>
-                        <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5">
-                          <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
-                            <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
-                            Anterior <UKbd value="←" size="md" class="kbd-hint ms-1" />
-                          </span>
-                          <span class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
-                            <CultoMomentTile v-if="prevCard" :item="prevCard.item" class="shrink-0 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
-                            <span v-else class="grid size-10 shrink-0 place-items-center rounded-item bg-elevated sm:@max-[25rem]:size-7" aria-hidden="true">
-                              <UIcon name="i-tabler-flag" class="size-5 sm:@max-[25rem]:size-4" />
-                            </span>
-                            <span class="flex min-w-0 flex-1 flex-col">
-                              <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard?.title">{{ prevCard?.title ?? (quick ? 'Inicio' : 'Inicio del culto') }}</span>
-                              <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard?.place ?? 'Es la primera pantalla' }}</span>
-                            </span>
-                          </span>
-                        </span>
-                        <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile" :class="{ 'opacity-80 ring-1 ring-default': prevCard }">
-                          <CultoScreen v-if="prevCard" :screen="prevCard.screen" />
-                          <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-accented bg-elevated/50" aria-hidden="true">
-                            <UIcon name="i-tabler-arrow-bar-to-left" class="size-6" />
-                          </span>
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-                  <!-- The primary action, with what comes next large enough to
-                  read from where the operator sits. On a phone the preview
-                  goes under the label, with room between them. -->
-                  <div class="@container flex min-w-0 flex-1">
-                    <button
-                      type="button"
-                      class="flex w-full min-w-0 items-center overflow-hidden rounded-item gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
-                      :class="nextUp ? 'bg-primary text-inverted shadow-sm hover:bg-primary/90' : 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/25'"
-                      :disabled="!upcoming.length"
-                      data-guia="vivo-siguiente"
-                      :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente: es la última pantalla'"
-                      @click="next"
-                    >
-                      <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
+                <div class="@container flex min-w-0 flex-1 max-sm:w-20 max-sm:flex-none">
+                  <button
+                    type="button"
+                    class="flex min-h-20 w-full min-w-0 items-center justify-center gap-4 overflow-hidden rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    :disabled="!prevCard"
+                    :aria-label="prevCard ? `Anterior: ${prevCard.title}, ${prevCard.place}` : 'Anterior: es la primera pantalla'"
+                    data-live-prev
+                    @click="prev"
+                  >
+                    <span class="flex flex-col items-center gap-1.5 text-sm font-semibold @min-[13rem]:hidden">
+                      <UKbd value="←" size="lg" class="kbd-hint" />
+                      <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
+                      Anterior
+                    </span>
+                    <span class="hidden min-w-0 flex-1 items-center self-stretch gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start @min-[13rem]:flex" data-prev-card>
+                      <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5">
                         <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
-                          <!-- One arrow: the key's, which also says how to do it. -->
-                          Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
-                          <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
+                          <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
+                          Anterior <UKbd value="←" size="md" class="kbd-hint ms-1" />
                         </span>
-                        <!-- What comes: the same tile as in the order (a hymn's
-                        number, the reading's book, the supper's cup…), its
-                        name and how many screens. -->
                         <span class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
-                          <CultoMomentTile v-if="nextCard" :item="nextCard.item" class="shrink-0 ring-2 ring-white/80 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
-                          <span v-else class="grid size-10 shrink-0 place-items-center rounded-item bg-primary/15 sm:@max-[25rem]:size-7" aria-hidden="true">
-                            <UIcon name="i-tabler-flag-check" class="size-5 sm:@max-[25rem]:size-4" />
+                          <CultoMomentTile v-if="prevCard" :item="prevCard.item" class="shrink-0 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
+                          <span v-else class="grid size-10 shrink-0 place-items-center rounded-item bg-elevated sm:@max-[25rem]:size-7" aria-hidden="true">
+                            <UIcon name="i-tabler-flag" class="size-5 sm:@max-[25rem]:size-4" />
                           </span>
                           <span class="flex min-w-0 flex-1 flex-col">
-                            <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard?.title">{{ nextCard?.title ?? (quick ? 'Fin' : 'Fin del culto') }}</span>
-                            <span class="truncate text-sm tabular-nums opacity-85 sm:@max-[25rem]:text-xs" data-next-count>
-                              <template v-if="!nextCard">Es la última pantalla</template>
-                              <template v-else-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
-                              <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
-                            </span>
+                            <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard?.title">{{ prevCard?.title ?? (quick ? 'Inicio' : 'Inicio del culto') }}</span>
+                            <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard?.place ?? 'Es la primera pantalla' }}</span>
                           </span>
                         </span>
                       </span>
-                      <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile max-sm:w-full max-sm:max-w-none" :class="{ 'ring-2 ring-white/70': nextUp }">
-                        <CultoScreen v-if="nextUp" :screen="nextUp.s.screen" />
-                        <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-primary/35 bg-primary/5" aria-hidden="true">
-                          <UIcon name="i-tabler-arrow-bar-to-right" class="size-6" />
+                      <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile" :class="{ 'opacity-80 ring-1 ring-default': prevCard }">
+                        <CultoScreen v-if="prevCard" :screen="prevCard.screen" />
+                        <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-accented bg-elevated/50" aria-hidden="true">
+                          <UIcon name="i-tabler-arrow-bar-to-left" class="size-6" />
                         </span>
                       </span>
-                    </button>
-                  </div>
+                    </span>
+                  </button>
                 </div>
-                <!-- What the congregation sees: one of three, of one size and with no
+                <!-- The primary action, with what comes next large enough to
+                  read from where the operator sits. On a phone the preview
+                  goes under the label, with room between them. -->
+                <div class="@container flex min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="flex w-full min-w-0 items-center overflow-hidden rounded-item gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
+                    :class="nextUp ? 'bg-primary text-inverted shadow-sm hover:bg-primary/90' : 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/25'"
+                    :disabled="!upcoming.length"
+                    data-guia="vivo-siguiente"
+                    :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente: es la última pantalla'"
+                    @click="next"
+                  >
+                    <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
+                      <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
+                        <!-- One arrow: the key's, which also says how to do it. -->
+                        Siguiente <UKbd value="→" size="md" class="kbd-hint ms-1" />
+                        <UIcon name="i-tabler-arrow-right" class="touch-hint ms-auto size-6" aria-hidden="true" />
+                      </span>
+                      <!-- What comes: the same tile as in the order (a hymn's
+                        number, the reading's book, the supper's cup…), its
+                        name and how many screens. -->
+                      <span class="flex min-w-0 items-center gap-3 sm:@max-[25rem]:gap-2">
+                        <CultoMomentTile v-if="nextCard" :item="nextCard.item" class="shrink-0 ring-2 ring-white/80 sm:@max-[25rem]:size-7! sm:@max-[25rem]:text-xs!" />
+                        <span v-else class="grid size-10 shrink-0 place-items-center rounded-item bg-primary/15 sm:@max-[25rem]:size-7" aria-hidden="true">
+                          <UIcon name="i-tabler-flag-check" class="size-5 sm:@max-[25rem]:size-4" />
+                        </span>
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard?.title">{{ nextCard?.title ?? (quick ? 'Fin' : 'Fin del culto') }}</span>
+                          <span class="truncate text-sm tabular-nums opacity-85 sm:@max-[25rem]:text-xs" data-next-count>
+                            <template v-if="!nextCard">Es la última pantalla</template>
+                            <template v-else-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
+                            <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                    <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile max-sm:w-full max-sm:max-w-none" :class="{ 'ring-2 ring-white/70': nextUp }">
+                      <CultoScreen v-if="nextUp" :screen="nextUp.s.screen" />
+                      <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-primary/35 bg-primary/5" aria-hidden="true">
+                        <UIcon name="i-tabler-arrow-bar-to-right" class="size-6" />
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <!-- What the congregation sees: one of three, of one size and with no
                   box around them, so they weigh less than moving on. -->
-                <div class="flex min-w-0 flex-col gap-1.5 sm:shrink-0 sm:self-start @min-[56.25rem]:self-stretch" data-guia="vivo-congregacion">
-                  <span id="v-projector" class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">En pantalla</span>
-                  <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-2">
-                    <button
-                      v-for="m in projectorModes"
-                      :key="m.value"
-                      type="button"
-                      role="radio"
-                      :aria-checked="projectorMode === m.value"
-                      class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-24 sm:flex-none"
-                      :class="projectorMode === m.value
-                        ? (m.value === 'content' ? 'bg-primary/10 font-semibold text-primary ring-primary/40' : 'bg-inverted font-semibold text-inverted ring-transparent')
-                        : 'bg-default text-toned ring-default hover:bg-elevated hover:text-highlighted'"
-                      @click="projectorMode = m.value"
-                    >
-                      <UIcon :name="m.icon" class="size-6" />
-                      {{ m.label }}
-                      <UKbd
-                        v-if="m.key"
-                        :value="m.key"
-                        size="sm"
-                        class="kbd-hint absolute end-1.5 top-1.5"
-                      />
-                    </button>
-                  </div>
+              <div class="flex min-w-0 flex-col gap-1.5 sm:self-start" data-guia="vivo-congregacion">
+                <span id="v-projector" class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">En pantalla</span>
+                <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-2">
+                  <button
+                    v-for="m in projectorModes"
+                    :key="m.value"
+                    type="button"
+                    role="radio"
+                    :aria-checked="projectorMode === m.value"
+                    class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-24 sm:flex-none"
+                    :class="projectorMode === m.value
+                      ? (m.value === 'content' ? 'bg-primary/10 font-semibold text-primary ring-primary/40' : 'bg-inverted font-semibold text-inverted ring-transparent')
+                      : 'bg-default text-toned ring-default hover:bg-elevated hover:text-highlighted'"
+                    @click="projectorMode = m.value"
+                  >
+                    <UIcon :name="m.icon" class="size-6" />
+                    {{ m.label }}
+                    <UKbd
+                      v-if="m.key"
+                      :value="m.key"
+                      size="sm"
+                      class="kbd-hint absolute end-1.5 top-1.5"
+                    />
+                  </button>
                 </div>
               </div>
             </div>
@@ -2555,7 +2497,7 @@ function saveAsService() {
 /* The live screen: as wide as its panel on a phone. On a computer, of a good
    size whatever the window's height (40rem), and larger when there is room
    for it over its strip and the two cards (what they and the headers take:
-   28.5rem). What does not fit scrolls. */
+   28.5rem). What does not fit, «En pantalla» first, scrolls. */
 .live-fit {
   width: 100%;
 }
