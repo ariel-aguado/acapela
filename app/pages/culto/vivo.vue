@@ -1651,20 +1651,21 @@ function saveAsService() {
     </div>
     <!-- The header in groups (NN/g: proximity and common region; visibility
       of system status next to the control it belongs to):
-      1. the way back;
+      1. in the free projection, the way back;
       2. what is projected: the service's name and date, with its state (EN
          VIVO and how many follow it) and, on a phone, the time and the
          stopwatch, which on a computer have their panel;
       3. the projection: the projector or TV, with its state on the button;
       4. on a computer, what is connected: the remote and SúperBiblia;
-      5. the action: «Insertar», and the rest in «Opciones».
+      5. the actions: editing the service, «Insertar», and the rest in
+         «Opciones».
       On a computer the groups flow in one bar; from 1440 px, always one
       line: a long name or date is cut before a button goes to another. -->
     <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
-      <!-- The way back, on its own line but on a computer. -->
-      <div class="flex w-full items-center lg:contents">
+      <!-- The way back, on its own line but on a computer. A service has
+        none: its editor is a function, with the others on the right. -->
+      <div v-if="quick" class="flex w-full items-center lg:contents">
         <UButton
-          v-if="quick"
           color="neutral"
           variant="ghost"
           size="lg"
@@ -1672,19 +1673,10 @@ function saveAsService() {
           label="Volver"
           @click="leave"
         />
-        <UButton
-          v-else
-          to="/culto"
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          icon="i-tabler-arrow-left"
-          label="Editar"
-        />
       </div>
       <!-- What is being projected, in words: the service or the free projection. -->
       <div class="flex w-full min-w-0 items-start gap-2 lg:contents">
-        <div class="min-w-0 flex-1 px-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
+        <div class="min-w-0 flex-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
           <!-- Its state: beside its name on a computer, under it on a phone. -->
           <div class="flex min-w-0 items-center gap-2">
             <h1 class="text-lg font-bold truncate">
@@ -1782,7 +1774,12 @@ function saveAsService() {
           data-guia="vivo-proyector"
           @click="toggleProjector"
         >
-          <span class="truncate">{{ secondScreen.native ? 'Al televisor' : (connected ? 'Proyector conectado' : 'Abrir proyector') }}</span>
+          <!-- On a phone, its colour and its tick say «conectado». -->
+          <span class="truncate">
+            <template v-if="secondScreen.native">Al televisor</template>
+            <template v-else-if="connected">Proyector<span class="max-sm:sr-only"> conectado</span></template>
+            <template v-else>Abrir proyector</template>
+          </span>
         </UButton>
         <template v-if="quick && !isLarge">
           <span class="flex-1" />
@@ -1823,7 +1820,8 @@ function saveAsService() {
           @click="atril.openAtril()"
         />
       </div>
-      <!-- The action: going to a hymn (free projection) and inserting. -->
+      <!-- The actions: going to a hymn (free projection) or editing the
+        service, and inserting. -->
       <div class="flex items-center gap-2 max-sm:gap-1.5 lg:contents" :class="{ 'max-lg:w-full': quick }">
         <!-- Free projection: going to a hymn is the usual step, as it was in
           the old hymn console. -->
@@ -1835,6 +1833,21 @@ function saveAsService() {
           @click="showGoTo = true"
         >
           Ir al himno <UKbd value="G" class="kbd-hint" />
+        </UButton>
+        <!-- The whole service, in its editor; on a phone, only the pencil. -->
+        <UButton
+          v-else
+          to="/culto"
+          color="neutral"
+          variant="outline"
+          size="lg"
+          icon="i-tabler-pencil"
+          class="shrink-0"
+          aria-label="Editar el culto"
+          title="Editar el culto"
+          data-edit-service
+        >
+          <span class="max-sm:hidden">Editar<span class="max-xl:hidden"> el culto</span></span>
         </UButton>
         <UButton
           size="lg"

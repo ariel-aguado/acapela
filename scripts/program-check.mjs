@@ -369,12 +369,12 @@ try {
       timer.data = '1:02:03'; count.data = '· 120'
       const box = e => e.getBoundingClientRect()
       const mid = r => (r.top + r.bottom) / 2
-      const a = box(tag), b = box(time), back = box(document.querySelector('header a[href="/culto"]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
-      const res = { tags: Math.round(a.right), back: title.top >= back.bottom && a.top >= date.bottom, time: b.top < title.bottom && b.bottom > date.top && b.left >= title.right, right: Math.round(b.right) };
+      const a = box(tag), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
+      const res = { tags: Math.round(a.right), below: a.top >= date.bottom, edit: edit.right <= insert.left && edit.left > innerWidth / 3 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top < title.bottom && b.bottom > date.top && b.left >= title.right, right: Math.round(b.right) };
       [timer.data, count.data] = was
       return res
     })()`)
-    check(head.back && head.time && head.tags <= width && head.right <= width, `los estados debajo de la fecha y el tiempo a la derecha del nombre del culto (${JSON.stringify(head)})`)
+    check(head.below && head.edit && head.time && head.tags <= width && head.right <= width, `los estados debajo de la fecha, el tiempo a la derecha del nombre del culto y «Editar» junto a «Insertar» (${JSON.stringify(head)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     await sleep(400)
     await shot(pc2, `consola-aire-${width}`)
