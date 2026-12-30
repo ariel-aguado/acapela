@@ -2,8 +2,9 @@
 // a border on the grey canvas, pill controls and solid floating surfaces
 // with a soft shadow.
 
-// A surface floating over the page (menus, popovers, selects).
-const floating = "bg-default ring ring-default shadow-float";
+// A surface floating over the page (menus, popovers, selects), also over
+// the dialog or side panel (z-50) it is opened from.
+const floating = "z-[60] bg-default ring ring-default shadow-float";
 // An overlay covering the viewport.
 const overlay = "backdrop-blur-(--overlay-blur) bg-neutral-950/30 dark:bg-black/50";
 
@@ -214,7 +215,7 @@ export default defineAppConfig({
     },
     tooltip: {
       slots: {
-        content: "rounded-tile",
+        content: "z-[60] rounded-tile",
       },
     },
     // Modals, side panels and drawers above everything fixed on the page,

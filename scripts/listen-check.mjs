@@ -444,6 +444,25 @@ try {
   check(list.length === rows + 1 && list.find(i => i.id === "c").versionId === "nvi1999" && list.some(i => i.reference === "Juan 3:1" && i.versionId === "lbla"), "y otra cita del mismo capítulo no toca la lectura que estaba")
   await right(page)
 
+  // The version by hand, correcting the reading: its list opens over the panel, as wide as its section.
+  await page.evaluate("document.querySelector('[data-order-item=c]').click()")
+  await onAir("tanto amó")
+  await page.evaluate("document.querySelector('[data-air-edit]').click()")
+  const picker = "[...document.querySelectorAll('[role=dialog] [role=combobox]')].find(b => b.innerText.includes('Internacional'))"
+  await page.waitFor(`!!${picker}`, 10000)
+  await page.evaluate(`${picker}.focus()`)
+  await key(page, "Enter", "Enter", 13)
+  await page.waitFor("document.querySelectorAll('[role=listbox] [role=option]').length === 4", 5000)
+  const list4 = await page.evaluate(`(() => {
+    const layer = e => { let z = 0; for (; e; e = e.parentElement) z = Math.max(z, Number(getComputedStyle(e).zIndex) || 0); return z }
+    const button = ${picker}, field = button.closest('[role=dialog]').querySelector('[data-guia], input') && button.parentElement.closest('[data-slot=root]').parentElement
+    return { over: layer(document.querySelector('[role=listbox]')) > layer(button), wide: Math.abs(button.offsetWidth - field.clientWidth) <= 2 }
+  })()`)
+  check(list4.over && list4.wide, `al corregir la cita, las versiones se despliegan encima del panel y a todo su ancho (${JSON.stringify(list4)})`)
+  await key(page, "Escape", "Escape", 27)
+  await key(page, "Escape", "Escape", 27)
+  await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+
   // In the sermon, the slide that has the passage; nothing is inserted.
   const before = (await items()).length
   await page.evaluate("document.querySelector('[data-order-item=d]').click()")
