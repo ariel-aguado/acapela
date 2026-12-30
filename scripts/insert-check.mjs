@@ -278,6 +278,25 @@ try {
         }
       }
       check(gaps.every(gap => Math.abs(gap) <= 1), `a ${width} px, la pantalla al aire queda en la fila justo donde empieza la vista previa (${gaps})`)
+      const cards = `(() => {
+  const next = document.querySelector('[data-guia=vivo-siguiente]'), back = document.querySelector('[data-live-prev]')
+  const box = e => { const r = e.getBoundingClientRect(); return [r.width, r.height].map(Math.round) }
+  return { next: box(next), back: box(back), footer: box(next.closest('footer')), text: next.innerText.replace(/\\s+/g, ' '), tile: box(next.querySelector('.moment-tile, .size-10')), picture: box(next.lastElementChild) }
+})()`
+      const press = name => page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+      await press("End")
+      await page.waitFor("/última pantalla/.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await sleep(400)
+      const last = await page.evaluate(cards)
+      await press("ArrowLeft")
+      await page.waitFor("!/última pantalla/.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await sleep(400)
+      const before = await page.evaluate(cards)
+      await press("Home")
+      await sleep(400)
+      const first = await page.evaluate(cards)
+      const same = ["next", "back", "footer", "tile", "picture"].every(p => [last, first].every(at => at[p].every((n, i) => Math.abs(n - before[p][i]) <= 1)))
+      check(same, `y las tarjetas no cambian de tamaño en la primera ni en la última pantalla (${JSON.stringify([first, before, last])})`)
     }
     await page.send("Emulation.clearDeviceMetricsOverride")
     await sleep(500)
