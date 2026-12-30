@@ -52,7 +52,7 @@ useHead(() => ({
     ? "Proyección libre"
     : "Culto en vivo",
   // What is scrolled to (the tour, the keyboard) stops under the pinned header.
-  htmlAttrs: { class: "max-lg:scroll-pt-28" },
+  htmlAttrs: { class: "max-md:scroll-pt-28" },
 }));
 
 const items = computed<CultoItem[]>(() => liveCulto.value?.items ?? []);
@@ -937,8 +937,11 @@ const { connected, close: closeProjector } = useProjectorSender(liveState);
 // is a second screen with its own content; the projector goes there.
 const secondScreen = useSecondScreen();
 const isLarge = useMediaQuery("(min-width: 1024px)");
+/** Wide enough (a tablet too) for the time and the order beside «Al aire»: the
+ * page's `md:` classes and .live-fit change at the same width. */
+const beside = useMediaQuery("(min-width: 768px)");
 
-// On a computer, the order of the service beside the screen on air, with a
+// From a tablet up, the order of the service beside the screen on air, with a
 // line between them dragged to give one more room (as in the editor); kept
 // on this device. The screen keeps the least its controls need.
 const ASIDE_WIDTH = 320;
@@ -949,7 +952,7 @@ const vivoLayout = useLocalStorage("culto-vivo-layout", { asideWidth: ASIDE_WIDT
 const vivoGrid = useTemplateRef<HTMLElement>("vivoGrid");
 const { width: vivoWidth } = useElementSize(vivoGrid);
 const asideMax = computed(() => Math.max(ASIDE_MIN, vivoWidth.value - 24 - HANDLE - STAGE_MIN));
-const vivoColumns = computed(() => isLarge.value
+const vivoColumns = computed(() => beside.value
   ? {
       gridTemplateColumns: `minmax(0,1fr) ${HANDLE}px ${Math.min(asideMax.value, Math.max(ASIDE_MIN, vivoLayout.value.asideWidth))}px`,
       columnGap: 0,
@@ -1006,7 +1009,7 @@ const stripRoom = computed(() => liveWidth.value
       "--fade-start": `min(2rem, calc((100% - ${liveWidth.value}px) / 2 - 4px))`,
     }
   : undefined);
-const titlePlace = computed(() => isLarge.value && liveWidth.value
+const titlePlace = computed(() => beside.value && liveWidth.value
   ? { marginInlineStart: `calc((100% - ${liveWidth.value}px) / 2)`, width: `max(${liveWidth.value}px, 18rem)` }
   : undefined);
 function followStrip(glide: boolean) {
@@ -1547,7 +1550,7 @@ function saveAsService() {
 </script>
 
 <template>
-  <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-muted text-default">
+  <div class="min-h-dvh md:h-dvh md:overflow-hidden flex flex-col bg-muted text-default">
     <DefineStatus>
       <!-- One tag: red is «on air» here, as the edge of what is projected;
         green is left to what is connected (the projector). -->
@@ -1577,7 +1580,7 @@ function saveAsService() {
     <DefineTimes>
       <!-- The stopwatch takes what the time leaves: past the hour it has
         three parts, and they fit at the panel's narrowest too. -->
-      <div class="grid grid-cols-2 divide-x divide-muted lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div class="grid grid-cols-2 divide-x divide-muted md:grid-cols-[auto_minmax(0,1fr)]">
         <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
           <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
           <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none">{{ clock }}</span>
@@ -1636,7 +1639,7 @@ function saveAsService() {
       line: a long name or date is cut before a button goes to another.
       It stays at the top, whole, while the page scrolls under it: this
       console is used live. -->
-    <header class="sticky top-0 z-40 lg:static flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
+    <header class="sticky top-0 z-40 md:static flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <!-- The way back, on its own line but on a computer. A service has
         none: its editor is a function, with the others on the right. -->
       <div v-if="quick" class="flex w-full items-center lg:contents">
@@ -1861,16 +1864,16 @@ function saveAsService() {
     <main
       v-else
       ref="vivoGrid"
-      class="flex-1 grid gap-4 py-3 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] min-h-0 lg:overflow-hidden"
+      class="flex-1 grid gap-4 py-3 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] min-h-0 md:overflow-hidden"
       :style="vivoColumns"
     >
       <!-- On a computer this column scrolls when it does not fit, beside the
         time and the order, which stay. -->
-      <div v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" data-air-column>
+      <div v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 md:overflow-y-auto soft-scrollbar" data-air-column>
         <!-- On a phone, the same card as a computer's, across the page; its
           two labels say what it is, so it has no heading. -->
         <section
-          v-if="!isLarge"
+          v-if="!beside"
           class="culto-panel @container rounded-panel bg-default py-3 shadow-card"
           aria-label="Hora"
           data-time-card
@@ -1884,8 +1887,8 @@ function saveAsService() {
         <CultoPanel
           title="Al aire"
           icon="i-tabler-broadcast"
-          class="lg:flex-[1_0_auto]"
-          body-class="flex flex-col gap-3 px-4 py-3 lg:flex-1"
+          class="md:flex-[1_0_auto]"
+          body-class="flex flex-col gap-3 px-4 py-3 md:flex-1"
         >
           <template #actions>
             <!-- While one shows, taking it off is one click from the heading. -->
@@ -2094,7 +2097,8 @@ function saveAsService() {
                 points), «Siguiente» under the thumb (NN/g: Fitts's law). -->
               <div class="flex min-w-0 items-stretch gap-3">
                 <!-- The same card as «Siguiente», but plain, so the two do not
-                    compete; on a phone, only an arrow and its name. At either
+                    compete; on a phone, only an arrow and its name. When they
+                    are narrow, the picture goes under the text. At either
                     end of the service both keep every part, with an empty
                     picture, so nothing jumps under the finger. -->
                 <div class="@container flex min-w-0 flex-1 max-sm:w-20 max-sm:flex-none">
@@ -2106,12 +2110,12 @@ function saveAsService() {
                     data-live-prev
                     @click="prev"
                   >
-                    <span class="flex flex-col items-center gap-1.5 text-sm font-semibold @min-[13rem]:hidden">
+                    <span class="flex flex-col items-center gap-1.5 text-sm font-semibold @min-[12rem]:hidden">
                       <UKbd value="←" size="lg" class="kbd-hint" />
                       <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
                       Anterior
                     </span>
-                    <span class="hidden min-w-0 flex-1 items-center self-stretch gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start @min-[13rem]:flex" data-prev-card>
+                    <span class="hidden min-w-0 flex-1 items-center self-stretch gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start @min-[12rem]:flex @max-[17rem]:flex-col @max-[17rem]:items-stretch @max-[17rem]:p-3" data-prev-card>
                       <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5">
                         <span class="flex shrink-0 items-center gap-2 text-lg font-bold sm:@max-[25rem]:gap-1.5 sm:@max-[25rem]:text-base">
                           <UIcon name="i-tabler-arrow-left" class="touch-hint size-6" aria-hidden="true" />
@@ -2124,11 +2128,11 @@ function saveAsService() {
                           </span>
                           <span class="flex min-w-0 flex-1 flex-col">
                             <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard?.title">{{ prevCard?.title ?? (quick ? 'Inicio' : 'Inicio del culto') }}</span>
-                            <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard?.place ?? 'Es la primera pantalla' }}</span>
+                            <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard?.place ?? 'Primera pantalla' }}</span>
                           </span>
                         </span>
                       </span>
-                      <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile" :class="{ 'opacity-80 ring-1 ring-default': prevCard }">
+                      <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'opacity-80 ring-1 ring-default': prevCard }">
                         <CultoScreen v-if="prevCard" :screen="prevCard.screen" />
                         <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-accented bg-elevated/50" aria-hidden="true">
                           <UIcon name="i-tabler-arrow-bar-to-left" class="size-6" />
@@ -2143,7 +2147,7 @@ function saveAsService() {
                 <div class="@container flex min-w-0 flex-1">
                   <button
                     type="button"
-                    class="flex w-full min-w-0 items-center overflow-hidden rounded-item gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3"
+                    class="flex w-full min-w-0 items-center overflow-hidden rounded-item gap-3 py-2 ps-4 pe-2 @min-[25rem]:gap-4 @min-[25rem]:ps-5 text-start transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-32 xl:min-h-[8.5rem] max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:p-3 @max-[17rem]:flex-col @max-[17rem]:items-stretch @max-[17rem]:p-3"
                     :class="nextUp ? 'bg-primary text-inverted shadow-sm hover:bg-primary/90' : 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/25'"
                     :disabled="!upcoming.length"
                     data-guia="vivo-siguiente"
@@ -2167,14 +2171,14 @@ function saveAsService() {
                         <span class="flex min-w-0 flex-1 flex-col">
                           <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard?.title">{{ nextCard?.title ?? (quick ? 'Fin' : 'Fin del culto') }}</span>
                           <span class="truncate text-sm tabular-nums opacity-85 sm:@max-[25rem]:text-xs" data-next-count>
-                            <template v-if="!nextCard">Es la última pantalla</template>
+                            <template v-if="!nextCard">Última pantalla</template>
                             <template v-else-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
                             <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
                           </span>
                         </span>
                       </span>
                     </span>
-                    <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile max-sm:w-full max-sm:max-w-none" :class="{ 'ring-2 ring-white/70': nextUp }">
+                    <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile max-sm:w-full max-sm:max-w-none @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'ring-2 ring-white/70': nextUp }">
                       <CultoScreen v-if="nextUp" :screen="nextUp.s.screen" />
                       <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-primary/35 bg-primary/5" aria-hidden="true">
                         <UIcon name="i-tabler-arrow-bar-to-right" class="size-6" />
@@ -2217,7 +2221,7 @@ function saveAsService() {
       </div>
 
       <CultoResizeHandle
-        v-if="isLarge"
+        v-if="beside && asideMax > ASIDE_MIN"
         v-model="vivoLayout.asideWidth"
         label="Ancho del orden del culto"
         :min="ASIDE_MIN"
@@ -2225,12 +2229,14 @@ function saveAsService() {
         :initial="ASIDE_WIDTH"
         reverse
       />
+      <!-- No room to give: only the space between the two. -->
+      <span v-else-if="beside" aria-hidden="true" />
 
-      <aside v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" aria-label="Culto">
+      <aside v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 md:overflow-y-auto soft-scrollbar" aria-label="Culto">
         <!-- The time of day and, beside it, how long the service has gone on,
           as a stopwatch to the second. -->
         <CultoPanel
-          v-if="isLarge"
+          v-if="beside"
           title="Hora"
           icon="i-tabler-clock"
           body-class="@container py-3"
@@ -2253,8 +2259,8 @@ function saveAsService() {
           :title="quick ? 'Proyectados' : 'Orden del culto'"
           data-guia="vivo-orden"
           icon="i-tabler-list-numbers"
-          class="lg:flex-1 lg:min-h-0"
-          body-class="p-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto soft-scrollbar"
+          class="md:flex-1 md:min-h-0"
+          body-class="p-2 md:flex-1 md:min-h-0 md:overflow-y-auto soft-scrollbar"
         >
           <template #meta>
             {{ (live?.itemIndex ?? 0) + 1 }} de {{ entries.length }}
@@ -2501,7 +2507,7 @@ function saveAsService() {
 .live-fit {
   width: 100%;
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .live-fit {
     width: min(100%, max(40rem, (100dvh - 28.5rem) * 16 / 9));
   }

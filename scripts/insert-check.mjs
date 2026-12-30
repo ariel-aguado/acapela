@@ -226,7 +226,7 @@ try {
       starts.push(await page.evaluate(from))
     }
     check(starts.every(n => Math.abs(n) <= 1), `en el teléfono, la que está al aire queda en la fila justo donde empieza la vista previa (${starts})`)
-    for (const [width, height] of [[1024, 768], [1280, 640], [1280, 800], [1920, 1080]]) {
+    for (const [width, height] of [[768, 1024], [1024, 768], [1280, 640], [1280, 800], [1920, 1080]]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
       await sleep(500)
       const foot = await page.evaluate(`(() => {
@@ -261,6 +261,9 @@ try {
         return fits
       })()`)
       check(await page.evaluate("(() => { const box = q => document.querySelector(q).getBoundingClientRect(), under = box('[data-guia=vivo-congregacion]'); return under.top >= box('[data-guia=vivo-siguiente]').bottom && under.top >= box('[data-live-prev]').bottom && Math.abs(under.left - box('[data-live-prev]').left) <= 1 })()"), `a ${width} px, «En pantalla» va debajo de las dos tarjetas`)
+      check(await page.evaluate("(() => { const a = document.querySelector('[data-guia=vivo-orden]').getBoundingClientRect(), b = document.querySelector('[data-air-column]').getBoundingClientRect(); return a.left >= b.right && a.top < b.bottom && document.documentElement.scrollWidth <= innerWidth })()"), `a ${width} px, el orden del culto va al lado de «Al aire»`)
+      const cut = await page.evaluate("[...document.querySelectorAll('[data-prev-card] .tabular-nums, [data-next-count]')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth).map(e => e.textContent.trim())")
+      check(!cut.length, `a ${width} px, se lee entero qué pantalla es la anterior y la siguiente (${cut})`)
       check(timer.every(room => room >= 12), `el tiempo transcurrido cabe con horas, también en el panel más estrecho (sobran ${timer} px)`)
       const tag = await page.evaluate(`(() => {
         const box = e => e.getBoundingClientRect(), name = document.querySelector('header h1'), state = name.nextElementSibling, a = box(name), b = box(state)
@@ -296,11 +299,11 @@ try {
 })()`
       const press = name => page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
       await press("End")
-      await page.waitFor("/última pantalla/.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await page.waitFor("/última pantalla/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
       await sleep(400)
       const last = await page.evaluate(cards)
       await press("ArrowLeft")
-      await page.waitFor("!/última pantalla/.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await page.waitFor("!/última pantalla/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
       await sleep(400)
       const before = await page.evaluate(cards)
       await press("Home")
