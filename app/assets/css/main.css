@@ -872,3 +872,17 @@ mark.live-mark {
 [data-highlighting] .live-screen {
   cursor: text;
 }
+
+/* Keyboard hints, only on a computer; on touch or in the phone's and tablet's
+   layout, arrows instead. */
+.touch-hint {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse), not all and (min-width: 64rem) {
+  .kbd-hint {
+    display: none !important;
+  }
+  .touch-hint {
+    display: inline-block;
+  }
+}

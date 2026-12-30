@@ -197,6 +197,86 @@ try {
   await page.goto(`${ORIGIN}/culto/vivo`)
   await page.waitFor("document.querySelector('#v-live')?.innerText.toUpperCase().includes('NOS ALEGRA')", 20000)
 
+  // «Ver todas»: every slide in a dialog out of the order's panel; one tap projects it.
+  {
+    const slides = "document.querySelectorAll('[data-live-slides] [data-slide]').length"
+    const closed = "!document.querySelector('[role=dialog]') && !document.querySelector('[data-morph]')"
+    const before = await live()
+    await page.waitFor("Number.parseInt(document.querySelector('[data-slides-total]')?.textContent) > 2", 20000)
+    const total = await page.evaluate("Number.parseInt(document.querySelector('[data-slides-total]').textContent)")
+    await page.evaluate("document.querySelector('[data-all-slides]').click()")
+    await page.waitFor(`${slides} > 0 && !document.querySelector('[data-morph]')`, 5000)
+    const wide = await page.evaluate("document.querySelector('[role=dialog]').offsetWidth / innerWidth")
+    check(await page.evaluate(slides) === total && wide > 0.9, `«Ver todas» muestra las ${total} diapositivas del culto en casi toda la pantalla`)
+    await key(page, "ArrowRight", "ArrowRight", 39)
+    check(await live() === before, "y con ellas abiertas, las flechas no pasan la pantalla")
+    await page.evaluate("document.querySelector('[data-live-slides] [data-slide=\"2\"]').click()")
+    await page.waitFor(closed, 5000)
+    check(/Diapositiva 2 de/.test(await live()), `al tocar una se proyecta y se cierra (${await live()})`)
+    await page.evaluate("document.querySelector('[data-all-slides]').click()")
+    await page.waitFor(`${slides} > 0 && !document.querySelector('[data-morph]')`, 5000)
+    await key(page, "Escape", "Escape", 27)
+    await page.waitFor(closed, 5000)
+    check(/Diapositiva 2 de/.test(await live()), "y Escape la cierra sin cambiar lo que está al aire")
+    await key(page, "Home", "Home", 36)
+  }
+
+  // «Maximizar»: only what is on air and what comes next, at any size, led by the keys and its buttons.
+  {
+    const open = "!!document.querySelector('[data-live-focus]') && !document.querySelector('[data-morph]')"
+    const closed = "!document.querySelector('[role=dialog]') && !document.querySelector('[data-morph]')"
+    const click = q => page.evaluate(`document.querySelector('${q}').click()`)
+    const title = () => page.evaluate("document.querySelector('.live-focus__now h2').innerText.replace(/\\s+/g, ' ')")
+    await click("[data-focus-open]")
+    await page.waitFor(open, 5000)
+    check(await page.evaluate("/^Cambia a: ./.test(document.querySelector('[data-focus-changes]')?.innerText ?? '')"), "«Maximizar» avisa de que lo siguiente es otro elemento")
+    await key(page, "ArrowRight", "ArrowRight", 39)
+    const byKey = await title()
+    await click("[data-focus-next]")
+    await sleep(300)
+    const byButton = await title()
+    check(/Diapositiva 1 de/.test(byKey) && /Diapositiva 2 de/.test(byButton), `se pasa con las flechas y con «Siguiente» (${byKey} | ${byButton})`)
+    await click("[data-focus-prev]")
+    await sleep(300)
+    check(await title() === byKey, "«Anterior» vuelve, sin ocupar sitio con su imagen")
+    await click("[data-focus-mode=black]")
+    await sleep(300)
+    check(await page.evaluate("document.querySelector('.live-focus__now').innerText.includes('Pantalla en negro')"), "y dice que la pantalla está en negro")
+    await click("[data-focus-mode=content]")
+    for (const [width, height, mobile] of [[1920, 1080, false], [1440, 900, false], [1280, 640, false], [1024, 768, false], [768, 1024, false], [390, 844, true], [360, 640, true], [844, 390, true]]) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile })
+      await sleep(400)
+      // With the notice that another element comes (the first slide) and with the row of numbers (the last).
+      for (const [name, code, vk] of [["Home", "Home", 36], ["End", "End", 35]]) {
+        await key(page, name, code, vk)
+        const fit = await page.evaluate(`(() => {
+          const box = q => document.querySelector(q).getBoundingClientRect(), now = box('.live-focus__now .live-screen'), next = box('.live-focus__peek'), foot = box('.live-focus__foot'), head = box('.live-focus > header')
+          const notice = document.querySelector('[data-focus-changes]')?.getBoundingClientRect() ?? next
+          const buttons = [...document.querySelectorAll('.live-focus__foot button')].map(b => b.getBoundingClientRect())
+          const apart = buttons.every((a, i) => buttons.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1))
+          const inside = [now, next, notice, foot, head, ...buttons].every(r => r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1)
+          const on = document.querySelector('.live-focus__steps [aria-current=true]'), row = on?.offsetParent && box('.live-focus__steps')
+          const step = !row || (on.getBoundingClientRect().right <= row.right + 1 && on.getBoundingClientRect().left >= row.left - 1)
+          return { now: Math.round(now.width), next: Math.round(next.width), inside, apart, step, clear: Math.max(now.bottom, next.bottom, notice.bottom) <= foot.top + 1, order: now.width > next.width && (next.left >= now.right || next.top >= now.bottom) }
+        })()`)
+        check(fit.inside && fit.apart && fit.step && fit.clear && fit.order, `a ${width}×${height} (${name}), la que está al aire, la siguiente y todos los botones caben sin taparse (${JSON.stringify(fit)})`)
+      }
+      await shot(page, `maximizado-${width}x${height}`)
+    }
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+    await key(page, "Home", "Home", 36)
+    await key(page, "ArrowRight", "ArrowRight", 39)
+    await key(page, "Escape", "Escape", 27)
+    await page.waitFor(closed, 5000)
+    check(/Diapositiva 1 de/.test(await live()), `Escape vuelve a la consola, en la misma diapositiva (${await live()})`)
+    await key(page, "z", "KeyZ")
+    await page.waitFor(open, 5000)
+    await key(page, "z", "KeyZ")
+    await page.waitFor(closed, 5000)
+    pass("Z la abre y la cierra")
+    await key(page, "Home", "Home", 36)
+  }
+
   // On a phone: no key hints, and the strip follows the screen on air.
   {
     await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: true })
@@ -206,7 +286,10 @@ try {
     const step = async (name) => {
       await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
       await sleep(150)
-      seen.push(await page.evaluate(`(() => {
+      // The strip glides there: given a second and a half to arrive.
+      seen.push(await page.evaluate(`(async () => {
+        const inside = () => { const b = document.querySelector('[data-guia=vivo-pantallas]').getBoundingClientRect(), r = document.querySelector('[data-live-strip=on]').getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 }
+        for (let i = 0; i < 15 && !inside(); i++) await new Promise(r => setTimeout(r, 100))
         const box = document.querySelector('[data-guia=vivo-pantallas]').getBoundingClientRect()
         const on = document.querySelector('[data-live-strip=on]')
         const r = on.getBoundingClientRect()
@@ -216,105 +299,36 @@ try {
     for (let i = 0; i < 3; i++) await step("ArrowRight")
     for (let i = 0; i < 3; i++) await step("ArrowLeft")
     check(new Set(seen).size > 1 && seen.every(s => !s.includes("fuera")), `la fila de pantallas siempre deja ver la que está al aire (${seen.join(", ")})`)
-    // As on a computer: the one on air stands where the preview starts.
-    const from = "Math.round(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
-    const starts = []
-    for (const name of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft", "ArrowLeft"]) {
-      await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
-      await sleep(150)
-      await page.waitFor(`Math.abs(${from}) <= 1`, 5000).catch(() => {})
-      starts.push(await page.evaluate(from))
-    }
-    check(starts.every(n => Math.abs(n) <= 1), `en el teléfono, la que está al aire queda en la fila justo donde empieza la vista previa (${starts})`)
-    for (const [width, height] of [[768, 1024], [1024, 768], [1280, 640], [1280, 800], [1920, 1080]]) {
-      await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
+    // Everything that leads the service, in sight at once in any window: what
+    // is on air, what comes and the controls, with nothing over another.
+    for (const [width, height] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1280, 640], [1440, 900], [1920, 1080]]) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 || height < 500 })
       await sleep(500)
-      const foot = await page.evaluate(`(() => {
-        const next = document.querySelector('[data-guia=vivo-siguiente]'), back = document.querySelector('[data-live-prev]')
-        const box = e => e.getBoundingClientRect(), area = box(next.closest('footer')), text = next.querySelector('span')
-        return { next: Math.round(box(next).width), back: Math.round(box(back).width), edge: Math.round(area.right - box(next).right), gap: Math.round(box(next).left - box(back).right), tall: Math.abs(box(next).height - box(back).height) <= 1, fits: text.scrollHeight <= text.clientHeight + 1 && text.scrollWidth <= text.clientWidth + 1, title: Math.abs(box(document.querySelector('[data-on-air-title]')).left - box(document.querySelector('.live-wrap')).left) <= 1 }
-      })()`)
-      check(Math.abs(foot.next - foot.back) <= 1 && foot.tall && foot.edge === 16 && foot.gap === 12 && foot.fits, `a ${width} px, «Anterior» y «Siguiente» son iguales y llenan la línea (${JSON.stringify(foot)})`)
-      const lines = await page.evaluate("[...document.querySelectorAll('[data-live-prev] [title], [data-guia=vivo-siguiente] [title]')].filter(e => e.offsetParent).map(e => Math.round(e.offsetHeight / Number.parseFloat(getComputedStyle(e).lineHeight)))")
-      check(lines.length > 0 && lines.every(n => n === 1), `y sus títulos van en una sola línea (${lines})`)
-      const size = await page.evaluate(`(() => {
-        const column = document.querySelector('[data-air-column]'), box = e => e.getBoundingClientRect(), live = document.querySelector('.live-wrap')
-        const width = Math.round(box(live).width), room = Math.round(box(live.parentElement).width)
-        const nextShows = box(document.querySelector('[data-guia=vivo-siguiente]')).bottom <= innerHeight
-        column.scrollTop = 1e5
-        const all = box(document.querySelector('[data-guia=vivo-congregacion]')).bottom <= innerHeight
-        column.scrollTop = 0
-        return { width, room, nextShows, all, page: document.documentElement.scrollHeight <= innerHeight }
-      })()`)
-      check(size.width >= Math.min(size.room, 640) && size.all && size.page, `la vista previa no se achica con la altura y lo demás se alcanza desplazando (${JSON.stringify(size)})`)
-      const timer = await page.evaluate(`(() => {
-        const e = document.querySelector('aside [role=timer]'), was = e.textContent, panel = e.closest('.culto-panel'), before = panel.style.width
-        e.textContent = '10:02:03'
-        const fits = [null, '260px'].map((w) => {
-          panel.style.width = w ?? ''
-          const range = document.createRange()
-          range.selectNodeContents(e)
-          return Math.round(panel.getBoundingClientRect().right - range.getBoundingClientRect().right)
-        })
-        panel.style.width = before
-        e.textContent = was
-        return fits
-      })()`)
-      check(await page.evaluate("(() => { const box = q => document.querySelector(q).getBoundingClientRect(), under = box('[data-guia=vivo-congregacion]'); return under.top >= box('[data-guia=vivo-siguiente]').bottom && under.top >= box('[data-live-prev]').bottom && Math.abs(under.left - box('[data-live-prev]').left) <= 1 })()"), `a ${width} px, «En pantalla» va debajo de las dos tarjetas`)
-      check(await page.evaluate("(() => { const a = document.querySelector('[data-guia=vivo-orden]').getBoundingClientRect(), b = document.querySelector('[data-air-column]').getBoundingClientRect(); return a.left >= b.right && a.top < b.bottom && document.documentElement.scrollWidth <= innerWidth })()"), `a ${width} px, el orden del culto va al lado de «Al aire»`)
-      const cut = await page.evaluate("[...document.querySelectorAll('[data-prev-card] .tabular-nums, [data-next-count]')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth).map(e => e.textContent.trim())")
-      const names = await page.evaluate("[...document.querySelectorAll('[data-on-air-title] .truncate, [data-prev-card] [title], [data-guia=vivo-siguiente] [title]')].map(e => e.textContent.trim())")
-      check(names.length >= 2 && names.every(n => n && n !== n.toUpperCase()), `y los nombres no van en mayúsculas (${names.join(" | ")})`)
-      check(!cut.length, `a ${width} px, se lee entero qué pantalla es la anterior y la siguiente (${cut})`)
-      check(timer.every(room => room >= 12), `el tiempo transcurrido cabe con horas, también en el panel más estrecho (sobran ${timer} px)`)
-      const tag = await page.evaluate(`(() => {
-        const box = e => e.getBoundingClientRect(), name = document.querySelector('header h1'), state = name.previousElementSibling, a = box(name), b = box(state)
-        return { text: state.textContent.trim(), over: b.bottom <= a.top + 2 && b.left - a.left <= 1 && state.firstElementChild.getBoundingClientRect().left === a.left, tall: Math.round(box(name.closest('header')).height) }
-      })()`)
-      const edit = await page.evaluate(`(() => {
-        const box = e => e.getBoundingClientRect(), button = document.querySelector('header [data-edit-service]'), all = [...button.closest('header').querySelectorAll('a, button')].filter(e => e.offsetParent)
-        return { first: Math.round(box(document.querySelector('header h1')).left - box(document.querySelector('[data-air-column]')).left), line: all.every(e => Math.abs(box(e).top - box(button).top) <= 2), last: Math.round(innerWidth - box(all.at(-1)).right) }
-      })()`)
-      check(edit.first === 0 && edit.line && edit.last >= 0, `el nombre del culto parte del borde de los paneles y «Editar» está a la derecha, en la misma línea (${JSON.stringify(edit)})`)
-      check(/EN VIVO/.test(tag.text) && tag.over, `«EN VIVO» va encima del nombre del culto, desde su inicio (${JSON.stringify(tag)})`)
-      check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
-      const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
-      const gaps = []
-      for (const name of [null, "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft"]) {
-        if (name)
-          await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
-        await page.waitFor(`Math.abs(${off}) <= 1`, 5000).catch(() => {})
-        gaps.push(Math.round(await page.evaluate(off)))
-        if (gaps.length === 2) {
-          const back = await page.evaluate(`(() => {
-            const button = document.querySelector('[data-live-prev]'), card = button.querySelector('[data-prev-card]')
-            return { off: button.disabled, label: button.ariaLabel, wide: button.offsetWidth, card: !!card?.offsetParent, picture: !!card?.lastElementChild.offsetParent, inside: button.scrollWidth <= button.clientWidth }
-          })()`)
-          check(back.inside && !back.off && back.card && back.picture && /^Anterior: ./.test(back.label), `y «Anterior» dice a qué vuelve, con su miniatura (${JSON.stringify(back)})`)
+      const look = await page.evaluate(`(() => {
+        const box = q => { const r = document.querySelector(q)?.getBoundingClientRect(); return r?.width ? r : null }
+        const now = box('.live-wrap'), peek = box('.live-stage__peek'), stage = document.querySelector('.live-stage'), bar = box('.live-bar'), head = box('header:has([data-options-button])')
+        const next = box('[data-guia=vivo-siguiente]'), back = box('[data-live-prev]'), modes = box('[data-guia=vivo-congregacion]'), order = box('.culto-panel[data-guia=vivo-orden]')
+        const inside = r => r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1
+        return {
+          whole: [now, peek, next, back, modes].every(inside), scrolls: stage.scrollHeight - stage.clientHeight > 1 || document.documentElement.scrollHeight > innerHeight,
+          clear: now.top >= head.bottom && Math.max(now.bottom, peek.bottom) <= bar.top, apart: peek.left >= now.right || peek.top >= now.bottom,
+          primary: next.width > back.width && next.width * next.height > back.width * back.height * 1.5 && next.left >= back.right,
+          order: order ? order.right <= now.left && order.bottom <= bar.top : innerWidth < 768 && !!box('header [data-order-open]'),
+          larger: now.width > peek.width, wide: Math.round(now.width),
         }
-      }
-      check(gaps.every(gap => Math.abs(gap) <= 1), `a ${width} px, la pantalla al aire queda en la fila justo donde empieza la vista previa (${gaps})`)
-      const cards = `(() => {
-  const next = document.querySelector('[data-guia=vivo-siguiente]'), back = document.querySelector('[data-live-prev]')
-  const box = e => { const r = e.getBoundingClientRect(); return [r.width, r.height].map(Math.round) }
-  return { next: box(next), back: box(back), footer: box(next.closest('footer')), text: next.innerText.replace(/\\s+/g, ' '), tile: box(next.querySelector('.moment-tile, .size-10')), picture: box(next.lastElementChild), cut: [...document.querySelectorAll('[data-prev-card] .tabular-nums, [data-next-count]')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth).map(e => e.textContent.trim()) }
-})()`
-      const press = name => page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
-      await press("End")
-      await page.waitFor("/última diapositiva/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
-      await sleep(400)
-      const last = await page.evaluate(cards)
-      await press("ArrowLeft")
-      await page.waitFor("!/última diapositiva/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
-      await sleep(400)
-      const before = await page.evaluate(cards)
-      await press("Home")
-      await sleep(400)
-      const first = await page.evaluate(cards)
-      const same = ["next", "back", "footer", "tile", "picture"].every(p => [last, first].every(at => at[p].every((n, i) => Math.abs(n - before[p][i]) <= 1)))
-      check([first, before, last].every(at => !at.cut.length) && /10 de 10/.test(before.text), `y tampoco se corta con dos cifras ni en los extremos (${[first, before, last].map(at => at.cut)})`)
-      check(same, `y las tarjetas no cambian de tamaño en la primera ni en la última pantalla (${JSON.stringify([first, before, last])})`)
+      })()`)
+      check(look.whole && !look.scrolls && look.clear && look.apart, `a ${width}×${height}, lo que está al aire, lo siguiente y los controles se ven enteros sin desplazar (${JSON.stringify(look)})`)
+      check(look.primary && look.order && look.larger, `y «Siguiente» es el botón más grande, con el orden ${width < 768 ? "en su botón" : "a la izquierda"}`)
+      const cut = await page.evaluate("[...document.querySelectorAll('header button, header a, .live-bar button, .live-stage__head button')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.innerText || e.ariaLabel)")
+      check(!cut.length, `y ningún botón se corta (${cut})`)
     }
+    const press = name => page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+    await press("End")
+    await page.waitFor("document.querySelector('[data-next-end]')?.innerText.includes('Fin del culto') && document.querySelector('[data-guia=vivo-siguiente]').disabled", 5000)
+    pass("al final, «Siguiente» dice «Fin del culto» y se apaga")
+    await press("Home")
+    await page.waitFor("document.querySelector('[data-next-changes]')?.innerText.includes('Cambia a:') && document.querySelector('[data-live-prev]').disabled", 5000)
+    check(await page.evaluate("/^Siguiente: ./.test(document.querySelector('[data-guia=vivo-siguiente]').ariaLabel)"), "antes de pasar a otro elemento avisa a cuál")
     await page.send("Emulation.clearDeviceMetricsOverride")
     await sleep(500)
   }
@@ -356,16 +370,12 @@ try {
   await insertNow()
   await page.waitFor("document.querySelector('#v-live')?.innerText.includes('15')", 10000)
   const rows = await page.evaluate(`[...document.querySelectorAll('[data-order-item]')].filter(e => e.offsetParent).map((e) => {
-    const box = x => x.getBoundingClientRect(), title = e.querySelector('[data-order-title]'), count = e.querySelector('[data-order-count]'), tile = box(e.querySelector('.moment-tile')), badge = e.querySelector('[data-order-added]')
-    return {
-      text: title.textContent, count: count.textContent.trim(), top: Math.abs(box(title).top - tile.top) <= 1,
-      tall: box(title).height <= 21 && Math.abs(box(count).bottom - tile.bottom) <= 2,
-      badge: badge ? box(badge).top >= box(title).bottom - 1 : null,
-    }
+    const title = e.querySelector('[data-order-title]'), count = e.querySelector('[data-order-count]'), badge = e.querySelector('[data-order-added]')
+    return { text: title.textContent, count: count.textContent.trim(), line: title.offsetHeight <= 21, picture: !!e.querySelector('.order-thumb .culto-screen > *'), added: !!badge }
   })`)
-  check(rows.length > 0 && rows.every(r => r.top && r.tall && /^(\d+ diapositivas?|No disponible)$/.test(r.count)), `en el orden, el título y sus diapositivas van en una línea cada uno y miden lo que el icono (${JSON.stringify(rows)})`)
+  check(rows.length > 0 && rows.every(r => r.line && r.picture && /^(.+ · \d+ diapositivas?|No disponible)$/.test(r.count)), `en el orden, cada elemento con su miniatura, su título en una línea, qué es y cuántas diapositivas (${JSON.stringify(rows)})`)
   check(rows.every(r => r.text !== r.text.toUpperCase()), "y ningún título va en mayúsculas")
-  check(rows.some(r => r.badge) && rows.every(r => r.badge !== false), "y «Agregado» va debajo del título")
+  check(rows.some(r => r.added), "y lo insertado dice «Agregado»")
   const hymn = (await items()).find(i => i.kind === "hymn" && i.inserted)
   check(hymn?.songId === 15, `insertado ahora, con el número cambiado: himno ${hymn?.songId}`)
 
@@ -405,6 +415,63 @@ try {
   await page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === 'Volver').click()")
   await page.waitFor("!document.querySelector('[data-insert-editor]')", 5000)
   await page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+
+  // Taking something off while it is projected: the slide on air, the next
+  // one, a whole element; the projector goes on, and «Deshacer» brings it back.
+  {
+    await page.evaluate("document.querySelector('[role=dialog]') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+    await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+    const total = () => page.evaluate("Number.parseInt(document.querySelector('[data-slides-total]').textContent)")
+    const spot = () => page.evaluate("document.querySelector('[data-live-strip=on]').innerText.trim().split('\\n').at(-1) + ' de ' + document.querySelectorAll('[data-guia=vivo-pantallas] > li').length")
+    const slide = () => page.evaluate("document.querySelector('[data-live-present]').innerText")
+    const undo = async () => {
+      await page.evaluate("[...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer').click()")
+      await sleep(500)
+    }
+    const pick = async (button, entry) => {
+      await page.evaluate(`document.querySelector('${button}').click()`)
+      await page.waitFor(`document.querySelector('[role=menu] ${entry}')`, 5000)
+      await page.evaluate(`document.querySelector('[role=menu] ${entry}').click()`)
+      await sleep(600)
+    }
+    await page.evaluate("(() => { const e = document.querySelector('[data-order-item=b]'); (e.matches('button') ? e : e.querySelector('button')).click() })()")
+    await sleep(500)
+    const all = await total()
+    const first = await live()
+    // One slide only: the one leaving has gone.
+    await page.waitFor("document.querySelectorAll('[data-live-present] .culto-screen').length === 1", 5000)
+    const shown = await slide()
+    const count = Number((await spot()).split(' de ')[1])
+    await key(page, "Delete", "Delete", 46)
+    await page.waitFor("document.querySelector('[role=menu] [data-remove-slide]')", 5000)
+    check(await total() === all && await live() === first, "Supr abre «Quitar» y no quita nada por sí sola")
+    await shot(page, "quitar-menu")
+    await key(page, "Escape", "Escape", 27)
+    await pick("[data-air-remove]", "[data-remove-slide]")
+    check(await total() === all - 1 && await slide() !== shown && await spot() === `1 de ${count - 1}`, `«Quitar esta diapositiva» la quita, y al aire queda la siguiente (${await spot()})`)
+    await undo()
+    check(await total() === all && await slide() === shown && await spot() === `1 de ${count}`, "«Deshacer» la devuelve al aire")
+    await pick("[data-next-remove]", "[data-remove-slide]")
+    check(await total() === all - 1 && await slide() === shown && await spot() === `1 de ${count - 1}`, "desde «Siguiente» se quita la que viene, sin tocar lo que está al aire")
+    await undo()
+    await pick("[data-air-remove]", "[data-remove-item]")
+    check(!(await items()).some(i => i.id === "b") && !(await live()).includes("torre fuerte"), "y todo el elemento: el proyector pasa a lo que sigue")
+    await undo()
+    check((await items()).some(i => i.id === "b") && await live() === first, "también se deshace")
+    await page.evaluate("document.querySelector('[data-all-slides]').click()")
+    await page.waitFor("document.querySelector('[data-slide-remove]') && !document.querySelector('[data-morph]')", 5000)
+    await shot(page, "quitar-todas")
+    await page.evaluate("[...document.querySelectorAll('[data-slide-remove]')].at(-1).click()")
+    await sleep(500)
+    const less = await total()
+    const place = await page.evaluate("(() => { const b = [...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()")
+    for (const type2 of ["mousePressed", "mouseReleased"])
+      await page.send("Input.dispatchMouseEvent", { type: type2, ...place, button: "left", clickCount: 1 })
+    await sleep(500)
+    check(less === all - 1 && await total() === all && await page.evaluate("!!document.querySelector('[data-live-slides]')"), "en «Ver todas» cada una tiene su papelera, y «Deshacer» funciona sin cerrarlas")
+    await key(page, "Escape", "Escape", 27)
+    await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  }
 
   // Back to the quick way.
   await openInsert()

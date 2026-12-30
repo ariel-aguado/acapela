@@ -190,9 +190,15 @@ try {
   // Editor: the list, the count on the element, a new message.
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelectorAll('ol li[data-item-id]').length === 2", 20000)
-  check(await page.evaluate(`[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Mensajes (2)')`), "el editor muestra «Mensajes (2)»")
+  // «Mensajes» is in «Opciones», with how many there are.
+  const messagesOption = async (n) => {
+    await page.evaluate("document.querySelector('[data-guia=culto-menu]').click()")
+    await page.waitFor(`[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.trim().startsWith('Mensajes sobre la pantalla (${n})…'))`, 5000)
+  }
   check(await page.evaluate(`document.querySelector('ol li[data-item-id=b]').innerText.includes('1 mensaje')`), "el himno dice que tiene 1 mensaje")
-  await clickText(page, "Mensajes (2)")
+  await messagesOption(2)
+  pass("«Opciones» dice «Mensajes sobre la pantalla (2)»")
+  await page.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(m => m.innerText.includes('Mensajes sobre')).click()")
   await page.waitFor(`document.querySelector('[role=dialog]')?.innerText.includes('Al empezar')`, 5000)
   pass("la lista dice cuándo aparece el mensaje colgado del himno")
   await clickText(page, "Mensaje nuevo", "[role=dialog]")
@@ -211,9 +217,11 @@ try {
   await clickText(page, "Guardar", "[role=dialog]")
   await page.waitFor(`JSON.parse(localStorage.getItem('cultos'))[0].messages.length === 3`, 5000)
   pass("guardado: el culto tiene 3 mensajes")
-  await page.waitFor(`[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Mensajes (3)')`, 5000)
   await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
   await sleep(600)
+  await messagesOption(3)
+  await page.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+  await sleep(400)
 
   // Live console and projector.
   await page.goto(`${ORIGIN}/culto/vivo`)

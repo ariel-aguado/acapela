@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 // The first time a service is prepared without the church's name and logo:
-// a card that says what they are for and opens the theme, never a step that
+// a line that says what they are for and opens the theme, never a step that
 // has to be gone through. It can be closed, and the theme stays one click
-// away (the chip beside the name, ⋯, Ajustes) (NN/g: onboarding only when
+// away («Opciones», Ajustes) (NN/g: onboarding only when
 // it helps, skippable; empty states that lead to the setup task).
 const emit = defineEmits<{ open: [] }>();
 const { invite, dismissInvite } = useChurch();
@@ -11,21 +11,14 @@ const { invite, dismissInvite } = useChurch();
 <template>
   <section
     v-if="invite"
-    class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-panel bg-primary/8 px-4 py-3 ring-1 ring-primary/20"
+    class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-item bg-primary/8 py-1.5 ps-3.5 pe-1.5"
     aria-labelledby="church-invite-title"
     data-church-invite
   >
-    <span class="grid size-11 shrink-0 place-items-center rounded-item bg-default text-primary shadow-card">
-      <UIcon name="i-tabler-building-church" class="size-6" />
-    </span>
-    <div class="min-w-0 flex-[1_1_18rem]">
-      <h2 id="church-invite-title" class="font-semibold text-highlighted">
-        Pon el nombre y el logo de tu iglesia
-      </h2>
-      <p class="text-sm text-muted">
-        Saldrán en todas las pantallas, con el fondo y la letra que elijas. Toma un minuto y sirve para todos tus cultos.
-      </p>
-    </div>
+    <UIcon name="i-tabler-building-church" class="size-5 shrink-0 text-primary" aria-hidden="true" />
+    <h2 id="church-invite-title" class="min-w-0 flex-[1_1_14rem] text-sm font-medium text-highlighted">
+      Pon el nombre y el logo de tu iglesia: saldrán en todas las diapositivas.
+    </h2>
     <div class="flex shrink-0 items-center gap-2">
       <UButton
         color="neutral"
@@ -34,7 +27,8 @@ const { invite, dismissInvite } = useChurch();
         @click="dismissInvite"
       />
       <UButton
-        icon="i-tabler-palette"
+        color="primary"
+        variant="soft"
         label="Personalizar"
         @click="emit('open')"
       />

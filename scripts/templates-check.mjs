@@ -202,9 +202,20 @@ try {
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
 
-  // «Añadir» on the strip: a floating grid of big tiles, not a list.
-  await page.waitFor("document.querySelector('[data-strip-add]')", 10000)
-  await page.evaluate("document.querySelector('[data-strip-add]').click()")
+  // On a computer, the bar under the slide adds right after what is chosen.
+  await page.evaluate("document.querySelector('[data-item-id=a] [data-order-choose]').click()")
+  await sleep(300)
+  await page.evaluate("document.querySelector('[data-add-reading]').click()")
+  await sleep(400)
+  const placed = (await current()).items
+  check(placed[1]?.kind === "reading" && placed.length === 3, `la barra «Añadir» pone la lectura justo después de lo elegido (${placed.map(i => i.kind).join(" · ")})`)
+  await page.evaluate(`(() => { const c = JSON.parse(localStorage.getItem('cultos')); c.find(x => x.id === 'antes').items.splice(1, 1); localStorage.setItem('cultos', JSON.stringify(c)) })()`)
+
+  // On a phone, «Añadir»: a floating grid of big tiles, not a list.
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
+  await page.goto(`${ORIGIN}/culto`)
+  await page.waitFor("document.querySelector('[data-add-all]')", 10000)
+  await page.evaluate("document.querySelector('[data-add-all]').click()")
   await page.waitFor("document.querySelector('[data-add-grid] [data-add-tile]')", 5000)
   await shot(page, "0-anadir")
   const addGrid = await page.evaluate(`(() => {
@@ -213,7 +224,7 @@ try {
     const rows = new Set(tiles.slice(0, 4).map(t => Math.round(t.getBoundingClientRect().top)))
     return { names: tiles.map(t => t.innerText.trim()), heads, rows: rows.size, icons: tiles.filter(t => t.querySelector('.bg-linear-to-br .iconify, .bg-linear-to-br svg, .bg-linear-to-br span')).length, menu: !!document.querySelector('[role=menuitem]') }
   })()`)
-  check(addGrid.names.includes("Himno") && addGrid.names.includes("Cita bíblica") && addGrid.names.includes("Bienvenida") && addGrid.names.includes("En blanco") && addGrid.rows === 1 && !addGrid.menu, `«Añadir» de la tira abre una grilla de tarjetas, no un menú (${addGrid.names.length}: ${addGrid.names.slice(0, 5).join(" · ")}…)`)
+  check(addGrid.names.includes("Himno") && addGrid.names.includes("Cita bíblica") && addGrid.names.includes("Bienvenida") && addGrid.names.includes("En blanco") && addGrid.rows <= 2 && !addGrid.menu, `«Añadir» abre una grilla de tarjetas, no un menú (${addGrid.names.length}: ${addGrid.names.slice(0, 5).join(" · ")}…)`)
   check(addGrid.heads.includes("pantalla") && addGrid.heads.includes("anuncio") && addGrid.icons === addGrid.names.length, `con sus grupos y un ícono de color en cada tarjeta (${addGrid.heads.join(" · ")})`)
   // The arrows move between the tiles; Enter chooses.
   await page.evaluate("document.querySelector('[data-add-grid] [data-add-tile]').focus()")
@@ -227,6 +238,7 @@ try {
   const added = (await current()).items
   check(added.length === count + 1 && added.at(-1).kind === "reading", `elegir «Cita bíblica» la agrega al final y cierra la grilla (${added.at(-1)?.kind})`)
   await page.evaluate(`(() => { const c = JSON.parse(localStorage.getItem('cultos')); c.find(x => x.id === 'antes').items.pop(); localStorage.setItem('cultos', JSON.stringify(c)) })()`)
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
 
@@ -321,13 +333,14 @@ try {
   const wide = await bar()
   check(wide.top === 0 && wide.height <= 65 && wide.links.includes("/") && !wide.links.includes("/search") && wide.start && !wide.appBar && wide.fits, `en la computadora, una barra fija arriba con el logo al inicio y las acciones del culto (${JSON.stringify(wide)})`)
   await shot(page, "5-barra-arriba")
-  // Its name: the pencil comes, inside the field, with the mouse and puts the cursor in it.
+  // Its name: the pencil, inside the field, lights up with the mouse and puts the cursor in it.
   const edit = await page.evaluate("(() => { const r = document.querySelector('[data-culto-title-edit]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()")
-  const editShown = () => page.evaluate("getComputedStyle(document.querySelector('[data-culto-title-edit]')).opacity")
-  const hiddenAtFirst = await editShown()
+  const editShown = () => page.evaluate("(() => { const c = getComputedStyle(document.querySelector('[data-culto-title-edit]')); return { seen: c.opacity === '1' && c.visibility === 'visible', lit: c.backgroundColor !== 'rgba(0, 0, 0, 0)' } })()")
+  const atFirst = await editShown()
   await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: edit.x, y: edit.y })
   await sleep(400)
-  check(hiddenAtFirst === "0" && await editShown() === "1", "al pasar el ratón por el nombre del culto aparece el lápiz")
+  const over = await editShown()
+  check(atFirst.seen && !atFirst.lit && over.seen && over.lit, `el lápiz del nombre está siempre a la vista, y se resalta al pasar el ratón (${JSON.stringify([atFirst, over])})`)
   check(await page.evaluate("(() => { const f = document.querySelector('[aria-label=\"Nombre del culto\"]').getBoundingClientRect(); const b = document.querySelector('[data-culto-title-edit]').getBoundingClientRect(); return b.left >= f.left && b.right <= f.right && b.top >= f.top && b.bottom <= f.bottom })()"), "y está dentro del campo del nombre")
   await shot(page, "5-nombre-editar")
   for (const type of ["mousePressed", "mouseReleased"])
@@ -358,19 +371,19 @@ try {
   const look = made.items.find(i => i.background)?.background
   await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(c => c.id === 'antes'); c.items[0].background = ${JSON.stringify(look)}; localStorage.setItem('cultos', JSON.stringify(all)) })()`)
   await page.goto(`${ORIGIN}/culto`)
-  await page.waitFor("document.querySelector('[data-strip-grid]')", 10000)
-  await page.evaluate("document.querySelector('[data-strip-grid]').click()")
+  await page.waitFor("document.querySelector('[data-all-slides]')", 10000)
+  await page.evaluate("document.querySelector('[data-all-slides]').click()")
   await page.waitFor("document.querySelectorAll('[data-screens-grid] [data-grid-item]').length === 2", 10000)
   await sleep(600)
-  const grid = await page.evaluate("({ items: document.querySelectorAll('[data-grid-item]').length, thumbs: document.querySelectorAll('[data-grid-item] li button').length, strip: Number(document.querySelector('[data-strip-count]').innerText.match(/(\\d+) pantalla/)[1]) })")
-  check(grid.items === 2 && grid.thumbs === grid.strip, `«Todas las pantallas» muestra cada pantalla del culto (${JSON.stringify(grid)})`)
+  const grid = await page.evaluate("({ items: document.querySelectorAll('[data-grid-item]').length, thumbs: document.querySelectorAll('[data-grid-item] li button').length, strip: Number(document.querySelector('[data-slides-total]').innerText.match(/(\\d+) diapositiva/)[1]) })")
+  check(grid.items === 2 && grid.thumbs === grid.strip, `«Ver todas» muestra cada diapositiva del culto (${JSON.stringify(grid)})`)
   await shot(page, "6-cuadricula")
   await page.evaluate("document.querySelector('[data-grid-item=\"b\"] li button').click()")
   await page.waitFor("!document.querySelector('[data-screens-grid]')", 5000)
-  check(await page.evaluate("document.querySelector('[data-strip-item=\"b\"]')?.getAttribute('aria-current') === 'true'"), "una pantalla de la cuadrícula elige su elemento")
-  await page.evaluate("document.querySelector('[data-strip-item=\"a\"]').click()")
+  check(await page.evaluate("document.querySelector('[data-item-id=b] [data-order-choose]')?.getAttribute('aria-current') === 'true'"), "una pantalla de la cuadrícula elige su elemento")
+  await page.evaluate("document.querySelector('[data-item-id=a] [data-order-choose]').click()")
   await sleep(400)
-  await page.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.trim().startsWith('Presentación')).click()")
+  await page.evaluate("document.querySelector('[data-editor-tab=look]').click()")
   await page.waitFor("document.querySelector('[data-copy-style]')", 5000)
   await page.evaluate("document.querySelector('[data-copy-style]').click()")
   await page.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.startsWith('Todo el culto (1)'))", 5000)
@@ -502,10 +515,10 @@ try {
   // a model, «Duplicar» and saving a model and a template of its own.
   await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); all.push({ id: 'diapos', title: 'Diapositivas', date: '2026-12-06', updatedAt: Date.now(), items: [{ id: 'd1', kind: 'screen', layout: 'title', eyebrow: '', title: 'Bienvenidos', body: '', reference: '' }] }); localStorage.setItem('cultos', JSON.stringify(all)); localStorage.setItem('cultoId', 'diapos'); localStorage.removeItem('slideTemplates'); localStorage.removeItem('slideModels') })()`)
   await page.goto(`${ORIGIN}/culto`)
-  await page.waitFor("document.querySelector('[data-strip-add]')", 30000)
-  await page.evaluate("document.querySelector('[data-strip-add]').click()")
-  await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.trim() === 'Diapositivas')", 5000)
-  await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.trim() === 'Diapositivas').click()")
+  await page.waitFor("document.querySelector('[data-add-slides]')", 30000)
+  await page.evaluate("document.querySelector('[data-add-slides]').click()")
+  await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.trim() === 'Ver todas')", 5000)
+  await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.trim() === 'Ver todas').click()")
   await page.waitFor("document.querySelector('[data-wizard-gallery]')", 5000)
   await page.waitFor("document.querySelectorAll('[data-wizard-gallery] [data-wizard-template] .culto-screen').length >= 7", 15000)
   const gallery = await page.evaluate("({ cards: [...document.querySelectorAll('[data-wizard-template]')].map(c => c.dataset.wizardTemplate), blank: !!document.querySelector('[data-wizard-blank]') })")
@@ -669,7 +682,7 @@ try {
   await shot(page, "9e-diagrama")
   check(diagramField.startsWith("flowchart LR") && diagramMarked === "solid" && await page.evaluate(`/\`\`\`mermaid\\nflowchart LR\\n {2}A\\[Oír\\] --> B\\[Creer\\]\\n {2}B --> C\\[Vivir\\]\\n\`\`\`/.test(${area}.value)`), `tocar un diagrama en la vista lo elige: su código se cambia en «Ajustes» y se dibuja al momento (${diagramMarked})`)
 
-  // «Diapositivas» under the order: a grid with the templates themselves.
+  // «Diapositivas» in the bar: a grid with the templates themselves.
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-add-slides]')", 30000)
   await page.evaluate("document.querySelector('[data-add-slides]').click()")

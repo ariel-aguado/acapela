@@ -37,11 +37,11 @@ function choose(id: string) {
   <UModal
     v-model:open="open"
     fullscreen
-    title="Todas las pantallas"
+    title="Todas las diapositivas"
   >
     <template #body>
       <AppDialogAbout>
-        {{ `${entries.length} ${entries.length === 1 ? 'elemento' : 'elementos'} · ${total} ${total === 1 ? 'pantalla' : 'pantallas'}. Elige una para editar su elemento.` }}
+        {{ `${entries.length} ${entries.length === 1 ? 'elemento' : 'elementos'} · ${total} ${total === 1 ? 'diapositiva' : 'diapositivas'}. Elige una para editar su elemento.` }}
       </AppDialogAbout>
       <div class="flex flex-col gap-6" data-screens-grid>
         <div class="flex items-center gap-2">
@@ -74,7 +74,7 @@ function choose(id: string) {
             <CultoMomentTile :item="entry.item" size="sm" />
             <span class="truncate">{{ name(entry) }}</span>
             <span class="text-xs font-normal text-muted">
-              {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
+              {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}
             </span>
           </h3>
           <ul class="flex flex-wrap gap-3">
@@ -83,7 +83,7 @@ function choose(id: string) {
                 type="button"
                 class="grid-thumb block w-full overflow-hidden rounded-tile bg-[#17151d]"
                 :class="{ 'grid-thumb--on': entry.item.id === selectedId }"
-                :aria-label="`${name(entry)}, pantalla ${i + 1}`"
+                :aria-label="`${name(entry)}, diapositiva ${i + 1}`"
                 @click="choose(entry.item.id)"
               >
                 <span class="pointer-events-none block">
@@ -97,7 +97,7 @@ function choose(id: string) {
                 class="grid aspect-video w-full place-items-center rounded-tile border border-dashed border-warning bg-warning/10 px-3 text-center text-sm text-warning"
                 @click="choose(entry.item.id)"
               >
-                {{ entry.status === 'loading' ? 'Preparando…' : (entry.error ?? 'Sin pantallas') }}
+                {{ entry.status === 'loading' ? 'Preparando…' : (entry.error ?? 'Sin diapositivas') }}
               </button>
             </li>
           </ul>

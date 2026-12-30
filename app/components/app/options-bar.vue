@@ -124,8 +124,9 @@ function isActive(match: string[]) {
       <span class="wordmark text-[1.2rem] leading-none text-highlighted">Acapela</span>
     </NuxtLink>
 
-    <!-- Actions: each its own button, no hidden "⋯" menu. -->
-    <div class="glass pointer-events-auto shrink-0 h-12 inline-flex items-center gap-0.5 rounded-full px-1">
+    <!-- Actions: each its own button, no hidden "⋯" menu. They are the
+      hymnal's: the service editor has its own, in its «Opciones». -->
+    <div v-if="!ownBar" class="glass pointer-events-auto shrink-0 h-12 inline-flex items-center gap-0.5 rounded-full px-1">
       <UButton
         v-if="isReading && current"
         :color="currentIsFavorite ? 'secondary' : 'neutral'"

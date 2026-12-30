@@ -79,7 +79,7 @@ const options = computed<Option[]>(() => {
     label: lines[0]!.length > 60
       ? `${lines[0]!.slice(0, 60)}…`
       : lines[0]!,
-    detail: "Se reparte en las pantallas que haga falta",
+    detail: "Se reparte en las diapositivas que haga falta",
     make: () => culto.newScreen(undefined, { body: typed, inserted: true }),
   });
   return list;
@@ -281,7 +281,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
           <h3 class="text-xs font-bold uppercase tracking-wider text-muted">
             Cómo quedará
             <template v-if="draftEntry.status === 'ready'">
-              · {{ draftEntry.screens.length }} {{ draftEntry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
+              · {{ draftEntry.screens.length }} {{ draftEntry.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}
             </template>
           </h3>
           <p v-if="choosingHymn" class="rounded-item bg-muted px-3 py-2 text-sm text-muted">
@@ -294,7 +294,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
             <UIcon name="i-tabler-loader-2" class="size-6 animate-spin opacity-60" aria-label="Preparando" />
           </div>
           <p v-else-if="!draftEntry.screens.length" class="rounded-item bg-muted px-3 py-2 text-sm text-muted">
-            Todavía no tiene pantallas.
+            Todavía no tiene diapositivas.
           </p>
           <ol
             v-else

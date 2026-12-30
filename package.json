@@ -40,6 +40,7 @@
     "pwa:check:guide": "node scripts/guide-check.mjs",
     "pwa:check:program-view": "node scripts/program-view-check.mjs",
     "pwa:check:insert": "node scripts/insert-check.mjs",
+    "pwa:check:shortcuts": "node scripts/shortcuts-check.mjs",
     "pwa:check:listen": "node scripts/listen-check.mjs",
     "pwa:check:reader": "node scripts/reader-check.mjs",
     "pwa:check:atril": "node scripts/atril-check.mjs",

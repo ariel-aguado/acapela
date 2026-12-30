@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import type { ItemScreens } from "~/composables/use-culto-screens";
 
-import { itemLook, rowTitle, spokenLabel } from "~/utils/culto/moment";
+import { kindLabel, plainCase, rowTitle, spokenLabel } from "~/utils/culto/moment";
 import { pendingOf } from "~/utils/culto/pending";
 
-// One element in the order of a service: its tile, title and kind, and,
+// One element in the order of a service: its first slide, title and kind (as
+// in the live console), and,
 // when chosen, the arrows that move it (NN/g, WCAG 2.2 · 2.5.7: the
 // alternative to dragging by the handle, which assistive technology skips).
 const props = defineProps<{
@@ -18,15 +19,12 @@ const props = defineProps<{
   flash?: boolean;
   /** Messages over the screen that show by themselves with it. */
   messages?: number;
-  /** The order shrunk: only its handle and its tile (its name, on hover and for screen readers). */
-  compact?: boolean;
 }>();
 const emit = defineEmits<{
   choose: [];
   step: [delta: -1 | 1];
 }>();
 
-const look = computed(() => itemLook(props.entry.item));
 /**
  * What is left to fill in (a template's hymn without its number, a reading
  * without its passage, a sermon without its title): waiting, not wrong.
@@ -36,7 +34,7 @@ const pending = computed(() => pendingOf(props.entry.item));
 const empty = computed(() => Boolean(pending.value) && (props.entry.item.kind === "hymn" || props.entry.item.kind === "reading"));
 const title = computed(() => empty.value
   ? pending.value!
-  : rowTitle(props.entry));
+  : plainCase(rowTitle(props.entry)));
 const spoken = computed(() => pending.value
   ? `${spokenLabel(props.entry)}. Por completar: ${pending.value}`
   : spokenLabel(props.entry));
@@ -44,50 +42,31 @@ const spoken = computed(() => pending.value
 
 <template>
   <div
-    class="flex items-center gap-1 rounded-item border transition-colors"
-    :class="[selected ? 'border-primary bg-primary/10' : pending ? 'border-dashed border-warning bg-default hover:bg-elevated/60' : 'border-default bg-default hover:bg-elevated/60', { 'row-flash': flash }]"
+    class="order-row flex items-center rounded-item border transition-colors"
+    :class="[selected ? 'border-transparent bg-primary/12' : pending ? 'border-dashed border-warning hover:bg-elevated' : 'border-transparent hover:bg-elevated', { 'row-flash': flash }]"
     :data-pending="pending ?? undefined"
   >
     <span
-      class="self-stretch flex items-center ps-2 cursor-grab touch-none opacity-50 hover:opacity-100"
+      class="order-row__grip flex cursor-grab touch-none items-center self-stretch text-muted"
       :class="handle"
       aria-hidden="true"
       title="Arrastrar para mover"
     >
-      <UIcon name="i-tabler-grip-vertical" class="size-5" />
+      <UIcon name="i-tabler-grip-vertical" class="size-4" />
     </span>
     <button
-      v-if="compact"
       type="button"
-      class="relative pe-1.5 py-1.5"
-      :aria-current="selected ? 'true' : undefined"
-      :aria-label="spoken"
-      :title="`${title} · ${look.label}`"
-      data-order-choose
-      @click="emit('choose')"
-    >
-      <CultoMomentTile :item="entry.item" />
-      <UIcon
-        v-if="entry.status === 'error' && !pending"
-        name="i-tabler-alert-triangle"
-        class="absolute -top-0.5 -end-0.5 size-4 rounded-full bg-default text-warning"
-        :aria-label="entry.error"
-      />
-    </button>
-    <button
-      v-else
-      type="button"
-      class="flex-1 min-w-0 flex items-center gap-3 ps-1 py-2.5 text-start"
+      class="flex min-w-0 flex-1 items-center gap-3 py-2 pe-2 text-start"
       :aria-current="selected ? 'true' : undefined"
       data-order-choose
       @click="emit('choose')"
     >
-      <CultoMomentTile :item="entry.item" />
+      <CultoOrderThumb :entry="entry" class="w-21" :ring="selected ? 'selected' : undefined" />
       <span class="flex-1 min-w-0 flex flex-col">
-        <span class="font-semibold truncate" :class="empty ? 'text-warning' : 'text-highlighted'">{{ title }}</span>
-        <span class="text-xs text-muted truncate">
-          <span class="font-semibold text-(--m-label)" :class="`moment--${look.tone}`">{{ look.label }}</span>
-          <template v-if="entry.status === 'ready'"> · {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'pantalla' : 'pantallas' }}</template>
+        <span class="truncate text-[0.9375rem] font-semibold leading-5" data-row-title :class="empty ? 'text-warning' : 'text-highlighted'">{{ title }}</span>
+        <span class="truncate text-xs leading-5 text-muted">
+          <span>{{ kindLabel(entry.item) }}</span>
+          <template v-if="entry.status === 'ready'"> · {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}</template>
           <template v-if="pending && !empty"> · <span class="text-warning">{{ pending.toLowerCase() }}</span></template>
           <template v-if="entry.item.inserted"> · insertado en vivo</template>
           <template v-if="messages"> · {{ messages === 1 ? '1 mensaje' : `${messages} mensajes` }}</template>
@@ -106,7 +85,7 @@ const spoken = computed(() => pending.value
         aria-label="Preparando"
       />
     </button>
-    <div v-if="selected && !compact" class="flex flex-col pe-1">
+    <div v-if="selected" class="flex flex-col pe-1">
       <UButton
         color="neutral"
         variant="ghost"
@@ -134,3 +113,16 @@ const spoken = computed(() => pending.value
     </div>
   </div>
 </template>
+
+<style>
+/* The handle: in sight with the mouse over its row, always on touch. */
+@media (hover: hover) {
+  .order-row__grip {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .order-li:hover > .order-row > .order-row__grip {
+    opacity: 1;
+  }
+}
+</style>

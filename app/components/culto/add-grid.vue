@@ -5,7 +5,7 @@ import type { DropdownMenuItem, PopoverProps } from "@nuxt/ui";
 // pages): each kind its coloured icon and its name under it, so the choice is
 // seen at a glance instead of read down a list. The same items as a menu
 // (`DropdownMenuItem[][]`): a group's first `label` entry is its heading; an
-// item's `tint` (see TINTS) gives its icon's colour. A tile chooses and closes.
+// item's `tint` (see add-icon.vue) gives its icon's colour. A tile chooses and closes.
 const props = withDefaults(defineProps<{
   items: DropdownMenuItem[][];
   /** Where it opens, as a popover's content. */
@@ -19,24 +19,7 @@ const props = withDefaults(defineProps<{
 
 const open = ref(false);
 
-/** Gradients as Canva's icons: one per family of what is added. */
-const TINTS: Record<string, string> = {
-  violet: "from-violet-500 to-fuchsia-500",
-  blue: "from-sky-500 to-blue-600",
-  aqua: "from-cyan-400 to-teal-500",
-  indigo: "from-indigo-500 to-violet-600",
-  orange: "from-orange-400 to-rose-500",
-  amber: "from-amber-400 to-orange-500",
-  sky: "from-sky-400 to-cyan-500",
-  rose: "from-rose-400 to-pink-600",
-  wine: "from-red-500 to-rose-700",
-  lime: "from-lime-400 to-emerald-500",
-  pink: "from-pink-400 to-fuchsia-500",
-  teal: "from-emerald-400 to-teal-600",
-  gray: "from-slate-400 to-slate-600",
-};
-
-type Tile = { key: string; label: string; icon?: string; tint: string; title?: string; item: DropdownMenuItem };
+type Tile = { key: string; label: string; icon?: string; tint?: string; title?: string; item: DropdownMenuItem };
 const groups = computed(() => props.items.map((group, g) => {
   const heading = group.find(i => i.type === "label")?.label;
   const tiles: Tile[] = group
@@ -45,7 +28,7 @@ const groups = computed(() => props.items.map((group, g) => {
       key: `${g}-${n}`,
       label: String(item.label ?? ""),
       icon: item.icon as string | undefined,
-      tint: TINTS[(item.tint as string) ?? "gray"] ?? TINTS.gray!,
+      tint: item.tint as string | undefined,
       title: (item.description as string | undefined) ?? undefined,
       item,
     }));
@@ -125,9 +108,7 @@ function move(event: KeyboardEvent) {
                 data-add-tile
                 @click="choose(tile)"
               >
-                <span class="grid size-11 place-items-center rounded-xl bg-linear-to-br text-white shadow-sm" :class="tile.tint">
-                  <UIcon :name="tile.icon ?? 'i-tabler-plus'" class="size-6" />
-                </span>
+                <CultoAddIcon :icon="tile.icon" :tint="tile.tint" />
                 <span class="text-[0.8125rem] leading-tight font-semibold text-highlighted">{{ tile.label }}</span>
               </button>
             </li>

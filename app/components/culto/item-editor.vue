@@ -3,13 +3,12 @@ import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { ImportProgress } from "~/utils/culto/import-slides";
 import type { Background, CultoItem, FieldStyle, ReadingMode, ScreenLayout, ScreenMoment, ScreenTransition, TextAlign, TextField, TitleCorner } from "~~/lib/culto";
 
-import { GALLERY } from "~/utils/culto/backgrounds";
 import { importSlides } from "~/utils/culto/import-slides";
 import { parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
-import { itemLook, rowTitle, screenMoment } from "~/utils/culto/moment";
+import { itemLook, screenMoment } from "~/utils/culto/moment";
 import { sameStyle } from "~/utils/culto/style-copy";
-import { DEFAULT_TRANSITIONS, NOTICE_KIND_LABELS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS, TRANSITION_LABELS, TRANSITION_SPEED_LABELS } from "~~/lib/culto";
+import { DEFAULT_TRANSITIONS, NOTICE_KIND_LABELS, SCREEN_LAYOUT_LABELS, SCREEN_MOMENT_LABELS, TITLE_CORNER_LABELS } from "~~/lib/culto";
 
 // The fields of one element of the service, by kind. Every change is saved
 // at once (the store writes to this device) and the screens re-flow.
@@ -116,7 +115,7 @@ const textFields: { field: TextField; label: string; name: string; help?: string
     field: "body",
     label: "Texto",
     name: "el texto",
-    help: "Si no cabe, sigue en otras pantallas. Una línea en blanco separa párrafos.",
+    help: "Si no cabe, sigue en otras diapositivas. Una línea en blanco separa párrafos.",
   },
 ];
 
@@ -164,7 +163,7 @@ const moment = computed({
 const layoutItems = (Object.keys(SCREEN_LAYOUT_LABELS) as ScreenLayout[]).map(value => ({ label: SCREEN_LAYOUT_LABELS[value], value }));
 const modeItems: { label: string; value: ReadingMode }[] = [
   { label: "Ajustar a la pantalla", value: "fit" },
-  { label: "Un versículo por pantalla", value: "verse" },
+  { label: "Un versículo por diapositiva", value: "verse" },
 ];
 const versionItems = computed(() => versions.value.map(v => ({ label: v.label, value: v.id })));
 
@@ -295,7 +294,7 @@ const scalePercent = computed({
 // Content first, then what changes how it looks (NN/g: proximity, forms in
 // the order of the task, progressive disclosure): each text has its own
 // style right under it, behind «Aa»; the whole screen's, the size and the
-// background are in «Presentación», folded with a summary.
+// background are in «Aspecto».
 
 /** «de el título» → «del título». */
 function ofName(name: string) {
@@ -333,7 +332,25 @@ function setStyle(field: TextField, value: FieldStyle | undefined) {
   } as Partial<CultoItem>);
 }
 
-const presentationOpen = ref(false);
+type EditorTab = "content" | "look" | "notes";
+const tabs: { value: EditorTab; label: string }[] = [
+  { value: "content", label: "Contenido" },
+  { value: "look", label: "Aspecto" },
+  { value: "notes", label: "Notas" },
+];
+const tabsId = useId();
+const tab = ref<EditorTab>("content");
+/** ← → between the tabs, as any tablist. */
+function onTabKey(event: KeyboardEvent) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+    return;
+  event.preventDefault();
+  const at = tabs.findIndex(t => t.value === tab.value);
+  tab.value = tabs[(at + (event.key === "ArrowRight"
+    ? 1
+    : -1) + tabs.length) % tabs.length]!.value;
+  document.getElementById(`${tabsId}-${tab.value}`)?.focus();
+}
 
 // A text of the screen's preview touched twice, or «Escribir» on its
 // floating bar (screen-manager.vue): its field, in sight and ready to write.
@@ -344,6 +361,7 @@ watch(editOnScreen, async (asked) => {
     return;
   const { field } = asked;
   editOnScreen.value = null;
+  tab.value = "content";
   await nextTick();
   const box = editorRoot.value?.querySelector<HTMLElement>(`[data-text-field="${field}"]`);
   const input = box?.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input");
@@ -416,51 +434,12 @@ const styleMenu = computed(() => {
     })),
   ];
 });
-const backgroundName = computed(() => {
-  const b = background.value;
-  if (!b)
-    return "Fondo predeterminado";
-  if (b.kind === "acapela")
-    return "La cruz al amanecer";
-  if (b.kind === "gallery")
-    return GALLERY.find(g => g.id === b.id)?.label ?? "Galería";
-  return b.kind === "color"
-    ? "Color"
-    : "Imagen propia";
-});
 // Its own transition, entering it and between its screens; none: the theme's.
 const themeTransitions = computed(() => useCultoStore().theme.transitions ?? DEFAULT_TRANSITIONS);
 const transition = computed({
   get: () => item.value.transition,
   set: (value: ScreenTransition | undefined) => set({ transition: value } as Partial<CultoItem>),
 });
-const transitionName = computed(() => {
-  const t = transition.value;
-  if (!t)
-    return "transición predeterminada";
-  return t.kind === "cut"
-    ? "corte"
-    : `${TRANSITION_LABELS[t.kind].toLowerCase()} ${TRANSITION_SPEED_LABELS[t.speed].toLowerCase()}`;
-});
-
-/** The background it shows, its own or the theme's, as a small picture. */
-const backgroundThumb = useBackgroundThumb(() => background.value ?? culto.theme.background);
-
-const headLook = computed(() => itemLook(item.value));
-const headTitle = computed(() => rowTitle(props.entry));
-
-const presentationSummary = computed(() => {
-  if (item.value.kind === "slides")
-    return transitionName.value;
-  const parts = [backgroundName.value];
-  if (item.value.kind !== "hymn")
-    parts.push(`letra ${scalePercent.value} %`);
-  if (item.value.kind === "screen" && (item.value.layout === "title" || item.value.layout === "quote" || item.value.layout === "text"))
-    parts.push(alignItems.find(a => a.value === screenAlign.value)!.label.toLowerCase());
-  parts.push(transitionName.value);
-  return parts.join(" · ");
-});
-
 onMounted(() => {
   if (!bible.loaded)
     bible.refresh();
@@ -468,456 +447,328 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="editorRoot" class="flex flex-col gap-4">
-    <!-- What is being edited. -->
-    <header v-if="!live" class="editor-head -mx-4 -mt-4 flex items-center gap-3 rounded-t-panel border-b border-muted bg-default px-4 py-3">
-      <CultoMomentTile :item="item" />
-      <div class="flex min-w-0 flex-1 flex-col">
-        <h2 class="truncate font-semibold text-highlighted">
-          {{ headTitle }}
-        </h2>
-        <p class="truncate text-xs text-muted">
-          <span class="font-semibold text-(--m-label)" :class="`moment--${headLook.tone}`">{{ headLook.label }}</span>
-          <template v-if="entry.status === 'ready'">
-            · {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
-          </template>
-          <template v-if="item.inserted">
-            · insertado en vivo
-          </template>
-        </p>
-      </div>
-      <UButton
-        v-if="!live"
-        color="error"
-        variant="ghost"
-        icon="i-tabler-trash"
-        label="Quitar"
-        @click="emit('remove')"
-      />
-    </header>
+  <div ref="editorRoot" class="flex min-h-full flex-col gap-5">
+    <!-- One thing at a time (NN/g, «Tabs, Used Right»): what it says, how it
+      looks, and the notes, which are not projected. -->
+    <div
+      role="tablist"
+      aria-label="Editar el elemento"
+      class="editor-tabs flex border-b border-default"
+      @keydown="onTabKey"
+    >
+      <button
+        v-for="t in tabs"
+        :id="`${tabsId}-${t.value}`"
+        :key="t.value"
+        type="button"
+        role="tab"
+        :aria-selected="tab === t.value"
+        :aria-controls="`${tabsId}-panel`"
+        :tabindex="tab === t.value ? 0 : -1"
+        class="flex min-h-11 flex-1 items-center justify-center gap-1.5 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        :class="tab === t.value ? 'text-primary shadow-[inset_0_-3px_0_var(--ui-primary)]' : 'text-muted hover:text-highlighted'"
+        :data-editor-tab="t.value"
+        @click="tab = t.value"
+      >
+        {{ t.label }}
+        <template v-if="t.value === 'notes' && notes">
+          <span class="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+          <span class="sr-only">(tiene)</span>
+        </template>
+      </button>
+    </div>
 
-    <!-- Hymn -->
-    <CultoEditorBlock v-if="item.kind === 'hymn'" icon="i-tabler-music" title="Himno">
-      <!-- Found as in the hymnal's search: number, title or lyric. -->
-      <UFormField label="Himno" help="Escribe el número, una palabra del título o una frase de la letra.">
-        <CultoHymnSearch
-          v-model="songId"
-          :songbook-id="item.songbookId"
-          @done="emit('referenceDone')"
-        />
-      </UFormField>
-      <UFormField label="Himnario" help="Puede ser otro que el elegido en Ajustes.">
-        <USelect
-          :model-value="item.songbookId"
-          :items="songbookItems"
-          size="lg"
-          class="w-full sm:w-56"
-          @update:model-value="v => set({ songbookId: String(v) })"
-        />
-      </UFormField>
-      <!-- Its number and title: the theme's corner, or one of its own. -->
-      <UFormField label="Título del himno" :help="hymnCornerHelp">
-        <div class="flex flex-wrap items-end gap-3">
-          <CultoCornerPicker v-model="hymnCorner" />
+    <!-- Kept while in another tab: what is being typed, and the field the
+      preview goes to, stay. -->
+    <div
+      v-show="tab === 'content'"
+      :id="tab === 'content' ? `${tabsId}-panel` : undefined"
+      role="tabpanel"
+      :aria-labelledby="`${tabsId}-content`"
+      class="flex flex-col gap-5"
+    >
+      <!-- Hymn -->
+      <CultoEditorBlock v-if="item.kind === 'hymn'" title="Himno">
+        <!-- Found as in the hymnal's search: number, title or lyric. -->
+        <UFormField label="Himno" help="Escribe el número, una palabra del título o una frase de la letra.">
+          <CultoHymnSearch
+            v-model="songId"
+            :songbook-id="item.songbookId"
+            @done="emit('referenceDone')"
+          />
+        </UFormField>
+        <UFormField label="Himnario" help="Puede ser otro que el elegido en Ajustes.">
+          <USelect
+            :model-value="item.songbookId"
+            :items="songbookItems"
+            size="lg"
+            class="w-full sm:w-56"
+            @update:model-value="v => set({ songbookId: String(v) })"
+          />
+        </UFormField>
+      </CultoEditorBlock>
+
+      <!-- Reading -->
+      <CultoEditorBlock v-else-if="item.kind === 'reading'" title="Lectura">
+        <div class="flex flex-wrap gap-3">
+          <UFormField label="Cita" class="flex-[999] min-w-64" help="Escríbela o elige libro, capítulo y versículos.">
+            <CultoPassagePicker v-model="reference" :version-id="item.versionId" @done="emit('referenceDone')" />
+          </UFormField>
+          <!-- On its own line, all of it; beside the passage, just what it needs. -->
+          <UFormField label="Versión" class="grow basis-56">
+            <USelect
+              :model-value="item.versionId || bible.currentId"
+              :items="versionItems"
+              size="lg"
+              class="w-full"
+              @update:model-value="v => set({ versionId: String(v) })"
+            />
+          </UFormField>
+        </div>
+        <UFormField label="Cómo repartir">
+          <URadioGroup
+            :model-value="item.mode"
+            :items="modeItems"
+            orientation="horizontal"
+            @update:model-value="v => set({ mode: v as ReadingMode })"
+          />
+        </UFormField>
+      </CultoEditorBlock>
+
+      <!-- Slides -->
+      <CultoEditorBlock v-else-if="item.kind === 'slides'" title="Diapositivas">
+        <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
+          <UInput v-model="title" size="lg" class="w-full">
+            <template v-if="title" #trailing>
+              <AppClearButton @clear="title = ''" />
+            </template>
+          </UInput>
+        </UFormField>
+        <div class="flex flex-col gap-2">
+          <span class="text-sm">{{ item.pages.length }} {{ item.pages.length === 1 ? 'diapositiva' : 'diapositivas' }}</span>
           <UButton
-            v-if="item.titleCorner"
             color="neutral"
-            variant="link"
-            size="sm"
-            label="Como en el tema"
-            @click="set({ titleCorner: undefined })"
+            variant="outline"
+            icon="i-tabler-file-plus"
+            label="Agregar PDF o imágenes"
+            class="self-start"
+            :loading="!!importing"
+            @click="pagesInput?.click()"
+          />
+          <p v-if="importing" class="text-xs opacity-70">
+            Preparando {{ importing.name }}: {{ importing.done }} de {{ importing.total }}…
+          </p>
+          <p v-if="importError" class="text-xs text-error">
+            {{ importError }}
+          </p>
+          <p class="text-xs opacity-70">
+            De PowerPoint, Keynote o Google Slides: expórtalas como PDF. Para quitar una, ocúltala en la fila de diapositivas.
+          </p>
+          <input
+            ref="pages"
+            type="file"
+            accept="application/pdf,image/*"
+            multiple
+            class="hidden"
+            @change="onPages"
+          >
+        </div>
+      </CultoEditorBlock>
+
+      <!-- Slides in Markdown -->
+      <CultoEditorBlock v-else-if="item.kind === 'markdown'" title="Diapositivas en Markdown">
+        <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
+          <UInput v-model="title" size="lg" class="w-full">
+            <template v-if="title" #trailing>
+              <AppClearButton @clear="title = ''" />
+            </template>
+          </UInput>
+        </UFormField>
+        <div class="flex flex-wrap items-center gap-3 rounded-item p-3 ring-1 ring-default" data-markdown-summary>
+          <span class="flex min-w-0 flex-[1_1_14rem] flex-col">
+            <span class="text-sm font-bold text-highlighted">
+              {{ markdownCount ? `${markdownCount} ${markdownCount === 1 ? "diapositiva" : "diapositivas"}` : "Sin diapositivas todavía" }}
+            </span>
+            <span class="text-xs text-muted">Se escriben en su propia pantalla: las diapositivas, la vista y el texto, lado a lado.</span>
+          </span>
+          <UButton
+            icon="i-tabler-edit"
+            label="Editar las diapositivas"
+            data-markdown-open
+            @click="markdownOpen = true"
           />
         </div>
-      </UFormField>
-    </CultoEditorBlock>
-
-    <!-- Reading -->
-    <CultoEditorBlock v-else-if="item.kind === 'reading'" icon="i-tabler-book" title="Lectura">
-      <div class="flex flex-wrap gap-3">
-        <UFormField label="Cita" class="flex-[999] min-w-64" help="Escríbela o elige libro, capítulo y versículos.">
-          <CultoPassagePicker v-model="reference" :version-id="item.versionId" @done="emit('referenceDone')" />
-        </UFormField>
-        <!-- On its own line, all of it; beside the passage, just what it needs. -->
-        <UFormField label="Versión" class="grow basis-56">
-          <USelect
-            :model-value="item.versionId || bible.currentId"
-            :items="versionItems"
-            size="lg"
-            class="w-full"
-            @update:model-value="v => set({ versionId: String(v) })"
-          />
-        </UFormField>
-      </div>
-      <UFormField label="Cómo repartir">
-        <URadioGroup
-          :model-value="item.mode"
-          :items="modeItems"
-          orientation="horizontal"
-          @update:model-value="v => set({ mode: v as ReadingMode })"
-        />
-      </UFormField>
-    </CultoEditorBlock>
-
-    <!-- Slides -->
-    <CultoEditorBlock v-else-if="item.kind === 'slides'" icon="i-tabler-presentation" title="Diapositivas">
-      <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
-        <UInput v-model="title" size="lg" class="w-full">
-          <template v-if="title" #trailing>
-            <AppClearButton @clear="title = ''" />
+        <UModal
+          v-model:open="markdownOpen"
+          fullscreen
+          :title="title || 'Diapositivas en Markdown'"
+          description="Las diapositivas, la vista de la elegida y el texto."
+          :ui="{ body: 'flex flex-1 min-h-0 flex-col p-0 sm:p-0', description: 'max-sm:sr-only' }"
+        >
+          <template #body>
+            <CultoMarkdownEditor
+              v-model="markdown"
+              v-model:slide="markdownSlide"
+              :entry="entry"
+              :title="title"
+              :inherited="background"
+              @background="b => background = b"
+            />
           </template>
-        </UInput>
-      </UFormField>
-      <div class="flex flex-col gap-2">
-        <span class="text-sm">{{ item.pages.length }} {{ item.pages.length === 1 ? 'diapositiva' : 'diapositivas' }}</span>
+        </UModal>
         <UButton
           color="neutral"
-          variant="outline"
-          icon="i-tabler-file-plus"
-          label="Agregar PDF o imágenes"
+          variant="soft"
+          icon="i-tabler-help-circle"
+          label="Cómo se escribe"
           class="self-start"
-          :loading="!!importing"
-          @click="pagesInput?.click()"
+          @click="guideOpen = true"
         />
-        <p v-if="importing" class="text-xs opacity-70">
-          Preparando {{ importing.name }}: {{ importing.done }} de {{ importing.total }}…
-        </p>
-        <p v-if="importError" class="text-xs text-error">
-          {{ importError }}
-        </p>
-        <p class="text-xs opacity-70">
-          De PowerPoint, Keynote o Google Slides: expórtalas como PDF. Para quitar una, ocúltala en la lista de pantallas.
-        </p>
-        <input
-          ref="pages"
-          type="file"
-          accept="application/pdf,image/*"
-          multiple
-          class="hidden"
-          @change="onPages"
+        <USlideover
+          v-model:open="guideOpen"
+          side="right"
+          title="Diapositivas en Markdown"
+          :ui="{ content: 'max-w-3xl' }"
         >
-      </div>
-    </CultoEditorBlock>
-
-    <!-- Slides in Markdown -->
-    <CultoEditorBlock v-else-if="item.kind === 'markdown'" icon="i-tabler-markdown" title="Diapositivas en Markdown">
-      <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
-        <UInput v-model="title" size="lg" class="w-full">
-          <template v-if="title" #trailing>
-            <AppClearButton @clear="title = ''" />
+          <template #body>
+            <AppDialogAbout>
+              Cómo escribir las diapositivas del sermón, paso a paso.
+            </AppDialogAbout>
+            <CultoMarkdownGuide />
           </template>
-        </UInput>
-      </UFormField>
-      <div class="flex flex-wrap items-center gap-3 rounded-item p-3 ring-1 ring-default" data-markdown-summary>
-        <span class="flex min-w-0 flex-[1_1_14rem] flex-col">
-          <span class="text-sm font-bold text-highlighted">
-            {{ markdownCount ? `${markdownCount} ${markdownCount === 1 ? "diapositiva" : "diapositivas"}` : "Sin diapositivas todavía" }}
-          </span>
-          <span class="text-xs text-muted">Se escriben en su propia pantalla: las diapositivas, la vista y el texto, lado a lado.</span>
-        </span>
-        <UButton
-          icon="i-tabler-edit"
-          label="Editar las diapositivas"
-          data-markdown-open
-          @click="markdownOpen = true"
-        />
-      </div>
-      <UModal
-        v-model:open="markdownOpen"
-        fullscreen
-        :title="title || 'Diapositivas en Markdown'"
-        description="Las diapositivas, la vista de la elegida y el texto."
-        :ui="{ body: 'flex flex-1 min-h-0 flex-col p-0 sm:p-0', description: 'max-sm:sr-only' }"
-      >
-        <template #body>
-          <CultoMarkdownEditor
-            v-model="markdown"
-            v-model:slide="markdownSlide"
-            :entry="entry"
-            :title="title"
-            :inherited="background"
-            @background="b => background = b"
-          />
-        </template>
-      </UModal>
-      <UButton
-        color="neutral"
-        variant="soft"
-        icon="i-tabler-help-circle"
-        label="Cómo se escribe"
-        class="self-start"
-        @click="guideOpen = true"
-      />
-      <USlideover
-        v-model:open="guideOpen"
-        side="right"
-        title="Diapositivas en Markdown"
-        :ui="{ content: 'max-w-3xl' }"
-      >
-        <template #body>
-          <AppDialogAbout>
-            Cómo escribir las diapositivas del sermón, paso a paso.
-          </AppDialogAbout>
-          <CultoMarkdownGuide />
-        </template>
-      </USlideover>
-    </CultoEditorBlock>
-
-    <!-- An announcement from a template: its name and its fields. -->
-    <CultoEditorBlock
-      v-else-if="item.kind === 'screen' && item.notice"
-      :icon="itemLook(item).icon"
-      :title="`Anuncio · ${NOTICE_KIND_LABELS[item.notice.kind]}`"
-    >
-      <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <UFormField label="Etiqueta" help="Arriba, en letra pequeña.">
-          <UInput v-model="eyebrow" size="lg" class="w-full" />
-        </UFormField>
-        <UFormField :label="item.notice.kind === 'event' ? 'Nombre de la actividad' : 'Título'">
-          <UInput v-model="title" size="lg" class="w-full" />
-        </UFormField>
-      </div>
-      <CultoNoticeEditor :notice="item.notice" @update="n => set({ notice: n })" />
-    </CultoEditorBlock>
-
-    <!-- Screen -->
-    <template v-else>
-      <CultoEditorBlock icon="i-tabler-category" title="Qué es">
-        <UFormField label="Momento" help="Su icono y su color en el orden del culto.">
-          <USelect
-            v-model="moment"
-            :items="momentItems"
-            size="lg"
-            class="w-full sm:w-64"
-          />
-        </UFormField>
-        <UFormField label="Diseño">
-          <URadioGroup
-            :model-value="item.layout"
-            :items="layoutItems"
-            orientation="horizontal"
-            variant="card"
-            @update:model-value="v => set({ layout: v as ScreenLayout })"
-          />
-        </UFormField>
-        <UFormField v-if="item.layout === 'image'" label="Imagen" help="Un afiche, una foto: se muestra entera.">
-          <div class="flex items-center gap-3">
-            <img
-              v-if="imageUrl"
-              :src="imageUrl"
-              alt=""
-              class="h-16 aspect-video object-contain rounded-tile ring-1 ring-default bg-muted"
-            >
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-tabler-photo"
-              :label="item.mediaId ? 'Cambiar imagen' : 'Elegir imagen'"
-              @click="imageInput?.click()"
-            />
-          </div>
-          <input
-            ref="image"
-            type="file"
-            accept="image/*"
-            class="hidden"
-            @change="onImage"
-          >
-        </UFormField>
-        <p v-if="item.layout === 'logo'" class="text-sm opacity-75">
-          El logo y el nombre son los del tema de la iglesia (en el menú ⋯ del culto).
-        </p>
+        </USlideover>
       </CultoEditorBlock>
-      <!-- What it says: each text with its own style right under it. -->
-      <CultoEditorBlock icon="i-tabler-forms" title="Contenido">
-        <template v-for="f in textFields" :key="f.field">
-          <UFormField
-            v-if="f.field !== 'body' || item.layout === 'text'"
-            :label="f.label"
-            :help="f.help"
-            :data-text-field="f.field"
-          >
-            <template #hint>
-              <UButton
-                color="neutral"
-                :variant="openStyles.has(f.field) ? 'soft' : 'ghost'"
-                size="xs"
-                class="relative font-semibold"
-                :aria-expanded="openStyles.has(f.field)"
-                :aria-label="`Estilo ${ofName(f.name)}${styleOf(f.field) ? ' (cambiado)' : ''}`"
-                :title="`Alineación y tamaño ${ofName(f.name)}`"
-                @click="toggleStyle(f.field)"
-              >
-                Aa
-                <span v-if="styleOf(f.field)" class="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" aria-hidden="true" />
-              </UButton>
-            </template>
-            <div class="flex flex-col gap-2">
-              <UTextarea
-                v-if="f.field === 'title' || f.field === 'body'"
-                v-model="fieldModels[f.field].value"
-                :rows="f.field === 'title' ? 2 : 6"
-                autoresize
-                size="lg"
-                class="w-full"
-                :ui="{ base: 'pe-9', trailing: 'items-start pt-1.5' }"
-              >
-                <template v-if="fieldModels[f.field].value" #trailing>
-                  <AppClearButton :label="`Borrar ${f.name}`" @clear="fieldModels[f.field].value = ''" />
-                </template>
-              </UTextarea>
-              <CultoReferenceInput
-                v-else-if="f.field === 'reference'"
-                v-model="fieldModels[f.field].value"
-                :clear-label="`Borrar ${f.name}`"
-              />
-              <UInput
-                v-else
-                v-model="fieldModels[f.field].value"
-                size="lg"
-                class="w-full"
-              >
-                <template v-if="fieldModels[f.field].value" #trailing>
-                  <AppClearButton :label="`Borrar ${f.name}`" @clear="fieldModels[f.field].value = ''" />
-                </template>
-              </UInput>
-              <CultoFieldStyle
-                v-if="openStyles.has(f.field)"
-                :model-value="styleOf(f.field)"
-                :name="f.name"
-                :inherited-align="screenAlign"
-                @update:model-value="v => setStyle(f.field, v)"
-              />
-            </div>
-          </UFormField>
-        </template>
-      </CultoEditorBlock>
-    </template>
 
-    <!-- How it looks: folded, with a summary and the background's picture. -->
-    <UCollapsible v-model:open="presentationOpen" class="editor-block flex flex-col rounded-item bg-elevated/50 ring-1 ring-default">
-      <UButton
-        color="neutral"
-        variant="ghost"
-        class="w-full gap-3 rounded-item p-4 text-start"
-        :trailing-icon="presentationOpen ? 'i-tabler-chevron-up' : 'i-tabler-chevron-down'"
-        :ui="{ trailingIcon: 'ms-auto' }"
+      <!-- An announcement from a template: its name and its fields. -->
+      <CultoEditorBlock
+        v-else-if="item.kind === 'screen' && item.notice"
+        :title="`Anuncio · ${NOTICE_KIND_LABELS[item.notice.kind]}`"
       >
-        <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
-          <span class="flex items-center gap-2 text-sm font-bold text-highlighted">
-            <UIcon name="i-tabler-palette" class="size-4.5 text-primary" />
-            Presentación
-          </span>
-          <span class="text-sm font-normal text-muted text-pretty">{{ presentationSummary }}</span>
-        </span>
-        <span
-          v-if="item.kind !== 'slides'"
-          class="h-10 aspect-video shrink-0 rounded-tile ring-1 ring-default bg-muted"
-          :style="backgroundThumb"
-          aria-hidden="true"
-        />
-      </UButton>
-      <template #content>
-        <div class="flex flex-col gap-5 px-4 pt-1 pb-4">
-          <UFormField
-            v-if="item.kind === 'screen' && (item.layout === 'title' || item.layout === 'quote' || item.layout === 'text')"
-            label="Alineación de toda la pantalla"
-            help="Cada texto puede tener la suya con «Aa»."
-          >
-            <!-- Three tiles apart, each a third of the width (never wider
-              than a phone), the icon over its word; the chosen one lit. -->
-            <div
-              role="radiogroup"
-              aria-label="Alineación de toda la pantalla"
-              class="grid w-full max-w-sm grid-cols-3 gap-2"
-              data-screen-align
-            >
-              <button
-                v-for="a in alignItems"
-                :key="a.value"
-                type="button"
-                role="radio"
-                :aria-checked="screenAlign === a.value"
-                class="flex min-w-0 flex-col items-center gap-1 rounded-item px-2 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                :class="screenAlign === a.value
-                  ? 'bg-primary/10 text-primary ring-2 ring-primary'
-                  : 'text-default ring-1 ring-default hover:bg-elevated'"
-                @click="set({ align: a.value })"
-              >
-                <UIcon :name="a.icon" class="size-5" />
-                <span class="truncate">{{ a.label }}</span>
-              </button>
-            </div>
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <UFormField label="Etiqueta" help="Arriba, en letra pequeña.">
+            <UInput v-model="eyebrow" size="lg" class="w-full" />
           </UFormField>
-          <UFormField
-            v-if="item.kind !== 'hymn'"
-            :label="`Tamaño de letra · ${scalePercent} %`"
-            :help="item.kind === 'markdown' ? 'Para todas sus diapositivas, sobre lo que cada una tenga.' : undefined"
-          >
-            <USlider
-              v-model="scalePercent"
-              :min="60"
-              :max="150"
-              :step="5"
-            />
+          <UFormField :label="item.notice.kind === 'event' ? 'Nombre de la actividad' : 'Título'">
+            <UInput v-model="title" size="lg" class="w-full" />
           </UFormField>
-          <UFormField v-if="item.kind !== 'slides'" label="Fondo">
-            <CultoBackgroundPicker
-              v-model="background"
-              inherit
-              :moment="backgroundMoment?.moment"
-              :moment-label="backgroundMoment?.label"
-            />
-            <div
-              v-if="ownBackgrounds?.own"
-              class="mt-3 flex flex-col items-start gap-2 rounded-item bg-warning/10 px-3 py-2.5 text-sm text-default"
-              data-own-backgrounds
-            >
-              <p class="text-pretty">
-                <template v-if="ownBackgrounds.own === ownBackgrounds.total">
-                  Las {{ ownBackgrounds.total }} diapositivas tienen su propio fondo en el texto: este no se ve en ninguna.
-                </template>
-                <template v-else>
-                  {{ ownBackgrounds.own }} de {{ ownBackgrounds.total }} diapositivas tienen su propio fondo en el texto: este se ve en las otras {{ ownBackgrounds.total - ownBackgrounds.own }}.
-                </template>
-              </p>
-              <UButton
-                color="neutral"
-                variant="outline"
-                size="sm"
-                icon="i-tabler-photo-check"
-                label="Usar este fondo en todas"
-                data-own-backgrounds-clear
-                @click="backgroundForAll"
-              />
-            </div>
-          </UFormField>
-          <UFormField label="Transición" help="Al entrar a este elemento y entre sus pantallas.">
-            <CultoTransitionPicker
-              v-model="transition"
-              inherit
-              :inherited="themeTransitions.element"
-              label="Transición de este elemento"
-            />
-          </UFormField>
-          <div v-if="!live" class="flex flex-wrap items-center gap-2 border-t border-default pt-4">
-            <UDropdownMenu :items="styleMenu">
-              <UButton
-                color="neutral"
-                variant="outline"
-                icon="i-tabler-brush"
-                trailing-icon="i-tabler-chevron-down"
-                label="Usar este estilo en…"
-                data-copy-style
-              />
-            </UDropdownMenu>
-            <span class="text-xs text-muted text-pretty">El fondo, la transición, el tamaño y la alineación.</span>
-          </div>
         </div>
-      </template>
-    </UCollapsible>
+        <CultoNoticeEditor :notice="item.notice" @update="n => set({ notice: n })" />
+      </CultoEditorBlock>
 
-    <!-- Where it is in the order and the notes: nothing projected. -->
-    <CultoEditorBlock icon="i-tabler-list-details" title="En el orden">
+      <!-- Screen -->
+      <template v-else>
+        <CultoEditorBlock title="Qué es">
+          <UFormField label="Momento" help="Decide los fondos que se ofrecen primero.">
+            <USelect
+              v-model="moment"
+              :items="momentItems"
+              size="lg"
+              class="w-full sm:w-64"
+            />
+          </UFormField>
+          <UFormField label="Diseño">
+            <URadioGroup
+              :model-value="item.layout"
+              :items="layoutItems"
+              orientation="horizontal"
+              variant="card"
+              @update:model-value="v => set({ layout: v as ScreenLayout })"
+            />
+          </UFormField>
+          <UFormField v-if="item.layout === 'image'" label="Imagen" help="Un afiche, una foto: se muestra entera.">
+            <div class="flex items-center gap-3">
+              <img
+                v-if="imageUrl"
+                :src="imageUrl"
+                alt=""
+                class="h-16 aspect-video object-contain rounded-tile ring-1 ring-default bg-muted"
+              >
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-tabler-photo"
+                :label="item.mediaId ? 'Cambiar imagen' : 'Elegir imagen'"
+                @click="imageInput?.click()"
+              />
+            </div>
+            <input
+              ref="image"
+              type="file"
+              accept="image/*"
+              class="hidden"
+              @change="onImage"
+            >
+          </UFormField>
+          <p v-if="item.layout === 'logo'" class="text-sm opacity-75">
+            El logo y el nombre son los del tema de la iglesia (en «Opciones» del culto).
+          </p>
+        </CultoEditorBlock>
+        <!-- What it says: each text with its own style right under it. -->
+        <CultoEditorBlock title="Contenido">
+          <template v-for="f in textFields" :key="f.field">
+            <UFormField
+              v-if="f.field !== 'body' || item.layout === 'text'"
+              :label="f.label"
+              :help="f.help"
+              :data-text-field="f.field"
+            >
+              <template #hint>
+                <UButton
+                  color="neutral"
+                  :variant="openStyles.has(f.field) ? 'soft' : 'ghost'"
+                  size="xs"
+                  class="relative font-semibold"
+                  :aria-expanded="openStyles.has(f.field)"
+                  :aria-label="`Estilo ${ofName(f.name)}${styleOf(f.field) ? ' (cambiado)' : ''}`"
+                  :title="`Alineación y tamaño ${ofName(f.name)}`"
+                  @click="toggleStyle(f.field)"
+                >
+                  Aa
+                  <span v-if="styleOf(f.field)" class="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" aria-hidden="true" />
+                </UButton>
+              </template>
+              <div class="flex flex-col gap-2">
+                <UTextarea
+                  v-if="f.field === 'title' || f.field === 'body'"
+                  v-model="fieldModels[f.field].value"
+                  :rows="f.field === 'title' ? 2 : 6"
+                  autoresize
+                  size="lg"
+                  class="w-full"
+                  :ui="{ base: 'pe-9', trailing: 'items-start pt-1.5' }"
+                >
+                  <template v-if="fieldModels[f.field].value" #trailing>
+                    <AppClearButton :label="`Borrar ${f.name}`" @clear="fieldModels[f.field].value = ''" />
+                  </template>
+                </UTextarea>
+                <CultoReferenceInput
+                  v-else-if="f.field === 'reference'"
+                  v-model="fieldModels[f.field].value"
+                  :clear-label="`Borrar ${f.name}`"
+                />
+                <UInput
+                  v-else
+                  v-model="fieldModels[f.field].value"
+                  size="lg"
+                  class="w-full"
+                >
+                  <template v-if="fieldModels[f.field].value" #trailing>
+                    <AppClearButton :label="`Borrar ${f.name}`" @clear="fieldModels[f.field].value = ''" />
+                  </template>
+                </UInput>
+                <CultoFieldStyle
+                  v-if="openStyles.has(f.field)"
+                  :model-value="styleOf(f.field)"
+                  :name="f.name"
+                  :inherited-align="screenAlign"
+                  @update:model-value="v => setStyle(f.field, v)"
+                />
+              </div>
+            </UFormField>
+          </template>
+        </CultoEditorBlock>
+      </template>
+
       <!-- The section it belongs to (the Lord's supper, the offering…). -->
       <UFormField
         v-if="!live && (sectionItems.length > 1 || canGroup)"
@@ -943,11 +794,135 @@ onMounted(() => {
           />
         </div>
       </UFormField>
+    </div>
 
-      <UFormField label="Notas para quien dirige" help="No se proyectan; se ven en la consola.">
+    <div
+      v-if="tab === 'look'"
+      :id="`${tabsId}-panel`"
+      role="tabpanel"
+      :aria-labelledby="`${tabsId}-look`"
+      class="flex flex-col gap-5"
+    >
+      <!-- Its number and title: the theme's corner, or one of its own. -->
+      <UFormField v-if="item.kind === 'hymn'" label="Título del himno" :help="hymnCornerHelp">
+        <div class="flex flex-wrap items-end gap-3">
+          <CultoCornerPicker v-model="hymnCorner" />
+          <UButton
+            v-if="item.titleCorner"
+            color="neutral"
+            variant="link"
+            size="sm"
+            label="Como en el tema"
+            @click="set({ titleCorner: undefined })"
+          />
+        </div>
+      </UFormField>
+      <UFormField
+        v-if="item.kind === 'screen' && (item.layout === 'title' || item.layout === 'quote' || item.layout === 'text')"
+        label="Alineación de toda la pantalla"
+        help="Cada texto puede tener la suya con «Aa»."
+      >
+        <!-- Three tiles apart, each a third of the width (never wider
+              than a phone), the icon over its word; the chosen one lit. -->
+        <div
+          role="radiogroup"
+          aria-label="Alineación de toda la pantalla"
+          class="grid w-full max-w-sm grid-cols-3 gap-2"
+          data-screen-align
+        >
+          <button
+            v-for="a in alignItems"
+            :key="a.value"
+            type="button"
+            role="radio"
+            :aria-checked="screenAlign === a.value"
+            class="flex min-w-0 flex-col items-center gap-1 rounded-item px-2 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :class="screenAlign === a.value
+              ? 'bg-primary/10 text-primary ring-2 ring-primary'
+              : 'text-default ring-1 ring-default hover:bg-elevated'"
+            @click="set({ align: a.value })"
+          >
+            <UIcon :name="a.icon" class="size-5" />
+            <span class="truncate">{{ a.label }}</span>
+          </button>
+        </div>
+      </UFormField>
+      <UFormField
+        v-if="item.kind !== 'hymn'"
+        :label="`Tamaño de letra · ${scalePercent} %`"
+        :help="item.kind === 'markdown' ? 'Para todas sus diapositivas, sobre lo que cada una tenga.' : undefined"
+      >
+        <USlider
+          v-model="scalePercent"
+          :min="60"
+          :max="150"
+          :step="5"
+        />
+      </UFormField>
+      <UFormField v-if="item.kind !== 'slides'" label="Fondo">
+        <CultoBackgroundPicker
+          v-model="background"
+          inherit
+          :moment="backgroundMoment?.moment"
+          :moment-label="backgroundMoment?.label"
+        />
+        <div
+          v-if="ownBackgrounds?.own"
+          class="mt-3 flex flex-col items-start gap-2 rounded-item bg-warning/10 px-3 py-2.5 text-sm text-default"
+          data-own-backgrounds
+        >
+          <p class="text-pretty">
+            <template v-if="ownBackgrounds.own === ownBackgrounds.total">
+              Las {{ ownBackgrounds.total }} diapositivas tienen su propio fondo en el texto: este no se ve en ninguna.
+            </template>
+            <template v-else>
+              {{ ownBackgrounds.own }} de {{ ownBackgrounds.total }} diapositivas tienen su propio fondo en el texto: este se ve en las otras {{ ownBackgrounds.total - ownBackgrounds.own }}.
+            </template>
+          </p>
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-tabler-photo-check"
+            label="Usar este fondo en todas"
+            data-own-backgrounds-clear
+            @click="backgroundForAll"
+          />
+        </div>
+      </UFormField>
+      <UFormField label="Transición" help="Al entrar a este elemento y entre sus diapositivas.">
+        <CultoTransitionPicker
+          v-model="transition"
+          inherit
+          :inherited="themeTransitions.element"
+          label="Transición de este elemento"
+        />
+      </UFormField>
+      <div v-if="!live" class="flex flex-wrap items-center gap-2 border-t border-default pt-4">
+        <UDropdownMenu :items="styleMenu">
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-tabler-brush"
+            trailing-icon="i-tabler-chevron-down"
+            label="Usar este estilo en…"
+            data-copy-style
+          />
+        </UDropdownMenu>
+        <span class="text-xs text-muted text-pretty">El fondo, la transición, el tamaño y la alineación.</span>
+      </div>
+    </div>
+
+    <div
+      v-if="tab === 'notes'"
+      :id="`${tabsId}-panel`"
+      role="tabpanel"
+      :aria-labelledby="`${tabsId}-notes`"
+    >
+      <UFormField label="Notas para quien dirige" help="No se proyectan; se ven en el culto en vivo.">
         <UTextarea
           v-model="notes"
-          :rows="2"
+          :rows="5"
           autoresize
           class="w-full"
           :ui="{ base: 'pe-9', trailing: 'items-start pt-1' }"
@@ -957,7 +932,21 @@ onMounted(() => {
           </template>
         </UTextarea>
       </UFormField>
-    </CultoEditorBlock>
+    </div>
+
+    <!-- Last, apart from what is used all the time (NN/g: consequential
+      options away from the benign ones). It can be undone. -->
+    <div v-if="!live" class="mt-auto border-t border-default pt-3">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        icon="i-tabler-trash"
+        label="Quitar del culto"
+        class="-ms-2 text-muted hover:text-error"
+        data-item-remove
+        @click="emit('remove')"
+      />
+    </div>
   </div>
 </template>
 
