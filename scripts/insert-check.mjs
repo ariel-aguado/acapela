@@ -252,10 +252,10 @@ try {
       })()`)
       check(timer.every(room => room >= 12), `el tiempo transcurrido cabe con horas, también en el panel más estrecho (sobran ${timer} px)`)
       const tag = await page.evaluate(`(() => {
-        const box = e => e.getBoundingClientRect(), name = document.querySelector('header h1'), under = box(name.nextElementSibling), state = box(name.parentElement.lastElementChild.firstElementChild), all = box(name.closest('header'))
-        return { text: name.parentElement.lastElementChild.textContent.trim(), below: state.top >= under.bottom, left: Math.round(state.left - box(name).left), inside: state.bottom <= all.bottom, tall: Math.round(all.height) }
+        const box = e => e.getBoundingClientRect(), name = document.querySelector('header h1'), state = name.nextElementSibling, a = box(name), b = box(state)
+        return { text: state.textContent.trim(), gap: Math.round(b.left - a.right), centred: Math.abs((a.top + a.bottom) - (b.top + b.bottom)) <= 3, tall: Math.round(box(name.closest('header')).height) }
       })()`)
-      check(/EN VIVO/.test(tag.text) && tag.below && tag.left === 0 && tag.inside, `«EN VIVO» va debajo de la fecha del culto (${JSON.stringify(tag)})`)
+      check(/EN VIVO/.test(tag.text) && tag.gap === 8 && tag.centred, `«EN VIVO» va junto al nombre del culto, a su derecha (${JSON.stringify(tag)})`)
       check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
       const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
       const gaps = []

@@ -369,7 +369,7 @@ try {
       timer.data = '1:02:03'; count.data = '· 120'
       const box = e => e.getBoundingClientRect()
       const mid = r => (r.top + r.bottom) / 2
-      const a = box(tag), b = box(time), back = box(document.querySelector('header a[href="/culto"]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').nextElementSibling)
+      const a = box(tag), b = box(time), back = box(document.querySelector('header a[href="/culto"]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
       const res = { tags: Math.round(a.right), back: title.top >= back.bottom && a.top >= date.bottom, time: b.top < title.bottom && b.bottom > date.top && b.left >= title.right, right: Math.round(b.right) };
       [timer.data, count.data] = was
       return res
