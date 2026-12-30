@@ -1660,7 +1660,7 @@ function saveAsService() {
       5. the action: «Insertar», and the rest in «Opciones».
       On a computer the groups flow in one bar; from 1440 px, always one
       line: a long name or date is cut before a button goes to another. -->
-    <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
+    <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] py-2 lg:py-1 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <!-- The way back, on its own line but on a computer. -->
       <div class="flex w-full items-center lg:contents">
         <UButton
@@ -1682,7 +1682,6 @@ function saveAsService() {
           label="Editar"
         />
       </div>
-      <Status v-if="isLarge" />
       <!-- What is being projected, in words: the service or the free projection. -->
       <div class="flex w-full min-w-0 items-start gap-2 lg:contents">
         <div class="min-w-0 flex-1 px-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
@@ -1693,7 +1692,7 @@ function saveAsService() {
             {{ quick ? 'Himnos sueltos, sin culto preparado' : (liveCulto ? cultoWhen(liveCulto) : 'Culto preparado') }}
           </span>
           <!-- Its state, under its name. -->
-          <div v-if="!isLarge" class="flex pt-2 pb-0.5">
+          <div class="flex pt-2 pb-0.5 lg:pt-1 lg:pb-0">
             <Status />
           </div>
         </div>
@@ -2534,13 +2533,13 @@ function saveAsService() {
 /* The live screen: as wide as its panel on a phone. On a computer, of a good
    size whatever the window's height (40rem), and larger when there is room
    for it over its strip and the two cards (what they and the headers take:
-   28.5rem). What does not fit scrolls. */
+   30rem). What does not fit scrolls. */
 .live-fit {
   width: 100%;
 }
 @media (min-width: 1024px) {
   .live-fit {
-    width: min(100%, max(40rem, (100dvh - 28.5rem) * 16 / 9));
+    width: min(100%, max(40rem, (100dvh - 30rem) * 16 / 9));
   }
 }
 .live-wrap:fullscreen {
