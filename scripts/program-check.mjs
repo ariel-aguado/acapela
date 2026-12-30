@@ -367,7 +367,7 @@ try {
       [timer.data, count.data] = was
       return res
     })()`)
-    check(head.over && head.name && head.edit && head.time && head.tags <= width && head.right <= width, `el nombre del culto comparte la primera línea con las opciones, y «EN VIVO» va encima del nombre; la hora en su tarjeta a todo lo ancho encima de «Al aire» (${JSON.stringify(head)})`)
+    check(head.tall <= 44 && head.over && head.name && head.edit && head.time && head.tags <= width && head.right <= width, `el nombre del culto comparte la primera línea con las opciones, y «EN VIVO» va encima del nombre; la hora en su tarjeta a todo lo ancho encima de «Al aire» (${JSON.stringify(head)})`)
     const round = await pc2.evaluate(`[...document.querySelectorAll('header [data-guia=vivo-proyector], header [data-edit-service], header [data-guia=vivo-insertar], header [data-options-button]')].map(e => [e.offsetWidth, e.offsetHeight])`)
     check(round.length === 4 && round.every(([w, h]) => w === 36 && h === 36), `y las cuatro opciones son redondas y del mismo tamaño (${JSON.stringify(round)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")

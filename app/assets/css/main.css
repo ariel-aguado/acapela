@@ -837,6 +837,11 @@ html.dark .moment--plain {
     0 0 0.3em rgba(0, 0, 0, 0.8);
 }
 
+/* What is already read aloud of the passage on air (utils/culto/read-words.ts). */
+::highlight(culto-read) {
+  color: var(--proj-read, #ffcf5c);
+}
+
 /* A word highlighted live (the console's «Resaltar»): a marker's stroke in
    the theme's accent, drawn from left to right, on any projected screen. */
 mark.live-mark {

@@ -16,6 +16,8 @@ const NEEDED_FAR = 7;
 const BEHIND = 6;
 /** Words left on a screen when the reader is taken as done with it (hearing lags behind). */
 const LEFT = 1;
+/** The first words of a screen, in a row, before there are enough to line up. */
+const OPENING = 2;
 /** How far ahead the reader can be found, in words. */
 const AHEAD = 45;
 
@@ -40,6 +42,8 @@ export type Follower = {
   heard: (text: string) => number;
   /** Someone changed the screen by hand: go on from there. */
   moveTo: (screen: number) => void;
+  /** Words of a screen already read. */
+  readOn: (screen: number) => number;
 };
 
 /** `screens`: the words of each screen of the passage, in order. */
@@ -52,6 +56,8 @@ export function followReading(screens: string[]): Follower {
   }
   let at = 0;
   let current = 0;
+  /** Words read of what comes after `at`, while they are too few to be sure. */
+  let opening = 0;
   let latest: string[] = [];
   /** Heard before someone moved the screen: it does not count any more. */
   let past = "";
@@ -66,6 +72,11 @@ export function followReading(screens: string[]): Follower {
     const tail = cut < 0
       ? latest
       : spokenWords(spoken.slice(cut + past.length)).slice(-HEARD);
+    // «Porque de tal…»: the start of the screen, word for word.
+    for (let n = Math.min(NEEDED, tail.length); n >= OPENING && n > opening; n--) {
+      if (tail.slice(-n).every((w, k) => w === words[at + k]))
+        opening = n;
+    }
     if (tail.length < NEEDED)
       return current;
     let best = 0;
@@ -81,6 +92,7 @@ export function followReading(screens: string[]): Follower {
       ? NEEDED_FAR
       : NEEDED)) {
       at = where;
+      opening = 0;
     }
     while (current < screens.length - 1 && at >= ends[current]! - LEFT)
       current++;
@@ -95,7 +107,16 @@ export function followReading(screens: string[]): Follower {
       ? ends[current - 1]!
       : 0;
     past = latest.join(" ");
+    opening = 0;
   }
 
-  return { heard, moveTo };
+  function readOn(screen: number) {
+    const start = screen
+      ? ends[screen - 1]!
+      : 0;
+    const end = ends[screen] ?? start;
+    return Math.min(Math.max(at + opening, start), end) - start;
+  }
+
+  return { heard, moveTo, readOn };
 }

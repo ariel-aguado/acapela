@@ -64,6 +64,8 @@ export type Screen
     variant?: PageVariant;
     /** Words highlighted live, on air (withMarks). */
     marks?: string[];
+    /** Words of the body already read aloud, in colour (read-words.ts). */
+    read?: number;
     look?: Look;
   }
   | {

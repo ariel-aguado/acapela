@@ -58,6 +58,8 @@ export function useSpokenPassages(o: {
     deviceId: "",
     /** The passage on air goes on with the reader. */
     follow: true,
+    /** What is read of it, in colour on the screen. */
+    paint: true,
     /** An announced passage goes on the screen by itself. */
     auto: false,
   }, { mergeDefaults: true });
@@ -273,7 +275,7 @@ export function useSpokenPassages(o: {
   // ------------------------------------------------- going on with the reader
   const follower = computed(() => {
     const entry = o.liveEntry.value;
-    return entry?.item.kind === "reading" && entry.screens.length > 1
+    return entry?.item.kind === "reading" && entry.screens.length
       ? followReading(entry.screens.map(s => s.type === "page"
           ? textOf(s.html)
           : ""))
@@ -284,13 +286,32 @@ export function useSpokenPassages(o: {
     () => o.flat.value[o.liveIndex.value]?.index,
   ], ([f, index]) => f?.moveTo(index ?? 0), { flush: "sync", immediate: true });
 
+  /** The screen being read and how many of its words are. */
+  const read = ref<{ itemId: string; index: number; words: number } | null>(null);
+  /** For the screen on air: its words already read. */
+  const readWords = computed(() => {
+    const live = o.flat.value[o.liveIndex.value];
+    return settings.value.paint && live && read.value?.itemId === live.itemId && read.value.index === live.index
+      ? read.value.words
+      : 0;
+  });
+  // Off this screen, what was read of it is over.
+  watch(() => {
+    const live = o.flat.value[o.liveIndex.value];
+    return live && `${live.itemId}|${live.index}`;
+  }, () => (read.value = null), { flush: "sync" });
   function follow(text: string) {
     const live = o.flat.value[o.liveIndex.value];
-    if (!settings.value.follow || !follower.value || !live)
+    if (!follower.value || !live)
       return;
     const to = follower.value.heard(text);
-    if (to > live.index)
+    if (settings.value.follow && to > live.index) {
       o.goTo(o.liveIndex.value + to - live.index);
+      return;
+    }
+    const words = follower.value.readOn(live.index);
+    if (words !== (read.value?.words ?? 0))
+      read.value = { itemId: live.itemId, index: live.index, words };
   }
 
   // ------------------------------------------------------------- what is said
@@ -380,6 +401,7 @@ export function useSpokenPassages(o: {
   function stop() {
     speech.stop();
     offers.value = [];
+    read.value = null;
   }
   function toggle() {
     if (speech.status.value === "off")
@@ -401,6 +423,7 @@ export function useSpokenPassages(o: {
     settings,
     offers,
     heard,
+    readWords,
     start,
     stop,
     toggle,

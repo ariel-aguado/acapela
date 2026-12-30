@@ -27,6 +27,7 @@ const emit = defineEmits<{
   (e: "retry" | "stop"): void;
 }>();
 const follow = defineModel<boolean>("follow", { required: true });
+const paint = defineModel<boolean>("paint", { required: true });
 const auto = defineModel<boolean>("auto", { required: true });
 const deviceId = defineModel<string>("deviceId", { required: true });
 
@@ -163,6 +164,12 @@ const device = computed({
               label="Pasar las pantallas al leer"
               description="Mientras se lee la cita que está al aire, sus pantallas avanzan solas."
               data-listen-follow
+            />
+            <USwitch
+              v-model="paint"
+              label="Resaltar lo que se va leyendo"
+              description="En la pantalla, las palabras cambian de color a medida que se leen."
+              data-listen-paint
             />
             <USwitch
               v-model="auto"

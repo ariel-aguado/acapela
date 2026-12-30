@@ -484,7 +484,13 @@ const onAirBase = computed(() => showLogo.value
 const OFFERS_HIGHLIGHT: boolean = false;
 const highlighting = ref(false);
 const marks = ref<string[]>([]);
-const onAir = computed(() => withMarks(onAirBase.value, marks.value));
+const onAir = computed(() => {
+  const screen = withMarks(onAirBase.value, marks.value);
+  // The reading that «Escuchar» follows: what is read of it, in colour.
+  return screen?.type === "page" && listening.readWords.value && !frozen.value && !showLogo.value
+    ? { ...screen, read: listening.readWords.value }
+    : screen;
+});
 function toggleMark(word: string) {
   const w = word.toLocaleLowerCase("es");
   marks.value = marks.value.includes(w)
@@ -1593,13 +1599,14 @@ function saveAsService() {
     <DefineTimes>
       <!-- The stopwatch takes what the time leaves: past the hour it has
         three parts, and they fit at the panel's narrowest too. -->
-      <div class="grid grid-cols-2 divide-x divide-muted md:grid-cols-[auto_minmax(0,1fr)]">
-        <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
-          <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
-          <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none">{{ clock }}</span>
+      <!-- On a phone, one short line: each time beside its label. -->
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] divide-x divide-muted">
+        <div class="flex min-w-0 flex-col gap-1 px-3 max-md:flex-row max-md:items-center max-md:gap-2 @min-[18rem]:px-4">
+          <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted max-md:text-[0.65rem]">Ahora</span>
+          <span class="text-base font-semibold md:text-2xl md:@min-[18rem]:text-[1.75rem] tabular-nums leading-none">{{ clock }}</span>
         </div>
-        <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
-          <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
+        <div class="flex min-w-0 flex-col gap-1 px-3 max-md:flex-row max-md:items-center max-md:gap-2 @min-[18rem]:px-4">
+          <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted max-md:contents max-md:text-[0.65rem]">
             Transcurrido
             <UButton
               color="neutral"
@@ -1607,13 +1614,13 @@ function saveAsService() {
               size="xs"
               square
               icon="i-tabler-restore"
-              class="-my-1 ms-auto max-lg:-my-2.5 max-lg:size-9 max-lg:justify-center"
+              class="-my-1 ms-auto max-md:order-last max-lg:-my-2.5 max-lg:size-9 max-lg:justify-center"
               aria-label="Poner el cronómetro en cero"
               title="Poner el cronómetro en cero"
               @click="restartElapsed"
             />
           </span>
-          <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
+          <span class="text-base font-semibold md:text-2xl md:@min-[18rem]:text-[1.75rem] tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
         </div>
       </div>
     </DefineTimes>
@@ -1829,6 +1836,7 @@ function saveAsService() {
     <CultoListenBar
       v-if="listenStatus !== 'off'"
       v-model:follow="listenSettings.follow"
+      v-model:paint="listenSettings.paint"
       v-model:auto="listenSettings.auto"
       :device-id="listenSettings.deviceId"
       :status="listenStatus"
@@ -1886,7 +1894,7 @@ function saveAsService() {
           two labels say what it is, so it has no heading. -->
         <section
           v-if="!beside"
-          class="culto-panel @container rounded-panel bg-default py-3 shadow-card"
+          class="culto-panel @container rounded-panel bg-default py-2.5 shadow-card"
           aria-label="Hora"
           data-time-card
         >
