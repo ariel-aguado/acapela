@@ -2195,20 +2195,21 @@ function saveAsService() {
                     </button>
                   </div>
                 </div>
-                <!-- What the congregation sees: one of three. -->
-                <div class="flex min-w-0 flex-col gap-1.5 rounded-item bg-elevated p-1.5 ring-1 ring-default lg:shrink-0 lg:self-start @min-[56.25rem]:self-stretch" data-guia="vivo-congregacion">
-                  <span id="v-projector" class="px-1.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
-                  <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-1">
+                <!-- What the congregation sees: one of three, of one size and with no
+                  box around them, so they weigh less than moving on. -->
+                <div class="flex min-w-0 flex-col gap-1.5 sm:shrink-0 sm:self-start @min-[56.25rem]:self-stretch" data-guia="vivo-congregacion">
+                  <span id="v-projector" class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">La congregación ve</span>
+                  <div role="radiogroup" aria-labelledby="v-projector" class="flex flex-1 gap-2">
                     <button
                       v-for="m in projectorModes"
                       :key="m.value"
                       type="button"
                       role="radio"
                       :aria-checked="projectorMode === m.value"
-                      class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm transition-colors lg:w-24 lg:flex-none"
+                      class="relative flex min-h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-item text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-24 sm:flex-none"
                       :class="projectorMode === m.value
-                        ? (m.value === 'content' ? 'bg-default font-semibold text-highlighted shadow-sm ring-1 ring-default' : 'bg-inverted font-semibold text-inverted shadow-sm')
-                        : 'text-toned hover:bg-default/70'"
+                        ? (m.value === 'content' ? 'bg-primary/10 font-semibold text-primary ring-primary/40' : 'bg-inverted font-semibold text-inverted ring-transparent')
+                        : 'bg-default text-toned ring-default hover:bg-elevated hover:text-highlighted'"
                       @click="projectorMode = m.value"
                     >
                       <UIcon :name="m.icon" class="size-6" />
