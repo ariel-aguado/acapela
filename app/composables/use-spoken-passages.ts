@@ -270,7 +270,7 @@ export function useSpokenPassages(o: {
     waiting = null;
     const all = `${carried} ${text}`.trim();
     const before = spokenWords(carried).length;
-    const refs = findSpokenReferences(all, books.value, context).filter(r => r.end > before);
+    const refs = findSpokenReferences(all, books.value, context, !final).filter(r => r.end > before);
     const words = spokenWords(all);
     follow(words.join(" "));
     // The same passage twice in a phrase: once.

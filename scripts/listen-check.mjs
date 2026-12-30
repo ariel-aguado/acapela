@@ -206,6 +206,38 @@ const SAID = [
   ["capítulo cuatro versículo tres", ""],
   ["Filipenses 4:13.", "Filipenses 4:13"],
   ["Génesis 1, 1", "Génesis 1:1"],
+  // The verses or the chapter first, as the passage field understands them.
+  ["vamos a leer los cinco primeros versículos del capítulo 3 del libro de los Hechos", "Hechos 3:1-5"],
+  ["los cinco primeros versículos del capítulo 3 del libro de los Hechos", "Hechos 3:1-5"],
+  ["leamos los primeros cinco versículos de Hechos tres", "Hechos 3:1-5"],
+  ["los primeros cinco versículos de Hechos capítulo tres", "Hechos 3:1-5"],
+  ["hechos capítulo tres los cinco primeros versículos", "Hechos 3:1-5"],
+  ["hechos 3 los primeros 5 versículos", "Hechos 3:1-5"],
+  ["en el libro de los hechos los cinco primeros versículos del capítulo tres", "Hechos 3:1-5"],
+  ["los últimos tres versículos del capítulo diez de Juan", "Juan 10:40-42"],
+  ["los dos últimos versículos de Mateo 28", "Mateo 28:19-20"],
+  ["el último versículo del salmo 150", "Salmos 150:6"],
+  ["el primer versículo del salmo 23", "Salmos 23:1"],
+  ["el versículo dieciséis del capítulo tres de Juan", "Juan 3:16"],
+  ["versículo 16 capítulo 3 de Juan", "Juan 3:16"],
+  ["capítulo tres de Juan versículo dieciséis", "Juan 3:16"],
+  ["en el capítulo 3 del evangelio según San Juan versículo 16", "Juan 3:16"],
+  ["del versículo cuatro al siete del capítulo trece de primera de Corintios", "1 Corintios 13:4-7"],
+  ["los versículos del cuatro al siete del capítulo trece de la primera carta a los Corintios", "1 Corintios 13:4-7"],
+  ["el versículo ocho de romanos cinco", "Romanos 5:8"],
+  ["el capítulo cuarenta de Isaías", "Isaías 40"],
+  ["el tercer capítulo de Filipenses versículo siete", "Filipenses 3:7"],
+  ["el capítulo cinco de Mateo del uno al doce", "Mateo 5:1-12"],
+  ["versículo tres de judas", "Judas 1:3"],
+  ["vimos el versículo 16 y en Juan 4 8 dice otra cosa", "Juan 4:8"],
+  ["los primeros versículos del capítulo tres de Juan", "Juan 3"],
+  ["los cinco primeros de la fila", ""],
+  ["los tres primeros versículos que aprendí", ""],
+  ["en el capítulo tres Juan cuenta otra cosa", ""],
+  ["los doscientos primeros versículos de Juan 3", ""],
+  ["primer capítulo de mi libro", ""],
+  ["los últimos tres días Marcos estuvo aquí", ""],
+  ["romanos 8 28 y luego los tres últimos versículos", "Romanos 8:28|Romanos 8:37-39"],
 ]
 
 /** The recognizer's stand-in: `__say(text)` as it grows, `__say(text, true)` once said. */
@@ -310,6 +342,18 @@ try {
   await right(page)
   await onAir("torre fuerte")
   pass("→ vuelve a donde iba el culto, aun después de dos citas")
+
+  // The verses first, growing word by word.
+  const words = "vamos a leer los cinco primeros versículos del capítulo 3 del libro de los Hechos".split(" ")
+  const seen = new Set()
+  for (let n = 5; n <= words.length; n++) {
+    await say(words.slice(0, n).join(" "))
+    seen.add(await offers())
+  }
+  await offered("Hechos 3:1-5")
+  check([...seen].every(o => !o || o.includes("Hechos 3:1-5")), `«los cinco primeros versículos del capítulo 3 del libro de los Hechos» se ofrece, y antes ninguna equivocada (${[...seen].join(" / ")})`)
+  await say(words.join(" "), true)
+  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
 
   // Read without announcing it.
   await say("jehová es mi pastor nada me faltará")
