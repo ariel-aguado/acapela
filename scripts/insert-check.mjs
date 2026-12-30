@@ -309,6 +309,11 @@ try {
   await sleep(300)
   await insertNow()
   await page.waitFor("document.querySelector('#v-live')?.innerText.includes('15')", 10000)
+  const added = await page.evaluate(`[...document.querySelectorAll('[data-order-added]')].filter(e => e.offsetParent).map((e) => {
+    const title = e.parentElement.querySelector('[data-order-title]')
+    return e.getBoundingClientRect().top >= title.getBoundingClientRect().bottom && title.scrollWidth <= title.clientWidth
+  })`)
+  check(added.length > 0 && added.every(Boolean), `en el orden, «Agregado» va debajo del título (${added.length})`)
   const hymn = (await items()).find(i => i.kind === "hymn" && i.inserted)
   check(hymn?.songId === 15, `insertado ahora, con el número cambiado: himno ${hymn?.songId}`)
 

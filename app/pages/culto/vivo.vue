@@ -2307,7 +2307,7 @@ function saveAsService() {
                    name inside. It adds no indent, so numbers, tiles and titles
                    stay aligned with the rest of the order. -->
               <div :class="block.kind === 'section' ? ['order-band my-0.5 flex flex-col gap-1 rounded-item py-1', `moment--${momentTone(block.section.moment)}`] : 'contents'">
-                <p v-if="block.kind === 'section'" class="px-3 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-(--m-label)">
+                <p v-if="block.kind === 'section'" class="px-2.5 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-(--m-label)">
                   {{ block.section.title }}
                 </p>
                 <div
@@ -2317,41 +2317,45 @@ function saveAsService() {
                 >
                   <button
                     type="button"
-                    class="w-full flex items-center gap-2 rounded-item px-3 py-2 text-start text-sm"
+                    class="w-full flex items-center gap-2 rounded-item px-2.5 py-2 text-start text-sm"
                     :class="[
                       entry.item.id === live?.itemId ? 'bg-primary/15 font-semibold' : 'hover:bg-elevated',
                       i < (live?.itemIndex ?? 0) ? 'opacity-55' : '',
-                      canFix(entry.item) ? 'pe-11' : '',
+                      canFix(entry.item) ? 'pe-9' : '',
                     ]"
                     :aria-current="entry.item.id === live?.itemId ? 'step' : undefined"
                     :data-order-item="entry.item.id"
                     :disabled="!entry.screens.length"
                     @click="goToItem(entry.item.id)"
                   >
-                    <span class="w-5 text-xs tabular-nums opacity-60">{{ i + 1 }}</span>
+                    <!-- As wide as the longest number of this order, no more. -->
+                    <span class="shrink-0 text-end text-xs tabular-nums opacity-60" :style="{ width: `${String(entries.length).length}ch` }">{{ i + 1 }}</span>
                     <CultoMomentTile :item="entry.item" size="sm" />
-                    <span class="flex-1 min-w-0 truncate">{{ entry.item.kind === 'hymn' ? entry.label.replace(`${entry.item.songId} · `, '') : entry.label }}</span>
+                    <!-- The title has the line to itself, and up to two more
+                      if it needs them; what was added during the service says so
+                      below. -->
+                    <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
+                      <span class="line-clamp-3 w-full break-words leading-snug" :title="entry.label" data-order-title>{{ entry.item.kind === 'hymn' ? entry.label.replace(`${entry.item.songId} · `, '') : entry.label }}</span>
+                      <UBadge
+                        v-if="entry.item.inserted && !quick"
+                        color="primary"
+                        variant="soft"
+                        size="sm"
+                        title="Se agregó durante el culto"
+                        data-order-added
+                      >
+                        Agregado
+                      </UBadge>
+                    </span>
                     <UIcon
                       v-if="entry.status === 'error'"
                       name="i-tabler-alert-triangle"
-                      class="size-4 text-warning"
+                      class="size-4 shrink-0 text-warning"
                       :aria-label="entry.error"
                     />
-                    <!-- Added during the service: a label of its own, apart
-                      from the number of screens. -->
-                    <UBadge
-                      v-if="entry.item.inserted && !quick"
-                      color="primary"
-                      variant="soft"
-                      size="sm"
-                      class="shrink-0"
-                      title="Se agregó durante el culto"
-                    >
-                      Agregado
-                    </UBadge>
                     <span
                       v-if="entry.status !== 'error'"
-                      class="w-6 shrink-0 text-end text-xs tabular-nums opacity-60"
+                      class="min-w-4 shrink-0 text-end text-xs tabular-nums opacity-60"
                       :title="entry.screens.length === 1 ? '1 pantalla' : `${entry.screens.length} pantallas`"
                     >{{ entry.screens.length }}</span>
                   </button>
