@@ -309,11 +309,17 @@ try {
   await sleep(300)
   await insertNow()
   await page.waitFor("document.querySelector('#v-live')?.innerText.includes('15')", 10000)
-  const added = await page.evaluate(`[...document.querySelectorAll('[data-order-added]')].filter(e => e.offsetParent).map((e) => {
-    const title = e.parentElement.querySelector('[data-order-title]')
-    return e.getBoundingClientRect().top >= title.getBoundingClientRect().bottom && title.scrollWidth <= title.clientWidth
+  const rows = await page.evaluate(`[...document.querySelectorAll('[data-order-item]')].filter(e => e.offsetParent).map((e) => {
+    const box = x => x.getBoundingClientRect(), title = e.querySelector('[data-order-title]'), count = e.querySelector('[data-order-count]'), tile = box(e.querySelector('.moment-tile')), badge = e.querySelector('[data-order-added]')
+    return {
+      text: title.textContent, count: count.textContent.trim(), top: Math.abs(box(title).top - tile.top) <= 1,
+      tall: box(title).height > 21 || Math.abs(box(count).bottom - tile.bottom) <= 2,
+      badge: badge ? box(badge).top >= box(title).bottom - 1 : null,
+    }
   })`)
-  check(added.length > 0 && added.every(Boolean), `en el orden, «Agregado» va debajo del título (${added.length})`)
+  check(rows.length > 0 && rows.every(r => r.top && r.tall && /^(\d+ diapositivas?|No disponible)$/.test(r.count)), `en el orden, el título y sus diapositivas miden lo que el icono (${JSON.stringify(rows)})`)
+  check(rows.every(r => r.text !== r.text.toUpperCase()), "y ningún título va en mayúsculas")
+  check(rows.some(r => r.badge) && rows.every(r => r.badge !== false), "y «Agregado» va debajo del título")
   const hymn = (await items()).find(i => i.kind === "hymn" && i.inserted)
   check(hymn?.songId === 15, `insertado ahora, con el número cambiado: himno ${hymn?.songId}`)
 

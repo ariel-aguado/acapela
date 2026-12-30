@@ -14,7 +14,7 @@ import { PROJECTOR_WINDOW_NAME } from "~/composables/use-projector-channel";
 import { cultoWhen } from "~/stores/culto";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP } from "~/stores/presentation";
 import { resolveLook } from "~/utils/culto/look";
-import { momentTone, rowTitle } from "~/utils/culto/moment";
+import { momentTone, plainCase, rowTitle } from "~/utils/culto/moment";
 import { endRoom, followRemote, pairRemote, publishNow, publishPrivate, qrSvg, remoteUrl, roomUrl } from "~/utils/culto/relay";
 import { withMarks, wordAtPoint } from "~/utils/culto/screens";
 import { blocksOf } from "~/utils/culto/sections";
@@ -2317,7 +2317,7 @@ function saveAsService() {
                 >
                   <button
                     type="button"
-                    class="w-full flex items-center gap-2 rounded-item px-2.5 py-2 text-start text-sm"
+                    class="w-full flex items-start gap-2 rounded-item px-2.5 py-2 text-start text-sm"
                     :class="[
                       entry.item.id === live?.itemId ? 'bg-primary/15 font-semibold' : 'hover:bg-elevated',
                       i < (live?.itemIndex ?? 0) ? 'opacity-55' : '',
@@ -2329,35 +2329,37 @@ function saveAsService() {
                     @click="goToItem(entry.item.id)"
                   >
                     <!-- As wide as the longest number of this order, no more. -->
-                    <span class="shrink-0 text-end text-xs tabular-nums opacity-60" :style="{ width: `${String(entries.length).length}ch` }">{{ i + 1 }}</span>
-                    <CultoMomentTile :item="entry.item" size="sm" />
-                    <!-- The title has the line to itself, and up to two more
-                      if it needs them; what was added during the service says so
-                      below. -->
-                    <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
-                      <span class="line-clamp-3 w-full break-words leading-snug" :title="entry.label" data-order-title>{{ entry.item.kind === 'hymn' ? entry.label.replace(`${entry.item.songId} · `, '') : entry.label }}</span>
-                      <UBadge
-                        v-if="entry.item.inserted && !quick"
-                        color="primary"
-                        variant="soft"
-                        size="sm"
-                        title="Se agregó durante el culto"
-                        data-order-added
-                      >
-                        Agregado
-                      </UBadge>
+                    <span class="shrink-0 text-end text-xs leading-10 tabular-nums opacity-60" :style="{ width: `${String(entries.length).length}ch` }">{{ i + 1 }}</span>
+                    <CultoMomentTile :item="entry.item" />
+                    <!-- Its title and, below, how many slides it has: two
+                      lines as tall as the tile. A long title takes more, and
+                      what was added during the service says so below it. -->
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="line-clamp-3 break-words leading-5" :title="plainCase(rowTitle(entry))" data-order-title>{{ plainCase(rowTitle(entry)) }}</span>
+                      <span class="flex flex-wrap items-center gap-x-2 text-xs font-normal leading-5 tabular-nums text-muted">
+                        <span
+                          v-if="entry.status === 'error'"
+                          class="flex items-center gap-1 text-warning"
+                          :title="entry.error"
+                          data-order-count
+                        >
+                          <UIcon name="i-tabler-alert-triangle" class="size-4 shrink-0" aria-hidden="true" />
+                          No disponible
+                        </span>
+                        <span v-else data-order-count>{{ entry.screens.length === 1 ? '1 diapositiva' : `${entry.screens.length} diapositivas` }}</span>
+                        <UBadge
+                          v-if="entry.item.inserted && !quick"
+                          color="primary"
+                          variant="soft"
+                          size="sm"
+                          class="py-0 leading-4"
+                          title="Se agregó durante el culto"
+                          data-order-added
+                        >
+                          Agregado
+                        </UBadge>
+                      </span>
                     </span>
-                    <UIcon
-                      v-if="entry.status === 'error'"
-                      name="i-tabler-alert-triangle"
-                      class="size-4 shrink-0 text-warning"
-                      :aria-label="entry.error"
-                    />
-                    <span
-                      v-if="entry.status !== 'error'"
-                      class="min-w-4 shrink-0 text-end text-xs tabular-nums opacity-60"
-                      :title="entry.screens.length === 1 ? '1 pantalla' : `${entry.screens.length} pantallas`"
-                    >{{ entry.screens.length }}</span>
                   </button>
                   <UButton
                     v-if="canFix(entry.item)"
@@ -2366,7 +2368,7 @@ function saveAsService() {
                     size="xs"
                     square
                     icon="i-tabler-pencil"
-                    class="order-fix absolute end-1.5 top-1/2 -translate-y-1/2"
+                    class="order-fix absolute end-1.5 top-4"
                     :aria-label="`${fixLabel(entry.item)}: ${entry.label}`"
                     :title="fixLabel(entry.item)"
                     @click="fix(entry.item.id)"

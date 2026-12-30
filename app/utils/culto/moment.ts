@@ -108,6 +108,36 @@ export function rowTitle(entry: { item: CultoItem; label: string }): string {
     : label;
 }
 
+/** Written with a capital wherever they are in a title. */
+const NAMES = new Set([
+  ..."dios señor jesús jesus jesucristo cristo jehová jehova adonay abba padre espíritu espiritu".split(" "),
+  ..."salvador redentor creador cordero mesías emanuel rey maestro alfa omega biblia".split(" "),
+  ..."calvario canaán canaan horeb sarón sion sión belén jerusalén israel abraham juan mateo eclesiastés eclesiastes".split(" "),
+]);
+
+/**
+ * A title the songbook has in capitals, as it is normally written:
+ * «CRISTO EL REY DE GLORIA» → «Cristo el Rey de gloria». Others, as they are.
+ */
+export function plainCase(title: string): string {
+  const letters = title.match(/\p{L}/gu) ?? [];
+  const capitals = letters.filter(l => l !== l.toLocaleLowerCase("es")).length;
+  if (letters.length < 2 || capitals < letters.length * 0.6)
+    return title;
+  let start = true;
+  return title.toLocaleLowerCase("es").replace(/\p{L}+|[.!?:]/gu, (part) => {
+    if (/[.!?:]/.test(part)) {
+      start = true;
+      return part;
+    }
+    const capital = start || NAMES.has(part);
+    start = false;
+    return capital
+      ? part[0]!.toLocaleUpperCase("es") + part.slice(1)
+      : part;
+  }).replace(/(Espíritu|Espiritu) santo/g, "$1 Santo").replace(/santa cena/gi, "Santa Cena");
+}
+
 /** An element as it is read aloud: «Himno 217, Maravillosa gracia», «Santa Cena: …». */
 export function spokenLabel(entry: { item: CultoItem; label: string }): string {
   const title = rowTitle(entry);
