@@ -1689,7 +1689,8 @@ function saveAsService() {
       4. on a computer, what is connected: the remote and SúperBiblia;
       5. the actions: editing the service, «Insertar», and the rest in
          «Opciones».
-      On a computer the groups flow in one bar; from 1440 px, always one
+      On a phone, 3 and 5 go together on the first line, at its end, over the
+      service's name. On a computer the groups flow in one bar; from 1440 px, always one
       line: a long name or date is cut before a button goes to another. -->
     <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <!-- The way back, on its own line but on a computer. A service has
@@ -1707,19 +1708,16 @@ function saveAsService() {
       <!-- What is being projected, in words: the service or the free projection. -->
       <div class="flex w-full min-w-0 items-start gap-2 lg:contents">
         <div class="min-w-0 flex-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
-          <!-- Its state: beside its name on a computer, under it on a phone. -->
+          <!-- Its state, beside its name; a long name is cut before it. -->
           <div class="flex min-w-0 items-center gap-2">
             <h1 class="text-lg font-bold truncate">
               {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
             </h1>
-            <Status v-if="isLarge" class="shrink-0" />
+            <Status class="shrink-0" />
           </div>
           <span class="text-xs text-muted truncate">
             {{ quick ? 'Himnos sueltos, sin culto preparado' : (liveCulto ? cultoWhen(liveCulto) : 'Culto preparado') }}
           </span>
-          <div v-if="!isLarge" class="flex pt-2 pb-0.5">
-            <Status />
-          </div>
         </div>
         <UButton
           v-if="quick && items.length"
@@ -1740,7 +1738,7 @@ function saveAsService() {
         never one tap away in the middle of the service. -->
       <div
         class="flex min-w-0 items-center gap-2 max-sm:gap-1.5"
-        :class="quick ? 'max-lg:w-full' : 'max-lg:flex-1'"
+        :class="quick ? 'max-lg:w-full' : 'max-lg:order-first max-lg:flex-1 max-lg:justify-end'"
         role="group"
         aria-label="Proyección"
       >
@@ -1825,7 +1823,7 @@ function saveAsService() {
       </div>
       <!-- The actions: going to a hymn (free projection) or editing the
         service, and inserting. -->
-      <div class="flex items-center gap-2 max-sm:gap-1.5 lg:contents" :class="{ 'max-lg:w-full': quick }">
+      <div class="flex items-center gap-2 max-sm:gap-1.5 lg:contents" :class="quick ? 'max-lg:w-full' : 'max-lg:order-first'">
         <!-- Free projection: going to a hymn is the usual step, as it was in
           the old hymn console. -->
         <UButton

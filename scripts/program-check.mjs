@@ -369,12 +369,12 @@ try {
       timer.data = '1:02:03'; count.data = '· 120'
       const box = e => e.getBoundingClientRect()
       const mid = r => (r.top + r.bottom) / 2
-      const a = box(tag), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
-      const res = { tags: Math.round(a.right), below: a.top >= date.bottom, edit: edit.right <= insert.left && edit.left > innerWidth / 3 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top >= box(document.querySelector('header')).bottom && b.bottom <= box(document.querySelector('.live-wrap')).top && Math.abs(b.width - box(document.querySelector('[data-air-column]')).width) <= 1 && [...time.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), tall: Math.round(b.height), right: Math.round(b.right) };
+      const a = box(document.querySelector('header h1').nextElementSibling), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), projector = box(document.querySelector('header [data-guia=vivo-proyector]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
+      const res = { tags: Math.round(a.right), beside: a.left >= title.right && a.left - title.right <= 9 && Math.abs(a.top + a.bottom - title.top - title.bottom) <= 3 && date.top >= title.bottom - 1, edit: edit.right <= insert.left && projector.right <= edit.left && edit.left - projector.right <= 9 && insert.bottom <= title.top && Math.abs(projector.top - edit.top) <= 2 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top >= box(document.querySelector('header')).bottom && b.bottom <= box(document.querySelector('.live-wrap')).top && Math.abs(b.width - box(document.querySelector('[data-air-column]')).width) <= 1 && [...time.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), tall: Math.round(b.height), right: Math.round(b.right) };
       [timer.data, count.data] = was
       return res
     })()`)
-    check(head.below && head.edit && head.time && head.tags <= width && head.right <= width, `los estados debajo de la fecha, la hora en su tarjeta a todo lo ancho encima de «Al aire» y «Editar» junto a «Insertar» (${JSON.stringify(head)})`)
+    check(head.beside && head.edit && head.time && head.tags <= width && head.right <= width, `«EN VIVO» y cuántos siguen, junto al nombre del culto; la hora en su tarjeta a todo lo ancho encima de «Al aire» y, en la primera línea, proyector, «Editar» e «Insertar» (${JSON.stringify(head)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     await sleep(400)
     await shot(pc2, `consola-aire-${width}`)
