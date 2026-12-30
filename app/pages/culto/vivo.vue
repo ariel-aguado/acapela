@@ -259,7 +259,7 @@ const nextCard = computed(() => {
     return null;
   return {
     item: entry.item,
-    title: rowTitle(entry),
+    title: plainCase(rowTitle(entry)),
     same: n.s.itemId === live.value?.itemId,
     at: n.s.index + 1,
     count: entry.screens.length,
@@ -293,10 +293,10 @@ const prevCard = computed(() => {
   return {
     screen: s.screen,
     item: entry.item,
-    title: rowTitle(entry),
+    title: plainCase(rowTitle(entry)),
     place: entry.screens.length === 1
-      ? "1 pantalla"
-      : `Pantalla ${s.index + 1} de ${entry.screens.length}`,
+      ? "1 diapositiva"
+      : `Diapositiva ${s.index + 1} de ${entry.screens.length}`,
   };
 });
 function prev() {
@@ -1157,9 +1157,7 @@ function restartElapsed() {
 /** The name of what is on air; a hymn's number is already on its tile. */
 const onAirName = computed(() => {
   const entry = liveEntry.value;
-  return entry?.item.kind === "hymn"
-    ? entry.label.replace(`${entry.item.songId} · `, "")
-    : entry?.label;
+  return entry && plainCase(rowTitle(entry));
 });
 const airFixLabel = computed(() => liveEntry.value?.item.kind === "reading"
   ? "Corregir cita"
@@ -2001,7 +1999,7 @@ function saveAsService() {
             <CultoMomentTile :item="liveEntry.item" size="sm" />
             <span class="min-w-0 flex-1 truncate font-semibold">{{ onAirName }}</span>
             <span v-if="liveEntry.screens.length > 1" class="shrink-0 text-xs text-muted tabular-nums">
-              Pantalla {{ (live?.index ?? 0) + 1 }} de {{ liveEntry.screens.length }}
+              Diapositiva {{ (live?.index ?? 0) + 1 }} de {{ liveEntry.screens.length }}
             </span>
           </div>
           <!-- Always 16:9, and never small: see .live-fit. -->
@@ -2061,7 +2059,7 @@ function saveAsService() {
               v-scroll-fade-x
               class="flex-1 min-w-0 flex gap-2 overflow-x-auto py-1.5 [scrollbar-width:none]"
               :style="stripRoom"
-              aria-label="Pantallas del elemento al aire"
+              aria-label="Diapositivas del elemento al aire"
               data-guia="vivo-pantallas"
             >
               <li v-for="{ s, at } in liveStrip" :key="s.key" class="shrink-0">
@@ -2071,7 +2069,7 @@ function saveAsService() {
                   :class="at === liveIndex ? 'ring-2 ring-error' : at === nextAt ? 'outline-2 outline-dashed outline-offset-1 outline-primary' : at < liveIndex ? 'opacity-45 hover:opacity-80' : 'opacity-80 hover:opacity-100'"
                   :data-live-strip="at === liveIndex ? 'on' : undefined"
                   :aria-current="at === liveIndex ? 'true' : undefined"
-                  :aria-label="`Proyectar la pantalla ${s.index + 1}`"
+                  :aria-label="`Proyectar la diapositiva ${s.index + 1}`"
                   @click="goTo(at)"
                 >
                   <span class="pointer-events-none block"><CultoScreen :screen="s.screen" /></span>
@@ -2106,7 +2104,7 @@ function saveAsService() {
                     type="button"
                     class="flex min-h-20 w-full min-w-0 items-center justify-center gap-4 overflow-hidden rounded-item bg-default text-toned ring-1 ring-default transition-colors hover:bg-elevated hover:text-highlighted disabled:opacity-45 disabled:hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     :disabled="!prevCard"
-                    :aria-label="prevCard ? `Anterior: ${prevCard.title}, ${prevCard.place}` : 'Anterior: es la primera pantalla'"
+                    :aria-label="prevCard ? `Anterior: ${prevCard.title}, ${prevCard.place}` : 'Anterior: es la primera diapositiva'"
                     data-live-prev
                     @click="prev"
                   >
@@ -2128,11 +2126,11 @@ function saveAsService() {
                           </span>
                           <span class="flex min-w-0 flex-1 flex-col">
                             <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="prevCard?.title">{{ prevCard?.title ?? (quick ? 'Inicio' : 'Inicio del culto') }}</span>
-                            <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard?.place ?? 'Primera pantalla' }}</span>
+                            <span class="truncate text-sm tabular-nums text-muted sm:@max-[25rem]:text-xs">{{ prevCard?.place ?? 'Primera diapositiva' }}</span>
                           </span>
                         </span>
                       </span>
-                      <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'opacity-80 ring-1 ring-default': prevCard }">
+                      <span class="w-[48%] max-w-56 shrink-0 sm:@min-[17rem]:@max-[21rem]:w-[40%] overflow-hidden rounded-tile @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'opacity-80 ring-1 ring-default': prevCard }">
                         <CultoScreen v-if="prevCard" :screen="prevCard.screen" />
                         <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-accented bg-elevated/50" aria-hidden="true">
                           <UIcon name="i-tabler-arrow-bar-to-left" class="size-6" />
@@ -2151,7 +2149,7 @@ function saveAsService() {
                     :class="nextUp ? 'bg-primary text-inverted shadow-sm hover:bg-primary/90' : 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/25'"
                     :disabled="!upcoming.length"
                     data-guia="vivo-siguiente"
-                    :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? entries[nextUp.s.itemIndex]?.label : `pantalla ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente: es la última pantalla'"
+                    :aria-label="nextUp ? `Siguiente: ${nextUp.s.itemId !== live?.itemId ? nextCard?.title : `diapositiva ${nextUp.s.index + 1} de ${entries[nextUp.s.itemIndex]?.screens.length}`}` : 'Siguiente: es la última diapositiva'"
                     @click="next"
                   >
                     <span class="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch py-1.5 max-sm:py-0">
@@ -2171,14 +2169,14 @@ function saveAsService() {
                         <span class="flex min-w-0 flex-1 flex-col">
                           <span class="truncate text-base font-semibold leading-snug sm:@max-[25rem]:text-[0.8125rem]" :title="nextCard?.title">{{ nextCard?.title ?? (quick ? 'Fin' : 'Fin del culto') }}</span>
                           <span class="truncate text-sm tabular-nums opacity-85 sm:@max-[25rem]:text-xs" data-next-count>
-                            <template v-if="!nextCard">Última pantalla</template>
-                            <template v-else-if="nextCard.same">Pantalla {{ nextCard.at }} de {{ nextCard.count }}</template>
-                            <template v-else>{{ nextCard.count === 1 ? '1 pantalla' : `${nextCard.count} pantallas` }}</template>
+                            <template v-if="!nextCard">Última diapositiva</template>
+                            <template v-else-if="nextCard.same">Diapositiva {{ nextCard.at }} de {{ nextCard.count }}</template>
+                            <template v-else>{{ nextCard.count === 1 ? '1 diapositiva' : `${nextCard.count} diapositivas` }}</template>
                           </span>
                         </span>
                       </span>
                     </span>
-                    <span class="w-[48%] max-w-56 shrink-0 overflow-hidden rounded-tile max-sm:w-full max-sm:max-w-none @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'ring-2 ring-white/70': nextUp }">
+                    <span class="w-[48%] max-w-56 shrink-0 sm:@min-[17rem]:@max-[21rem]:w-[40%] overflow-hidden rounded-tile max-sm:w-full max-sm:max-w-none @max-[17rem]:w-full @max-[17rem]:max-w-none" :class="{ 'ring-2 ring-white/70': nextUp }">
                       <CultoScreen v-if="nextUp" :screen="nextUp.s.screen" />
                       <span v-else class="grid aspect-video place-items-center rounded-tile border border-dashed border-primary/35 bg-primary/5" aria-hidden="true">
                         <UIcon name="i-tabler-arrow-bar-to-right" class="size-6" />

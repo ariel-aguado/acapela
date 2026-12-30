@@ -341,12 +341,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-siguiente",
         title: "Siguiente",
-        description: "Pasa a la pantalla siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve a la que se acaba de ver.",
+        description: "Pasa a la diapositiva siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve a la que se acaba de ver.",
         side: "top",
         variants: [
           {
             media: KEYBOARD,
-            description: "Pasa a la pantalla siguiente y te muestra cuál es. También con → o la barra espaciadora; ← vuelve.",
+            description: "Pasa a la diapositiva siguiente y te muestra cuál es. También con → o la barra espaciadora; ← vuelve.",
           },
         ],
       },

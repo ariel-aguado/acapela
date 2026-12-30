@@ -573,9 +573,9 @@ try {
   pass("el mando muestra el aviso sobre la pantalla")
   // From the second screen of the hymn to the third: waiting for the one it
   // was already on would pass without the tap, and fail when it is quick.
-  check((await pc2.evaluate("document.querySelector('#v-live')?.innerText")).includes("Pantalla 2 de 3"), "la consola está en la segunda pantalla del himno")
+  check((await pc2.evaluate("document.querySelector('#v-live')?.innerText")).includes("Diapositiva 2 de 3"), "la consola está en la segunda pantalla del himno")
   await remote.evaluate("document.querySelector('[data-mando-next]').click()")
-  await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Pantalla 3 de 3')", 10000)
+  await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Diapositiva 3 de 3')", 10000)
   pass("«Siguiente» en el teléfono avanza la consola")
   // A tap that does not arrive is said, and the next one that does clears it.
   check(!(await remote.evaluate("!!document.querySelector('[data-mando-lost]')")), "sin aviso mientras los toques llegan")

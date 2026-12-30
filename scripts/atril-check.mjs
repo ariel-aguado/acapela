@@ -287,10 +287,10 @@ try {
   check(!(await live(pc)).includes("El nuevo nacimiento"), "elegir diapositivas no mueve Acapela")
   // Primer movimiento: la pantalla 2 sigue al ancla de la 1 → D1.
   await right(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 1 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Diapositiva 1 de 3')", 10000)
   pass("«Siguiente» en SúperBiblia pone DIAPO-UNO al aire en Acapela")
   await right(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 2 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Diapositiva 2 de 3')", 10000)
   pass("al llegar a la pantalla con ancla, DIAPO-DOS")
   // El operador se va a otra parte del culto.
   await pc.evaluate("[...document.querySelectorAll('[data-order-item=\"w\"] button, [data-order-item=\"w\"]')].find(Boolean)?.click()")
@@ -298,11 +298,11 @@ try {
   pass("el operador pasa a otro elemento (fuera del sermón)")
   for (let i = 2; i < slideCount - 1; i++)
     await right(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 3 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Diapositiva 3 de 3')", 10000)
   pass("el orador tiene precedencia: su ancla lleva Acapela de vuelta al sermón (DIAPO-TRES)")
   await shot(pc, "5-acapela-al-aire")
   await left(sbp)
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 2 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Diapositiva 2 de 3')", 10000)
   pass("«Anterior» en SúperBiblia vuelve Acapela a la diapositiva del ancla vigente (DIAPO-DOS)")
 
   // Tomar el control.
@@ -312,7 +312,7 @@ try {
   await sleep(800)
   await right(sbp)
   await sleep(1500)
-  check((await live(pc)).includes("Pantalla 2 de 3"), "con «Tomar el control», SúperBiblia no pasa las diapositivas")
+  check((await live(pc)).includes("Diapositiva 2 de 3"), "con «Tomar el control», SúperBiblia no pasa las diapositivas")
   await sbp.evaluate("document.querySelector('[data-acapela-button]').click()")
   await sbp.waitFor("document.querySelector('[data-acapela-panel]')?.innerText.includes('tomó el control')", 10000)
   pass("la presentación avisa que el operador tomó el control")
@@ -320,7 +320,7 @@ try {
   await pc.evaluate("document.querySelector('[data-atril-pause]').click()")
   await sleep(800)
   await sbp.evaluate("[...document.querySelectorAll('[data-acapela-panel] button')].find(b => b.innerText.includes('Enviar ahora')).click()")
-  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Pantalla 3 de 3')", 10000)
+  await pc.waitFor("(document.getElementById('v-live')?.parentElement?.innerText ?? '').replace(/\\s+/g, ' ').includes('El nuevo nacimiento Diapositiva 3 de 3')", 10000)
   pass("devuelto el control, «Enviar ahora» pone la diapositiva vigente (DIAPO-TRES)")
 
   // Código nuevo: el atril queda desconectado.

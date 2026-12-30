@@ -263,6 +263,8 @@ try {
       check(await page.evaluate("(() => { const box = q => document.querySelector(q).getBoundingClientRect(), under = box('[data-guia=vivo-congregacion]'); return under.top >= box('[data-guia=vivo-siguiente]').bottom && under.top >= box('[data-live-prev]').bottom && Math.abs(under.left - box('[data-live-prev]').left) <= 1 })()"), `a ${width} px, «En pantalla» va debajo de las dos tarjetas`)
       check(await page.evaluate("(() => { const a = document.querySelector('[data-guia=vivo-orden]').getBoundingClientRect(), b = document.querySelector('[data-air-column]').getBoundingClientRect(); return a.left >= b.right && a.top < b.bottom && document.documentElement.scrollWidth <= innerWidth })()"), `a ${width} px, el orden del culto va al lado de «Al aire»`)
       const cut = await page.evaluate("[...document.querySelectorAll('[data-prev-card] .tabular-nums, [data-next-count]')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth).map(e => e.textContent.trim())")
+      const names = await page.evaluate("[...document.querySelectorAll('[data-on-air-title] .truncate, [data-prev-card] [title], [data-guia=vivo-siguiente] [title]')].map(e => e.textContent.trim())")
+      check(names.length >= 2 && names.every(n => n && n !== n.toUpperCase()), `y los nombres no van en mayúsculas (${names.join(" | ")})`)
       check(!cut.length, `a ${width} px, se lee entero qué pantalla es la anterior y la siguiente (${cut})`)
       check(timer.every(room => room >= 12), `el tiempo transcurrido cabe con horas, también en el panel más estrecho (sobran ${timer} px)`)
       const tag = await page.evaluate(`(() => {
@@ -295,21 +297,22 @@ try {
       const cards = `(() => {
   const next = document.querySelector('[data-guia=vivo-siguiente]'), back = document.querySelector('[data-live-prev]')
   const box = e => { const r = e.getBoundingClientRect(); return [r.width, r.height].map(Math.round) }
-  return { next: box(next), back: box(back), footer: box(next.closest('footer')), text: next.innerText.replace(/\\s+/g, ' '), tile: box(next.querySelector('.moment-tile, .size-10')), picture: box(next.lastElementChild) }
+  return { next: box(next), back: box(back), footer: box(next.closest('footer')), text: next.innerText.replace(/\\s+/g, ' '), tile: box(next.querySelector('.moment-tile, .size-10')), picture: box(next.lastElementChild), cut: [...document.querySelectorAll('[data-prev-card] .tabular-nums, [data-next-count]')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth).map(e => e.textContent.trim()) }
 })()`
       const press = name => page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
       await press("End")
-      await page.waitFor("/última pantalla/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await page.waitFor("/última diapositiva/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
       await sleep(400)
       const last = await page.evaluate(cards)
       await press("ArrowLeft")
-      await page.waitFor("!/última pantalla/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
+      await page.waitFor("!/última diapositiva/i.test(document.querySelector('[data-guia=vivo-siguiente]').innerText)", 5000)
       await sleep(400)
       const before = await page.evaluate(cards)
       await press("Home")
       await sleep(400)
       const first = await page.evaluate(cards)
       const same = ["next", "back", "footer", "tile", "picture"].every(p => [last, first].every(at => at[p].every((n, i) => Math.abs(n - before[p][i]) <= 1)))
+      check([first, before, last].every(at => !at.cut.length) && /10 de 10/.test(before.text), `y tampoco se corta con dos cifras ni en los extremos (${[first, before, last].map(at => at.cut)})`)
       check(same, `y las tarjetas no cambian de tamaño en la primera ni en la última pantalla (${JSON.stringify([first, before, last])})`)
     }
     await page.send("Emulation.clearDeviceMetricsOverride")
