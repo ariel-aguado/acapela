@@ -98,7 +98,7 @@ const CULTO = [
   },
   {
     title: "Las Escrituras que se muestran por sí mismas",
-    text: "Alguien lee «Juan, capítulo tres, versículo dieciséis», y Acapela lo proyecta en la pantalla, superponiéndolo a cualquier contenido que se esté reproduciendo en ese momento. El sistema procesa la información localmente en el propio equipo, sin necesidad de conexión a internet y sin que el audio salga de la sala.",
+    text: "Alguien lee «Juan, capítulo tres, versículo dieciséis», y Acapela lo proyecta en la pantalla. El sistema procesa la información localmente en el propio equipo, sin necesidad de conexión a internet y sin que el audio salga de la sala.",
   },
   {
     title: "Con la imagen de tu iglesia",
