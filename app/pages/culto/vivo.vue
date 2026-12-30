@@ -1180,6 +1180,8 @@ const followers = computed(() => phones.value === 1
   ? "1 teléfono siguiendo el culto"
   : `${phones.value} teléfonos siguiendo el culto`);
 /** «Opciones»: in the header and in that bar. */
+/** The time of day and the stopwatch, shared by a computer and a phone. */
+const [DefineTimes, Times] = createReusableTemplate();
 const [DefineOptions, Options] = createReusableTemplate<{ size: "md" | "lg" }>();
 
 // ------------------------------------------------------------ keyboard
@@ -1580,6 +1582,35 @@ function saveAsService() {
         </span>
       </UBadge>
     </DefineStatus>
+    <!-- The time of day and how long the service has gone on: in its panel on
+      a computer, in a card over «Al aire» on a phone. -->
+    <DefineTimes>
+      <!-- The stopwatch takes what the time leaves: past the hour it has
+        three parts, and they fit at the panel's narrowest too. -->
+      <div class="grid grid-cols-2 divide-x divide-muted lg:grid-cols-[auto_minmax(0,1fr)]">
+        <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
+          <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
+          <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none">{{ clock }}</span>
+        </div>
+        <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
+          <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
+            Transcurrido
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              square
+              icon="i-tabler-restore"
+              class="-my-1 ms-auto max-lg:-my-2.5 max-lg:size-9 max-lg:justify-center"
+              aria-label="Poner el cronómetro en cero"
+              title="Poner el cronómetro en cero"
+              @click="restartElapsed"
+            />
+          </span>
+          <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
+        </div>
+      </div>
+    </DefineTimes>
     <DefineOptions v-slot="{ size }">
       <UDropdownMenu
         :items="optionItems"
@@ -1653,8 +1684,7 @@ function saveAsService() {
       of system status next to the control it belongs to):
       1. in the free projection, the way back;
       2. what is projected: the service's name and date, with its state (EN
-         VIVO and how many follow it) and, on a phone, the time and the
-         stopwatch, which on a computer have their panel;
+         VIVO and how many follow it);
       3. the projection: the projector or TV, with its state on the button;
       4. on a computer, what is connected: the remote and SúperBiblia;
       5. the actions: editing the service, «Insertar», and the rest in
@@ -1702,33 +1732,6 @@ function saveAsService() {
         >
           <span class="max-sm:hidden">Guardar como culto</span>
         </UButton>
-        <!-- At the end of the line, the time of day and, lighter, how long the service has been going;
-             a tap offers putting it at zero. -->
-        <UPopover v-if="!isLarge" :content="{ align: 'end', sideOffset: 6 }">
-          <button
-            type="button"
-            class="flex shrink-0 flex-col items-end rounded-item text-end text-sm/5 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-            :aria-label="`Son las ${clock}; el culto lleva ${elapsed}`"
-          >
-            <span class="font-semibold text-highlighted">{{ clock }}</span>
-            <span class="text-muted" role="timer">{{ elapsed }}</span>
-          </button>
-          <template #content>
-            <div class="flex items-center gap-3 p-3">
-              <div class="flex flex-col gap-1">
-                <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Transcurrido</span>
-                <span class="text-2xl font-semibold tabular-nums leading-none">{{ elapsed }}</span>
-              </div>
-              <UButton
-                color="neutral"
-                variant="outline"
-                icon="i-tabler-restore"
-                label="Poner en cero"
-                @click="restartElapsed"
-              />
-            </div>
-          </template>
-        </UPopover>
       </div>
       <span class="hidden flex-1 lg:block" />
       <!-- The projection: the button says its state (its icon, its
@@ -1919,6 +1922,16 @@ function saveAsService() {
       <!-- On a computer this column scrolls when it does not fit, beside the
         time and the order, which stay. -->
       <div v-scroll-fade class="flex flex-col gap-3 min-w-0 min-h-0 lg:overflow-y-auto soft-scrollbar" data-air-column>
+        <!-- On a phone, the same card as a computer's, across the page; its
+          two labels say what it is, so it has no heading. -->
+        <section
+          v-if="!isLarge"
+          class="culto-panel @container rounded-panel bg-default py-3 shadow-card"
+          aria-label="Hora"
+          data-time-card
+        >
+          <Times />
+        </section>
         <!-- On air (NN/g: one primary action, related controls together, the
           occasional ones one level down): the screen with the element's
           screens under it, and one bar with what the congregation sees and
@@ -2263,31 +2276,7 @@ function saveAsService() {
           icon="i-tabler-clock"
           body-class="@container py-3"
         >
-          <!-- The stopwatch takes what the time leaves: past the hour it has
-            three parts, and they fit at the panel's narrowest too. -->
-          <div class="grid grid-cols-[auto_minmax(0,1fr)] divide-x divide-muted">
-            <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
-              <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
-              <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none">{{ clock }}</span>
-            </div>
-            <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
-              <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
-                Transcurrido
-                <UButton
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  square
-                  icon="i-tabler-restore"
-                  class="-my-1 ms-auto"
-                  aria-label="Poner el cronómetro en cero"
-                  title="Poner el cronómetro en cero"
-                  @click="restartElapsed"
-                />
-              </span>
-              <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
-            </div>
-          </div>
+          <Times />
         </CultoPanel>
 
         <CultoPanel

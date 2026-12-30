@@ -362,19 +362,19 @@ try {
     check(await pc2.evaluate("document.querySelector('[data-guia=vivo-siguiente]').getBoundingClientRect().bottom <= document.querySelector('[data-guia=vivo-congregacion]').getBoundingClientRect().top"), "«Anterior» y «Siguiente» van antes que «En pantalla»")
     // With the longest texts: many phones, over an hour.
     const head = await pc2.evaluate(`(() => {
-      const time = document.querySelector('header button[aria-label^="Son las"]')
+      const time = document.querySelector('[data-time-card]')
       const tag = document.querySelector('header [data-phones]')
-      const timer = time.lastElementChild.firstChild, count = tag.querySelector('span[aria-hidden]').firstChild
+      const timer = time.querySelector('[role=timer]').firstChild, count = tag.querySelector('span[aria-hidden]').firstChild
       const was = [timer.data, count.data]
       timer.data = '1:02:03'; count.data = '· 120'
       const box = e => e.getBoundingClientRect()
       const mid = r => (r.top + r.bottom) / 2
       const a = box(tag), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').parentElement.nextElementSibling)
-      const res = { tags: Math.round(a.right), below: a.top >= date.bottom, edit: edit.right <= insert.left && edit.left > innerWidth / 3 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top < title.bottom && b.bottom > date.top && b.left >= title.right, right: Math.round(b.right) };
+      const res = { tags: Math.round(a.right), below: a.top >= date.bottom, edit: edit.right <= insert.left && edit.left > innerWidth / 3 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top >= box(document.querySelector('header')).bottom && b.bottom <= box(document.querySelector('.live-wrap')).top && Math.abs(b.width - box(document.querySelector('[data-air-column]')).width) <= 1 && [...time.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), tall: Math.round(b.height), right: Math.round(b.right) };
       [timer.data, count.data] = was
       return res
     })()`)
-    check(head.below && head.edit && head.time && head.tags <= width && head.right <= width, `los estados debajo de la fecha, el tiempo a la derecha del nombre del culto y «Editar» junto a «Insertar» (${JSON.stringify(head)})`)
+    check(head.below && head.edit && head.time && head.tags <= width && head.right <= width, `los estados debajo de la fecha, la hora en su tarjeta a todo lo ancho encima de «Al aire» y «Editar» junto a «Insertar» (${JSON.stringify(head)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     await sleep(400)
     await shot(pc2, `consola-aire-${width}`)
