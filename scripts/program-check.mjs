@@ -276,8 +276,9 @@ try {
   await shot(phone, "programa-pantallas")
 
   await phone.goto(`${ORIGIN}/`)
-  await phone.waitFor("document.querySelector('[data-home-program]')", 15000)
-  check((await phone.evaluate("document.querySelector('[data-home-program]').innerText")).includes("Hoy en el culto"), "el inicio muestra «Hoy en el culto»")
+  await phone.waitFor("document.querySelector('[data-home-culto]')", 15000)
+  await sleep(1000)
+  check(!await phone.evaluate("/Tu culto|Próximo culto|Hoy en el culto/.test(document.querySelector('.home').innerText)"), "con un programa recibido, el inicio no muestra «Próximo culto»")
   await shot(phone, "programa-inicio")
 
   // A newer link of the same service replaces it; an older one does not.

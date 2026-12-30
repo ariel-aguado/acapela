@@ -75,7 +75,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo vuelvo al inicio?",
-    content: "Con el logo de Acapela, arriba a la izquierda, desde cualquier página. En el inicio están «Preparar el culto» y «Abrir el himnario» y, en el teléfono, el culto de hoy y los himnos que estabas cantando.",
+    content: "Con el logo de Acapela, arriba a la izquierda, desde cualquier página. En el inicio están «Preparar el culto» y «Abrir el himnario» y, en el teléfono, los himnos que estabas cantando.",
   },
   {
     label: "¿Cómo agrando la letra?",
