@@ -1,8 +1,9 @@
 import type { FlatScreen, ItemScreens } from "~/composables/use-culto-screens";
-import type { SpokenContext, SpokenReference } from "~/utils/bible/spoken-reference";
+import type { SpokenReference } from "~/utils/bible/spoken-reference";
 
 import { fetchBooks } from "~/utils/bible/books";
 import { readingPace } from "~/utils/bible/reading-pace";
+import { followContext } from "~/utils/bible/spoken-context";
 import { findSpokenCorrection, movePassage } from "~/utils/bible/spoken-correction";
 import { followReading } from "~/utils/bible/spoken-follow";
 import { findSpokenReferences, spokenWords } from "~/utils/bible/spoken-reference";
@@ -76,7 +77,7 @@ export function useSpokenPassages(o: {
   const settled = new Set<string>();
   /** How each passage starts; null: it could not be read. */
   const texts = new Map<string, Promise<string | null>>();
-  let context: SpokenContext | null = null;
+  let context = followContext();
   let carried = "";
 
   const books = computedAsync(() => bible.currentId
@@ -390,7 +391,7 @@ export function useSpokenPassages(o: {
     }
     correctingUntil = 0;
     offers.value = offers.value.filter(p => p.label !== label);
-    context = findSpokenReferences(label, books.value)[0] ?? context;
+    context.said(findSpokenReferences(label, books.value), Date.now());
     if (label !== onScreen.label || versionId)
       o.correct(label, versionId);
     return true;
@@ -412,7 +413,11 @@ export function useSpokenPassages(o: {
     const all = `${carried} ${text}`.trim();
     const before = spokenWords(carried).length;
     const words = spokenWords(all);
-    const known = findSpokenReferences(all, books.value, context, !final);
+    const item = o.liveEntry.value?.item;
+    const onScreen = item?.kind === "reading"
+      ? findSpokenReferences(item.reference, books.value)[0]
+      : null;
+    const known = findSpokenReferences(all, books.value, context.at(Date.now(), onScreen), !final);
     const { of, alone } = versionsFor(known, findSpokenVersions(words, bible.versions.map(v => v.id), known));
     // New: said in this phrase, or its version («Juan 3:16» · «en la NVI»).
     const refs = known.filter(r => Math.max(r.end, of.get(r)?.end ?? 0) > before);
@@ -449,7 +454,7 @@ export function useSpokenPassages(o: {
     if (!refs.length)
       recognize(words, segment);
     if (final) {
-      context = refs.at(-1) ?? context;
+      context.said(refs, Date.now());
       // A version already given to its passage is not for the next one too.
       const given = Math.max(0, ...[
         ...of.values(),
@@ -470,7 +475,7 @@ export function useSpokenPassages(o: {
     heard.value = "";
     waiting = null;
     carried = "";
-    context = null;
+    context = followContext();
     versionFor = null;
     correctingUntil = 0;
     speech.start();
