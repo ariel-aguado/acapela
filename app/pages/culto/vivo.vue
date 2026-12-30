@@ -2331,11 +2331,11 @@ function saveAsService() {
                     <!-- As wide as the longest number of this order, no more. -->
                     <span class="shrink-0 text-end text-xs leading-10 tabular-nums opacity-60" :style="{ width: `${String(entries.length).length}ch` }">{{ i + 1 }}</span>
                     <CultoMomentTile :item="entry.item" />
-                    <!-- Its title and, below, how many slides it has: two
-                      lines as tall as the tile. A long title takes more, and
-                      what was added during the service says so below it. -->
+                    <!-- Its title, cut to one line, and below how many slides it
+                      has: two lines as tall as the tile. What was added during
+                      the service says so there too. -->
                     <span class="flex min-w-0 flex-1 flex-col">
-                      <span class="line-clamp-3 break-words leading-5" :title="plainCase(rowTitle(entry))" data-order-title>{{ plainCase(rowTitle(entry)) }}</span>
+                      <span class="truncate leading-5" :title="plainCase(rowTitle(entry))" data-order-title>{{ plainCase(rowTitle(entry)) }}</span>
                       <span class="flex flex-wrap items-center gap-x-2 text-xs font-normal leading-5 tabular-nums text-muted">
                         <span
                           v-if="entry.status === 'error'"
