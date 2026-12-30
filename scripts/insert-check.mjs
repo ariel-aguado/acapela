@@ -216,6 +216,16 @@ try {
     for (let i = 0; i < 3; i++) await step("ArrowRight")
     for (let i = 0; i < 3; i++) await step("ArrowLeft")
     check(new Set(seen).size > 1 && seen.every(s => !s.includes("fuera")), `la fila de pantallas siempre deja ver la que está al aire (${seen.join(", ")})`)
+    // As on a computer: the one on air stands where the preview starts.
+    const from = "Math.round(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
+    const starts = []
+    for (const name of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft", "ArrowLeft"]) {
+      await page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', code: '${name}', bubbles: true }))`)
+      await sleep(150)
+      await page.waitFor(`Math.abs(${from}) <= 1`, 5000).catch(() => {})
+      starts.push(await page.evaluate(from))
+    }
+    check(starts.every(n => Math.abs(n) <= 1), `en el teléfono, la que está al aire queda en la fila justo donde empieza la vista previa (${starts})`)
     for (const [width, height] of [[1024, 768], [1280, 640], [1280, 800], [1920, 1080]]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
       await sleep(500)

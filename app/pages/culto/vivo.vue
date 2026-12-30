@@ -990,18 +990,18 @@ async function toggleProjector() {
 
 const liveWrapRef = shallowRef<HTMLElement | null>(null);
 const { isFullscreen, toggle: toggleFullscreen, exit: exitFullscreen } = useFullscreen(liveWrapRef);
-// The strip of the element's screens keeps the one on air in view. On a phone
-// it moves just enough, with its neighbour showing too. On a computer, where
-// the preview is centred, the strip takes the whole width of the panel and
-// the one on air stands right where the preview starts: the ones shown leave
-// to the left and fade out at the edge, the next ones wait at the right.
+// The strip of the element's screens takes the whole width of the panel, and
+// the one on air always stands right where the preview starts: the ones shown
+// leave to the left and fade out at the edge, the next ones wait at the right.
 const { width: liveWidth } = useElementSize(liveWrapRef);
 const stripRef = useTemplateRef<HTMLElement>("stripRef");
 // Room before the first and after the last (w-28), so each can stand there.
-const stripRoom = computed(() => isLarge.value && liveWidth.value
+const stripRoom = computed(() => liveWidth.value
   ? {
-      paddingInlineStart: `calc((100% - ${liveWidth.value}px) / 2)`,
-      paddingInlineEnd: `calc((100% + ${liveWidth.value}px) / 2 - 7rem)`,
+      "paddingInlineStart": `calc((100% - ${liveWidth.value}px) / 2)`,
+      "paddingInlineEnd": `calc((100% + ${liveWidth.value}px) / 2 - 7rem)`,
+      // The fade ends before the one on air, however little room there is.
+      "--fade-start": `min(2rem, calc((100% - ${liveWidth.value}px) / 2 - 4px))`,
     }
   : undefined);
 const titlePlace = computed(() => isLarge.value && liveWidth.value
@@ -1010,28 +1010,22 @@ const titlePlace = computed(() => isLarge.value && liveWidth.value
 function followStrip(glide: boolean) {
   const box = stripRef.value;
   const on = box?.querySelector<HTMLElement>("[data-live-strip=on]");
-  if (!box || !on)
+  if (!box || !on || !stripRoom.value)
     return;
   const b = box.getBoundingClientRect();
   const r = on.getBoundingClientRect();
-  if (stripRoom.value) {
-    const start = Number.parseFloat(getComputedStyle(box).paddingInlineStart);
-    // It glides only while the one on air shows whole: never out of sight.
-    const seen = r.left >= b.left && r.right <= b.right;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.scrollBy({
-      left: r.left - b.left - start,
-      behavior: glide && seen && !still
-        ? "smooth"
-        : "instant",
-    });
-    return;
-  }
-  const margin = Math.max(0, Math.min(r.width * 0.75, (b.width - r.width) / 2));
-  if (r.left < b.left + margin)
-    box.scrollLeft += r.left - b.left - margin;
-  else if (r.right > b.right - margin)
-    box.scrollLeft += r.right - b.right + margin;
+  const start = Number.parseFloat(getComputedStyle(box).paddingInlineStart);
+  // It glides one step the same way forward and back; a longer way only
+  // while the one on air shows whole, so it is never left out of sight.
+  const left = r.left - b.left - start;
+  const near = Math.abs(left) <= r.width * 1.5 || (r.left >= b.left && r.right <= b.right);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.scrollBy({
+    left,
+    behavior: glide && near && !still
+      ? "smooth"
+      : "instant",
+  });
 }
 watch([
   () => live.value?.itemId,
@@ -2113,11 +2107,11 @@ function saveAsService() {
             red, the next one dashed, the ones shown dimmed). Also for an
             element of one screen: without the strip the preview grew and
             moved each time such an element went on air. -->
-          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0 lg:-mx-4">
+          <div v-if="liveStrip.length" class="flex items-center gap-3 min-w-0 -mx-4">
             <ol
               ref="stripRef"
               v-scroll-fade-x
-              class="-mx-1 flex-1 min-w-0 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none] lg:mx-0"
+              class="flex-1 min-w-0 flex gap-2 overflow-x-auto py-1.5 [scrollbar-width:none]"
               :style="stripRoom"
               aria-label="Pantallas del elemento al aire"
               data-guia="vivo-pantallas"
