@@ -2246,28 +2246,32 @@ function saveAsService() {
           v-if="isLarge"
           title="Hora"
           icon="i-tabler-clock"
-          body-class="grid grid-cols-2 divide-x divide-muted py-3"
+          body-class="@container py-3"
         >
-          <div class="flex flex-col gap-1 px-4">
-            <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
-            <span class="text-4xl font-semibold tabular-nums leading-none">{{ clock }}</span>
-          </div>
-          <div class="flex flex-col gap-1 px-4">
-            <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
-              Transcurrido
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                square
-                icon="i-tabler-restore"
-                class="-my-1 ms-auto"
-                aria-label="Poner el cronómetro en cero"
-                title="Poner el cronómetro en cero"
-                @click="restartElapsed"
-              />
-            </span>
-            <span class="text-4xl font-semibold tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
+          <!-- The stopwatch takes what the time leaves: past the hour it has
+            three parts, and they fit at the panel's narrowest too. -->
+          <div class="grid grid-cols-[auto_minmax(0,1fr)] divide-x divide-muted">
+            <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
+              <span class="text-[0.7rem] font-bold uppercase tracking-wider text-muted">Ahora</span>
+              <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none">{{ clock }}</span>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1 px-3 @min-[18rem]:px-4">
+              <span class="flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted">
+                Transcurrido
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  square
+                  icon="i-tabler-restore"
+                  class="-my-1 ms-auto"
+                  aria-label="Poner el cronómetro en cero"
+                  title="Poner el cronómetro en cero"
+                  @click="restartElapsed"
+                />
+              </span>
+              <span class="text-2xl font-semibold @min-[18rem]:text-[1.75rem] tabular-nums leading-none" role="timer" aria-label="Tiempo transcurrido del culto">{{ elapsed }}</span>
+            </div>
           </div>
         </CultoPanel>
 

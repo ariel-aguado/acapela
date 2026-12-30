@@ -237,6 +237,20 @@ try {
         return { width, room, nextShows, all, page: document.documentElement.scrollHeight <= innerHeight }
       })()`)
       check(size.width >= Math.min(size.room, 640) && size.all && size.page, `la vista previa no se achica con la altura y lo demás se alcanza desplazando (${JSON.stringify(size)})`)
+      const timer = await page.evaluate(`(() => {
+        const e = document.querySelector('aside [role=timer]'), was = e.textContent, panel = e.closest('.culto-panel'), before = panel.style.width
+        e.textContent = '10:02:03'
+        const fits = [null, '260px'].map((w) => {
+          panel.style.width = w ?? ''
+          const range = document.createRange()
+          range.selectNodeContents(e)
+          return Math.round(panel.getBoundingClientRect().right - range.getBoundingClientRect().right)
+        })
+        panel.style.width = before
+        e.textContent = was
+        return fits
+      })()`)
+      check(timer.every(room => room >= 12), `el tiempo transcurrido cabe con horas, también en el panel más estrecho (sobran ${timer} px)`)
       check(foot.title, "y el nombre de lo que está al aire va encima de la vista previa, desde su inicio")
       const off = "(document.querySelector('[data-live-strip=on]').getBoundingClientRect().left - document.querySelector('.live-wrap').getBoundingClientRect().left)"
       const gaps = []
