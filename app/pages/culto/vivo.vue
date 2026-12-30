@@ -1244,6 +1244,8 @@ const remoteIcon = computed(() => remoteConnected.value ? "i-tabler-device-mobil
 // the rest is in «Opciones», in groups, the same on a phone.
 /** A smart TV following the room, on the web: the app already sends the projector to the TV. */
 const offersTv = computed(() => !quick.value && !secondScreen.native);
+/** A phone: the header has room for icons only, and its state goes under the date. */
+const narrow = useMediaQuery("(max-width: 39.99rem)");
 /** Not a computer: its shortcuts are not offered (as .kbd-hint does). */
 const touch = useMediaQuery("(hover: none) and (pointer: coarse), not all and (min-width: 64rem)");
 const optionItems = computed<DropdownMenuItem[][]>(() => {
@@ -1570,10 +1572,11 @@ function saveAsService() {
         :title="phones ? `En vivo · ${followers}` : undefined"
       >
         <span class="size-1.5 rounded-full bg-error animate-pulse" aria-hidden="true" />
-        EN VIVO
+        <!-- Capitals sit high in their line: a pixel down centres them. -->
+        <span class="relative top-px">EN VIVO</span>
         <span
           v-if="phones"
-          class="tabular-nums tracking-normal text-highlighted"
+          class="relative top-px tabular-nums tracking-normal text-highlighted"
           role="status"
           data-phones
         >
@@ -1622,12 +1625,13 @@ function saveAsService() {
           variant="outline"
           :size="size"
           icon="i-tabler-dots"
-          class="shrink-0"
+          class="shrink-0 max-lg:justify-center max-lg:p-0"
+          :class="size === 'lg' ? 'max-lg:size-9' : 'max-lg:size-8'"
           aria-label="Opciones"
           data-options-button
           data-guia="vivo-opciones"
         >
-          <span class="max-sm:hidden">Opciones</span>
+          <span class="max-lg:hidden">Opciones</span>
         </UButton>
       </UDropdownMenu>
     </DefineOptions>
@@ -1689,8 +1693,9 @@ function saveAsService() {
       4. on a computer, what is connected: the remote and SúperBiblia;
       5. the actions: editing the service, «Insertar», and the rest in
          «Opciones».
-      On a phone, 3 and 5 go together on the first line, at its end, over the
-      service's name. On a computer the groups flow in one bar; from 1440 px, always one
+      A service has it all on one line, its name at the start and the actions
+      at the end: on a tablet all but «Insertar» are icons, on a phone all are.
+      On a computer the groups flow in one bar; from 1440 px, always one
       line: a long name or date is cut before a button goes to another. -->
     <header ref="headerRef" class="flex flex-wrap items-center gap-2 max-sm:gap-x-1.5 ps-3 pe-[max(0px,calc(0.75rem-(100vw-100%)))] py-2 bg-default border-b border-default min-[90rem]:flex-nowrap min-[90rem]:whitespace-nowrap">
       <!-- The way back, on its own line but on a computer. A service has
@@ -1706,18 +1711,22 @@ function saveAsService() {
         />
       </div>
       <!-- What is being projected, in words: the service or the free projection. -->
-      <div class="flex w-full min-w-0 items-start gap-2 lg:contents">
+      <div class="flex min-w-0 items-start gap-2 lg:contents" :class="quick ? 'w-full' : 'flex-1'">
         <div class="min-w-0 flex-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
-          <!-- Its state, beside its name; a long name is cut before it. -->
+          <!-- Its state, beside its name; a long name is cut before it. On a
+            phone there is no room there, and it goes under the date. -->
           <div class="flex min-w-0 items-center gap-2">
-            <h1 class="text-lg font-bold truncate">
+            <h1 class="text-lg font-bold truncate" :class="{ 'max-sm:text-base': !quick }">
               {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
             </h1>
-            <Status class="shrink-0" />
+            <Status v-if="quick || !narrow" />
           </div>
           <span class="text-xs text-muted truncate">
             {{ quick ? 'Himnos sueltos, sin culto preparado' : (liveCulto ? cultoWhen(liveCulto) : 'Culto preparado') }}
           </span>
+          <div v-if="narrow && !quick" class="flex pt-1">
+            <Status />
+          </div>
         </div>
         <UButton
           v-if="quick && items.length"
@@ -1738,7 +1747,7 @@ function saveAsService() {
         never one tap away in the middle of the service. -->
       <div
         class="flex min-w-0 items-center gap-2 max-sm:gap-1.5"
-        :class="quick ? 'max-lg:w-full' : 'max-lg:order-first max-lg:flex-1 max-lg:justify-end'"
+        :class="quick ? 'max-lg:w-full' : 'max-lg:shrink-0'"
         role="group"
         aria-label="Proyección"
       >
@@ -1757,7 +1766,7 @@ function saveAsService() {
             :ui="{ leadingIcon: 'text-success' }"
             data-guia="vivo-proyector"
           >
-            En el televisor
+            <span :class="{ 'max-lg:sr-only': !quick }">En el televisor</span>
           </UButton>
         </UDropdownMenu>
         <UButton
@@ -1766,8 +1775,8 @@ function saveAsService() {
           :variant="connected ? 'soft' : 'outline'"
           size="lg"
           :icon="projectorIcon"
-          class="min-w-0 max-sm:px-2.5"
-          :class="{ 'text-highlighted': connected }"
+          class="min-w-0"
+          :class="[connected ? 'text-highlighted' : '', quick ? 'max-sm:px-2.5' : 'max-lg:size-9 max-lg:justify-center max-lg:p-0']"
           :ui="{ leadingIcon: connected ? 'text-success' : '' }"
           :title="secondScreen.native
             ? (secondScreen.status.value.available ? `Proyectar en ${secondScreen.status.value.name}` : 'Conecta el teléfono a un televisor')
@@ -1775,8 +1784,8 @@ function saveAsService() {
           data-guia="vivo-proyector"
           @click="toggleProjector"
         >
-          <!-- On a phone, its colour and its tick say «conectado». -->
-          <span class="truncate">
+          <!-- But on a computer, its icon and its colour say it. -->
+          <span class="truncate" :class="{ 'max-lg:sr-only': !quick }">
             <template v-if="secondScreen.native">Al televisor</template>
             <template v-else-if="connected">Proyector<span class="max-sm:sr-only"> conectado</span></template>
             <template v-else>Abrir proyector</template>
@@ -1823,7 +1832,7 @@ function saveAsService() {
       </div>
       <!-- The actions: going to a hymn (free projection) or editing the
         service, and inserting. -->
-      <div class="flex items-center gap-2 max-sm:gap-1.5 lg:contents" :class="quick ? 'max-lg:w-full' : 'max-lg:order-first'">
+      <div class="flex items-center gap-2 max-sm:gap-1.5 lg:contents" :class="quick ? 'max-lg:w-full' : 'max-lg:shrink-0'">
         <!-- Free projection: going to a hymn is the usual step, as it was in
           the old hymn console. -->
         <UButton
@@ -1835,7 +1844,7 @@ function saveAsService() {
         >
           Ir al himno <UKbd value="G" class="kbd-hint" />
         </UButton>
-        <!-- The whole service, in its editor; on a phone, only the pencil. -->
+        <!-- The whole service, in its editor; but on a computer, only the pencil. -->
         <UButton
           v-else
           to="/culto"
@@ -1843,25 +1852,24 @@ function saveAsService() {
           variant="outline"
           size="lg"
           icon="i-tabler-pencil"
-          class="shrink-0"
+          class="shrink-0 max-lg:size-9 max-lg:justify-center max-lg:p-0"
           aria-label="Editar el culto"
           title="Editar el culto"
           data-edit-service
         >
-          <span class="max-sm:hidden">Editar<span class="max-xl:hidden"> el culto</span></span>
+          <span class="max-lg:hidden">Editar<span class="max-xl:hidden"> el culto</span></span>
         </UButton>
         <UButton
           size="lg"
           icon="i-tabler-plus"
           :color="quick ? 'neutral' : 'primary'"
           :variant="quick ? 'outline' : 'solid'"
-          class="max-sm:px-2.5"
-          :class="{ 'max-lg:flex-1 max-lg:justify-center': quick }"
-          :ui="{ leadingIcon: 'max-[24rem]:hidden' }"
+          :class="quick ? 'max-lg:flex-1 max-lg:justify-center max-sm:px-2.5' : 'max-sm:size-9 max-sm:justify-center max-sm:p-0'"
+          :ui="{ leadingIcon: quick ? 'max-[24rem]:hidden' : '' }"
           data-guia="vivo-insertar"
           @click="showInsert = true"
         >
-          Insertar <UKbd value="I" class="kbd-hint" />
+          <span :class="{ 'max-sm:sr-only': !quick }">Insertar</span> <UKbd value="I" class="kbd-hint" />
         </UButton>
         <Options v-if="isLarge || !quick" size="lg" />
       </div>
@@ -1969,10 +1977,10 @@ function saveAsService() {
                 color="neutral"
                 variant="outline"
                 size="sm"
-                class="tabular-nums"
+                class="tabular-nums max-lg:size-9 max-lg:justify-center max-lg:p-0"
                 :aria-label="`Tamaño del texto: ${Math.round(liveScale * 100)} %`"
               >
-                <span class="font-bold">Aa</span> <span class="max-sm:hidden">{{ Math.round(liveScale * 100) }} %</span>
+                <span class="font-bold">Aa</span> <span class="max-lg:hidden">{{ Math.round(liveScale * 100) }} %</span>
               </UButton>
               <template #content>
                 <div class="flex items-center gap-1.5 p-2" role="group" aria-label="Tamaño del texto de este elemento">
@@ -2029,12 +2037,14 @@ function saveAsService() {
               variant="outline"
               size="sm"
               icon="i-tabler-pencil"
+              class="max-lg:size-9 max-lg:justify-center max-lg:p-0"
               :aria-label="airFixLabel"
+              :title="airFixLabel"
               data-air-edit
               @click="fix(liveEntry?.item.id)"
             >
-              <!-- On a phone, the pencil alone when a notice needs the room. -->
-              <span :class="{ 'max-sm:hidden': onAirMessage || frozen }">{{ airFixLabel }}</span>
+              <!-- But on a computer, the pencil alone. -->
+              <span class="max-lg:hidden">{{ airFixLabel }}</span>
               <UKbd value="C" size="sm" class="kbd-hint" />
             </UButton>
           </template>
