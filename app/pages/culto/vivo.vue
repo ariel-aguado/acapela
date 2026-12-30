@@ -1249,8 +1249,6 @@ const remoteIcon = computed(() => remoteConnected.value ? "i-tabler-device-mobil
 // the rest is in «Opciones», in groups, the same on a phone.
 /** A smart TV following the room, on the web: the app already sends the projector to the TV. */
 const offersTv = computed(() => !quick.value && !secondScreen.native);
-/** A phone: the header has room for icons only, and its state goes under the date. */
-const narrow = useMediaQuery("(max-width: 39.99rem)");
 /** Not a computer: its shortcuts are not offered (as .kbd-hint does). */
 const touch = useMediaQuery("(hover: none) and (pointer: coarse), not all and (min-width: 64rem)");
 const optionItems = computed<DropdownMenuItem[][]>(() => {
@@ -1670,20 +1668,16 @@ function saveAsService() {
       <!-- What is being projected, in words: the service or the free projection. -->
       <div class="flex min-w-0 items-start gap-2 lg:contents" :class="quick ? 'w-full' : 'flex-1'">
         <div class="min-w-0 flex-1 flex flex-col leading-tight lg:flex-none min-[90rem]:shrink">
-          <!-- Its state, beside its name; a long name is cut before it. On a
-            phone there is no room there, and it goes under the date. -->
-          <div class="flex min-w-0 items-center gap-2">
-            <h1 class="text-lg font-bold truncate" :class="{ 'max-sm:text-base': !quick }">
-              {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
-            </h1>
-            <Status v-if="quick || !narrow" />
+          <!-- Its state, over its name: the name has the whole line. -->
+          <div class="flex pb-1">
+            <Status />
           </div>
+          <h1 class="text-lg font-bold truncate" :class="{ 'max-sm:text-base': !quick }">
+            {{ quick ? 'Proyección libre' : (liveCulto?.title ?? 'Culto') }}
+          </h1>
           <span class="text-xs text-muted truncate">
             {{ quick ? 'Himnos sueltos, sin culto preparado' : (liveCulto ? cultoWhen(liveCulto) : 'Culto preparado') }}
           </span>
-          <div v-if="narrow && !quick" class="flex pt-1">
-            <Status />
-          </div>
         </div>
         <UButton
           v-if="quick && items.length"
