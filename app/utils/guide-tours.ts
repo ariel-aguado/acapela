@@ -389,7 +389,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-opciones",
         title: "Más opciones",
-        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen.",
+        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen y está activo desde que empieza el culto.",
         side: "bottom",
       },
     ],

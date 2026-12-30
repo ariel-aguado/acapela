@@ -457,6 +457,44 @@ const listening = useSpokenPassages({
   correct: correctReading,
 });
 const { status: listenStatus, error: listenError, heard: listenHeard, offers: listenOffers, devices: listenDevices, settings: listenSettings } = listening;
+// It listens from the moment the service is launched, unless whoever leads
+// stopped it in this service: then, coming back to the console leaves it so.
+const listenStoppedIn = useLocalStorage("culto-escuchar-detenido", "");
+const confirmingStop = ref(false);
+function startListening() {
+  listenStoppedIn.value = "";
+  listening.start();
+}
+function stopListening() {
+  confirmingStop.value = false;
+  listenStoppedIn.value = liveCulto.value?.id ?? "";
+  listening.stop();
+}
+/** Stopping is asked first: one key or a slip would leave the service without it. */
+function askToStop() {
+  if (listenStatus.value === "error")
+    stopListening();
+  else
+    confirmingStop.value = true;
+}
+/** Enter, right after the key, does not stop it. */
+function focusKeepListening(e: Event) {
+  e.preventDefault();
+  (e.target as HTMLElement).querySelector<HTMLElement>("[data-listen-keep]")?.focus();
+}
+function toggleListening() {
+  if (listenStatus.value === "off")
+    startListening();
+  else
+    askToStop();
+}
+onMounted(() => {
+  // The free projection is a few hymns, not a service.
+  whenever(() => !quick.value && liveCulto.value?.id, (id) => {
+    if (listening.supported && listenStatus.value === "off" && listenStoppedIn.value !== id)
+      listening.start();
+  }, { immediate: true, once: true });
+});
 
 function insertHymn(songId: number) {
   if (quick.value) {
@@ -1422,7 +1460,7 @@ const optionItems = computed<DropdownMenuItem[][]>(() => {
       "icon": "i-tabler-ear",
       "kbds": ["E"],
       "data-listen-button": "",
-      "onSelect": () => listening.toggle(),
+      "onSelect": () => toggleListening(),
     });
   }
   return [
@@ -1446,7 +1484,7 @@ keys(["m", "M"], newMessage);
 keys(["x", "X"], hideMessage);
 keys(["q", "Q"], toggleQr);
 if (listening.supported) {
-  keys(["e", "E"], listening.toggle);
+  keys(["e", "E"], toggleListening);
   keys(["v", "V"], () => {
     const first = listenOffers.value[0];
     if (first)
@@ -1634,6 +1672,8 @@ function endService() {
       clearTimeout(onAirTimer);
     endRoom(share.roomFor(c.id)).catch(() => {});
   }
+  // Launched again, it listens again.
+  listenStoppedIn.value = "";
   position.value = null;
   startedAt.value = 0;
   returnTo.value = null;
@@ -1660,7 +1700,7 @@ function saveAsService() {
 </script>
 
 <template>
-  <div class="min-h-dvh md:h-dvh md:overflow-hidden flex flex-col bg-muted text-default">
+  <div class="relative min-h-dvh md:h-dvh md:overflow-hidden flex flex-col bg-muted text-default">
     <DefineStatus>
       <!-- One tag: red is «on air» here, as the edge of what is projected;
         green is left to what is connected (the projector). -->
@@ -2055,8 +2095,8 @@ function saveAsService() {
       @dismiss="listening.dismiss"
       @version="listening.choose"
       @device="listening.setDevice"
-      @retry="listening.start"
-      @stop="listening.stop"
+      @retry="startListening"
+      @stop="askToStop"
     />
 
     <div v-if="!flat.length" class="flex-1 grid place-items-center p-6 text-center">
@@ -2508,7 +2548,7 @@ function saveAsService() {
           :title="orderTitle"
           data-guia="vivo-orden"
           icon="i-tabler-list-numbers"
-          class="md:flex-1 md:min-h-0"
+          class="md:flex-1 md:min-h-72"
           body-class="p-2 md:flex-1 md:min-h-0 md:overflow-y-auto soft-scrollbar"
         >
           <template #meta>
@@ -2545,6 +2585,36 @@ function saveAsService() {
         </p>
       </template>
     </UDrawer>
+    <UModal
+      v-model:open="confirmingStop"
+      title="¿Dejar de escuchar?"
+      :content="{ onOpenAutoFocus: focusKeepListening }"
+    >
+      <template #body>
+        <AppDialogAbout>
+          Ya no se reconocerán las citas que se digan, ni las pantallas seguirán la lectura. Puedes volver a activarlo en «Opciones».
+        </AppDialogAbout>
+      </template>
+      <template #footer>
+        <div class="flex w-full flex-wrap justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="lg"
+            label="Seguir escuchando"
+            data-listen-keep
+            @click="confirmingStop = false"
+          />
+          <UButton
+            color="error"
+            size="lg"
+            label="Dejar de escuchar"
+            data-listen-stop
+            @click="stopListening"
+          />
+        </div>
+      </template>
+    </UModal>
     <CultoInsertDialog v-model:open="showInsert" @insert="insert" />
     <!-- The messages of the service, from «Opciones». -->
     <UModal

@@ -383,9 +383,8 @@ try {
 
   await page.goto(`${ORIGIN}/culto/vivo`)
   await onAir("Nos alegra", 20000)
-  await key(page, "e", "KeyE")
   await page.waitFor("document.querySelector('[data-listen-status=on]')", 10000)
-  pass("E: la consola escucha")
+  pass("la consola escucha desde que se lanza el culto")
 
   await say("Juan me llamó tres veces ayer", true)
   await sleep(600)
@@ -606,9 +605,29 @@ try {
   await page.waitFor("document.querySelector('[data-listen-offer]')?.innerText.includes('sabidur')", 8000)
   pass("y su texto llega después")
 
+  // Stopping it is asked first, with the key and with its button.
+  const press = text => page.evaluate(`[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === ${JSON.stringify(text)}).click()`)
+  const asked = "document.querySelector('[role=dialog]')?.innerText.includes('¿Dejar de escuchar?')"
   await key(page, "e", "KeyE")
-  await page.waitFor("!document.querySelector('[data-listen-bar]')", 5000)
-  pass("E otra vez: deja de escuchar")
+  await page.waitFor(asked, 5000)
+  await sleep(400)
+  await shot(page, "escuchar-detener")
+  check(await page.evaluate("document.activeElement.innerText.trim() === 'Seguir escuchando'"), "E pregunta antes de dejar de escuchar, con «Seguir escuchando» a mano")
+  await press("Seguir escuchando")
+  await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  check(await page.evaluate("!!document.querySelector('[data-listen-status=on]')"), "y si no se confirma, sigue escuchando")
+  await page.evaluate("document.querySelector('[data-listen-bar] [aria-label=\"Dejar de escuchar\"]').click()")
+  await page.waitFor(asked, 5000)
+  await press("Dejar de escuchar")
+  await page.waitFor("!document.querySelector('[data-listen-bar]') && !document.querySelector('[role=dialog]')", 5000)
+  pass("la X también pregunta, y confirmado deja de escuchar")
+  await page.goto(`${ORIGIN}/culto/vivo`)
+  await page.waitFor("document.querySelector('[data-options-button]')", 20000)
+  await sleep(1500)
+  check(!await page.evaluate("!!document.querySelector('[data-listen-bar]')"), "detenida, sigue así al volver a la consola en el mismo culto")
+  await key(page, "e", "KeyE")
+  await page.waitFor("document.querySelector('[data-listen-status=on]')", 10000)
+  pass("y E la vuelve a activar")
 }
 catch (err) {
   fail(err.stack)

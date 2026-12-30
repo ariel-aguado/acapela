@@ -481,12 +481,6 @@ export function useSpokenPassages(o: {
     clearTimeout(nextWord);
     read.value = null;
   }
-  function toggle() {
-    if (speech.status.value === "off")
-      start();
-    else
-      stop();
-  }
   function setDevice(id: string) {
     settings.value.deviceId = id;
     if (speech.status.value !== "off")
@@ -504,7 +498,6 @@ export function useSpokenPassages(o: {
     readWords,
     start,
     stop,
-    toggle,
     setDevice,
     show,
     choose,
