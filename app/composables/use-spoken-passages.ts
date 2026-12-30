@@ -2,6 +2,8 @@ import type { FlatScreen, ItemScreens } from "~/composables/use-culto-screens";
 import type { SpokenContext, SpokenReference } from "~/utils/bible/spoken-reference";
 
 import { fetchBooks } from "~/utils/bible/books";
+import { readingPace } from "~/utils/bible/reading-pace";
+import { findSpokenCorrection, movePassage } from "~/utils/bible/spoken-correction";
 import { followReading } from "~/utils/bible/spoken-follow";
 import { findSpokenReferences, spokenWords } from "~/utils/bible/spoken-reference";
 import { findSpokenVersions, versionsFor } from "~/utils/bible/spoken-version";
@@ -32,6 +34,8 @@ const MAX_OFFERS = 3;
 const TEXT_WAIT_MS = 400;
 /** Words of the phrase before that still count: «…en Romanos» · «8 28». */
 const CARRY = 8;
+/** «Corrige la cita» · «Hechos 2:36»: how long the passage may take to come. */
+const CORRECTION_MS = 12000;
 /** Words in a row that tell a verse from any other. */
 const PHRASE = 6;
 /** Fewer letters than these are common words («y de la que en el»). */
@@ -51,6 +55,8 @@ export function useSpokenPassages(o: {
   versionAt: (index: number) => string | null;
   /** Puts a passage on the screen: the slide that has it, or a new reading. */
   show: (label: string, at: number, versionId?: string) => void;
+  /** Another passage in the place of the reading on air. */
+  correct: (label: string, versionId?: string) => void;
 }) {
   const bible = useBibleStore();
   const { show: toast } = useUndoToast();
@@ -273,18 +279,30 @@ export function useSpokenPassages(o: {
   }
 
   // ------------------------------------------------- going on with the reader
-  const follower = computed(() => {
+  const reader = computed(() => {
     const entry = o.liveEntry.value;
-    return entry?.item.kind === "reading" && entry.screens.length
-      ? followReading(entry.screens.map(s => s.type === "page"
-          ? textOf(s.html)
-          : ""))
-      : null;
+    if (entry?.item.kind !== "reading" || !entry.screens.length)
+      return null;
+    const screens = entry.screens.map(s => s.type === "page"
+      ? textOf(s.html)
+      : "");
+    return {
+      follower: followReading(screens),
+      pace: readingPace(screens.join(" ")),
+    };
   });
   watch([
-    follower,
+    reader,
     () => o.flat.value[o.liveIndex.value]?.index,
-  ], ([f, index]) => f?.moveTo(index ?? 0), { flush: "sync", immediate: true });
+  ], ([r, index]) => {
+    if (!r)
+      return;
+    const before = r.follower.position();
+    r.follower.moveTo(index ?? 0);
+    // By hand: from there, and without the pace it had.
+    if (r.follower.position() !== before)
+      r.pace.from(r.follower.position());
+  }, { flush: "sync", immediate: true });
 
   /** The screen being read and how many of its words are. */
   const read = ref<{ itemId: string; index: number; words: number } | null>(null);
@@ -300,18 +318,33 @@ export function useSpokenPassages(o: {
     const live = o.flat.value[o.liveIndex.value];
     return live && `${live.itemId}|${live.index}`;
   }, () => (read.value = null), { flush: "sync" });
-  function follow(text: string) {
+  let nextWord: ReturnType<typeof setTimeout> | undefined;
+  /** What is read by now, and again when the next word is due. */
+  function paintRead() {
+    clearTimeout(nextWord);
     const live = o.flat.value[o.liveIndex.value];
-    if (!follower.value || !live)
+    if (!reader.value || !live)
       return;
-    const to = follower.value.heard(text);
-    if (settings.value.follow && to > live.index) {
-      o.goTo(o.liveIndex.value + to - live.index);
-      return;
-    }
-    const words = follower.value.readOn(live.index);
+    const { follower, pace } = reader.value;
+    const now = performance.now();
+    const words = follower.onScreen(pace.at(now), live.index);
     if (words !== (read.value?.words ?? 0))
       read.value = { itemId: live.itemId, index: live.index, words };
+    const wait = pace.next(now);
+    if (wait !== null)
+      nextWord = setTimeout(paintRead, Math.max(wait, 15));
+  }
+  onScopeDispose(() => clearTimeout(nextWord));
+  function follow(text: string) {
+    const live = o.flat.value[o.liveIndex.value];
+    if (!reader.value || !live)
+      return;
+    const { follower, pace } = reader.value;
+    const to = follower.heard(text);
+    pace.heard(follower.position(), performance.now());
+    if (settings.value.follow && to > live.index)
+      o.goTo(o.liveIndex.value + to - live.index);
+    paintRead();
   }
 
   // ------------------------------------------------------------- what is said
@@ -328,6 +361,39 @@ export function useSpokenPassages(o: {
       };
     }
     return versionFor.ref;
+  }
+
+  // ------------------------------------------------- correcting what is on air
+  /** «Corrige la cita», and the passage comes in the next phrase: until when it is waited for. */
+  let correctingUntil = 0;
+  /** An order to correct the reading on air, once its phrase is over; true: done. */
+  function correct(words: string[], before: number, said: SpokenReference | undefined, versionId?: string): boolean {
+    const entry = o.liveEntry.value;
+    const onScreen = entry?.item.kind === "reading"
+      ? findSpokenReferences(entry.label, books.value)[0]
+      : undefined;
+    if (!onScreen)
+      return false;
+    const order = findSpokenCorrection(words, before);
+    const waited = Date.now() < correctingUntil;
+    if (order?.replace)
+      correctingUntil = Date.now() + CORRECTION_MS;
+    // «Me equivoqué, es el versículo 36»: of the chapter on the screen.
+    const ref = order?.replace || waited
+      ? findSpokenReferences(words.slice(before).join(" "), books.value, onScreen).at(-1) ?? said
+      : undefined;
+    const label = ref?.label ?? (order?.move && movePassage(onScreen, order.move, books.value));
+    if (!label) {
+      if (order?.move)
+        toast("La cita no se puede mover hasta ahí.");
+      return false;
+    }
+    correctingUntil = 0;
+    offers.value = offers.value.filter(p => p.label !== label);
+    context = findSpokenReferences(label, books.value)[0] ?? context;
+    if (label !== onScreen.label || versionId)
+      o.correct(label, versionId);
+    return true;
   }
 
   /** Said before the Bible's books were here: understood once they are. */
@@ -356,6 +422,16 @@ export function useSpokenPassages(o: {
     const atHand = version && passageAtHand(segment);
     if (atHand)
       refs.push(atHand);
+    if (final && correct(words, before, refs.at(-1), refs.length
+      ? of.get(refs.at(-1)!)?.id
+      : undefined)) {
+      // Not offered too, nor said again with the next phrase.
+      turns++;
+      settledTurn.announced = { segment, turn: turns };
+      offers.value = offers.value.filter(p => p.segment !== segment);
+      carried = "";
+      return;
+    }
     follow(words.join(" "));
     // The same passage twice in a phrase: once.
     const unique = [
@@ -396,11 +472,13 @@ export function useSpokenPassages(o: {
     carried = "";
     context = null;
     versionFor = null;
+    correctingUntil = 0;
     speech.start();
   }
   function stop() {
     speech.stop();
     offers.value = [];
+    clearTimeout(nextWord);
     read.value = null;
   }
   function toggle() {

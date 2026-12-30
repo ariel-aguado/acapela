@@ -418,6 +418,30 @@ function showPassage(label: string, at: number, versionId?: string) {
       : null;
   goTo(at);
 }
+/** Another passage in the place of the reading on air: the same element, from its first screen. */
+function correctReading(label: string, versionId?: string) {
+  const item = liveEntry.value?.item;
+  if (item?.kind !== "reading")
+    return;
+  const { id, reference, versionId: version } = item;
+  const cultoId = liveCulto.value?.id;
+  const before = position.value;
+  culto.updateItem(id, {
+    reference: label,
+    ...(versionId
+      ? { versionId }
+      : {}),
+  }, cultoId);
+  position.value = { itemId: id, key: "" };
+  toast(`Cita corregida: ${label}.`, {
+    label: "Deshacer",
+    run: () => {
+      culto.updateItem(id, { reference, versionId: version }, cultoId);
+      if (live.value?.itemId === id)
+        position.value = before;
+    },
+  }, 8000);
+}
 const listening = useSpokenPassages({
   flat,
   liveIndex,
@@ -430,6 +454,7 @@ const listening = useSpokenPassages({
       : null;
   },
   show: showPassage,
+  correct: correctReading,
 });
 const { status: listenStatus, error: listenError, heard: listenHeard, offers: listenOffers, devices: listenDevices, settings: listenSettings } = listening;
 

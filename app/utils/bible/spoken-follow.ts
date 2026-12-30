@@ -21,10 +21,20 @@ const OPENING = 2;
 /** How far ahead the reader can be found, in words. */
 const AHEAD = 45;
 
+/** The word, or how it begins: the recognizer writes them as they are said («uni», «unigén»). */
+const begun = (heard: string, word: string) => heard === word || (heard.length > 1 && word.startsWith(heard));
+
 /** How many of `heard` appear in order in `text`, ending exactly at its last word. */
 function matched(heard: string[], text: string[]): number {
-  if (!heard.length || heard.at(-1) !== text.at(-1))
+  if (!heard.length || !begun(heard.at(-1)!, text.at(-1)!))
     return 0;
+  // Said halfway, it is that word; a whole one is a better match.
+  if (heard.at(-1) !== text.at(-1)) {
+    return 0.5 + matched([
+      ...heard.slice(0, -1),
+      text.at(-1)!,
+    ], text) - 1;
+  }
   // Longest common subsequence: a dropped or changed word costs only itself.
   let row = Array.from<number>({ length: text.length + 1 }).fill(0);
   for (const h of heard) {
@@ -42,8 +52,10 @@ export type Follower = {
   heard: (text: string) => number;
   /** Someone changed the screen by hand: go on from there. */
   moveTo: (screen: number) => void;
-  /** Words of a screen already read. */
-  readOn: (screen: number) => number;
+  /** Words heard, of the whole passage. */
+  position: () => number;
+  /** Of so many words of the passage, those of a screen. */
+  onScreen: (words: number, screen: number) => number;
 };
 
 /** `screens`: the words of each screen of the passage, in order. */
@@ -58,6 +70,8 @@ export function followReading(screens: string[]): Follower {
   let current = 0;
   /** Words read of what comes after `at`, while they are too few to be sure. */
   let opening = 0;
+  /** Got here by reading: the very next word is enough to go on. */
+  let reading = false;
   let latest: string[] = [];
   /** Heard before someone moved the screen: it does not count any more. */
   let past = "";
@@ -73,9 +87,12 @@ export function followReading(screens: string[]): Follower {
       ? latest
       : spokenWords(spoken.slice(cut + past.length)).slice(-HEARD);
     // «Porque de tal…»: the start of the screen, word for word.
-    for (let n = Math.min(NEEDED, tail.length); n >= OPENING && n > opening; n--) {
-      if (tail.slice(-n).every((w, k) => w === words[at + k]))
+    for (let n = Math.min(NEEDED, tail.length); n >= (reading ? 1 : OPENING) && n > opening; n--) {
+      if (tail.slice(-n).every((w, k) => k < n - 1
+        ? w === words[at + k]
+        : begun(w, words[at + k] ?? ""))) {
         opening = n;
+      }
     }
     if (tail.length < NEEDED)
       return current;
@@ -93,6 +110,7 @@ export function followReading(screens: string[]): Follower {
       : NEEDED)) {
       at = where;
       opening = 0;
+      reading = true;
     }
     while (current < screens.length - 1 && at >= ends[current]! - LEFT)
       current++;
@@ -108,15 +126,17 @@ export function followReading(screens: string[]): Follower {
       : 0;
     past = latest.join(" ");
     opening = 0;
+    reading = false;
   }
 
-  function readOn(screen: number) {
+  const position = () => Math.min(at + opening, words.length);
+  function onScreen(count: number, screen: number) {
     const start = screen
       ? ends[screen - 1]!
       : 0;
     const end = ends[screen] ?? start;
-    return Math.min(Math.max(at + opening, start), end) - start;
+    return Math.min(Math.max(count, start), end) - start;
   }
 
-  return { heard, moveTo, readOn };
+  return { heard, moveTo, position, onScreen };
 }

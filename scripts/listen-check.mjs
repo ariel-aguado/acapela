@@ -260,9 +260,9 @@ const FAKE_RECOGNIZER = `
 
 try {
   // The app's own reader of references, its types and its imports taken off.
-  const code = (await Promise.all(["normalize-text", "spoken-reference", "spoken-version"].map(f => readFile(`app/utils/bible/${f}.ts`, "utf8"))))
+  const code = (await Promise.all(["normalize-text", "spoken-reference", "spoken-version", "spoken-correction", "spoken-follow", "reading-pace"].map(f => readFile(`app/utils/bible/${f}.ts`, "utf8"))))
     .map(ts => stripTypeScriptTypes(ts).replace(/^import .*$/gm, "")).join("\n")
-  const { findSpokenReferences, findSpokenVersions, versionsFor, spokenWords } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)
+  const { findSpokenReferences, findSpokenVersions, versionsFor, spokenWords, findSpokenCorrection, movePassage, followReading, readingPace } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)
   const bible = JSON.parse(await readFile("public/bibles/rvr1960.books.json", "utf8"))
   const wrong = SAID.map(([said, expected]) => [said, expected, findSpokenReferences(said, bible).map(r => r.label).join("|")]).filter(([, expected, got]) => got !== expected)
   check(!wrong.length, `${SAID.length} frases dichas de viva voz se entienden${wrong.map(([s, e, g]) => `\n    «${s}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
@@ -286,6 +286,63 @@ try {
     return [said, expected, [...refs.map(r => [r.label, of.get(r)?.id].filter(Boolean).join(" ")), ...alone.map(v => `sola ${v.id}`)].join("|")]
   }).filter(([, expected, got]) => got !== expected)
   check(!astray.length, `${VERSIONS.length} frases con la versión se entienden${astray.map(([x, e, g]) => `\n    «${x}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
+
+  // Orders to correct the passage on air (here, Hechos 2:38), and what is only talk.
+  const ORDERS = [
+    ["dos versículos atrás", "Hechos 2:36"],
+    ["cinco versículos antes", "Hechos 2:33"],
+    ["hermanos dos versículos más atrás por favor", "Hechos 2:36"],
+    ["retrocede 2 versículos", "Hechos 2:36"],
+    ["vuelve atrás tres versículos", "Hechos 2:35"],
+    ["el versículo anterior", "Hechos 2:37"],
+    ["versículo siguiente", "Hechos 2:39"],
+    ["avanza diez versículos", "Hechos 3:1"],
+    ["cuarenta versículos atrás", "Hechos 1:24"],
+    ["un capítulo antes", "Hechos 1:26"],
+    ["el capítulo siguiente", "Hechos 3:26"],
+    ["corrige la cita dos versículos atrás", "Hechos 2:36"],
+    ["corrige la cita", "espera"],
+    ["cambia la cita a romanos 8 28", "espera"],
+    ["perdón me equivoqué es el versículo 36", "espera"],
+    ["como vimos dos versículos antes el apóstol pedro les habla de cristo", ""],
+    ["dos versículos antes de la promesa", ""],
+    ["para enseñar para redargüir para corregir para instruir en justicia", ""],
+    ["corrige a tu hijo y te dará descanso", ""],
+    ["leamos el versículo 40", ""],
+    ["arrepentíos y bautícese cada uno para perdón de los pecados", ""],
+    ["cinco capítulos atrás", "no se puede"],
+  ]
+  const [hechos] = findSpokenReferences("Hechos 2:38", bible)
+  const missed = ORDERS.map(([said, expected]) => {
+    const order = findSpokenCorrection(spokenWords(said))
+    return [said, expected, order?.move ? movePassage(hechos, order.move, bible) ?? "no se puede" : order ? "espera" : ""]
+  }).filter(([, expected, got]) => got !== expected)
+  check(!missed.length, `${ORDERS.length} órdenes de corregir la cita, o que no lo son, se entienden${missed.map(([x, e, g]) => `\n    «${x}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
+  const [several] = findSpokenReferences("Hechos 2:38-40", bible)
+  check(movePassage(several, { unit: "verse", by: -2 }, bible) === "Hechos 2:36-38", "una cita de varios versículos se mueve entera")
+
+  // What the real recognizer of Chrome 159 wrote, and when, of a reading whose
+  // words are known to the hundredth: the colour goes with the voice.
+  const { words: voice, heard: written } = JSON.parse(await readFile("scripts/lib/reading-heard.json", "utf8"))
+  const passage = "Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna. | Porque no envió Dios a su Hijo al mundo para condenar al mundo, sino para que el mundo sea salvo por él. | El que en él cree, no es condenado; pero el que no cree, ya ha sido condenado, porque no ha creído en el nombre del unigénito Hijo de Dios.".split(" | ")
+  const follower = followReading(passage)
+  const pace = readingPace(passage.join(" "))
+  const lit = []
+  let phrase = ""
+  let next = 0
+  for (let ms = 0; ms < 27000; ms += 10) {
+    for (; next < written.length && written[next][0] * 1000 <= ms; next++) {
+      const said = spokenWords(`${phrase} ${written[next][1]}`)
+      follower.moveTo(follower.heard(said.join(" ")))
+      pace.heard(follower.position(), ms)
+      if (written[next][2])
+        phrase = said.slice(-8).join(" ")
+    }
+    while (lit.length < pace.at(ms)) lit.push(ms / 1000)
+  }
+  const late = lit.map((at, i) => at - voice[i][1]).sort((a, b) => a - b)
+  const nth = part => Number(late[Math.floor(part * (late.length - 1))].toFixed(2))
+  check(lit.length === voice.length && nth(0.5) <= 0.2 && nth(0.9) <= 0.45 && nth(0.1) >= -0.25 && nth(0) >= -0.6, `lo leído se colorea con la voz: cada palabra, a ${nth(0.5)} s de empezar a decirse (entre ${nth(0.1)} y ${nth(0.9)})`)
 
   for (let i = 0; i < 40 && !serverReady; i++) await sleep(250)
   for (let i = 0; i < 40; i++) {
@@ -398,7 +455,7 @@ try {
   check((await air()).includes("de tal manera"), "a mitad del versículo, la pantalla espera")
   const painted = p => p.evaluate("[...(CSS.highlights.get('culto-read') ?? [])].map(r => r.toString()).join(' | ').replace(/\\s+/g, ' ')")
   const soFar = await painted(page)
-  check(/^Porque de tal manera/.test(soFar) && soFar.endsWith("en él cree"), `y lo leído va en otro color (${soFar})`)
+  check(/^Porque de tal manera/.test(soFar) && /en él cree(, no( se)?)?$/.test(soFar), `y lo leído va en otro color (${soFar})`)
   const projector = await newPage(`${ORIGIN}/projector`)
   await projector.waitFor("CSS.highlights.get('culto-read')?.size === 1", 10000)
   check(await painted(projector) === soFar, "también en el proyector")
@@ -409,7 +466,7 @@ try {
   pass("al terminar de leer el versículo, pasa al siguiente")
   check(await painted(page) === "", "que empieza sin nada marcado")
   await say(`${verse.join(" ")} porque no envió`)
-  check(await painted(page) === "Porque no envió", `y se marca desde sus primeras palabras (${await painted(page)})`)
+  check(/^Porque no envió/.test(await painted(page)), `y se marca desde sus primeras palabras (${await painted(page)})`)
   await say(verse.join(" "))
   check(!(await offers()), "y lo que ya está al aire no se ofrece")
   await key(page, "ArrowLeft", "ArrowLeft", 37)
@@ -455,6 +512,31 @@ try {
   const list = await items()
   check(list.length === rows + 1 && list.find(i => i.id === "c").versionId === "nvi1999" && list.some(i => i.reference === "Juan 3:1" && i.versionId === "lbla"), "y otra cita del mismo capítulo no toca la lectura que estaba")
   await right(page)
+
+  // Correcting by voice the reading on air, in its place.
+  await page.evaluate("document.querySelector('[data-order-item=c]').click()")
+  await onAir("tanto amó")
+  const place = (await items()).map(i => i.id).join()
+  const onC = async () => (await items()).find(i => i.id === "c").reference
+  await say("como vimos dos versículos antes jesús le habla a nicodemo de noche", true)
+  await sleep(300)
+  check(await onC() === "Juan 3:16-18", "«como vimos dos versículos antes…» no cambia la lectura")
+  await say("dos versículos atrás")
+  check(await onC() === "Juan 3:16-18", "la orden espera a que termine la frase")
+  await say("dos versículos atrás", true)
+  await onAir("Juan 3:14")
+  check(await onC() === "Juan 3:14-16" && (await items()).map(i => i.id).join() === place, "«dos versículos atrás» corrige la lectura al aire en su lugar")
+  await shot(page, "escuchar-corregir")
+  await page.evaluate("[...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.includes('Deshacer')).click()")
+  await onAir("tanto amó")
+  check(await onC() === "Juan 3:16-18", "y «Deshacer» la devuelve")
+  await say("corrige la cita", true)
+  await say("romanos ocho veintiocho", true)
+  await onAir("Romanos 8:28")
+  check(await onC() === "Romanos 8:28" && !(await offers()), "«corrige la cita» y otra cita después: la cambia entera")
+  await say("me equivoqué es juan tres del dieciséis al dieciocho", true)
+  await onAir("tanto amó")
+  check(await onC() === "Juan 3:16-18", "o todo en la misma frase")
 
   // The version by hand, correcting the reading: its list opens over the panel, as wide as its section.
   await page.evaluate("document.querySelector('[data-order-item=c]').click()")

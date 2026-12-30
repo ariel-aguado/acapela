@@ -177,6 +177,9 @@ const device = computed({
               description="La cita que se anuncia sale sola. Puede equivocarse: pruébalo antes del culto."
               data-listen-auto
             />
+            <p class="text-sm text-muted">
+              Para corregir la cita que está al aire, di «dos versículos atrás», «el capítulo siguiente» o «corrige la cita: Hechos 2:36».
+            </p>
             <p class="text-xs text-muted">
               El sonido se reconoce en esta computadora: no se graba ni se envía a ningún sitio.
             </p>
