@@ -260,12 +260,32 @@ const FAKE_RECOGNIZER = `
 
 try {
   // The app's own reader of references, its types and its imports taken off.
-  const code = (await Promise.all(["normalize-text", "spoken-reference"].map(f => readFile(`app/utils/bible/${f}.ts`, "utf8"))))
+  const code = (await Promise.all(["normalize-text", "spoken-reference", "spoken-version"].map(f => readFile(`app/utils/bible/${f}.ts`, "utf8"))))
     .map(ts => stripTypeScriptTypes(ts).replace(/^import .*$/gm, "")).join("\n")
-  const { findSpokenReferences } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)
+  const { findSpokenReferences, findSpokenVersions, versionsFor, spokenWords } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)
   const bible = JSON.parse(await readFile("public/bibles/rvr1960.books.json", "utf8"))
   const wrong = SAID.map(([said, expected]) => [said, expected, findSpokenReferences(said, bible).map(r => r.label).join("|")]).filter(([, expected, got]) => got !== expected)
   check(!wrong.length, `${SAID.length} frases dichas de viva voz se entienden${wrong.map(([s, e, g]) => `\n    «${s}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
+
+  const VERSIONS = [
+    ["juan 3 16 en la nueva versión internacional", "Juan 3:16 nvi1999"],
+    ["en la NVI juan 3 16", "Juan 3:16 nvi1999"],
+    ["juan 3 16 en la reina valera 1960 y romanos 8 28", "Juan 3:16 rvr1960|Romanos 8:28"],
+    ["juan 3 16 dios habla hoy", "Juan 3:16 dhh"],
+    ["juan 3 16 en dios habla hoy", "Juan 3:16 dhh"],
+    ["los cinco primeros versículos del capítulo 3 de los hechos en la biblia de las américas", "Hechos 3:1-5 lbla"],
+    ["en la versión dios habla hoy", "sola dhh"],
+    ["y cómo dice la ene uve i", "sola nvi1999"],
+    ["hermanos dios habla hoy a su pueblo", ""],
+    ["juan 3 16 nos enseña que dios habla hoy", "Juan 3:16"],
+    ["en todas las américas se predica", ""],
+  ]
+  const astray = VERSIONS.map(([said, expected]) => {
+    const refs = findSpokenReferences(said, bible)
+    const { of, alone } = versionsFor(refs, findSpokenVersions(spokenWords(said), ["rvr1960", "nvi1999", "lbla", "dhh"], refs))
+    return [said, expected, [...refs.map(r => [r.label, of.get(r)?.id].filter(Boolean).join(" ")), ...alone.map(v => `sola ${v.id}`)].join("|")]
+  }).filter(([, expected, got]) => got !== expected)
+  check(!astray.length, `${VERSIONS.length} frases con la versión se entienden${astray.map(([x, e, g]) => `\n    «${x}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
 
   for (let i = 0; i < 40 && !serverReady; i++) await sleep(250)
   for (let i = 0; i < 40; i++) {
@@ -390,6 +410,39 @@ try {
   await sleep(300)
   await shot(page, "escuchar-opciones")
   await key(page, "Escape", "Escape", 27)
+
+  // Another version of the Bible: said with the passage, after it, by hand, and for the reading on air.
+  const pressed = () => page.evaluate("document.querySelector('[data-listen-versions] [aria-pressed=true]')?.innerText.trim() ?? ''")
+  await say("salmo veintitrés uno en la nueva versión internacional")
+  await offered("El Señor es mi pastor", 40000)
+  check(await pressed() === "NVI", "la versión dicha con la cita: su texto, y queda marcada entre las disponibles")
+  await shot(page, "escuchar-version")
+  await say("salmo veintitrés uno en la nueva versión internacional", true)
+  await say("en la reina valera", true)
+  await offered("Jehová es mi pastor")
+  check(await pressed() === "RVR", "y dicha después, cambia la cita que se ofrece")
+  await page.evaluate("[...document.querySelectorAll('[data-listen-versions] button')].find(b => b.innerText.includes('NVI')).click()")
+  await offered("El Señor es mi pastor")
+  pass("o tocándola")
+  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
+  await say("romanos doce uno", true)
+  await offered("Romanos 12:1")
+  check(await pressed() === "RVR", "la cita siguiente vuelve a la versión de siempre")
+  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
+  const rows = (await items()).length
+  await say("cómo lo dice la nvi", true)
+  await offered("Juan 3:16-18")
+  await key(page, "v", "KeyV")
+  await onAir("Porque tanto amó Dios al mundo")
+  check((await items()).length === rows && (await items()).find(i => i.id === "c").versionId === "nvi1999", "la lectura al aire cambia de versión en su lugar, sin otra fila en el orden")
+
+  await say("juan tres uno en la biblia de las américas", true)
+  await page.waitFor("document.querySelector('[data-listen-offer]')?.innerText.includes('fariseos')", 60000)
+  await key(page, "v", "KeyV")
+  await onAir("fariseos")
+  const list = await items()
+  check(list.length === rows + 1 && list.find(i => i.id === "c").versionId === "nvi1999" && list.some(i => i.reference === "Juan 3:1" && i.versionId === "lbla"), "y otra cita del mismo capítulo no toca la lectura que estaba")
+  await right(page)
 
   // In the sermon, the slide that has the passage; nothing is inserted.
   const before = (await items()).length

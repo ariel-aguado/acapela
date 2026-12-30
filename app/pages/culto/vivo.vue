@@ -359,8 +359,19 @@ function insert(item: CultoItem, where: InsertWhere) {
  * goes there; anywhere else it is a detour: it shows and → comes back to
  * where the service was, also after several passages one after another.
  */
-function showPassage(label: string, at: number) {
+function showPassage(label: string, at: number, versionId?: string) {
   projectorMode.value = "content";
+  // The reading on air in another version: the same element, on the same screen.
+  const reading = liveEntry.value?.item;
+  if (at < 0 && versionId && reading?.kind === "reading" && liveEntry.value?.label === label) {
+    const before = reading.versionId;
+    culto.updateItem(reading.id, { versionId }, liveCulto.value?.id);
+    toast(`${label}: ${bible.versions.find(v => v.id === versionId)?.label ?? versionId}.`, {
+      label: "Deshacer",
+      run: () => culto.updateItem(reading.id, { versionId: before }, liveCulto.value?.id),
+    });
+    return;
+  }
   const target = flat.value[at];
   const here = live.value;
   const section = liveEntry.value?.item.sectionId;
@@ -370,7 +381,7 @@ function showPassage(label: string, at: number) {
     ? returnTo.value
     : null;
   if (!target) {
-    const item = culto.newReading(label, bible.currentId, { inserted: true });
+    const item = culto.newReading(label, versionId ?? bible.currentId, { inserted: true });
     insert(item, "now");
     if (detour)
       returnTo.value = { ...detour, afterItemId: item.id };
@@ -389,6 +400,12 @@ const listening = useSpokenPassages({
   liveIndex,
   liveEntry,
   goTo,
+  versionAt: (index) => {
+    const item = entries.value[flat.value[index]?.itemIndex ?? -1]?.item;
+    return item?.kind === "reading"
+      ? item.versionId || bible.currentId
+      : null;
+  },
   show: showPassage,
 });
 const { status: listenStatus, error: listenError, heard: listenHeard, offers: listenOffers, devices: listenDevices, settings: listenSettings } = listening;
@@ -1824,9 +1841,12 @@ function saveAsService() {
       :error="listenError"
       :heard="listenHeard"
       :offers="listenOffers"
+      :versions="bible.versions"
+      :version-id="bible.currentId"
       :devices="listenDevices"
       @show="listening.show"
       @dismiss="listening.dismiss"
+      @version="listening.choose"
       @device="listening.setDevice"
       @retry="listening.start"
       @stop="listening.stop"

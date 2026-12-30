@@ -4,12 +4,15 @@ import type { SpokenContext, SpokenReference } from "~/utils/bible/spoken-refere
 import { fetchBooks } from "~/utils/bible/books";
 import { followReading } from "~/utils/bible/spoken-follow";
 import { findSpokenReferences, spokenWords } from "~/utils/bible/spoken-reference";
+import { findSpokenVersions, versionsFor } from "~/utils/bible/spoken-version";
 
 // The live console listening to the service: a passage that is announced
 // («Juan tres dieciséis»), or read without announcing it, is offered with
 // its text already loaded, one tap away from the screen; and while a
 // passage on air is read aloud, its screens go on with the reader. It
-// offers; whoever leads decides, unless they choose otherwise.
+// offers; whoever leads decides, unless they choose otherwise. The version
+// is the one in use, or the one said («en la NVI») with the passage, after
+// it, or for the reading on air.
 
 export type SpokenPassage = {
   key: string;
@@ -20,6 +23,8 @@ export type SpokenPassage = {
   how: "announced" | "read";
   ref: SpokenReference;
   segment: number;
+  /** Asked for by voice or by hand; none: the one in use. */
+  versionId?: string;
 };
 
 const MAX_OFFERS = 3;
@@ -42,10 +47,13 @@ export function useSpokenPassages(o: {
   liveIndex: Ref<number>;
   liveEntry: Ref<ItemScreens | null>;
   goTo: (index: number) => void;
+  /** The version of the reading a screen is of; null: it is not a reading. */
+  versionAt: (index: number) => string | null;
   /** Puts a passage on the screen: the slide that has it, or a new reading. */
-  show: (label: string, at: number) => void;
+  show: (label: string, at: number, versionId?: string) => void;
 }) {
   const bible = useBibleStore();
+  const { show: toast } = useUndoToast();
   const settings = useLocalStorage("culto-escuchar", {
     deviceId: "",
     /** The passage on air goes on with the reader. */
@@ -67,11 +75,11 @@ export function useSpokenPassages(o: {
     ? fetchBooks(bible.currentId).catch(() => [])
     : [], []);
 
-  function startOf(label: string): Promise<string | null> {
-    const key = `${bible.currentId}|${label}`;
+  function startOf(label: string, versionId = bible.currentId): Promise<string | null> {
+    const key = `${versionId}|${label}`;
     let text = texts.get(key);
     if (!text) {
-      text = bible.passage(label).then(p => p?.verses.map(v => v.text).join(" ").replace(/\s+/g, " ").trim().slice(0, 160) || null, () => {
+      text = bible.passage(label, versionId).then(p => p?.verses.map(v => v.text).join(" ").replace(/\s+/g, " ").trim().slice(0, 160) || null, () => {
         // Not kept: the download failed, and the next time it may not.
         texts.delete(key);
         return null;
@@ -95,9 +103,9 @@ export function useSpokenPassages(o: {
         : r.verseStart === undefined || (r.verseStart <= verse && (r.verseEnd ?? r.verseStart) >= verse)));
   }
   /** The first screen of the service with this passage whole; -1: none. */
-  function find(ref: SpokenReference): number {
+  function find(ref: SpokenReference, versionId?: string): number {
     const list = o.flat.value;
-    const places = list.map((s, at) => ({ s, at })).filter(({ s }) => has(s.screen, ref, ref.verseStart)
+    const places = list.map((s, at) => ({ s, at })).filter(({ s, at }) => (!versionId || o.versionAt(at) === versionId) && has(s.screen, ref, ref.verseStart)
       && list.some(x => x.itemId === s.itemId && has(x.screen, ref, ref.verseEnd)));
     // Near what is on air first: from here on, then what went before.
     return (places.find(p => p.at >= o.liveIndex.value) ?? places.at(-1))?.at ?? -1;
@@ -106,9 +114,9 @@ export function useSpokenPassages(o: {
    * Nothing to offer: it is on the screen. What is being read, also when it
    * is on another screen of the reading on air, which follows the reader.
    */
-  function onAir(ref: SpokenReference, how: SpokenPassage["how"]) {
+  function onAir({ ref, how, versionId }: SpokenPassage) {
     const live = o.flat.value[o.liveIndex.value];
-    if (!live)
+    if (!live || (versionId && o.versionAt(o.liveIndex.value) !== versionId))
       return false;
     return has(live.screen, ref, ref.verseStart)
       || (how === "read" && o.liveEntry.value?.item.kind === "reading"
@@ -116,28 +124,60 @@ export function useSpokenPassages(o: {
   }
 
   // ------------------------------------------------------------- offering
+  const settledKey = (p: SpokenPassage) => `${p.key}|${p.versionId ?? ""}`;
   const settle = (p: SpokenPassage) => {
-    settled.add(`${p.segment}|${p.label}`);
+    settled.add(settledKey(p));
     offers.value = offers.value.filter(x => x.key !== p.key);
   };
   function show(p: SpokenPassage) {
     settle(p);
-    o.show(p.label, find(p.ref));
+    o.show(p.label, find(p.ref, p.versionId), p.versionId);
   }
 
   /** Its text, or "" once it has taken too long since it was first said. */
   const soon = new Map<string, Promise<string | null>>();
-  function startSoon(label: string): Promise<string | null> {
-    let text = soon.get(label);
+  function startSoon(label: string, versionId?: string): Promise<string | null> {
+    const key = `${versionId ?? ""}|${label}`;
+    let text = soon.get(key);
     if (!text) {
       text = Promise.race([
-        startOf(label),
+        startOf(label, versionId),
         new Promise<string>(resolve => setTimeout(resolve, TEXT_WAIT_MS, "")),
       ]);
-      soon.set(label, text);
-      text.finally(() => soon.delete(label));
+      soon.set(key, text);
+      text.finally(() => soon.delete(key));
     }
     return text;
+  }
+
+  /** Its text when it comes; without one, back to the version in use, or it is not a passage to show. */
+  async function fillIn(key: string, label: string, versionId?: string) {
+    const text = await startOf(label, versionId);
+    const mine = (p: SpokenPassage) => p.key === key && p.versionId === versionId;
+    if (text) {
+      offers.value = offers.value.map(p => mine(p)
+        ? { ...p, text }
+        : p);
+      return;
+    }
+    if (!versionId) {
+      offers.value = offers.value.filter(p => !mine(p));
+      return;
+    }
+    if (!offers.value.some(mine))
+      return;
+    toast("No se pudo abrir esa versión. Revisa la conexión.");
+    offers.value = offers.value.map(p => mine(p)
+      ? { ...p, versionId: undefined, text: "" }
+      : p);
+    fillIn(key, label);
+  }
+  /** Another version for a passage already offered, by hand. */
+  function choose(p: SpokenPassage, versionId: string) {
+    offers.value = offers.value.map(x => x.key === p.key
+      ? { ...x, versionId, text: "" }
+      : x);
+    fillIn(p.key, p.label, versionId);
   }
 
   /** The last one that arrived: they can come out of order. */
@@ -146,21 +186,19 @@ export function useSpokenPassages(o: {
     read: { segment: -1, turn: 0 },
   };
   let turns = 0;
-  async function offer(refs: SpokenReference[], segment: number, how: SpokenPassage["how"]) {
+  async function offer(refs: SpokenReference[], segment: number, how: SpokenPassage["how"], versionOf?: (ref: SpokenReference) => string | undefined) {
     const turn = ++turns;
     const found = await Promise.all(refs.map(async (ref): Promise<SpokenPassage | null> => {
       const key = `${segment}|${ref.label}`;
-      const text = await startSoon(ref.label);
-      if (text === "") {
-        // Its text when it comes; without one, it is not a passage to show.
-        startOf(ref.label).then(late => offers.value = offers.value.flatMap(p => p.key !== key
-          ? [p]
-          : late
-            ? [
-                { ...p, text: late },
-              ]
-            : []));
+      let versionId = versionOf?.(ref);
+      let text = await startSoon(ref.label, versionId);
+      // That version could not be read (no connection): the one in use.
+      if (text === null && versionId) {
+        versionId = undefined;
+        text = await startSoon(ref.label);
       }
+      if (text === "")
+        fillIn(key, ref.label, versionId);
       return text !== null
         ? {
             key,
@@ -169,6 +207,7 @@ export function useSpokenPassages(o: {
             how,
             ref,
             segment,
+            versionId,
           }
         : null;
     }));
@@ -176,7 +215,7 @@ export function useSpokenPassages(o: {
     if (settledTurn[how].segment === segment && settledTurn[how].turn > turn)
       return;
     settledTurn[how] = { segment, turn };
-    const fresh = found.filter(p => !!p && !settled.has(p.key) && !onAir(p.ref, p.how)) as SpokenPassage[];
+    const fresh = found.filter(p => !!p && !settled.has(settledKey(p)) && !onAir(p)) as SpokenPassage[];
     const names = new Set(fresh.map(p => p.label));
     // The phrase grows («Juan 3:1» → «Juan 3:16»): its offers are replaced,
     // and a chapter alone by its verses once they are said.
@@ -255,6 +294,21 @@ export function useSpokenPassages(o: {
   }
 
   // ------------------------------------------------------------- what is said
+  /** What a version said on its own is for, while its phrase goes on: the passage offered, or the reading on air. */
+  let versionFor: { segment: number; ref: SpokenReference | null } | null = null;
+  function passageAtHand(segment: number): SpokenReference | null {
+    if (versionFor?.segment !== segment) {
+      const item = o.liveEntry.value?.item;
+      versionFor = {
+        segment,
+        ref: offers.value[0]?.ref ?? (item?.kind === "reading"
+          ? findSpokenReferences(item.reference, books.value)[0] ?? null
+          : null),
+      };
+    }
+    return versionFor.ref;
+  }
+
   /** Said before the Bible's books were here: understood once they are. */
   let waiting: Parameters<typeof hear> | null = null;
   watch(books, (list) => {
@@ -270,14 +324,25 @@ export function useSpokenPassages(o: {
     waiting = null;
     const all = `${carried} ${text}`.trim();
     const before = spokenWords(carried).length;
-    const refs = findSpokenReferences(all, books.value, context, !final).filter(r => r.end > before);
     const words = spokenWords(all);
+    const known = findSpokenReferences(all, books.value, context, !final);
+    const { of, alone } = versionsFor(known, findSpokenVersions(words, bible.versions.map(v => v.id), known));
+    // New: said in this phrase, or its version («Juan 3:16» · «en la NVI»).
+    const refs = known.filter(r => Math.max(r.end, of.get(r)?.end ?? 0) > before);
+    const version = refs.length
+      ? undefined
+      : alone.findLast(v => v.end > before);
+    const atHand = version && passageAtHand(segment);
+    if (atHand)
+      refs.push(atHand);
     follow(words.join(" "));
     // The same passage twice in a phrase: once.
     const unique = [
       ...new Map(refs.map(r => [r.label, r])).values(),
     ];
-    offer(unique, segment, "announced").then(() => {
+    offer(unique, segment, "announced", ref => ref === atHand
+      ? version!.id
+      : of.get(ref)?.id).then(() => {
       if (!final || !settings.value.auto)
         return;
       const first = offers.value.find(p => p.segment === segment && p.how === "announced" && p.ref.verseStart !== undefined);
@@ -288,7 +353,13 @@ export function useSpokenPassages(o: {
       recognize(words, segment);
     if (final) {
       context = refs.at(-1) ?? context;
-      carried = words.slice(-CARRY).join(" ");
+      // A version already given to its passage is not for the next one too.
+      const given = Math.max(0, ...[
+        ...of.values(),
+      ].map(v => v.end), atHand
+        ? version!.end
+        : 0);
+      carried = words.slice(given).slice(-CARRY).join(" ");
     }
   }
 
@@ -303,6 +374,7 @@ export function useSpokenPassages(o: {
     waiting = null;
     carried = "";
     context = null;
+    versionFor = null;
     speech.start();
   }
   function stop() {
@@ -334,6 +406,7 @@ export function useSpokenPassages(o: {
     toggle,
     setDevice,
     show,
+    choose,
     dismiss: settle,
   };
 }
