@@ -367,6 +367,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         title: "El orden del culto",
         description: "Toca un elemento para ir a él. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
         side: "left",
+        variants: [
+          {
+            media: "(max-width: 47.99rem)",
+            description: "Este botón lo abre desde abajo. Toca un elemento para ir a él, o deslízalo hacia la izquierda para quitarlo. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
+          },
+        ],
       },
       {
         target: "vivo-insertar",

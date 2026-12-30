@@ -151,6 +151,30 @@ async function connect(wsUrl) {
   return { send, evaluate, waitFor, goto, close: () => ws.close() }
 }
 
+// «Poner en cero», beside the times: its room, its shape and whether 1:02:03 still fits.
+const resetOf = p => p.evaluate(`(() => {
+  const b = document.querySelector('[data-reset-time]'), r = b.getBoundingClientRect(), w = b.parentElement.getBoundingClientRect(), times = document.querySelector('[data-times]'), timer = times.querySelector('[role=timer]')
+  const was = timer.firstChild.data
+  timer.firstChild.data = '1:02:03'
+  const cell = timer.parentElement.getBoundingClientRect(), t = timer.getBoundingClientRect()
+  const range = document.createRange(); range.selectNodeContents(timer)
+  const fits = range.getBoundingClientRect().right <= cell.right && t.left >= cell.left && [...times.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline')
+  timer.firstChild.data = was
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, seen: getComputedStyle(b).pointerEvents !== 'none', room: Math.round(w.width), round: Math.abs(r.width - r.height) < 0.5 && r.height < times.closest('section').getBoundingClientRect().height - 4, fits, times: Math.round(times.firstElementChild.getBoundingClientRect().width), timer: was }
+})()`)
+// Headless Chrome moves its transitions only when it draws.
+async function settle(p) {
+  for (let n = 0; n < 10; n++) {
+    await p.send("Page.captureScreenshot", { format: "jpeg", quality: 10 })
+    await sleep(50)
+  }
+}
+// These are on the phone: a finger, not a mouse.
+async function clickAt(p, { x, y }) {
+  await p.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+  await p.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+}
+
 async function newPage(url) {
   const res = await fetch(`http://localhost:${PORT + 1}/json/new?about:blank`, { method: "PUT" })
   const target = await res.json()
@@ -351,6 +375,8 @@ try {
     })()`)
     check(new Set(starts).size === 1, `en «Al aire», el título, la vista previa, sus pantallas y los botones parten de la misma línea (${starts})`)
     check(await pc2.evaluate("document.querySelector('[data-guia=vivo-siguiente]').getBoundingClientRect().bottom <= document.querySelector('[data-guia=vivo-congregacion]').getBoundingClientRect().top"), "«Anterior» y «Siguiente» van antes que «En pantalla»")
+    const low = await pc2.evaluate("(() => { const n = document.querySelector('[data-guia=vivo-siguiente]'), b = document.querySelector('[data-live-prev]'); return { next: n.offsetHeight, back: b.offsetHeight, picture: !!n.lastElementChild.offsetParent, title: n.querySelector('[title]').offsetWidth > 100 } })()")
+    check(low.next <= 96 && low.next === low.back && !low.picture && low.title, `en el teléfono, «Siguiente» va sin miniatura y ocupa poco (${JSON.stringify(low)})`)
     // With the longest texts: many phones, over an hour.
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     await sleep(300)
@@ -368,6 +394,68 @@ try {
       return res
     })()`)
     check(head.tall <= 44 && head.over && head.name && head.edit && head.time && head.tags <= width && head.right <= width, `el nombre del culto comparte la primera línea con las opciones, y «EN VIVO» va encima del nombre; la hora en su tarjeta a todo lo ancho encima de «Al aire» (${JSON.stringify(head)})`)
+    const mids = await pc2.evaluate(`(() => {
+      const card = document.querySelector('[data-time-card]'), walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT), out = []
+      while (walker.nextNode()) { if (!walker.currentNode.data.trim()) continue; const r = document.createRange(); r.selectNodeContents(walker.currentNode); const b = r.getBoundingClientRect(); out.push((b.top + b.bottom) / 2) }
+      const b = card.querySelector('button').getBoundingClientRect()
+      return [...out, (b.top + b.bottom) / 2]
+    })()`)
+    check(mids.length === 5 && Math.max(...mids) - Math.min(...mids) <= 1, `«Ahora», «Transcurrido», sus tiempos y el botón van centrados en la misma línea (${mids})`)
+    // «Poner en cero» out of reach until the time is touched; the touch that shows it does not press it.
+    const reset = () => resetOf(pc2)
+    const hidden = await reset()
+    await pc2.evaluate("document.querySelector('[data-times]').click()")
+    await settle(pc2)
+    const seen = await reset()
+    await shot(pc2, `consola-reinicio-${width}`)
+    check(!hidden.seen && hidden.room === 0 && seen.seen && seen.round && seen.fits && seen.times < hidden.times - 30, `«Poner en cero» está escondido; al tocar el tiempo los textos se corren y sale, redondo (${JSON.stringify([hidden, seen])})`)
+    await sleep(1200)
+    await clickAt(pc2, seen)
+    await settle(pc2)
+    const after = await reset()
+    check(/^00:0[01]$/.test(after.timer) && !after.seen && after.room === 0 && after.times === hidden.times, `y al reiniciar se esconde y todo vuelve a su sitio (${JSON.stringify(after)})`)
+    // The order, in a drawer from «Al aire»; not under it any more.
+    const inPage = await pc2.evaluate("document.querySelectorAll('[data-order-item]').length")
+    await pc2.evaluate("document.querySelector('[data-order-open]').click()")
+    await pc2.waitFor("document.querySelectorAll('[role=dialog] [data-order-item]').length === 3", 5000)
+    for (let n = 0; n < 15; n++) await pc2.send("Page.captureScreenshot", { format: "jpeg", quality: 10 })
+    await sleep(300)
+    await shot(pc2, `consola-orden-${width}`)
+    const drawer = await pc2.evaluate(`(() => { const d = document.querySelector('[role=dialog]'), r = d.getBoundingClientRect(); return { top: Math.round(r.top), free: r.top / innerHeight >= 0.25, bottom: Math.abs(r.bottom - innerHeight) <= 1, end: [...document.querySelectorAll('.live-wrap')].map(e => e.closest('section')).some(e => e && [...e.querySelectorAll('button')].at(-1).innerText.includes('Terminar el culto')) && !d.innerText.includes('Terminar') } })()`)
+    check(inPage === 0 && drawer.free && drawer.bottom && drawer.end, `el orden del culto sube desde abajo con su botón, sin tapar toda la pantalla, y «Terminar el culto» cierra «Al aire» (${JSON.stringify(drawer)})`)
+    // A slide to the left takes an element out; «Deshacer» puts it back where it was.
+    const order = () => pc2.evaluate("[...document.querySelectorAll('[role=dialog] [data-order-item]')].map(e => e.dataset.orderItem).join()")
+    const slide = async (at, by) => {
+      const p = await pc2.evaluate(`(() => { const r = document.querySelectorAll('[role=dialog] [data-order-item]')[${at}].getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height / 2 } })()`)
+      const touch = (type, x) => pc2.send("Input.dispatchTouchEvent", { type, touchPoints: x === null ? [] : [{ x, y: p.y }] })
+      await touch("touchStart", p.x)
+      for (let n = 1; n <= 8; n++) await touch("touchMove", p.x - by * n / 8)
+      if (by > 150) await shot(pc2, `consola-orden-quitar-${width}`)
+      await touch("touchEnd", null)
+      await settle(pc2)
+    }
+    const full = await order()
+    await slide(0, 260)
+    check(await order() === full, "lo que está al aire no se puede quitar deslizando")
+    await slide(1, 70)
+    const half = await pc2.evaluate("document.querySelector('[role=dialog] [data-order-remove]').parentElement.offsetWidth")
+    check(await order() === full && half === 88, `deslizar un poco deja a la vista «Quitar» (${half})`)
+    await pc2.evaluate("document.querySelector('[role=dialog] [data-order-remove]').click()")
+    await sleep(300)
+    check((await order()).split(",").length === 2, "y al tocarlo se quita")
+    const undo = async () => {
+      const p = await pc2.evaluate("(() => { const r = [...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Deshacer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()")
+      await clickAt(pc2, p)
+      await settle(pc2)
+    }
+    await undo()
+    check(await order() === full && await pc2.evaluate("document.querySelector('[role=dialog]').dataset.state === 'open'"), "«Deshacer» lo devuelve a su sitio, con el orden todavía abierto")
+    await slide(1, 260)
+    check((await order()).split(",").length === 2, "deslizar del todo lo quita de una vez")
+    await undo()
+    check(await order() === full, "y también se deshace")
+    await pc2.evaluate("document.querySelector('[role=dialog] [data-order-item][aria-current=step]').click()")
+    await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
     const round = await pc2.evaluate(`[...document.querySelectorAll('header [data-guia=vivo-proyector], header [data-edit-service], header [data-guia=vivo-insertar], header [data-options-button]')].map(e => [e.offsetWidth, e.offsetHeight])`)
     check(round.length === 4 && round.every(([w, h]) => w === 36 && h === 36), `y las cuatro opciones son redondas y del mismo tamaño (${JSON.stringify(round)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
@@ -388,7 +476,7 @@ try {
       const b = ${bar}, r = b.getBoundingClientRect(), buttons = [...b.querySelectorAll('a, button')]
       return { down: Math.round(scrollY), top: Math.round(r.top), right: Math.round(Math.max(...buttons.map(e => e.getBoundingClientRect().right))), buttons: buttons.length, name: !!b.querySelector('h1').innerText, front: b.contains(document.elementFromPoint(innerWidth / 2, r.top + r.height / 2)) }
     })()`)
-    check(pinned.down > 100 && pinned.top === 0 && pinned.front && pinned.buttons === 4 && pinned.name && pinned.right <= width && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), `en el teléfono (${width}), el encabezado sigue entero arriba al bajar (${JSON.stringify(pinned)})`)
+    check(pinned.down > 50 && pinned.top === 0 && pinned.front && pinned.buttons === 4 && pinned.name && pinned.right <= width && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), `en el teléfono (${width}), el encabezado sigue entero arriba al bajar (${JSON.stringify(pinned)})`)
     await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
     check(await pc2.waitFor("['Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: presentar, el QR, el enlace, el mando y SúperBiblia")
     await sleep(300)
