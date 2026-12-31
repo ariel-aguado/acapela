@@ -12,6 +12,9 @@ export const DESKTOP_UP = "(min-width: 64rem)";
 /** With a keyboard and a mouse: the console's key hints show (vivo.vue's .kbd-hint). */
 export const KEYBOARD = "(hover: hover) and (pointer: fine)";
 
+/** The editor's one column (index.vue's isLarge, the other way round). */
+const EDITOR_PHONE = "(max-width: 63.99rem)";
+
 export type GuideStep = {
   target: string;
   title: string;
@@ -257,12 +260,24 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         title: "Agrega lo que va a pasar",
         description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown. «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va justo después de lo que está elegido.",
         side: "top",
+        variants: [
+          {
+            media: EDITOR_PHONE,
+            description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown. «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va al final; para ponerlo en medio, toca un elemento del orden y usa el «+» que sale debajo.",
+          },
+        ],
       },
       {
         target: "culto-orden",
         title: "El orden del culto",
-        description: "Arrastra cada elemento desde su agarrador para cambiarlo de lugar, o júntalos en secciones. «Ver todas» muestra todas las diapositivas a la vez. Todo se guarda solo.",
+        description: "Arrastra cada elemento desde su agarrador para cambiarlo de lugar, o júntalos en secciones. Al pasar el ratón sale la papelera para quitarlo, y se puede deshacer. Los mensajes van debajo de su elemento. «Ver todas» muestra todas las diapositivas y busca en su texto. Todo se guarda solo.",
         side: "right",
+        variants: [
+          {
+            media: EDITOR_PHONE,
+            description: "Arrastra cada elemento desde su agarrador, o mantén el dedo sobre él, para cambiarlo de lugar. Deslízalo hacia la izquierda para quitarlo; se puede deshacer. Los mensajes van debajo de su elemento y se quitan igual. «Ver todas» muestra todas las diapositivas y busca en su texto. Todo se guarda solo.",
+          },
+        ],
       },
       {
         target: "culto-pantallas",
@@ -310,8 +325,8 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       },
       {
         target: "vivo-al-aire",
-        title: "Al aire",
-        description: "Lo que se ve ahora en el proyector. Con «Aa» agrandas o achicas el texto de este elemento, y «Maximizar» deja solo esta diapositiva y la siguiente.",
+        title: "Lo que se proyecta",
+        description: "Lo que se ve ahora en el proyector, con el borde en rojo. «Aa» agranda o achica su texto, el lápiz corrige este elemento sin salir del vivo, y «Maximizar» deja solo esta diapositiva y la siguiente.",
         side: "right",
       },
       {
@@ -347,24 +362,24 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-orden",
         title: "El orden del culto",
-        description: "Toca un elemento para ir a él, o «Ver todas» para elegir entre todas las diapositivas. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
+        description: "Toca un elemento para ir a él; la papelera lo quita, y se puede deshacer. Los mensajes van debajo de su elemento: toca uno para mostrarlo o quitarlo de la pantalla. «Ver todas» muestra todas las diapositivas y busca en su texto. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
         side: "right",
         variants: [
           {
             media: "(max-width: 47.99rem)",
-            description: "Este botón lo abre desde abajo. Toca un elemento para ir a él, o deslízalo hacia la izquierda para quitarlo; «Ver todas» muestra todas las diapositivas. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
+            description: "Este botón lo abre desde abajo. Toca un elemento para ir a él, o deslízalo hacia la izquierda para quitarlo. Los mensajes van debajo de su elemento: toca uno para mostrarlo, o deslízalo para eliminarlo. «Ver todas» muestra todas las diapositivas y busca en su texto. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
           },
         ],
       },
       {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
-        description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
+        description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo. Un mensaje unido a un elemento sale una sola vez, salvo que pidas que salga siempre.",
         side: "bottom",
         variants: [
           {
             media: KEYBOARD,
-            description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
+            description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo. Un mensaje unido a un elemento sale una sola vez, salvo que pidas que salga siempre.",
           },
         ],
       },

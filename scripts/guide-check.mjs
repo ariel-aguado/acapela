@@ -273,7 +273,7 @@ try {
   await waitPopover(page, "Abre el proyector")
   const liveBefore = await liveLabel(page)
   await right(page)
-  await waitPopover(page, "Al aire")
+  await waitPopover(page, "Lo que se proyecta")
   check(await liveLabel(page) === liveBefore, "consola en vivo: → mueve el recorrido, no la pantalla al aire")
   await key(page, "b", "KeyB", 66)
   check(await page.evaluate(`!document.querySelector('[role=radio][aria-checked=true]')?.innerText.includes('Negro')`), "y B no pone la pantalla en negro detrás")
@@ -282,6 +282,30 @@ try {
   await right(page)
   check(await liveLabel(page) !== liveBefore, "después, → vuelve a pasar las pantallas")
   await shot(page, "vivo")
+
+  // Both on a small phone: each step in sight, and saying what a finger does there.
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 2, mobile: true })
+  for (const [tour, url, first, says] of [
+    ["culto", "/culto", "Tu culto", ["usa el «+»", "Deslízalo hacia la izquierda", "busca en su texto"]],
+    ["vivo", "/culto/vivo", "Abre el proyector", ["corrige este elemento", "deslízalo para eliminarlo", "busca en su texto", "una sola vez"]],
+  ]) {
+    await page.goto(`${ORIGIN}${url}?guia=${tour}`)
+    await waitPopover(page, first)
+    const steps = []
+    for (let i = 0; i < 12; i++) {
+      await sleep(500)
+      const step = await page.evaluate("(() => { const e = document.querySelector('.driver-popover'); if (!e) return null; const r = e.getBoundingClientRect(); return { text: e.innerText, title: e.querySelector('.driver-popover-title').innerText, fits: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight } })()")
+      if (!step)
+        break
+      steps.push(step)
+      if (step.title === "El orden del culto")
+        await shot(page, `telefono-${tour}-orden`)
+      await clickPopover(page, "driver-popover-next-btn")
+    }
+    const all = steps.map(x => x.text).join(" ")
+    const out = steps.filter(x => !x.fits).map(x => x.title), missing = says.filter(x => !all.includes(x))
+    check(steps.length >= 6 && !out.length && !missing.length, `teléfono: los ${steps.length} pasos de «${tour}» caben y dicen lo de ahora (${JSON.stringify({ out, missing })})`)
+  }
 }
 catch (err) {
   fail(err.stack)
