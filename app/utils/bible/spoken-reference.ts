@@ -237,9 +237,22 @@ const BOOK_KINDS = new Set([
   "evangelio",
 ]);
 
-/** The words of a text, without accents or punctuation; «3:16» and «4-7» in their parts. */
+/**
+ * «Santiago IV», «II Timoteo»: as recognizers sometimes write a number. Only
+ * in capitals («Juan vi una luz»), and up to the 150 of Salmos.
+ */
+const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLC])(C?)(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})(?![\p{L}\p{N}])/gu;
+const ROMAN_VALUES: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+function readRoman(roman: string): string {
+  const values = [...roman].map(letter => ROMAN_VALUES[letter]!);
+  return String(values.reduce((sum, value, i) => sum + (value < (values[i + 1] ?? 0)
+    ? -value
+    : value), 0));
+}
+
+/** The words of a text, without accents or punctuation; «3:16» and «4-7» in their parts, «IV» as 4. */
 export function spokenWords(text: string): string[] {
-  return normalizeText(text)
+  return normalizeText(text.replace(ROMAN, readRoman))
     .replace(/[–—]/g, "-")
     .replace(/(\d)\s*-\s*(?=\d)/g, "$1 - ")
     .replace(/[^\p{L}\p{N}\s-]|(?<!\d )-(?! \d)/gu, " ")
