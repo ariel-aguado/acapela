@@ -3,7 +3,7 @@ import type { CultoItem } from "~~/lib/culto";
 
 import { GALLERY, galleryThumb } from "~/utils/culto/backgrounds";
 import { GUIDE_KEYS, GUIDE_SHEET, guideSections } from "~/utils/culto/markdown-guide";
-import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
+import { SECTION_MOMENT_LABELS } from "~~/lib/culto";
 
 // How slides are written in Markdown, for someone who has never done it:
 // a section for each thing, each with what is written beside how it is
@@ -53,6 +53,7 @@ const MOMENTS = [
   "prayer",
   "sermon",
   "reading",
+  "hymns",
   "supper",
   "offering",
   "notices",
@@ -64,7 +65,7 @@ const galleryGroups = MOMENTS.map(m => ({
     ? "Para cualquier momento"
     : m === "reading"
       ? "Lecturas"
-      : SCREEN_MOMENT_LABELS[m],
+      : SECTION_MOMENT_LABELS[m],
   list: GALLERY.filter(g => (g.for[0] ?? "") === m),
 })).filter(g => g.list.length);
 
@@ -113,7 +114,7 @@ async function copy(key: string, code: string) {
         </li>
       </ul>
       <p class="text-sm text-muted">
-        No tienes que memorizar nada: el diseño, las imágenes, el fondo y las letras de cada diapositiva se eligen con botones, en «Ajustes», mirando la vista.
+        No tienes que memorizar nada: el diseño, las imágenes, el fondo y las letras de cada diapositiva se eligen con botones, tocando la diapositiva.
       </p>
     </section>
 
@@ -336,11 +337,11 @@ async function copy(key: string, code: string) {
       <ul class="flex max-w-prose flex-col gap-2 leading-relaxed">
         <li class="flex gap-2">
           <UIcon name="i-tabler-download" class="mt-1 size-4.5 shrink-0 text-muted" />
-          <span><strong>Descargar</strong> guarda el texto como un archivo .md (o un .zip, si tiene imágenes), para guardarlo o enviarlo a otro hermano.</span>
+          <span><strong>Descargar</strong>, en «Opciones», guarda el texto como un archivo .md (o un .zip, si tiene imágenes), para guardarlo o enviarlo a otro hermano.</span>
         </li>
         <li class="flex gap-2">
           <UIcon name="i-tabler-file-upload" class="mt-1 size-4.5 shrink-0 text-muted" />
-          <span><strong>Abrir .md, .html o .zip</strong> trae un sermón ya escrito (una presentación hecha como página web se convierte en texto). Si el archivo nombra sus imágenes, elígelas junto con él, o ábrelo en un .zip que las tenga.</span>
+          <span><strong>Abrir .md, .html o .zip</strong>, también en «Opciones», trae un sermón ya escrito (una presentación hecha como página web se convierte en texto). Si el archivo nombra sus imágenes, elígelas junto con él, o ábrelo en un .zip que las tenga.</span>
         </li>
         <li class="flex gap-2">
           <UIcon name="i-tabler-device-tv" class="mt-1 size-4.5 shrink-0 text-muted" />

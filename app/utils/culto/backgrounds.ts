@@ -1,4 +1,4 @@
-import type { Background, NoticeKind, ScreenItem, ScreenMoment } from "~~/lib/culto";
+import type { Background, NoticeKind, ScreenItem, SectionMoment } from "~~/lib/culto";
 
 // Acapela's gallery of backgrounds (public/img/culto/fondos, drawn by
 // scripts/culto-backgrounds.mjs): original illustrations, dark and calm in
@@ -12,7 +12,7 @@ export type GalleryBackground = {
   name: string;
   label: string;
   /** Moments it suits; "reading" for Bible readings. Empty: any screen. */
-  for: (ScreenMoment | "reading")[];
+  for: (SectionMoment | "reading")[];
   /** Light: the text on it is dark. */
   light?: boolean;
 };
@@ -24,6 +24,12 @@ export const GALLERY: GalleryBackground[] = [
     name: "montes-al-amanecer",
     label: "Amanecer en los montes",
     for: ["welcome"],
+  },
+  {
+    id: "himnos-pentagrama",
+    name: "pentagrama",
+    label: "Pentagrama de luz",
+    for: ["hymns"],
   },
   {
     id: "oracion-lago",
@@ -561,7 +567,7 @@ export const GALLERY: GalleryBackground[] = [
   },
 ];
 
-const MOMENT_SCENES: Partial<Record<ScreenMoment, string>> = {
+const MOMENT_SCENES: Partial<Record<SectionMoment, string>> = {
   welcome: "bienvenida-montes",
   prayer: "oracion-lago",
   supper: "cena-mesa",
@@ -587,6 +593,9 @@ export function sceneFor(item: Pick<ScreenItem, "layout" | "moment" | "notice">)
     ? { kind: "gallery", id }
     : undefined;
 }
+
+/** What a hymn shows, and all in a «Himnos» section (it has no slide to open it). */
+export const HYMNS_SCENE: Background = { kind: "gallery", id: "himnos-pentagrama" };
 
 /** Whether a gallery background is light (its text goes dark). */
 export function isLightGallery(id: string): boolean {

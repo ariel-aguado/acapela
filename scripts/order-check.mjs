@@ -221,7 +221,7 @@ try {
   const plus = await box(".c-order [data-item-id=h3] > .insert-line button")
   await click(plus.cx, plus.cy)
   await page.waitFor("[...document.querySelectorAll('[role=dialog], [role=menu]')].some(d => d.dataset.state === 'open')", 5000)
-  await page.evaluate("[...document.querySelectorAll('[role=dialog] button, [role=menu] [role=menuitem], [role=menuitem]')].find(b => /^Bienvenida/.test(b.innerText.trim()))?.click()")
+  await page.evaluate("[...document.querySelectorAll('[role=dialog] button, [role=menu] [role=menuitem], [role=menuitem]')].find(b => /^Lectura/.test(b.innerText.trim()))?.click()")
   await page.waitFor("JSON.parse(localStorage.getItem('cultos'))[0].items.length === 8", 5000)
   check(/h3\/him \S+\/him b /.test(await order()), `y añade ahí, dentro de la sección (${await order()})`)
 

@@ -2,7 +2,7 @@ import type { PageItem } from "~/utils/culto/paginate";
 import type { SharedPassage } from "~/utils/culto/program";
 import type { Screen } from "~/utils/culto/screens";
 import type { VerseRow } from "~~/lib/bible";
-import type { CultoItem, MarkdownItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
+import type { Background, CultoItem, CultoSection, MarkdownItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
 import type { Song } from "~~/lib/types";
 
 import { drawDiagrams } from "~/utils/culto/diagram";
@@ -13,6 +13,7 @@ import { noticePieces } from "~/utils/culto/notices";
 import { paginate } from "~/utils/culto/paginate";
 import { passageKey } from "~/utils/culto/program";
 import { PAGE_BODY_PX, renderPage, textPieces, versePieces } from "~/utils/culto/screens";
+import { inheritedBackgrounds } from "~/utils/culto/sections";
 import { SCREEN_LAYOUT_LABELS } from "~~/lib/culto";
 
 /** A screen of an element as the screen manager sees it. */
@@ -31,6 +32,8 @@ export type ManagedScreen = {
 
 export type ItemScreens = {
   item: CultoItem;
+  /** The background it takes from its section, or from being a hymn: seen when it has none of its own. */
+  inherited?: Background;
   /** Name of the element in lists ("12 · El nombre de Dios", "Salmos 46:1-7"). */
   label: string;
   status: "ready" | "loading" | "error";
@@ -639,6 +642,10 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
   theme?: MaybeRefOrGetter<ProjectionTheme>;
   /** The readings' text, given (a shared program); none: read from the Bible. */
   passages?: MaybeRefOrGetter<Passages>;
+  /** The service's sections, which give their background (a shared program's items already have it). */
+  sections?: MaybeRefOrGetter<CultoSection[] | undefined>;
+  /** The whole service, when `items` is only the one being looked at. */
+  among?: MaybeRefOrGetter<CultoItem[] | undefined>;
 } = {}) {
   const songStore = useSongStore();
   const songbookStore = useSongbookStore();
@@ -818,7 +825,23 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
     };
   }
 
-  const entries = computed<ItemScreens[]>(() => toValue(items).map((item) => {
+  /** With its section's background where it has none; the entry keeps the element as it is saved. */
+  const entries = computed<ItemScreens[]>(() => {
+    const list = toValue(items);
+    const given = inheritedBackgrounds(toValue(options.among) ?? list, toValue(options.sections), theme.value.background);
+    return list.map((item) => {
+      const inherited = given.get(item.id);
+      return inherited
+        ? {
+            ...screensOf({ ...item, background: item.background ?? inherited }),
+            item,
+            inherited,
+          }
+        : screensOf(item);
+    });
+  });
+
+  function screensOf(item: CultoItem): ItemScreens {
     if (item.kind === "hymn")
       return hymnScreens(item);
     if (item.kind === "slides")
@@ -840,7 +863,7 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
           screens: [],
           keys: [],
         };
-  }));
+  }
 
   const flat = computed<FlatScreen[]>(() => entries.value.flatMap((entry, itemIndex) =>
     entry.screens.map((screen, index) => ({

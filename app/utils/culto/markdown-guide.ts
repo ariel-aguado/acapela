@@ -200,7 +200,7 @@ La fe viene por el oír.
       title: "Imágenes",
       intro: [
         "Una diapositiva puede llevar una imagen de dos lugares: **de la galería de Acapela**, que ya viene con la app, o **una foto tuya**, de tu computadora o tu teléfono.",
-        "Hay dos botones que hacen todo por ti. «Imagen en esta diapositiva», en «Agregar», pone la imagen al final del texto de la diapositiva elegida. «Elegir imagen», en «Ajustes», aparece al elegir el diseño «Imagen», «Imagen a la izquierda» o «Imagen a la derecha». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
+        "Hay dos botones que hacen todo por ti. «Imagen», en «Añadir a esta diapositiva», la pone al final de la diapositiva elegida. Los diseños «Solo imagen», «Imagen a la izquierda» e «Imagen a la derecha», debajo de la vista, traen una para empezar: tócala y elige «Cambiar imagen». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
         "Cada imagen tiene un nombre, y con ese nombre la puedes escribir tú mismo: después de `image:`, arriba de la diapositiva, o entre los paréntesis de `![]()`, dentro del texto.",
         "Las de la galería se llaman como aparecen más abajo, por ejemplo `lampara` o `copa-y-pan`. Cuando subes una foto tuya, Acapela le da un nombre sacado del nombre del archivo: de «Sembrador.jpg» sale `media:sembrador`. Si ya tienes otra con ese nombre, la nueva se llama `media:sembrador-2`. Por eso conviene que el archivo tenga un nombre que diga lo que muestra.",
         "La foto queda guardada en «Tus imágenes», con su nombre y un botón para copiarlo, así la usas en otra diapositiva, o en el culto de la semana que viene, sin volver a subirla.",
@@ -246,7 +246,7 @@ Haced esto en memoria de mí.`,
       icon: "i-tabler-columns-2",
       title: "Dos columnas",
       intro: [
-        "Elige «Dos columnas» en «Ajustes» (o escribe `layout: two-cols` arriba, como en el ejemplo). Después, una línea con `::right::` sola empieza la columna de la derecha.",
+        "Elige «Dos columnas» entre los diseños, debajo de la vista (o escribe `layout: two-cols` arriba, como en el ejemplo). Después, una línea con `::right::` sola empieza la columna de la derecha.",
         "Un título al principio queda arriba, sobre las dos columnas.",
       ],
       examples: [
@@ -313,7 +313,7 @@ mindmap
       icon: "i-tabler-adjustments-horizontal",
       title: "El diseño y el fondo de cada diapositiva",
       intro: [
-        "«Ajustes», arriba de la vista, abre un panel con la diapositiva donde está el cursor: su diseño, su alineación, su fondo, sus letras o que no se proyecte. Lo que eliges allí, Acapela lo escribe arriba de la diapositiva, entre dos líneas `---`, y la vista lo muestra enseguida. Puedes cambiarlo en el panel o en el texto: es lo mismo.",
+        "Los diseños están debajo de la vista (en el teléfono, en «Diseño»), dibujados con lo que dice la diapositiva. En la pestaña «Diapositiva» (en el teléfono, «Estilo») están sus elementos, su alineación, su fondo o que no se proyecte; en «Presentación», lo que vale para todas. Lo que eliges allí, Acapela lo escribe arriba de la diapositiva, entre dos líneas `---`, y la vista lo muestra enseguida. Puedes cambiarlo en el panel o en el texto: es lo mismo.",
       ],
       examples: [
         {

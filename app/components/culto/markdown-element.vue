@@ -7,13 +7,13 @@ import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
 import { backgroundValue, slideBackground } from "~/utils/culto/markdown";
 import { addItemAfter, onlyPlaceholder, plainOf, removeElement, setElement, slideElements } from "~/utils/culto/slide-elements";
 
-// «Ajustes», first: the elements of the chosen slide (as Canva's layers),
-// each one chosen here or touching it in the view; the chosen one with its
-// field: its words (a title, a paragraph, a point, a quote, its reference,
-// the tag over the title), or its picture (another of the gallery, a photo
-// of one's own, or none), a diagram's code, or the slide's background (under
-// everything, as Canva's last layer). What it says is changed without
-// reading Markdown.
+// «Diapositiva»: the elements of the chosen slide (as Canva's layers), in a
+// list; one chosen there, or by touching it in the view, takes the panel
+// with its field: its words (a title, a paragraph, a point, a quote, its
+// reference, the tag over the title), or its picture (another of the
+// gallery, a photo of one's own, or none), a diagram's code, or the slide's
+// background (under everything, as Canva's last layer). What it says is
+// changed without reading Markdown.
 const props = defineProps<{
   slide: DeckSlide;
   /** The element's background, which a slide without its own has. */
@@ -84,6 +84,12 @@ function remove() {
   text.value = removeElement(text.value, props.slide, el);
   selected.value = null;
 }
+/** Back to the list, with the focus on the one that was chosen. */
+function back() {
+  const id = selected.value;
+  selected.value = null;
+  nextTick(() => document.querySelector<HTMLElement>(`[data-element="${id}"]`)?.focus());
+}
 function addPoint() {
   const el = current.value;
   if (!el)
@@ -127,60 +133,55 @@ const background = computed({
       : written);
   },
 });
-
-watch(selected, (id) => {
-  if (id)
-    nextTick(() => document.querySelector(`[data-element="${id}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
-});
 </script>
 
 <template>
   <section class="mel" aria-labelledby="mel-h" data-markdown-elements>
-    <h3 id="mel-h" class="mel-h">
-      En esta diapositiva
-    </h3>
-    <p v-if="!elements.length" class="mel-note">
-      Todavía no tiene nada: escríbelo en el texto.
-    </p>
-    <div
-      v-else
-      class="mel-chips"
-      role="listbox"
-      aria-label="Elementos de la diapositiva"
-    >
-      <button
-        v-for="e in elements"
-        :key="e.id"
-        type="button"
-        role="option"
-        class="mel-chip"
-        :class="{ 'mel-chip--todo': toChange(e) }"
-        :aria-selected="selected === e.id"
-        :data-element="e.id"
-        @click="selected = selected === e.id ? null : e.id"
-      >
-        <UIcon :name="ICONS[e.kind]" class="size-4 shrink-0" />
-        <b>{{ e.label }}</b>
-        <span v-if="glimpse(e)" class="mel-glimpse">{{ glimpse(e) }}</span>
-      </button>
-    </div>
-    <p v-if="elements.length && !current" class="mel-note">
-      Toca un elemento en la vista, o elígelo aquí, para cambiarlo.
-    </p>
+    <template v-if="!current">
+      <h3 id="mel-h" class="mel-h">
+        En esta diapositiva
+      </h3>
+      <p v-if="!elements.length" class="mel-note">
+        Todavía no tiene nada.
+      </p>
+      <div v-else class="mel-list">
+        <button
+          v-for="e in elements"
+          :key="e.id"
+          type="button"
+          class="mel-row"
+          :data-element="e.id"
+          @click="selected = e.id"
+        >
+          <UIcon :name="ICONS[e.kind]" class="size-4.5 shrink-0 text-muted" />
+          <b>{{ e.label }}</b>
+          <span class="mel-glimpse">{{ glimpse(e) }}</span>
+          <span v-if="toChange(e)" class="mel-badge">Por cambiar</span>
+          <UIcon name="i-tabler-chevron-right" class="size-4 shrink-0 text-dimmed" />
+        </button>
+      </div>
+    </template>
 
-    <div v-if="current" class="mel-edit" data-element-edit>
+    <div v-else class="mel-edit" :data-element-edit="current.id">
       <div class="mel-edit-head">
-        <UIcon :name="ICONS[current.kind]" class="size-4" />
-        <b>{{ current.label }}</b>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-tabler-arrow-left"
+          square
+          aria-label="Volver a toda la diapositiva"
+          title="Volver a toda la diapositiva"
+          data-element-back
+          @click="back"
+        />
+        <b id="mel-h">{{ current.label }}</b>
         <span v-if="toChange(current)" class="mel-badge">Por cambiar</span>
         <UButton
           v-if="current.kind !== 'background'"
           color="neutral"
           variant="ghost"
-          size="xs"
           icon="i-tabler-trash"
-          :label="isPicture(current) ? 'Quitar' : undefined"
-          :square="!isPicture(current)"
+          label="Quitar"
           class="ms-auto"
           :aria-label="`Quitar ${current.label.toLowerCase()}`"
           :title="`Quitar ${current.label.toLowerCase()}`"
@@ -194,7 +195,7 @@ watch(selected, (id) => {
           v-model="background"
           inherit
           :inherited="inherited"
-          inherited-note="El de toda la presentación. Se cambia en «Presentación», más abajo."
+          inherited-note="El de toda la presentación. Se cambia en la pestaña «Presentación»."
           data-element-background
         />
       </template>
@@ -257,7 +258,7 @@ watch(selected, (id) => {
             Escribe encima: «{{ hint }}» es un texto de ejemplo.
           </template>
           <template v-else>
-            Se ve al momento en la vista. <code>**negrita**</code>, <code>==resaltado==</code> y <code>[palabra]{.dorado}</code> también sirven aquí.
+            <code>**negrita**</code>, <code>==resaltado==</code> y <code>[palabra]{.dorado}</code> sirven aquí.
           </template>
         </p>
         <UButton
@@ -288,81 +289,71 @@ watch(selected, (id) => {
 .mel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 14px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--ui-border);
+  gap: 8px;
 }
 .mel-h {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ui-text-muted);
-}
-.mel-note {
-  font-size: 12px;
-  color: var(--ui-text-muted);
-}
-.mel-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.mel-chip {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  padding: 5px 10px;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--ui-border-accented);
-  font-size: 12px;
-  color: var(--ui-text-toned);
-}
-.mel-chip b {
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 650;
   color: var(--ui-text-highlighted);
 }
-.mel-glimpse {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 12rem;
+.mel-note {
+  font-size: 13px;
+  color: var(--ui-text-muted);
 }
-.mel-chip:hover {
+.mel-list {
+  overflow: hidden;
+  border-radius: var(--radius-item, 12px);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+}
+.mel-row {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: start;
+}
+.mel-row + .mel-row {
+  border-top: 1px solid var(--ui-border);
+}
+.mel-row b {
+  flex: none;
+  font-weight: 600;
+  color: var(--ui-text-highlighted);
+}
+.mel-row:hover {
   background: var(--ui-bg-elevated);
 }
-.mel-chip[aria-selected="true"] {
-  background: color-mix(in oklab, var(--ui-primary) 14%, transparent);
-  box-shadow: inset 0 0 0 2px var(--ui-primary);
-}
-.mel-chip--todo {
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ui-warning) 70%, transparent);
-}
-.mel-chip:focus-visible {
+.mel-row:focus-visible {
   outline: 2px solid var(--ui-primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+.mel-glimpse {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mel-edit {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: var(--radius-item, 12px);
-  background: var(--ui-bg-elevated);
+  gap: 10px;
 }
 .mel-edit-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  margin-inline: -6px;
+  font-size: 16px;
   color: var(--ui-text-highlighted);
 }
 .mel-badge {
+  flex: none;
   padding: 1px 8px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--ui-warning) 20%, transparent);

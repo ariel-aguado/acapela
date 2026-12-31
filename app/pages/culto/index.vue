@@ -40,7 +40,9 @@ const route = useRoute();
 const router = useRouter();
 
 const items = computed<CultoItem[]>(() => current.value?.items ?? []);
-const { entries, flat } = useCultoScreens(items);
+const { entries, flat } = useCultoScreens(items, {
+  sections: () => current.value?.sections,
+});
 
 const selectedId = ref<string | null>(null);
 const selected = computed(() => entries.value.find(e => e.item.id === selectedId.value) ?? null);
@@ -630,23 +632,16 @@ const cultoMenu = computed(() => [
 
 // ------------------------------------------------------------ adding
 // One place for it: the bar under the slide (on a phone, «Añadir» at the
-// bottom), always last in the service, whatever is chosen. To put something in
-// between, the «+» between two rows; inside a section it stays in it. What is added is chosen, announced with «Deshacer», and lit for a
+// bottom), always last in the service, whatever is chosen: in the last section
+// if the service ends in one, and a moment opens its own. To put something in between, the «+» between two rows; inside a section it stays in it. What is added is chosen, announced with «Deshacer», and lit for a
 // moment.
 
-/** Where something new goes: last, right after an element, or last in a section. */
+/** Where something new goes: last (none), right after an element, or last in a section. */
 type Target = { after: string; loose?: boolean } | { section: string } | null;
 
 const { sections } = storeToRefs(culto);
 const selectedSectionId = ref<string | null>(null);
 const selectedSection = computed(() => sections.value.find(s => s.id === selectedSectionId.value) ?? null);
-/** The bar's: the end of the service, out of the last section. */
-const addTarget = computed<Target>(() => {
-  const last = items.value.at(-1);
-  return last
-    ? { after: last.id, loose: true }
-    : null;
-});
 /** A message is not in the order: it is hung on what is chosen. */
 const messageTarget = computed<Target>(() => selectedId.value && !selectedSectionId.value
   ? { after: selectedId.value }
@@ -664,7 +659,7 @@ function place(item: CultoItem, target: Target) {
     ? culto.addToSection(target.section, item)
     : target && "after" in target
       ? culto.insertAfter(target.after, item, target.loose)
-      : culto.addItem(item);
+      : culto.addItem({ ...item, sectionId: items.value.at(-1)?.sectionId });
   done(placed.id, target);
 }
 
@@ -686,9 +681,15 @@ function done(id: string, target: Target) {
     const what = entry
       ? itemLook(entry.item).label
       : "Elemento";
+    // At the end, in a section that was there: which one.
+    const section = !target && entries.value[index - 1]?.item.sectionId === entry?.item.sectionId
+      ? sections.value.find(s => s.id === entry?.item.sectionId)
+      : null;
     announcement.value = `Se insertó ${what}${after
       ? ` después de «${spokenLabel(after)}»`
-      : ""}. Posición ${index + 1} de ${entries.value.length}.`;
+      : section
+        ? ` en la sección «${section.title}»`
+        : ""}. Posición ${index + 1} de ${entries.value.length}.`;
     toast(announcement.value, {
       label: "Deshacer",
       run: () => culto.removeItem(id),
@@ -765,33 +766,35 @@ async function onSlidesFiles(e: Event) {
   }
 }
 
-// The moments that always come as a section of their own, so their screen
-// is in it from the start and what is added to them goes with it.
-const SECTION_MOMENTS = new Set<string>([
-  "welcome",
-  "supper",
-  "offering",
-  "sermon",
-  "notices",
-]);
-
 /**
- * An element as the first of a new section (inside a section, just the
- * element: sections do not nest).
+ * An element as the first of a new section. From inside a section (the «+»
+ * under what was just added), right after it, since they do not nest; in one
+ * of its same moment, it is one more of it.
  */
 function placeInSection(item: CultoItem, moment: SectionMoment, title: string, target: Target) {
   const after = target && "after" in target
     ? items.value.find(i => i.id === target.after)
     : null;
-  if ((target && "section" in target) || (after?.sectionId && !(target && "after" in target && target.loose))) {
+  const insideId = target && "section" in target
+    ? target.section
+    : target && !target.loose
+      ? after?.sectionId
+      : undefined;
+  const inside = sections.value.find(s => s.id === insideId);
+  if (inside?.moment === moment) {
     place(item, target);
     return;
   }
-  const index = after
-    ? items.value.findIndex(i => i.id === after.id) + 1
+  const last = inside
+    ? items.value.findLast(i => i.sectionId === inside.id)
+    : after;
+  const index = last
+    ? items.value.findIndex(i => i.id === last.id) + 1
     : undefined;
   culto.createSection(moment, title, [item], index);
-  done(item.id, target);
+  done(item.id, last
+    ? { after: last.id, loose: true }
+    : null);
 }
 
 /**
@@ -828,18 +831,15 @@ function placeSection(title: string, template: Omit<ScreenItem, "id">, target: T
 }
 
 /**
- * An announcement from a template: in the «Anuncios» section asked for, or
- * the service's first one, or a new one where it is added.
+ * An announcement from a template: in the «Anuncios» section it is added to,
+ * or in a new one there.
  */
 function placeNotice(kind: NoticeKind, target: Target) {
   const item = culto.newScreen(noticeTemplate(kind));
-  if (target && "section" in target) {
-    place(item, target);
-    return;
-  }
-  const notices = sections.value.find(s => s.moment === "notices");
-  if (notices && !target) {
-    place(item, { section: notices.id });
+  // At the end, with the announcements the service ends in.
+  const last = sections.value.find(s => s.id === items.value.at(-1)?.sectionId);
+  if (!target && last?.moment === "notices") {
+    place(item, null);
     return;
   }
   placeInSection(item, "notices", "Anuncios", target);
@@ -912,19 +912,19 @@ const slidesMenu = computed(() => [
         ? "gray"
         : SLIDE_KIND_TINTS[t.kind] ?? "indigo",
       description: t.description,
-      onSelect: () => writeSlidesFor(addTarget.value, t.id),
+      onSelect: () => writeSlidesFor(null, t.id),
     })),
     {
       label: "Ver todas",
       icon: "i-tabler-layout-grid",
       tint: "indigo",
       description: "La galería de plantillas, con sus portadas",
-      onSelect: () => writeSlidesFor(addTarget.value),
+      onSelect: () => writeSlidesFor(null),
     },
   ],
   [
     { label: "Otras formas", type: "label" as const },
-    ...slidesFromScratch(addTarget.value),
+    ...slidesFromScratch(null),
   ],
 ]);
 /** A presentation without a template: written from blank, or from a file. */
@@ -952,9 +952,10 @@ function templateItems(target: Target) {
     label: t.label,
     icon: itemLook({ ...t.item, id: "" }).icon,
     tint: MOMENT_TINTS[t.item.moment ?? "other"] ?? "gray",
-    // The central moments come as a section, ready for their passages.
-    onSelect: () => SECTION_MOMENTS.has(t.item.moment ?? "other")
-      ? placeSection(SCREEN_MOMENT_LABELS[t.item.moment ?? "other"], t.item, target)
+    // A moment comes as a section, under its name: what is added next goes
+    // with it, and it is dragged whole.
+    onSelect: () => t.item.moment && t.item.moment !== "other"
+      ? placeSection(SCREEN_MOMENT_LABELS[t.item.moment], t.item, target)
       : place(culto.newScreen(t.item), target),
   }));
   // «Himnos» after the welcome, as a service goes: hymns sung together.
@@ -1096,12 +1097,12 @@ const messageMenu = computed(() => [
 ]);
 
 function addReading() {
-  place(culto.newReading("", bible.currentId), addTarget.value);
+  place(culto.newReading("", bible.currentId), null);
 }
 
 /** «Diapositiva»: the moments of a service, and its announcements. */
 const screenMenu = computed(() => {
-  const target = addTarget.value;
+  const target = null;
   const notices = [
     { label: "Anuncio", type: "label" as const },
     ...noticeItems(target),
@@ -1305,11 +1306,20 @@ const editorTab = ref<EditorTab>("settings");
  * room the small screen has, no false floor half way down).
  */
 const phoneScreens = computed(() => !isLarge.value && editorTab.value === "screens" && !selectedSection.value);
+/** A presentation opens at once in its slides, over its settings (NN/g: fewer steps to the main task). */
+const straightToSlides = ref(false);
+function onSlidesClosed(details: boolean) {
+  const straight = straightToSlides.value;
+  straightToSlides.value = false;
+  if (straight && !details)
+    closeEditor();
+}
 const editorOpen = computed(() => !isLarge.value && route.hash === "#editar" && !!selected.value);
 function openEditor(tab: EditorTab) {
   editorTab.value = selectedSectionId.value
     ? "settings"
     : tab;
+  straightToSlides.value = editorTab.value === "settings" && !selectedSectionId.value && selected.value?.item.kind === "markdown";
   if (route.hash !== "#editar")
     router.push({ hash: "#editar" });
 }
@@ -1397,7 +1407,7 @@ bind([EDITOR_KEYS.start], () => {
     navigateTo("/culto/vivo");
 });
 // Adding, after what is chosen.
-bind([EDITOR_KEYS.hymn], () => pickHymnFor(addTarget.value));
+bind([EDITOR_KEYS.hymn], () => pickHymnFor(null));
 bind([EDITOR_KEYS.reading], addReading);
 bind([EDITOR_KEYS.screen], () => press("[data-add-screen]"));
 bind([EDITOR_KEYS.slides], () => press("[data-add-slides]"));
@@ -1584,7 +1594,7 @@ const shortcutGroups = computed(() => [
             class="add-bar__button"
             :title="`Añadir un himno (${kbdText(EDITOR_KEYS.hymn)})`"
             data-add-hymn
-            @click="pickHymnFor(addTarget)"
+            @click="pickHymnFor(null)"
           >
             <CultoAddIcon icon="i-tabler-music" tint="violet" size="md" />Himno
           </button>
@@ -1896,7 +1906,7 @@ const shortcutGroups = computed(() => [
                 out of it: in the gap below, apart from its last element's). -->
               <CultoInsertLine
                 v-if="block.kind === 'item' || block.items.length"
-                :on="!isLarge && block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection"
+                :on="!isLarge && (block.kind === 'item' ? block.entry.item.id === selectedId && !selectedSection : block.section.id === selectedSection?.id)"
                 :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.entry.item.id, loose: true })"
                 :drawer="!isLarge"
                 :label="`Insertar después de «${block.kind === 'item' ? spokenLabel(block.entry) : block.section.title}»`"
@@ -2151,7 +2161,9 @@ const shortcutGroups = computed(() => [
                     v-else
                     :key="selected.item.id"
                     :entry="selected"
+                    :slides="!isLarge && straightToSlides"
                     @remove="removeItem(selected.item.id)"
+                    @slides-closed="onSlidesClosed"
                   />
                 </div>
               </div>

@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import type { Background, RevealKind, TextAlign } from "~~/lib/culto";
+import type { RevealKind, TextAlign } from "~~/lib/culto";
 
-import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
-import { appendToSlide, backgroundValue, parseDeck, setSlideMeta, slideBackground, slidePage } from "~/utils/culto/markdown";
-import { mediaUrl } from "~/utils/culto/media";
+import { parseDeck, setSlideMeta, slidePage } from "~/utils/culto/markdown";
 import { REVEAL_LABELS } from "~~/lib/culto";
 
-// The slide where the cursor is, set by hand instead of written: its
-// layout, its picture, its alignment, its background and whether it is
-// projected. Each choice is written in the slide's frontmatter (layout:,
-// image:, align:, heading:, background:, hide:), so the text stays the only source
-// and still opens in Slidev.
+// How the chosen slide looks, set by hand instead of written: its alignment,
+// where its title goes, how its clicks appear and whether it is projected.
+// Its design is chosen under the view (markdown-designs.vue) and its
+// background among its elements (markdown-element.vue). Each choice is
+// written in the slide's frontmatter (align:, heading:, animate:, hide:), so
+// the text stays the only source and still opens in Slidev.
 const props = defineProps<{
   /** The slide's index (DeckSlide.index). */
   index: number;
-  /** The element's background, which a slide without its own has. */
-  inherited?: Background;
-  /** Inside the editor's «Ajustes» panel: without its own frame. */
-  bare?: boolean;
 }>();
 const markdown = defineModel<string>({ required: true });
 
@@ -32,74 +27,15 @@ function setMeta(...changes: [key: string, value: string | null][]) {
     markdown.value = changes.reduce((text, [key, value]) => setSlideMeta(text, s.index, key, value), markdown.value);
 }
 
-const heading = computed(() => {
-  const s = slide.value;
-  if (!s)
-    return "";
-  return /^#{1,3} (\S.*)$/m.exec(s.content)?.[1]?.replace(/[*_`]/g, "").trim()
-    ?? s.content.split("\n").find(l => l.trim() && !l.trim().startsWith("<"))?.replace(/^[>\-*\d.\s]+/, "").trim()
-    ?? "";
-});
-
 // ------------------------------------------------------------ picture
 const image = computed(() => typeof meta.value.image === "string"
   ? meta.value.image.trim()
   : "");
-const imageUrl = ref("");
-watch(image, async (value) => {
-  const id = /^media:([\w-]+)$/.exec(value)?.[1];
-  imageUrl.value = id
-    ? await mediaUrl(id) ?? ""
-    : galleryByName(value)
-      ? galleryThumb(galleryByName(value)!.id)
-      : /^https:\/\//i.test(value)
-        ? value
-        : "";
-}, { immediate: true });
 const galleryOpen = ref(false);
 
-// ------------------------------------------------------------ layout
-const LAYOUTS = [
-  { label: "Automático", value: "auto" },
-  { label: "Portada", value: "cover" },
-  { label: "Texto", value: "default" },
-  { label: "Cita", value: "quote" },
-  { label: "Imagen (sola, o con el texto debajo)", value: "image" },
-  { label: "Imagen a la izquierda, texto al lado", value: "image-left" },
-  { label: "Texto, e imagen a la derecha", value: "image-right" },
-  { label: "Dos columnas (::right:: empieza la segunda)", value: "two-cols" },
-  { label: "Sección (un separador: «Segundo punto»)", value: "section" },
-  { label: "Dato (un número grande y su explicación)", value: "fact" },
-  { label: "Frase (una sola, grande)", value: "statement" },
-  { label: "Agenda (las horas en columna)", value: "agenda" },
-];
-const layout = computed({
-  get: () => typeof meta.value.layout === "string"
-    ? meta.value.layout.toLowerCase()
-    : "auto",
-  set: (value: string) => {
-    const s = slide.value;
-    if (!s)
-      return;
-    const text = setSlideMeta(markdown.value, s.index, "layout", value === "auto"
-      ? null
-      : value);
-    // Two columns: where the second one starts, at the end, to write in it.
-    markdown.value = value === "two-cols" && !/^::right::\s*$/m.test(s.content)
-      ? appendToSlide(text, s.index, "::right::")
-      : text;
-  },
-});
-// One written by hand that is not offered (two-cols, section…): shown as it is.
-const layoutItems = computed(() => LAYOUTS.some(l => l.value === layout.value)
-  ? LAYOUTS
-  : [
-      ...LAYOUTS,
-      { label: layout.value, value: layout.value },
-    ]);
-const autoHelp = computed(() => slide.value?.index === 0
-  ? "Automático: la primera es una portada."
-  : "Automático: texto, o una cita si solo tiene una.");
+const layout = computed(() => typeof meta.value.layout === "string"
+  ? meta.value.layout.toLowerCase()
+  : "auto");
 
 // ------------------------------------------------------------ alignment
 const ALIGNS: { label: string; value: TextAlign | "auto"; icon: string }[] = [
@@ -129,23 +65,6 @@ const hasHeading = computed(() => {
 const headingPlace = computed(() => meta.value.heading === "top" || meta.value.heading === "middle"
   ? meta.value.heading
   : "auto");
-
-// ------------------------------------------------------------ background
-const background = computed({
-  get: () => slideBackground(meta.value.background),
-  set: (value: Background | undefined) => {
-    const written = value
-      ? backgroundValue(value)
-      : null;
-    // «#» starts a comment in YAML: Slidev needs the colour in quotes.
-    setMeta([
-      "background",
-      written?.startsWith("#")
-        ? `"${written}"`
-        : written,
-    ]);
-  },
-});
 
 // ------------------------------------------------------------ clicks
 // How what comes with a click appears (`animate:`): only with clicks.
@@ -183,53 +102,23 @@ const hidden = computed({
   <section
     v-if="slide"
     class="flex flex-col gap-4"
-    :class="bare ? '' : 'rounded-item p-3 ring-1 ring-default'"
     data-markdown-slide
     :aria-label="`Diapositiva ${deck.slides.indexOf(slide) + 1} de ${deck.slides.length}`"
   >
-    <header class="flex items-start gap-3">
-      <span class="flex min-w-0 flex-1 flex-col">
-        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
-          Diapositiva {{ deck.slides.indexOf(slide) + 1 }} de {{ deck.slides.length }}
-        </span>
-        <span class="truncate text-sm font-bold text-highlighted">{{ heading || "Sin título" }}</span>
-      </span>
-      <USwitch v-model="hidden" label="No proyectar" size="sm" />
-    </header>
-    <p class="-mt-2 text-xs text-muted">
-      La del cursor. Lo que elijas aquí se escribe arriba de ella, entre dos ---.
-    </p>
-
-    <UFormField label="Diseño" :help="layout === 'auto' ? autoHelp : undefined">
-      <USelect
-        v-model="layout"
-        :items="layoutItems"
-        class="w-full"
-        data-slide-layout
-      />
-    </UFormField>
-
-    <UFormField v-if="layout.startsWith('image')" label="Imagen" help="Las de la galería también llegan al televisor y a los teléfonos; tus fotos, solo al proyector.">
+    <UFormField v-if="layout.startsWith('image') && !image" label="Imagen" help="Las de la galería también llegan al televisor y a los teléfonos; tus fotos, solo al proyector.">
       <div class="flex items-center gap-3">
-        <img
-          v-if="imageUrl"
-          :src="imageUrl"
-          alt=""
-          class="h-14 aspect-video rounded-tile object-cover ring-1 ring-default"
-        >
         <UPopover v-model:open="galleryOpen" :content="{ align: 'start' }">
           <UButton
             color="neutral"
             variant="outline"
             icon="i-tabler-photo"
-            :label="image ? 'Cambiar imagen' : 'Elegir imagen'"
+            label="Elegir imagen"
             data-slide-choose-image
           />
           <template #content>
-            <CultoPicturePicker :selected="image" @pick="refs => { setMeta(['image', refs[0]!]); galleryOpen = false }" />
+            <CultoPicturePicker @pick="refs => { setMeta(['image', refs[0]!]); galleryOpen = false }" />
           </template>
         </UPopover>
-        <code v-if="image" class="min-w-0 truncate font-mono text-xs text-muted">{{ image }}</code>
       </div>
     </UFormField>
 
@@ -275,13 +164,6 @@ const hidden = computed({
       />
     </UFormField>
 
-    <UFormField label="Fondo">
-      <CultoBackgroundPicker
-        v-model="background"
-        inherit
-        :inherited="inherited"
-        inherited-note="El de toda la presentación. Se cambia en «Presentación», más abajo."
-      />
-    </UFormField>
+    <USwitch v-model="hidden" label="No proyectar" description="Se queda aquí, pero no sale en la pantalla." />
   </section>
 </template>

@@ -41,6 +41,8 @@
     "pwa:check:program-view": "node scripts/program-view-check.mjs",
     "pwa:check:insert": "node scripts/insert-check.mjs",
     "pwa:check:order": "node scripts/order-check.mjs",
+    "pwa:check:sections": "node scripts/sections-check.mjs",
+    "pwa:check:slides": "node scripts/slides-editor-check.mjs",
     "pwa:check:shortcuts": "node scripts/shortcuts-check.mjs",
     "pwa:check:listen": "node scripts/listen-check.mjs",
     "pwa:check:reader": "node scripts/reader-check.mjs",

@@ -6,7 +6,7 @@ import { setSlideMeta } from "~/utils/culto/markdown";
 // The elements of a slide in Markdown, as Canva's: each thing seen on it
 // (its tag, its title, a paragraph, each point of a list, a quote and its
 // reference, a picture) found in the text, with where it is, so it can be
-// chosen in the view and changed in «Ajustes» without reading Markdown.
+// chosen in the view and changed in the panel without reading Markdown.
 // Changing one writes the text again, keeping its marks («## », «- », «> »).
 
 export type ElementKind = "eyebrow" | "heading" | "text" | "item" | "quote" | "reference" | "image" | "cover-image" | "diagram" | "background";

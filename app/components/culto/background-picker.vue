@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Background, ScreenMoment } from "~~/lib/culto";
+import type { Background, SectionMoment } from "~~/lib/culto";
 
 import { GALLERY, galleryThumb, isLightGallery } from "~/utils/culto/backgrounds";
 import { importImage, mediaUrl } from "~/utils/culto/media";
@@ -11,7 +11,7 @@ import { importImage, mediaUrl } from "~/utils/culto/media";
 const props = defineProps<{
   inherit?: boolean;
   /** The element's moment, to offer its backgrounds first. */
-  moment?: ScreenMoment | "reading";
+  moment?: SectionMoment | "reading";
   /** Its name ("Santa Cena"), for the heading of those. */
   momentLabel?: string;
   /** What «Predeterminado» gives, when not the theme's (a slide gets its element's). */

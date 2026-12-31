@@ -6,7 +6,12 @@ import { matchesCombo } from "~/utils/culto/shortcuts";
  * its own; except in the page's «Opciones» (`menu`), where the keys drawn
  * beside each entry choose it.
  */
-export function useKeyShortcuts(options: { blocked: () => boolean; menu: Ref<boolean> }) {
+export function useKeyShortcuts(options: {
+  blocked: () => boolean;
+  menu: Ref<boolean>;
+  /** False: the page has its own Ctrl+Z. */
+  undoToast?: boolean;
+}) {
   const { toast, show, hide, runAction } = useUndoToast();
 
   function typing(e: KeyboardEvent) {
@@ -49,10 +54,12 @@ export function useKeyShortcuts(options: { blocked: () => boolean; menu: Ref<boo
   }
 
   // Ctrl+Z: the notice's «Deshacer», while it shows.
-  bind(["ctrl+z"], () => {
-    if (toast.value?.actionLabel === "Deshacer")
-      runAction();
-  }, { inMenu: false });
+  if (options.undoToast !== false) {
+    bind(["ctrl+z"], () => {
+      if (toast.value?.actionLabel === "Deshacer")
+        runAction();
+    }, { inMenu: false });
+  }
 
   return { bind, twice };
 }

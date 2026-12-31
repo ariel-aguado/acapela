@@ -60,6 +60,19 @@ export const EDITOR_KEYS = {
   open: "shift+o",
 } as const;
 
+/** The editor of a presentation (CultoMarkdownEditor). */
+export const DECK_KEYS = {
+  options: SHARED.options,
+  help: SHARED.help,
+  allSlides: SHARED.allSlides,
+  rehearse: "f",
+  add: "n",
+  duplicate: "ctrl+d",
+  remove: "Delete",
+  undo: "ctrl+z",
+  redo: "ctrl+shift+z",
+} as const;
+
 const NAMES: Record<string, string> = {
   shift: "⇧",
   alt: "Alt",
