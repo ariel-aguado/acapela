@@ -206,7 +206,7 @@ const HIMNARIO = [
             width="2160"
             height="1290"
             fetchpriority="high"
-            alt="El culto del domingo en Acapela: el orden a la izquierda, la pantalla de bienvenida al centro y sus ajustes a la derecha."
+            alt="El culto del domingo en Acapela: el orden a la izquierda, la diapositiva de bienvenida al centro y sus ajustes a la derecha."
           >
         </div>
       </div>
@@ -303,35 +303,7 @@ const HIMNARIO = [
 <style src="~/assets/css/site.css"></style>
 
 <style scoped>
-/* The front: everything centred and, under it, the app itself, fading into
-   the page. A violet light on one side and a warm one on the other. */
-.front {
-  border-bottom: 0;
-  background:
-    radial-gradient(38rem 29rem at 12% 30%, rgb(110 86 226 / 0.36), transparent 70%),
-    radial-gradient(38rem 26rem at 88% 6%, rgb(244 183 64 / 0.22), transparent 70%),
-    radial-gradient(56rem 26rem at 50% 74%, rgb(110 86 226 / 0.3), transparent 70%), #100d20;
-}
-.front .hero__bar {
-  border-bottom: 0;
-}
-.front__inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-  padding-top: clamp(2.5rem, 5vw, 4.25rem);
-  text-align: center;
-}
-.front__title {
-  max-width: 13em;
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(2.625rem, 5.4vw, 4.5rem);
-  line-height: 1.03;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
+/* The app itself, under the words, fading into the page. */
 .front__app {
   width: 100%;
   margin-top: 1.5rem;
@@ -354,24 +326,6 @@ const HIMNARIO = [
   .front__app img {
     width: 100%;
   }
-}
-
-.part {
-  padding-top: clamp(4rem, 8vw, 7rem);
-}
-.part--last {
-  padding-bottom: clamp(4.5rem, 8vw, 7rem);
-}
-.part__head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.125rem;
-  margin-bottom: 3.25rem;
-  text-align: center;
-}
-.part__head .home__title {
-  max-width: 18em;
 }
 
 .hymnal {

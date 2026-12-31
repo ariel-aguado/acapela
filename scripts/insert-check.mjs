@@ -523,6 +523,32 @@ try {
   await page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === 'Volver').click()")
   await page.waitFor("!document.querySelector('[data-insert-editor]') && document.querySelector('[role=dialog] textarea')", 5000)
   pass("«Volver» regresa a escribir rápido")
+
+  // A presentation from scratch: nothing of an example that could be shown by
+  // mistake, and only what is written goes in.
+  const before = (await items()).length
+  await page.evaluate("document.querySelector('[data-insert-kind=slides]').click()")
+  await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('En blanco'))", 5000)
+  await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.includes('En blanco')).click()")
+  await page.waitFor("document.querySelector('[data-insert-editor] [data-markdown-open]')", 10000)
+  await sleep(500)
+  check(await page.evaluate("document.querySelector('[data-markdown-summary]').innerText.includes('Sin diapositivas todavía') && !document.querySelector('[data-cta]:not([disabled])')"), "«Presentación › En blanco» empieza vacía y así no se puede insertar")
+  await shot(page, "insertar-presentacion-blanco")
+  await page.evaluate("document.querySelector('[data-markdown-open]').click()")
+  const WRITING = "document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea')"
+  await page.waitFor(WRITING, 10000)
+  check(await page.evaluate(`${WRITING}.value.trim() === ''`), "su editor también abre sin texto de ejemplo")
+  await page.evaluate(`${WRITING}.focus()`)
+  await type("# La gracia\n\n---\n\n# La fe")
+  await sleep(500)
+  await page.evaluate("document.querySelector('[data-markdown-editor]').closest('[role=dialog]').querySelector('button[aria-label=Cerrar], button[aria-label=Close]').click()")
+  await page.waitFor("!document.querySelector('[data-markdown-editor]')", 10000)
+  await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length === 2", 10000)
+  await pickWhere("Al final")
+  await insertNow()
+  await page.waitFor(`JSON.parse(localStorage.getItem('cultos'))[0].items.length === ${before + 1}`, 5000)
+  const written = (await items()).at(-1)
+  check(written.kind === "markdown" && /La gracia[\s\S]*La fe/.test(JSON.stringify(written)), "y entra al final con lo que se escribió, en dos diapositivas")
 }
 catch (err) {
   fail(err.stack)

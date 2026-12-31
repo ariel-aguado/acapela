@@ -82,7 +82,7 @@ export default defineNuxtConfig({
         { name: "description", content: DESCRIPTION },
         { property: "og:description", content: DESCRIPTION },
         { property: "og:type", content: "website" },
-        { property: "og:image", content: "https://acapela.app/og-image.jpg?v=4" },
+        { property: "og:image", content: "https://acapela.app/og-image.jpg?v=5" },
         { property: "og:image:type", content: "image/jpeg" },
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
@@ -92,7 +92,7 @@ export default defineNuxtConfig({
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: "Acapela" },
         { name: "twitter:description", content: DESCRIPTION },
-        { name: "twitter:image", content: "https://acapela.app/og-image.jpg?v=4" },
+        { name: "twitter:image", content: "https://acapela.app/og-image.jpg?v=5" },
       ],
     },
     pageTransition: {
@@ -171,7 +171,11 @@ export default defineNuxtConfig({
     // Ship every icon the code uses inside the app bundle, so they show
     // offline from the very first launch (instead of being fetched).
     clientBundle: {
-      scan: true,
+      // Also in .ts (app/utils/culto names the icons of slides and templates),
+      // which the module's own list leaves out.
+      scan: {
+        globInclude: ["**/*.{vue,jsx,tsx,md,mdc,mdx,yml,yaml}", "{app,lib}/**/*.ts"],
+      },
       sizeLimitKb: 256,
       // Named at run time (an announcement's icon, lib/culto.ts
       // NOTICE_EVENT_ICONS and PRAYER_REASONS), so the scan cannot see them.

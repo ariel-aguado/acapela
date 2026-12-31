@@ -3,11 +3,13 @@
 // shows from the first page, also when the browser's offer comes before the
 // app is on screen, and its button installs the web app; the APK is offered
 // apart, for the TV; a computer and an iPhone keep their own.
+// The APK's page (/android) offers each device what it can use and fits the
+// narrowest phone, and every icon the code names travels inside the app.
 //
 // Prereqs: pnpm generate, Google Chrome (CHROME=<path> for another one).
 // SHOTS=<dir> also saves screenshots. Run: pnpm pwa:check:install
 
-import { createReadStream, rmSync, writeFileSync } from "node:fs"
+import { createReadStream, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
@@ -29,12 +31,16 @@ function check(ok, msg) {
 // files from .output/public, unknown paths fall back to the SPA shell.
 const PUBLIC = path.resolve(".output/public")
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8" }
+const RELEASE = { version: "1.0.0", versionCode: 1, size: 40_000_000, date: "2026-01-15T12:00:00Z", certificate: Array.from({ length: 32 }).fill("AB").join(":"), sha256: "", url: "/descargas/acapela.apk", minAndroid: "7.0" }
 let stalled = false
 const server = createServer(async (req, res) => {
   // Connected, but nothing arrives.
   if (stalled)
     return
   const urlPath = decodeURIComponent(new URL(req.url, ORIGIN).pathname)
+  // The published APK, which lives on the server only (scripts/android-publish.sh).
+  if (urlPath === "/descargas/android.json")
+    return res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(RELEASE))
   let file = path.join(PUBLIC, urlPath)
   if (!file.startsWith(PUBLIC))
     return res.writeHead(403).end()
@@ -173,6 +179,19 @@ window.addEventListener("load", () => {
   window.__offerTaken = e.defaultPrevented;
 })`
 
+const INSIDE_APK = `window.androidBridge = { postMessage() {} };
+const method = name => ({ name, rtype: "promise" });
+window.Capacitor = {
+  PluginHeaders: [
+    { name: "App", methods: ["addListener", "removeListener", "getInfo", "exitApp"].map(method) },
+    { name: "CapacitorHttp", methods: ["request", "get"].map(method) },
+    { name: "SystemBars", methods: ["setStyle"].map(method) },
+    { name: "SecondScreen", methods: ["addListener", "removeListener", "status"].map(method) },
+  ],
+  nativeCallback: () => "1",
+  nativePromise: async (plugin, name) => plugin === "CapacitorHttp" ? { status: 200, data: ${JSON.stringify(RELEASE)} } : name === "getInfo" ? { version: "1.0.0", build: "1" } : {},
+}`
+
 /** A page as seen on a device, with a songbook chosen and the tours seen. */
 async function open(url, ua, songbookId, offer = true) {
   const page = await newPage(`${ORIGIN}/manifest.webmanifest`)
@@ -227,6 +246,46 @@ try {
 
   const iphone = await open("/", IPHONE, songbookId, false)
   check(await has(iphone, "[data-home-ios-install]") && !await has(iphone, "[data-install-banner]"), "iPhone: los dos pasos de Safari")
+
+  // The APK's page, on each device.
+  const APK = "a[download='acapela.apk']"
+  // Texts and drawings past the edge of the screen, or of their own frame.
+  const CUT = `[...document.querySelectorAll(".android :is(h1, h2, h3, p, a, dd), .shot--step > *, .shot--step > * *")].filter((e) => {
+    const r = e.getBoundingClientRect(), f = e.closest(".shot")?.getBoundingClientRect() ?? { left: 0, right: innerWidth }
+    return r.width && (r.left < f.left - 1 || r.right > f.right + 1)
+  }).length`
+  for (const width of [320, 390, 900]) {
+    await settings.send("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 2, mobile: true })
+    await settings.goto(`${ORIGIN}/android`)
+    check(await settings.waitFor("document.querySelector('[data-android-download]')", 10000).then(() => true).catch(() => false), `/android en Android, a ${width} px: el botón de descarga`)
+    const cut = await settings.evaluate(CUT)
+    check(cut === 0 && await settings.evaluate("document.documentElement.scrollWidth <= innerWidth"), `/android a ${width} px: nada se corta (${cut})`)
+    await shot(settings, `android-pagina-${width}`)
+  }
+  await iphone.goto(`${ORIGIN}/android`)
+  await iphone.waitFor("document.querySelector('[data-android-ios]')", 10000)
+  check(!await has(iphone, APK), "/android en iPhone: los pasos de Safari y nunca el APK")
+  const computer = await open("/", null, songbookId, false)
+  await computer.goto(`${ORIGIN}/android`)
+  check(await computer.waitFor("document.querySelector('.scan svg')", 10000).then(() => true).catch(() => false), "/android en la computadora: el QR para abrirla en el teléfono")
+  computer.close()
+  // Inside the APK: Capacitor finds its bridge and its plugins in the window.
+  const inside = await open("/", ANDROID, songbookId, false)
+  await inside.send("Page.addScriptToEvaluateOnNewDocument", { source: INSIDE_APK })
+  await inside.goto(`${ORIGIN}/android`)
+  await inside.waitFor("document.querySelector('.android .front__title')", 10000)
+  check(await inside.evaluate("document.querySelector('.android').innerText.includes('Ya estás usando la app')") && !await has(inside, APK) && !await has(inside, "#instalacion, .scan"), "/android dentro de la app: lo dice, sin descarga ni instalación")
+  await shot(inside, "android-dentro")
+  inside.close()
+
+  // Without its drawing in the bundle, an icon shows only with internet.
+  if (!process.env.BIBLE_CHECK_ORIGIN) {
+    const read = (dir, ext) => readdirSync(dir, { recursive: true }).filter(f => ext.test(f)).map(f => readFileSync(path.join(dir, f), "utf8")).join("\n")
+    const bundle = read(path.join(PUBLIC, "_nuxt"), /\.js$/)
+    const named = new Set([...(read("app", /\.(?:vue|ts)$/) + read("lib", /\.ts$/)).matchAll(/i-tabler[-:]([a-z0-9-]+)/g)].map(m => m[1]))
+    const missing = [...named].filter(n => !new RegExp(`["'\`]?${n}["'\`]?:\\{`).test(bundle))
+    check(named.size > 100 && missing.length === 0, `los ${named.size} íconos van dentro de la app${missing.length ? `; faltan: ${missing.join(", ")}` : ""}`)
+  }
 
   // Installed and with no connection: as it starts from its icon, from its
   // shortcuts, and reloaded on any page. The server really stops answering.
