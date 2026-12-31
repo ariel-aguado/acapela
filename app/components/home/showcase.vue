@@ -64,11 +64,11 @@ const SLIDE_FEATURES = [
   },
   {
     title: "Trae lo que ya tienes",
-    text: "Importa un PDF, imágenes, Markdown o una página web, y cada página se vuelve una pantalla.",
+    text: "Importa un PDF, imágenes, Markdown o una página web, y cada página se vuelve una diapositiva.",
   },
   {
     title: "Con la imagen de tu iglesia",
-    text: "Tu nombre, tu logo, tus fondos y tu letra en todas las pantallas del culto.",
+    text: "Tu nombre, tu logo, tus fondos y tu letra en todas las diapositivas del culto.",
   },
 ] as const;
 

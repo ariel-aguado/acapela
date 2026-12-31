@@ -117,11 +117,11 @@ const logoSample = computed<Screen>(() => ({
   >
     <template #body>
       <AppDialogAbout>
-        Cómo se ven en el proyector todas las pantallas de los cultos de este dispositivo.
+        Cómo se ven en el proyector todas las diapositivas de los cultos de este dispositivo.
       </AppDialogAbout>
       <div v-scroll-fade.parent class="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div class="flex flex-col gap-5">
-          <UFormField label="Nombre de la iglesia" help="Abajo en las pantallas, y en la pantalla del logo.">
+          <UFormField label="Nombre de la iglesia" help="Abajo en las diapositivas, y en la del logo.">
             <UInput v-model="churchName" size="lg" class="w-full" />
           </UFormField>
 
@@ -188,14 +188,14 @@ const logoSample = computed<Screen>(() => ({
             />
           </UFormField>
 
-          <UFormField label="Título del himno" :help="`El número y el título, en cada pantalla de los himnos: ${TITLE_CORNER_LABELS[titleCorner].toLowerCase()}. Cada himno puede tener el suyo.`">
+          <UFormField label="Título del himno" :help="`El número y el título, en cada diapositiva de los himnos: ${TITLE_CORNER_LABELS[titleCorner].toLowerCase()}. Cada himno puede tener el suyo.`">
             <CultoCornerPicker v-model="titleCorner" />
           </UFormField>
 
-          <UFormField label="Transición entre pantallas" help="De una estrofa a la siguiente: mejor casi imperceptible.">
+          <UFormField label="Transición entre diapositivas" help="De una estrofa a la siguiente: mejor casi imperceptible.">
             <CultoTransitionPicker
               :model-value="transitions.screen"
-              label="Transición entre pantallas"
+              label="Transición entre diapositivas"
               @update:model-value="v => setTransition('screen', v)"
             />
           </UFormField>
@@ -206,7 +206,7 @@ const logoSample = computed<Screen>(() => ({
               @update:model-value="v => setTransition('element', v)"
             />
           </UFormField>
-          <UFormField label="Movimiento en las pantallas" description="Para todas las pantallas del culto: himnos, lecturas, diapositivas y anuncios." data-theme-motion>
+          <UFormField label="Movimiento en las diapositivas" description="Para todo el culto: himnos, lecturas, diapositivas sueltas y presentaciones." data-theme-motion>
             <CultoMotionPicker v-model="motion" :look="look" />
           </UFormField>
         </div>
@@ -223,7 +223,7 @@ const logoSample = computed<Screen>(() => ({
             <CultoScreen :screen="logoSample" />
           </div>
           <p class="text-xs opacity-70">
-            La pantalla del logo se proyecta con <UKbd value="L" /> en la consola en vivo.
+            El logo se proyecta con <UKbd value="L" /> en la consola en vivo.
           </p>
         </div>
       </div>

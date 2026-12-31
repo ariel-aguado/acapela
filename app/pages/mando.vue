@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
         El culto terminó
       </p>
       <p class="max-w-sm text-white/70">
-        La consola cerró el culto: este mando ya no pasa pantallas. Si vuelve a empezar, sigue funcionando solo.
+        La consola cerró el culto: este mando ya no pasa diapositivas. Si vuelve a empezar, sigue funcionando solo.
       </p>
       <UButton
         size="xl"
@@ -413,7 +413,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="mando-big mando-big--back"
-            aria-label="Pantalla anterior"
+            aria-label="Diapositiva anterior"
             @click="command('prev')"
           >
             <UIcon name="i-tabler-arrow-left" class="size-7" />
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="mando-big mando-big--next"
-            aria-label="Siguiente pantalla"
+            aria-label="Siguiente diapositiva"
             data-mando-next
             @click="command('next')"
           >

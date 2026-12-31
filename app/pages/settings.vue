@@ -247,7 +247,7 @@ const songbookItems = computed(() => manifest.value.map((sb) => {
             </span>
             <span class="flex-1 min-w-0 flex flex-col">
               <span class="font-semibold truncate">{{ church.name.value || 'Nombre y logo de tu iglesia' }}</span>
-              <span class="text-sm opacity-70">El nombre, el logo, el fondo y la letra de las pantallas del culto. Se guarda en este dispositivo y viaja con el culto al descargarlo como archivo.</span>
+              <span class="text-sm opacity-70">El nombre, el logo, el fondo y la letra de las diapositivas del culto. Se guarda en este dispositivo y viaja con el culto al descargarlo como archivo.</span>
             </span>
             <UIcon name="i-tabler-chevron-right" class="size-5 opacity-60 shrink-0" />
           </button>

@@ -123,9 +123,9 @@ watch(open, (isOpen) => {
 const TITLES: Record<CultoItem["kind"], string> = {
   reading: "Corregir la cita",
   hymn: "Editar el himno",
-  slides: "Editar las diapositivas",
-  markdown: "Editar las diapositivas",
-  screen: "Editar la pantalla",
+  slides: "Editar la presentación",
+  markdown: "Editar la presentación",
+  screen: "Editar la diapositiva",
 };
 const title = computed(() => TITLES[props.entry?.item.kind ?? "screen"]);
 

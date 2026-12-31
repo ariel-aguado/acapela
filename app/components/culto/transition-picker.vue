@@ -12,7 +12,7 @@ const props = defineProps<{
   inherit?: boolean;
   /** What «Predeterminado» stands for, to show and try it. */
   inherited?: ScreenTransition;
-  /** Read aloud: "Transición entre pantallas". */
+  /** Read aloud: "Transición entre diapositivas". */
   label: string;
 }>();
 const model = defineModel<ScreenTransition | undefined>();

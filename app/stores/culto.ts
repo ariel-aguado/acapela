@@ -3,6 +3,7 @@ import { nanoid } from "nanoid";
 import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
 import type { Culto, CultoItem, CultoSection, HymnItem, MarkdownItem, MessageKind, ProjectionTheme, ReadingItem, ScreenItem, ScreenMessage, SectionMoment, SlidesItem } from "~~/lib/culto";
 
+import { sceneFor } from "~/utils/culto/backgrounds";
 import { screenMoment } from "~/utils/culto/moment";
 import { completes } from "~/utils/culto/pending";
 import { assignSections, normalizeCulto, sectionTitleFor, stepItem, stepSection } from "~/utils/culto/sections";
@@ -61,7 +62,7 @@ export const SCREEN_TEMPLATES: { label: string; item: Omit<ScreenItem, "id"> }[]
     },
   },
   {
-    label: "Sermón",
+    label: "Portada del sermón",
     item: {
       kind: "screen",
       moment: "sermon",
@@ -276,11 +277,7 @@ export const useCultoStore = defineStore("culto", () => {
       ? fromTemplate(from.template, from)
       : {
           items: [
-            {
-              id: nanoid(8),
-              ...structuredClone(welcome.item),
-              sectionId: section.id,
-            } as CultoItem,
+            newScreen(welcome.item, { sectionId: section.id }) as CultoItem,
           ],
           sections: [section],
         };
@@ -826,9 +823,19 @@ export const useCultoStore = defineStore("culto", () => {
     };
   }
 
+  /**
+   * A slide, blank or from a template: these come with their scene behind,
+   * unless the church chose its own background, which is then kept.
+   */
   function newScreen(template?: Omit<ScreenItem, "id">, extra: Partial<ScreenItem> = {}): ScreenItem {
+    const background = template && theme.value.background.kind === "acapela"
+      ? sceneFor(template)
+      : undefined;
     return {
       id: nanoid(8),
+      ...(background
+        ? { background }
+        : {}),
       ...structuredClone(template ?? {
         kind: "screen",
         layout: "text",

@@ -34,7 +34,7 @@ const SCREEN_LOOK: Record<ScreenMoment, { tone: MomentTone; icon: string }> = {
   offering: { tone: "offering", icon: "i-tabler-gift" },
   notices: { tone: "plain", icon: "i-tabler-speakerphone" },
   farewell: { tone: "plain", icon: "i-tabler-door-exit" },
-  other: { tone: "plain", icon: "i-tabler-presentation" },
+  other: { tone: "plain", icon: "i-tabler-artboard" },
 };
 
 const NOTICE_TILE_ICONS = {
@@ -70,9 +70,9 @@ export function itemLook(item: CultoItem): ItemLook {
     case "reading":
       return { label: "Lectura", tone: "word", icon: "i-tabler-book" };
     case "slides":
-      return { label: "Diapositivas", tone: "plain", icon: "i-tabler-slideshow" };
+      return { label: "Presentación", tone: "plain", icon: "i-tabler-slideshow" };
     case "markdown":
-      return { label: "Diapositivas", tone: "plain", icon: "i-tabler-markdown" };
+      return { label: "Presentación", tone: "plain", icon: "i-tabler-markdown" };
     default: {
       // An announcement from a template: by its kind (an event by its own icon).
       if (item.notice) {
@@ -88,7 +88,7 @@ export function itemLook(item: CultoItem): ItemLook {
           ? "Logo"
           : item.layout === "image"
             ? "Imagen"
-            : "Pantalla"
+            : "Texto"
         : SCREEN_MOMENT_LABELS[moment];
       const icon = moment === "other" && item.layout === "logo"
         ? "i-tabler-building-church"
@@ -171,12 +171,9 @@ export function momentTone(moment: SectionMoment): MomentTone {
   return SCREEN_LOOK[moment]?.tone ?? "plain";
 }
 
-/** The moment a screen added to a section gets: the section's, none for «Himnos». */
-export function screenMomentOf(moment: SectionMoment): ScreenMoment {
-  return moment === "hymns" || !(moment in SCREEN_MOMENT_LABELS)
-    ? "other"
-    : moment;
-}
+/** What tells the two apart where they are added (the bar, the «+» and live). */
+export const SLIDE_HINT = "Una sola, con un texto breve para un momento del culto.";
+export const PRESENTATION_HINT = "Varias diapositivas: sermón, estudio o un archivo.";
 
 /** Each moment's colour in «Añadir»'s grid (components/culto/add-grid.vue). */
 export const MOMENT_TINTS: Record<string, string> = {

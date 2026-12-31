@@ -522,12 +522,12 @@ try {
   const { root } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
   const { nodeId } = await page.send("DOM.querySelector", { nodeId: root.nodeId, selector: "[data-slides-file]" })
   await page.send("DOM.setFileInputFiles", { nodeId, files: [path.resolve("scripts/fixtures/dos-diapositivas.pdf")] })
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('Diapositivas') && l.innerText.includes('2 diapositivas'))`, 30000)
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('Presentación') && l.innerText.includes('2 diapositivas'))`, 30000)
     .catch(async (err) => {
       console.log("  pantalla:", JSON.stringify(await page.evaluate("document.body.innerText.slice(0, 1500)")))
       throw err
     })
-  pass("un PDF de 2 páginas se convierte en «Diapositivas» con 2 pantallas")
+  pass("un PDF de 2 páginas se convierte en «Presentación» con 2 diapositivas")
   await page.waitFor("[...document.querySelectorAll('[data-screen] img')].filter(i => i.complete && i.naturalWidth > 0).length === 2", 15000)
   const size = await page.evaluate(`(() => { const i = document.querySelector('[data-screen] img'); return [i.naturalWidth, i.naturalHeight] })()`)
   check(size[0] === 1920, `cada página queda como imagen de ${size[0]}×${size[1]}`)

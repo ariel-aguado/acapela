@@ -258,12 +258,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-agregar",
         title: "Agrega lo que va a pasar",
-        description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown. «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va justo después de lo que está elegido.",
+        description: "Himnos de cualquier himnario, lecturas de la Biblia, diapositivas sueltas (un texto breve: bienvenida, Santa Cena, ofrenda, anuncios…) y presentaciones (varias diapositivas: el sermón en PDF, imágenes o escrito en Markdown). «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va al final; para ponerlo en medio, usa el «+» que sale entre dos elementos del orden.",
         side: "top",
         variants: [
           {
             media: EDITOR_PHONE,
-            description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown. «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va al final; para ponerlo en medio, toca un elemento del orden y usa el «+» que sale debajo.",
+            description: "Himnos de cualquier himnario, lecturas de la Biblia, diapositivas sueltas (un texto breve: bienvenida, Santa Cena, ofrenda, anuncios…) y presentaciones (varias diapositivas: el sermón en PDF, imágenes o escrito en Markdown). «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va al final; para ponerlo en medio, toca un elemento del orden y usa el «+» que sale debajo.",
           },
         ],
       },
@@ -374,12 +374,12 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
-        description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo. Un mensaje unido a un elemento sale una sola vez, salvo que pidas que salga siempre.",
+        description: "Inserta un himno, una lectura, una diapositiva, una presentación o un mensaje en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo. Un mensaje unido a un elemento sale una sola vez, salvo que pidas que salga siempre.",
         side: "bottom",
         variants: [
           {
             media: KEYBOARD,
-            description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo. Un mensaje unido a un elemento sale una sola vez, salvo que pidas que salga siempre.",
+            description: "Inserta un himno, una lectura, una diapositiva, una presentación o un mensaje en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo. Un mensaje unido a un elemento sale una sola vez, salvo que pidas que salga siempre.",
           },
         ],
       },
@@ -411,7 +411,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       },
       {
         target: "programa-vista",
-        title: "Texto o pantallas",
+        title: "Texto o diapositivas",
         description: "Lee el culto como texto, con la letra de los himnos y las lecturas, o míralo como se proyecta.",
         side: "bottom",
       },
@@ -424,7 +424,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "programa-presentar",
         title: "A pantalla completa",
-        description: "Mira las pantallas grandes, como en el templo. Desliza o toca los costados para pasarlas; en vivo, siguen solas a la pantalla.",
+        description: "Mira las diapositivas en grande, como en el templo. Desliza o toca los costados para pasarlas; en vivo, siguen solas a la pantalla.",
         side: "bottom",
       },
     ],
@@ -432,7 +432,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
   mando: {
     id: "mando",
     title: "Cómo usar el mando",
-    summary: "Pasar las pantallas y leer las notas desde el teléfono de quien dirige.",
+    summary: "Pasar las diapositivas y leer las notas desde el teléfono de quien dirige.",
     icon: "i-tabler-device-mobile-cog",
     steps: [
       {
@@ -456,7 +456,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "mando-pasar",
         title: "Anterior y siguiente",
-        description: "Pasa las pantallas. Si la consola está escuchando y reconoce una cita, aparece aquí encima con «Mostrar». Este teléfono no se apaga mientras lo usas.",
+        description: "Pasa las diapositivas. Si la consola está escuchando y reconoce una cita, aparece aquí encima con «Mostrar». Este teléfono no se apaga mientras lo usas.",
         side: "top",
       },
     ],

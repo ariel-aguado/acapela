@@ -87,7 +87,11 @@ const FAQ = [
   },
   {
     label: "¿Cómo preparo un culto?",
-    content: "En la computadora o en el teléfono, toca «Preparar el culto» en el inicio (al inicio se llega con el logo de Acapela). También está en Ajustes, en «Preparar y proyectar el culto». Agrega himnos de cualquier himnario, lecturas de la Biblia, pantallas como la bienvenida, la Santa Cena o la ofrenda, y las diapositivas del sermón, en PDF, imágenes o escritas en Markdown. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
+    content: "En la computadora o en el teléfono, toca «Preparar el culto» en el inicio (al inicio se llega con el logo de Acapela). También está en Ajustes, en «Preparar y proyectar el culto». Agrega himnos de cualquier himnario, lecturas de la Biblia, diapositivas para los momentos del culto, como la bienvenida, la Santa Cena o la ofrenda, y la presentación del sermón, en PDF, imágenes o escrita en Markdown. Ordénalos arrastrándolos y, cuando llegue el momento, toca «Iniciar culto». Todo se guarda solo.",
+  },
+  {
+    label: "¿Qué diferencia hay entre una diapositiva y una presentación?",
+    content: "Una diapositiva suelta lleva un texto breve para un momento del culto: la bienvenida, la oración, la ofrenda, un anuncio o el logo; cada una llega con su fondo, que puedes cambiar en «Aspecto». Una presentación es un conjunto de diapositivas para desarrollar un tema, como el sermón o un estudio: desde una plantilla, escrita en Markdown, o de un PDF o imágenes. Los himnos y las lecturas también se reparten solos en las diapositivas que hagan falta.",
   },
   {
     label: "¿Puedo dirigir el culto desde el teléfono?",
@@ -103,11 +107,11 @@ const FAQ = [
   },
   {
     label: "¿Cómo escribo diapositivas en Markdown?",
-    content: "En el culto, «Añadir» y luego «Diapositivas»: elige una plantilla ya diseñada (predicación, estudio, niños, anuncios…), rellena el título, el pasaje y los puntos, y queda lista para cambiar lo que falte. Por dentro es un solo texto, y unas pocas marcas lo convierten en diapositivas: --- empieza otra, # hace un título, - una lista y > una cita. La guía «Diapositivas en Markdown», aquí arriba, lo explica paso a paso con ejemplos.",
+    content: "En el culto, «Añadir» y luego «Presentación»: elige una plantilla ya diseñada (predicación, estudio, niños, anuncios…), rellena el título, el pasaje y los puntos, y queda lista para cambiar lo que falte. Por dentro es un solo texto, y unas pocas marcas lo convierten en diapositivas: --- empieza otra, # hace un título, - una lista y > una cita. La guía «Diapositivas en Markdown», aquí arriba, lo explica paso a paso con ejemplos.",
   },
   {
     label: "¿Puedo insertar algo que no estaba preparado?",
-    content: "Sí, en pleno culto: en la consola en vivo, «Insertar» (o la tecla I) agrega un himno, una lectura, una pantalla o diapositivas, y lo que sigue se acomoda solo. Escribe el número o la cita y pulsa Enter, o elige qué agregar (o «Ajustar» una sugerencia) para prepararlo con las mismas herramientas del editor: la cita con libro, capítulo y versículos, la versión, el diseño, el fondo… viendo cómo quedará antes de insertarlo.",
+    content: "Sí, en pleno culto: en la consola en vivo, «Insertar» (o la tecla I) agrega un himno, una lectura, una diapositiva o una presentación, y lo que sigue se acomoda solo. Escribe el número o la cita y pulsa Enter, o elige qué agregar (o «Ajustar» una sugerencia) para prepararlo con las mismas herramientas del editor: la cita con libro, capítulo y versículos, la versión, el diseño, el fondo… viendo cómo quedará antes de insertarlo.",
   },
   {
     label: "¿Puede salir sola la cita que se anuncia?",
@@ -119,7 +123,7 @@ const FAQ = [
   },
   {
     label: "¿Cómo uso mi teléfono como mando?",
-    content: "En la consola en vivo, abre «Opciones», toca «Mando en el teléfono» y escanea el código con el teléfono de quien dirige. Desde allí pasas las pantallas, pones negro o el logo, muestras el QR y lees tus notas. No muestres ese código en el proyector: quien lo tenga puede pasar las pantallas. Si un toque no llega a la consola, el mando avisa: «No llegó, toca otra vez». «Código nuevo» desconecta el teléfono.",
+    content: "En la consola en vivo, abre «Opciones», toca «Mando en el teléfono» y escanea el código con el teléfono de quien dirige. Desde allí pasas las diapositivas, pones negro o el logo, muestras el QR y lees tus notas. No muestres ese código en el proyector: quien lo tenga puede pasar las diapositivas. Si un toque no llega a la consola, el mando avisa: «No llegó, toca otra vez». «Código nuevo» desconecta el teléfono.",
   },
   {
     label: "¿Cómo la instalo?",

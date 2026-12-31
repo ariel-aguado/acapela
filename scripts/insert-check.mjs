@@ -337,7 +337,7 @@ try {
 
   // A reading with the editor's passage picker, at the end.
   await openInsert()
-  check(await page.evaluate("!!document.querySelector('[data-insert-kind=reading]')"), "«Insertar» ofrece himno, lectura, pantalla y diapositivas")
+  check(await page.evaluate("!!document.querySelector('[data-insert-kind=reading]')"), "«Insertar» ofrece himno, lectura, diapositiva y presentación")
   await page.evaluate("document.querySelector('[data-insert-kind=reading]').click()")
   await page.waitFor("document.querySelector('[data-insert-editor]')", 5000)
   check(await page.evaluate("document.querySelector('[role=dialog]').innerText.includes('Cómo repartir') && document.querySelector('[role=dialog]').innerText.includes('Versión')"), "la lectura se prepara con las herramientas del editor: cita, versión y cómo repartir")
@@ -387,7 +387,7 @@ try {
   await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('Oración'))", 5000)
   await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.includes('Oración')).click()")
   await page.waitFor("document.querySelector('[data-insert-editor]') && document.querySelector('[role=dialog]').innerText.includes('Diseño')", 5000)
-  pass("una pantalla preparada se abre con su diseño, textos y fondo")
+  pass("una diapositiva preparada se abre con su diseño, textos y fondo")
   await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length > 0", 10000)
   await pickWhere("Después de este elemento")
   await insertNow()

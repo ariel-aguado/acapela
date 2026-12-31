@@ -2,9 +2,8 @@
 import type { CultoItem, MessageKind, ScreenMessage } from "~~/lib/culto";
 
 import { SCREEN_TEMPLATES } from "~/stores/culto";
-import { MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
 import { MESSAGE_ICONS, MESSAGE_KINDS, MESSAGE_TINTS, messageLabel } from "~/utils/culto/message-look";
-import { itemLook, MOMENT_TINTS } from "~/utils/culto/moment";
+import { itemLook, MOMENT_TINTS, PRESENTATION_HINT, SLIDE_HINT } from "~/utils/culto/moment";
 import { MESSAGE_KIND_LABELS, MESSAGE_TEMPLATES } from "~~/lib/culto";
 
 // Live insertion during the service, in two ways:
@@ -151,9 +150,9 @@ const ready = computed(() => draftEntry.value?.status === "ready" && draftEntry.
 const KIND_TITLES: Record<CultoItem["kind"], string> = {
   hymn: "Insertar un himno",
   reading: "Insertar una lectura",
-  screen: "Insertar una pantalla",
-  slides: "Insertar diapositivas",
-  markdown: "Insertar diapositivas en Markdown",
+  screen: "Insertar una diapositiva",
+  slides: "Insertar una presentación",
+  markdown: "Insertar una presentación",
 };
 const dialogTitle = computed(() => draft.value
   ? KIND_TITLES[draft.value.kind]
@@ -200,7 +199,7 @@ const newHymn = () => edit(culto.newHymn(songbook.currentId, typedHymn.value || 
 const choosingHymn = computed(() => draft.value?.kind === "hymn" && !draft.value.songId);
 const newReading = () => edit(culto.newReading("", bible.currentId, { inserted: true }));
 const newSlides = () => edit(culto.newSlides("", [], { inserted: true }));
-const newMarkdown = () => edit(culto.newMarkdown("", MARKDOWN_TEMPLATE, { inserted: true }));
+const newMarkdown = () => edit(culto.newMarkdown("", "", { inserted: true }));
 const screenMenu = computed(() => [
   SCREEN_TEMPLATES.map(t => ({
     label: t.label,
@@ -213,8 +212,27 @@ const screenMenu = computed(() => [
       label: "En blanco",
       icon: "i-tabler-file",
       tint: "gray",
-      description: "Una pantalla en blanco",
+      description: "Una diapositiva en blanco",
       onSelect: () => edit(culto.newScreen(undefined, { inserted: true })),
+    },
+  ],
+]);
+/** «Presentación»: written here, or from a file. */
+const slidesMenu = computed(() => [
+  [
+    {
+      label: "En blanco",
+      icon: "i-tabler-file",
+      tint: "gray",
+      description: "Escribirla desde cero, en Markdown",
+      onSelect: newMarkdown,
+    },
+    {
+      label: "Subir archivo",
+      icon: "i-tabler-file-upload",
+      tint: "orange",
+      description: "Desde un PDF o imágenes",
+      onSelect: newSlides,
     },
   ],
 ]);
@@ -501,32 +519,36 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
               data-insert-kind="reading"
               @click="newReading"
             />
-            <CultoAddGrid :items="screenMenu" label="Insertar una pantalla" :content="{ align: 'start' }">
+            <CultoAddGrid
+              :items="screenMenu"
+              label="Insertar una diapositiva"
+              :hint="SLIDE_HINT"
+              :content="{ align: 'start' }"
+            >
               <UButton
                 color="neutral"
                 variant="outline"
-                icon="i-tabler-presentation"
-                label="Pantalla"
+                icon="i-tabler-artboard"
+                label="Diapositiva"
                 trailing-icon="i-tabler-chevron-down"
                 data-insert-kind="screen"
               />
             </CultoAddGrid>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-tabler-slideshow"
-              label="Diapositivas (PDF o imágenes)"
-              data-insert-kind="slides"
-              @click="newSlides"
-            />
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-tabler-markdown"
-              label="Markdown"
-              data-insert-kind="markdown"
-              @click="newMarkdown"
-            />
+            <CultoAddGrid
+              :items="slidesMenu"
+              label="Insertar una presentación"
+              :hint="PRESENTATION_HINT"
+              :content="{ align: 'start' }"
+            >
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-tabler-presentation-analytics"
+                label="Presentación"
+                trailing-icon="i-tabler-chevron-down"
+                data-insert-kind="slides"
+              />
+            </CultoAddGrid>
             <CultoAddGrid :items="messageMenu(messages)" label="Un mensaje sobre la pantalla" :content="{ align: 'start' }">
               <UButton
                 color="neutral"

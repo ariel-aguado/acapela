@@ -260,9 +260,9 @@ try {
   await phone.waitFor("document.querySelector('[data-program-item=hymn] .program-label')", 20000)
   pass("el himno se lee por estrofas, del himnario del teléfono")
   await shot(phone, "programa-texto")
-  await clickText(phone, "Pantallas")
+  await clickText(phone, "Diapositivas")
   await phone.waitFor("document.querySelectorAll('[data-program-item] .culto-screen').length >= 3", 20000)
-  pass("«Pantallas»: lo mismo que se proyecta")
+  pass("«Diapositivas»: lo mismo que se proyecta")
   await shot(phone, "programa-pantallas")
 
   await phone.goto(`${ORIGIN}/`)
@@ -448,9 +448,9 @@ try {
   pass("→ en la consola: el teléfono pasa al himno")
   await phone2.waitFor("document.querySelector('[data-on-air-piece]')", 5000)
   pass("y resalta la estrofa que se canta")
-  await clickText(phone2, "Pantallas")
+  await clickText(phone2, "Diapositivas")
   await phone2.waitFor("document.querySelector('[data-on-air-screen]')", 5000)
-  pass("en «Pantallas», la pantalla al aire")
+  pass("en «Diapositivas», la pantalla al aire")
   await shot(phone2, "programa-en-vivo-pantallas")
 
   // The row of elements follows the page: the element on air is marked.
@@ -504,7 +504,7 @@ try {
   await phone2.waitFor("document.querySelector('[data-program-message]')?.innerText.includes('MENSAJE-PRIVADO')", 10000)
   pass("leyendo el texto, el aviso aparece arriba")
   await phone2.waitFor("!document.querySelector('[data-program-message]')", 10000)
-  await clickText(phone2, "Pantallas")
+  await clickText(phone2, "Diapositivas")
 
   // A smart TV as the projector, following the room.
   await pc2.send("Page.bringToFront")
@@ -630,7 +630,7 @@ try {
   pass("sin red, el mando avisa: «No llegó, toca otra vez»")
   await shot(remote, "mando-no-llego")
   await remote.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
-  await remote.evaluate("document.querySelector('[aria-label=\"Pantalla anterior\"]').click()")
+  await remote.evaluate("document.querySelector('[aria-label=\"Diapositiva anterior\"]').click()")
   await remote.waitFor("!document.querySelector('[data-mando-lost]')", 8000)
   pass("y el aviso se quita con el toque que llega")
   // No console following (its window closed): the relay says no one heard.

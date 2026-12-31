@@ -378,10 +378,10 @@ watch(editOnScreen, async (asked) => {
 // whole service (style-copy.ts); each count says how many would change.
 const KIND_ALL: Record<CultoItem["kind"], string> = {
   hymn: "Todos los himnos",
-  screen: "Todas las pantallas",
+  screen: "Todas las diapositivas sueltas",
   reading: "Todas las lecturas",
-  markdown: "Todas las presentaciones de texto",
-  slides: "Todas las diapositivas importadas",
+  markdown: "Todas las presentaciones escritas",
+  slides: "Todas las presentaciones importadas",
 };
 function styleTargets(filter: (i: CultoItem) => boolean): string[] {
   return (culto.current?.items ?? [])
@@ -536,8 +536,8 @@ onMounted(() => {
       </CultoEditorBlock>
 
       <!-- Slides -->
-      <CultoEditorBlock v-else-if="item.kind === 'slides'" title="Diapositivas">
-        <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
+      <CultoEditorBlock v-else-if="item.kind === 'slides'" title="Presentación">
+        <UFormField label="Nombre" help="Para reconocerla en el orden; no se proyecta.">
           <UInput v-model="title" size="lg" class="w-full">
             <template v-if="title" #trailing>
               <AppClearButton @clear="title = ''" />
@@ -576,8 +576,8 @@ onMounted(() => {
       </CultoEditorBlock>
 
       <!-- Slides in Markdown -->
-      <CultoEditorBlock v-else-if="item.kind === 'markdown'" title="Diapositivas en Markdown">
-        <UFormField label="Nombre" help="Para reconocerlas en el orden; no se proyecta.">
+      <CultoEditorBlock v-else-if="item.kind === 'markdown'" title="Presentación">
+        <UFormField label="Nombre" help="Para reconocerla en el orden; no se proyecta.">
           <UInput v-model="title" size="lg" class="w-full">
             <template v-if="title" #trailing>
               <AppClearButton @clear="title = ''" />
@@ -601,7 +601,7 @@ onMounted(() => {
         <UModal
           v-model:open="markdownOpen"
           fullscreen
-          :title="title || 'Diapositivas en Markdown'"
+          :title="title || 'Presentación'"
           description="Las diapositivas, la vista de la elegida y el texto."
           :ui="{ body: 'flex flex-1 min-h-0 flex-col p-0 sm:p-0', description: 'max-sm:sr-only' }"
         >
@@ -773,7 +773,7 @@ onMounted(() => {
       <UFormField
         v-if="!live && (sectionItems.length > 1 || canGroup)"
         label="Sección"
-        help="Una sección junta pantallas, citas e himnos de un momento del culto, y se mueven juntos."
+        help="Una sección junta diapositivas sueltas, lecturas e himnos de un momento del culto, y se mueven juntos."
       >
         <div class="flex flex-wrap items-center gap-2">
           <USelect
@@ -819,14 +819,14 @@ onMounted(() => {
       </UFormField>
       <UFormField
         v-if="item.kind === 'screen' && (item.layout === 'title' || item.layout === 'quote' || item.layout === 'text')"
-        label="Alineación de toda la pantalla"
+        label="Alineación de toda la diapositiva"
         help="Cada texto puede tener la suya con «Aa»."
       >
         <!-- Three tiles apart, each a third of the width (never wider
               than a phone), the icon over its word; the chosen one lit. -->
         <div
           role="radiogroup"
-          aria-label="Alineación de toda la pantalla"
+          aria-label="Alineación de toda la diapositiva"
           class="grid w-full max-w-sm grid-cols-3 gap-2"
           data-screen-align
         >

@@ -1,4 +1,4 @@
-import type { ScreenMoment } from "~~/lib/culto";
+import type { Background, NoticeKind, ScreenItem, ScreenMoment } from "~~/lib/culto";
 
 // Acapela's gallery of backgrounds (public/img/culto/fondos, drawn by
 // scripts/culto-backgrounds.mjs): original illustrations, dark and calm in
@@ -18,6 +18,74 @@ export type GalleryBackground = {
 };
 
 export const GALLERY: GalleryBackground[] = [
+  // The scenes each new slide comes with (scripts/culto-scenes.mjs).
+  {
+    id: "bienvenida-montes",
+    name: "montes-al-amanecer",
+    label: "Amanecer en los montes",
+    for: ["welcome"],
+  },
+  {
+    id: "oracion-lago",
+    name: "lago-de-noche",
+    label: "Noche junto al lago",
+    for: ["prayer"],
+  },
+  {
+    id: "cena-mesa",
+    name: "mesa-servida",
+    label: "La mesa servida",
+    for: ["supper"],
+  },
+  {
+    id: "ofrenda-trigal",
+    name: "trigo-al-sol",
+    label: "Trigo al sol",
+    for: ["offering"],
+  },
+  {
+    id: "palabra-biblia",
+    name: "biblia",
+    label: "La Biblia abierta",
+    for: ["sermon", "reading"],
+  },
+  {
+    id: "anuncios-ondas",
+    name: "ondas-de-color",
+    label: "Ondas de color",
+    for: ["notices"],
+  },
+  {
+    id: "despedida-mar",
+    name: "mar-dorado",
+    label: "Mar dorado",
+    for: ["farewell"],
+  },
+  {
+    id: "general-hilos",
+    name: "hilos-de-luz",
+    label: "Hilos de luz",
+    for: [],
+  },
+  {
+    id: "anuncios-luces",
+    name: "guirnaldas",
+    label: "Guirnaldas de luces",
+    for: ["notices"],
+  },
+  {
+    id: "oracion-velas",
+    name: "velas",
+    label: "Velas encendidas",
+    for: ["prayer", "notices"],
+  },
+  {
+    id: "anuncios-confeti",
+    name: "confeti",
+    label: "Confeti",
+    for: ["notices"],
+  },
+  // The illustrations (scripts/culto-backgrounds.mjs).
   {
     id: "cena-copa-pan",
     name: "copa-y-pan",
@@ -492,6 +560,33 @@ export const GALLERY: GalleryBackground[] = [
     light: true,
   },
 ];
+
+const MOMENT_SCENES: Partial<Record<ScreenMoment, string>> = {
+  welcome: "bienvenida-montes",
+  prayer: "oracion-lago",
+  supper: "cena-mesa",
+  offering: "ofrenda-trigal",
+  sermon: "palabra-biblia",
+  notices: "anuncios-ondas",
+  farewell: "despedida-mar",
+};
+const NOTICE_SCENES: Record<NoticeKind, string> = {
+  event: "anuncios-luces",
+  prayer: "oracion-velas",
+  birthdays: "anuncios-confeti",
+};
+
+/** The scene a ready-made slide comes with; none for a blank one or a picture. */
+export function sceneFor(item: Pick<ScreenItem, "layout" | "moment" | "notice">): Background | undefined {
+  const id = item.notice
+    ? NOTICE_SCENES[item.notice.kind]
+    : item.layout === "logo"
+      ? "general-hilos"
+      : item.moment && MOMENT_SCENES[item.moment];
+  return id
+    ? { kind: "gallery", id }
+    : undefined;
+}
 
 /** Whether a gallery background is light (its text goes dark). */
 export function isLightGallery(id: string): boolean {
