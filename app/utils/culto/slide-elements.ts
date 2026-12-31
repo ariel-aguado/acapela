@@ -283,6 +283,23 @@ export function addItemAfter(source: string, el: SlideElement): { text: string; 
   };
 }
 
+/**
+ * A part of a steps, cards… slide («Título: texto»), in two: the same colon
+ * as when it is drawn (markdown.ts), the first with a space after it.
+ */
+export function splitPart(value: string): { title: string; text: string } | null {
+  const m = /^((?:\[\[[^[\]]*\]\]|[^:]|:(?!\s))+):\s+(\S.*)$/.exec(value.trim());
+  return m && plainOf(m[1]!).length <= 60
+    ? {
+        title: m[1]!.trim(),
+        text: m[2]!.trim(),
+      }
+    : null;
+}
+export function joinPart(title: string, text: string): string {
+  return `${title.trim().replace(/:$/, "")}: ${text.trim()}`;
+}
+
 /** A whole text that is only a text to change: shown as its hint, to write over. */
 export function onlyPlaceholder(value: string): string | null {
   return /^\[\[([^[\]\n]+)\]\]$/.exec(value.trim())?.[1] ?? null;

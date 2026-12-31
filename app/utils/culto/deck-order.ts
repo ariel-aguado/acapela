@@ -9,7 +9,7 @@ import { parseDeck, slidePage } from "~/utils/culto/markdown";
 // slide comes first.
 
 /** What a frontmatter says of its own slide; the rest, on the first one, is the presentation's. */
-const OWN_KEY = /^(?:layout|hide|disabled|eyebrow|align|heading|class|background|image|animate|level|hideintoc|clicks|preload|zoom|src|atril|style-[\w-]+)\s*:/i;
+const OWN_KEY = /^(?:layout|hide|disabled|eyebrow|align|heading|parts|class|background|image|animate|level|hideintoc|clicks|preload|zoom|src|atril|style-[\w-]+)\s*:/i;
 
 /** The frontmatter's lines, a key's indented lines with it. */
 function splitHead(lines: string[]): { head: string[]; own: string[] } {
@@ -137,14 +137,27 @@ export function rearrangeKeys(kept: DeckArrangement, order: number[], moved: boo
 
 // ------------------------------------------------------------ one slide with another design
 
-/** What a design needs that the slide does not have yet: a picture, the second column. */
+/** The list a design made of parts starts with, on a slide without one. */
+const PARTS_SAMPLE: Record<string, string> = {
+  steps: "1. [[Primer paso]]: [[qué se hace]]\n2. [[Segundo paso]]: [[qué se hace]]\n3. [[Tercer paso]]: [[qué se hace]]",
+  cards: "- [[Una idea]]: [[en pocas palabras]]\n- [[Otra idea]]: [[en pocas palabras]]\n- [[Una más]]: [[en pocas palabras]]",
+  timeline: "- [[Primero]]: [[lo que pasó]]\n- [[Después]]: [[lo que pasó]]\n- [[Al final]]: [[lo que pasó]]",
+  stats: "- [[120]]: [[lo que cuenta]]\n- [[45]]: [[lo que cuenta]]\n- [[8]]: [[lo que cuenta]]",
+  checklist: "- [[Una cosa por hacer]]\n- [[Otra cosa]]\n- [[Una más]]",
+  acrostic: "- [[Fe]]: [[lo que significa]]\n- [[Obediencia]]: [[lo que significa]]\n- [[Paciencia]]: [[lo que significa]]",
+};
+
+/** What a design needs that the slide does not have yet: a picture, the second column, a list. */
 export function designExtras(layout: string, meta: DeckMeta, content: string): { image?: string; append?: string } {
   return {
     ...(layout.startsWith("image") && !meta.image
       ? { image: "semilla" }
       : {}),
-    ...(layout === "two-cols" && !/^::right::\s*$/m.test(content)
+    ...((layout === "two-cols" || layout === "compare") && !/^::right::\s*$/m.test(content)
       ? { append: "::right::\n\n[[La segunda columna]]" }
+      : {}),
+    ...(PARTS_SAMPLE[layout] && !/^\s*(?:[-*+]|\d+\.)\s/m.test(content)
+      ? { append: PARTS_SAMPLE[layout] }
       : {}),
   };
 }

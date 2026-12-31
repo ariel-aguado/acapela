@@ -4,8 +4,9 @@ import type { SlideElement } from "~/utils/culto/slide-elements";
 import type { Background } from "~~/lib/culto";
 
 import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
-import { backgroundValue, slideBackground } from "~/utils/culto/markdown";
-import { addItemAfter, onlyPlaceholder, plainOf, removeElement, setElement, slideElements } from "~/utils/culto/slide-elements";
+import { backgroundValue, parseDeck, partsOf, slideBackground, slidePage } from "~/utils/culto/markdown";
+import { dressSlide } from "~/utils/culto/plates";
+import { addItemAfter, joinPart, onlyPlaceholder, plainOf, removeElement, setElement, slideElements, splitPart } from "~/utils/culto/slide-elements";
 
 // «Diapositiva»: the elements of the chosen slide (as Canva's layers), in a
 // list; one chosen there, or by touching it in the view, takes the panel
@@ -37,13 +38,21 @@ const ICONS: Record<SlideElement["kind"], string> = {
   "diagram": "i-tabler-chart-dots-3",
   "background": "i-tabler-background",
 };
+/** Whether it goes on the plate of what it is, not on the presentation's scene. */
+const onPlate = computed(() => {
+  const deck = parseDeck(text.value);
+  return !!props.inherited && !!dressSlide(slidePage(props.slide, "e:"), props.slide.meta, deck.head, props.slide.index === deck.slides[0]?.index, props.inherited).background;
+});
 const isPicture = (e: SlideElement) => e.kind === "image" || e.kind === "cover-image";
 const multiline = (e: SlideElement) => e.kind === "text" || e.kind === "quote" || e.kind === "diagram";
 /** What a chip shows of it: its first words. */
 function glimpse(e: SlideElement): string {
   if (e.kind === "background") {
-    if (!e.ref)
-      return "El de la presentación";
+    if (!e.ref) {
+      return onPlate.value
+        ? "Lámina, a juego con la portada"
+        : "El de la presentación";
+    }
     if (e.ref.startsWith("#"))
       return e.ref;
     if (e.ref === "acapela")
@@ -76,6 +85,49 @@ const field = computed({
       text.value = setElement(text.value, props.slide, el, value, hint.value ?? el.label);
   },
 });
+
+// A part of a steps, cards… slide: its title and its text, each in its
+// field, without having to know about the colon between them.
+const part = computed(() => current.value?.kind === "item" && partsOf(props.slide.meta)
+  ? splitPart(current.value.value)
+  : null);
+// What is being written, as it is (a space at the end too), and the hint each
+// field came with, for when it is emptied again.
+const draft = reactive({ title: "", text: "" });
+const partHints = reactive({ title: "Título", text: "Texto" });
+function written(which: "title" | "text") {
+  return draft[which].trim().replace(/:(?=\s|$)/g, which === "title"
+    ? ""
+    : ":") || `[[${partHints[which]}]]`;
+}
+watch([
+  () => current.value?.id,
+  part,
+], ([id], [before]) => {
+  for (const which of ["title", "text"] as const) {
+    const value = part.value?.[which] ?? "";
+    const hinted = onlyPlaceholder(value);
+    if (hinted !== null) {
+      partHints[which] = hinted;
+    }
+    else if (id !== before) {
+      partHints[which] = which === "title"
+        ? "Título"
+        : "Texto";
+    }
+    // Changed from outside (another one chosen, «Deshacer», the text).
+    if (id !== before || written(which) !== value) {
+      draft[which] = hinted === null
+        ? value
+        : "";
+    }
+  }
+}, { immediate: true });
+function writePart() {
+  const el = current.value;
+  if (el && part.value)
+    text.value = setElement(text.value, props.slide, el, joinPart(written("title"), written("text")));
+}
 
 function remove() {
   const el = current.value;
@@ -222,8 +274,29 @@ const background = computed({
         </p>
       </template>
       <template v-else>
+        <template v-if="part">
+          <UFormField label="Título">
+            <UInput
+              v-model="draft.title"
+              class="w-full"
+              :placeholder="partHints.title"
+              data-element-field
+              data-element-part="title"
+              @update:model-value="writePart"
+            />
+          </UFormField>
+          <UFormField label="Texto">
+            <UInput
+              v-model="draft.text"
+              class="w-full"
+              :placeholder="partHints.text"
+              data-element-part="text"
+              @update:model-value="writePart"
+            />
+          </UFormField>
+        </template>
         <UTextarea
-          v-if="multiline(current)"
+          v-else-if="multiline(current)"
           v-model="field"
           :rows="current.kind === 'diagram' ? 6 : 3"
           autoresize
@@ -253,6 +326,9 @@ const background = computed({
         <p class="mel-note">
           <template v-if="current.kind === 'diagram'">
             Su código en Mermaid (<code>flowchart LR</code>, <code>A --> B</code>…): se dibuja al momento con los colores de la iglesia.
+          </template>
+          <template v-else-if="part">
+            En el texto se escriben juntos, con dos puntos: <code>Título: texto</code>.
           </template>
           <template v-else-if="hint">
             Escribe encima: «{{ hint }}» es un texto de ejemplo.

@@ -27,6 +27,13 @@ const DESIGNS = [
   { id: "image", label: "Solo imagen" },
   { id: "two-cols", label: "Dos columnas" },
   { id: "fact", label: "Un dato" },
+  { id: "compare", label: "Comparación" },
+  { id: "cards", label: "Tarjetas" },
+  { id: "steps", label: "Pasos" },
+  { id: "timeline", label: "Línea de tiempo" },
+  { id: "stats", label: "Cifras" },
+  { id: "checklist", label: "Verificación" },
+  { id: "acrostic", label: "Acróstico" },
   { id: "agenda", label: "Agenda" },
 ];
 
@@ -57,12 +64,24 @@ const items = computed<CultoItem[]>(() => DESIGNS.map(d => ({
     : {}),
 })));
 const { entries } = useCultoScreens(items);
-function screenOf(id: string) {
-  const all = entries.value.find(e => e.item.id === `design-${id}`)?.all ?? [];
-  // With clicks, all of the first page's in sight.
-  const first = all[0]?.key.replace(/@\d+$/, "");
-  return all.filter(s => s.key.replace(/@\d+$/, "") === first).at(-1)?.screen ?? null;
-}
+const screenOf = (id: string) => wholeFirstPage(entries.value.find(e => e.item.id === `design-${id}`));
+
+// The one it has, in sight in the line (which goes sideways): only the line moves.
+const list = useTemplateRef<HTMLElement>("list");
+watch([
+  chosen,
+  () => props.index,
+  list,
+], () => {
+  const line = list.value;
+  const one = line?.querySelector<HTMLElement>("[aria-checked=true]");
+  if (!line || !one || props.rows)
+    return;
+  const l = line.getBoundingClientRect();
+  const o = one.getBoundingClientRect();
+  if (o.left < l.left || o.right > l.right)
+    line.scrollBy({ left: o.left - l.left - (l.width - o.width) / 2 });
+}, { flush: "post" });
 
 function choose(id: string | null) {
   const s = slide.value;
@@ -88,6 +107,7 @@ function choose(id: string | null) {
     data-markdown-designs
   >
     <div
+      ref="list"
       v-scroll-fade
       class="md-designs__list"
       role="radiogroup"

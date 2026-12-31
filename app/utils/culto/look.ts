@@ -64,6 +64,10 @@ export function lookVars(look: Look | undefined, imageUrl: string | null): Recor
       ? `linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.45)), url("${imageUrl}") center / cover no-repeat`
       : "#111";
   }
+  // Under the cards of a slide: calms the picture without hiding it.
+  vars["--proj-panel"] = look.darkText
+    ? "rgba(255, 255, 255, 0.66)"
+    : "rgba(14, 12, 22, 0.42)";
   if (look.darkText) {
     vars["--proj-fg"] = "#1b1a22";
     vars["--proj-shadow"] = "none";

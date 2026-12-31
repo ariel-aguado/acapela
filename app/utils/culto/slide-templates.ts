@@ -14,6 +14,9 @@ import { parseDeck } from "~/utils/culto/markdown";
 // The text to change is written `[[like this]]`: shown as it is in the
 // projector (it reads well if it is forgotten), dashed in the editor, and
 // counted in «Por completar» (pending.ts) until it is changed.
+//
+// The models themselves are in slide-models.ts (the common ones) and
+// slide-catalog.ts (the templates).
 
 export type SlideModel = {
   id: string;
@@ -23,7 +26,14 @@ export type SlideModel = {
   markdown: string;
   /** Repeated once for each point of the wizard («Punto»). */
   each?: "point";
+  /** Offered in its template, but left out until it is ticked: a new presentation starts short. */
+  optional?: boolean;
+  /** What it is for, among the common ones. */
+  group?: SlideModelGroup;
 };
+
+/** What a common model is for (slide-models.ts): how «Nueva diapositiva» sorts them. */
+export type SlideModelGroup = "open" | "ideas" | "combined" | "process" | "compare" | "bible" | "picture" | "figures" | "people";
 
 export type SlideLook = {
   id: string;
@@ -36,11 +46,12 @@ export type SlideLook = {
   head: Record<string, string>;
 };
 
-export type SlideTemplateKind = "sermon" | "study" | "kids" | "notices" | "celebration";
+export type SlideTemplateKind = "sermon" | "study" | "kids" | "prayer" | "notices" | "celebration";
 export const SLIDE_TEMPLATE_KIND_LABELS: Record<SlideTemplateKind, string> = {
   sermon: "Predicación",
   study: "Estudio",
-  kids: "Niños",
+  kids: "Niños y jóvenes",
+  prayer: "Oración",
   notices: "Anuncios",
   celebration: "Celebraciones",
 };
@@ -51,6 +62,8 @@ export type SlideTemplate = {
   kind: SlideTemplateKind;
   description: string;
   icon: string;
+  /** The text to change its title comes with, if its kind's (TITLE_HINTS) does not say it. */
+  titleHint?: string;
   looks: SlideLook[];
   /** Its models, in the order they come in a new presentation. */
   models: SlideModel[];
@@ -114,445 +127,6 @@ export function fillFields(markdown: string, fill: SlideFill, point?: { name?: s
     .replace(/\{punto\}/g, value(point?.name, `Punto ${point?.n ?? 1}`));
 }
 
-// ------------------------------------------------------------ models
-
-function m(id: string, label: string, icon: string, markdown: string, each?: "point"): SlideModel {
-  return {
-    id,
-    label,
-    icon,
-    markdown,
-    ...(each
-      ? { each }
-      : {}),
-  };
-}
-
-/** For any presentation: the slides every talk has. */
-export const COMMON_MODELS: SlideModel[] = [
-  m("portada", "Portada", "i-tabler-layout-board", `---
-layout: cover
----
-
-# [[Título]]
-
-[[Una línea que lo presenta]]`),
-  m("seccion", "Sección", "i-tabler-separator", `---
-layout: section
----
-
-# [[Nombre de la parte]]`),
-  m("puntos", "Lista de ideas", "i-tabler-list-details", `## [[Título de la diapositiva]]
-
-<v-clicks>
-
-- [[Una idea, en una línea]]
-- [[Otra idea]]
-- [[Una más]]
-
-</v-clicks>`),
-  m("texto", "Título y texto", "i-tabler-align-left", `## [[Título de la diapositiva]]
-
-[[Un párrafo corto: lo que se dice, en pocas palabras.]]`),
-  m("cita", "Cita bíblica", "i-tabler-quote", `> [[El texto del versículo, tal como se lee.]]
-> — [[Libro 0:0]]`),
-  m("frase", "Frase grande", "i-tabler-letter-case", `---
-layout: statement
----
-
-# [[Una sola frase, grande]]`),
-  m("pregunta", "Pregunta", "i-tabler-help-hexagon", `---
-layout: center
-eyebrow: Para pensar
----
-
-# [[¿Una pregunta para la congregación?]]`),
-  m("dos-columnas", "Dos columnas", "i-tabler-columns-2", `---
-layout: two-cols
----
-
-## [[Comparación]]
-
-- [[De un lado]]
-- [[Otra cosa]]
-
-::right::
-
-- [[Del otro lado]]
-- [[Otra cosa]]`),
-  m("imagen", "Imagen y texto", "i-tabler-photo", `---
-layout: image-right
-image: semilla
----
-
-## [[Título de la diapositiva]]
-
-[[Lo que la imagen ayuda a decir.]]`),
-  m("dato", "Un dato", "i-tabler-number", `---
-layout: fact
----
-
-# [[3.000]]
-
-[[Lo que significa ese número]]`),
-  m("agenda", "Agenda", "i-tabler-calendar-time", `---
-layout: agenda
----
-
-## [[Esta semana]]
-
-- 19:00 [[Estudio bíblico]]
-- 20:00 [[Ensayo del coro]]
-- 10:00 [[Culto dominical]]`),
-  m("cierre", "Cierre", "i-tabler-flag", `---
-layout: end
----
-
-# [[Gracias por estar hoy]]
-
-[[Una invitación o una bendición para salir]]`),
-];
-
-/** One of the common models by its id, copied (to change it in a template). */
-function common(id: string, change?: (markdown: string) => string): SlideModel {
-  const found = COMMON_MODELS.find(x => x.id === id)!;
-  return change
-    ? {
-        ...found,
-        markdown: change(found.markdown),
-      }
-    : found;
-}
-
-// ------------------------------------------------------------ looks
-
-function look(id: string, label: string, background: string, head: Record<string, string>, light = false): SlideLook {
-  return {
-    id,
-    label,
-    background,
-    head,
-    ...(light
-      ? { light }
-      : {}),
-  };
-}
-
-// ------------------------------------------------------------ templates
-
-export const SLIDE_TEMPLATES: SlideTemplate[] = [
-  {
-    id: "predicacion",
-    label: "Predicación",
-    kind: "sermon",
-    icon: "i-tabler-microphone",
-    description: "Portada con el pasaje, una sección para cada punto con sus ideas, el versículo clave, una pregunta y el cierre.",
-    looks: [
-      look("lampara", "Lámpara", "lampara", { "deck-style-title": "literata", "deck-style-eyebrow": "gold", "deck-animate": "rise" }),
-      look("pagina", "Página clara", "pagina-abierta", { "deck-style-title": "merriweather", "deck-animate": "fade" }, true),
-      look("cruz", "La cruz", "cruz", { "deck-style-title": "figtree", "deck-style-eyebrow": "accent", "deck-animate": "clarify" }),
-    ],
-    models: [
-      m("p-portada", "Portada", "i-tabler-layout-board", `---
-layout: cover
-eyebrow: {pasaje}
----
-
-# {título}
-
-{predicador}`),
-      m("p-lectura", "Lectura", "i-tabler-book", `{lectura}`),
-      m("p-punto", "Punto", "i-tabler-separator", `---
-layout: section
-eyebrow: Punto {n}
----
-
-# {punto}`, "point"),
-      m("p-ideas", "Ideas del punto", "i-tabler-list-details", `## {punto}
-
-<v-clicks>
-
-- [[Lo primero que se explica]]
-- [[Lo segundo, con su ejemplo]]
-- [[Cómo se vive hoy]]
-
-</v-clicks>`, "point"),
-      m("p-clave", "Versículo clave", "i-tabler-quote", `---
-layout: statement
----
-
-# [[El versículo que resume todo]]
-
-[[Libro 0:0]]`),
-      common("pregunta"),
-      m("p-cierre", "Cierre", "i-tabler-flag", `---
-layout: end
----
-
-# [[Una frase para llevar a casa]]
-
-{pasaje}`),
-    ],
-  },
-  {
-    id: "serie",
-    label: "Serie por semanas",
-    kind: "sermon",
-    icon: "i-tabler-stack-2",
-    description: "Para una serie: el nombre de la serie y el número del mensaje, un repaso de la semana pasada, las partes de hoy y lo que viene.",
-    looks: [
-      look("montes", "Montes", "montes", { "deck-style-title": "figtree xl", "deck-style-eyebrow": "accent", "deck-animate": "rise" }),
-      look("ondas", "Ondas claras", "ondas-claras", { "deck-style-title": "figtree", "deck-animate": "fade" }, true),
-    ],
-    models: [
-      m("s-portada", "Portada de la serie", "i-tabler-layout-board", `---
-layout: cover
-eyebrow: "[[Nombre de la serie]] · Mensaje [[2]]"
----
-
-# {título}
-
-{pasaje}`),
-      m("s-repaso", "Repaso", "i-tabler-history", `---
-eyebrow: La semana pasada
----
-
-## [[Título del mensaje anterior]]
-
-<v-clicks>
-
-- [[Lo que aprendimos]]
-- [[Lo que nos quedó para pensar]]
-
-</v-clicks>`),
-      m("s-punto", "Parte de hoy", "i-tabler-separator", `---
-layout: section
-eyebrow: "{n}"
----
-
-# {punto}`, "point"),
-      m("s-texto", "Explicación", "i-tabler-align-left", `## {punto}
-
-[[Lo que dice el pasaje, explicado en pocas líneas.]]
-
-> [[El versículo que lo sostiene.]]
-> — {pasaje}`, "point"),
-      m("s-viene", "Lo que viene", "i-tabler-arrow-right", `---
-layout: center
-eyebrow: La semana que viene
----
-
-# [[Título del próximo mensaje]]`),
-    ],
-  },
-  {
-    id: "estudio",
-    label: "Estudio bíblico",
-    kind: "study",
-    icon: "i-tabler-book-2",
-    description: "Para estudiar en grupo: el pasaje, el contexto, preguntas para conversar en cada parte y la aplicación.",
-    looks: [
-      look("pergamino", "Pergamino", "pergamino", { "deck-style-title": "merriweather", "deck-style-body": "literata", "deck-animate": "fade" }),
-      look("rollo", "Rollo claro", "rollo", { "deck-style-title": "merriweather", "deck-animate": "fade" }, true),
-    ],
-    models: [
-      m("e-portada", "Portada", "i-tabler-layout-board", `---
-layout: cover
-eyebrow: Estudio bíblico
----
-
-# {título}
-
-{pasaje}`),
-      m("e-contexto", "Contexto", "i-tabler-map-2", `---
-layout: two-cols
----
-
-## Contexto
-
-- **Quién escribe:** [[autor]]
-- **A quién:** [[destinatarios]]
-
-::right::
-
-- **Cuándo:** [[época]]
-- **Por qué:** [[la situación]]`),
-      m("e-lectura", "Lectura", "i-tabler-book", `{lectura}`),
-      m("e-parte", "Parte del pasaje", "i-tabler-separator", `---
-layout: section
-eyebrow: Parte {n}
----
-
-# {punto}`, "point"),
-      m("e-preguntas", "Preguntas para conversar", "i-tabler-messages", `---
-eyebrow: Conversemos
----
-
-## {punto}
-
-<v-clicks>
-
-1. [[¿Qué dice el texto?]]
-2. [[¿Qué significa?]]
-3. [[¿Qué cambia en mi vida?]]
-
-</v-clicks>`, "point"),
-      m("e-aplicacion", "Aplicación", "i-tabler-heart-handshake", `---
-layout: statement
----
-
-# [[Esta semana voy a…]]`),
-    ],
-  },
-  {
-    id: "ninos",
-    label: "Escuela dominical",
-    kind: "kids",
-    icon: "i-tabler-balloon",
-    description: "Para los niños: la historia en pocas escenas con imagen, el versículo para memorizar y una pregunta.",
-    looks: [
-      look("colinas", "Colinas", "colinas", { "deck-style-title": "atkinson xl", "deck-style-body": "atkinson l", "deck-animate": "pop" }, true),
-      look("cielo", "Cielo", "cielo", { "deck-style-title": "figtree xl", "deck-style-body": "atkinson l", "deck-animate": "pop" }, true),
-    ],
-    models: [
-      m("n-portada", "Portada", "i-tabler-layout-board", `---
-layout: cover
-eyebrow: La historia de hoy
----
-
-# {título}
-
-{pasaje}`),
-      m("n-escena", "Escena de la historia", "i-tabler-photo", `---
-layout: image-left
-image: ovejas
----
-
-## {punto}
-
-[[Lo que pasó, en dos o tres frases cortas.]]`, "point"),
-      m("n-versiculo", "Versículo para memorizar", "i-tabler-brain", `---
-layout: statement
-eyebrow: Para memorizar
----
-
-# [[El versículo, corto]]
-
-[[Libro 0:0]]`),
-      m("n-pregunta", "Pregunta", "i-tabler-help-hexagon", `---
-layout: center
-eyebrow: ¿Y tú?
----
-
-# [[¿Una pregunta para que respondan?]]`),
-    ],
-  },
-  {
-    id: "anuncios",
-    label: "Anuncios de la semana",
-    kind: "notices",
-    icon: "i-tabler-speakerphone",
-    description: "La agenda de la semana, un evento destacado con su imagen, un dato y los cumpleaños.",
-    looks: [
-      look("formas", "Formas", "formas", { "deck-style-title": "figtree", "deck-style-eyebrow": "accent", "deck-animate": "rise" }),
-      look("formas-claras", "Formas claras", "formas-claras", { "deck-style-title": "figtree", "deck-animate": "rise" }, true),
-    ],
-    models: [
-      common("agenda"),
-      m("a-evento", "Evento destacado", "i-tabler-calendar-event", `---
-layout: image-right
-image: puerta-abierta
-eyebrow: "[[Sábado 12]] · [[18:00]]"
----
-
-## [[Nombre del evento]]
-
-[[Dónde es, para quién y qué hay que traer.]]`),
-      common("dato", md => md.replace("[[3.000]]", "[[$ 1.200]]").replace("[[Lo que significa ese número]]", "[[Lo que falta para la meta de la ofrenda misionera]]")),
-      m("a-cumples", "Cumpleaños", "i-tabler-cake", `---
-eyebrow: Cumpleaños de la semana
----
-
-## ¡Felicidades!
-
-- [[Nombre]] · [[martes]]
-- [[Nombre]] · [[jueves]]`),
-    ],
-  },
-  {
-    id: "testimonio",
-    label: "Testimonio o bautismo",
-    kind: "celebration",
-    icon: "i-tabler-droplet",
-    description: "Para presentar a quien se bautiza o da su testimonio: su nombre, su versículo, su historia y la celebración.",
-    looks: [
-      look("lago", "Lago", "lago", { "deck-style-title": "literata", "deck-style-eyebrow": "sky", "deck-animate": "clarify" }, true),
-      look("mar", "Mar de noche", "mar-de-noche", { "deck-style-title": "literata", "deck-style-eyebrow": "sky", "deck-animate": "clarify" }),
-    ],
-    models: [
-      m("t-portada", "Portada", "i-tabler-layout-board", `---
-layout: cover
-eyebrow: Bautismo
----
-
-# [[Nombre de quien se bautiza]]`),
-      m("t-versiculo", "Su versículo", "i-tabler-quote", `> [[El versículo que eligió.]]
-> — [[Libro 0:0]]`),
-      m("t-historia", "Su historia", "i-tabler-message-heart", `---
-layout: image-left
-image: paloma
----
-
-## [[Cómo conoció a Jesús]]
-
-[[Dos o tres frases de su testimonio.]]`),
-      m("t-celebra", "Celebración", "i-tabler-confetti", `---
-layout: end
----
-
-# ¡Bienvenido a la familia!
-
-[[Nombre]]`),
-    ],
-  },
-  {
-    id: "cena",
-    label: "Santa Cena",
-    kind: "celebration",
-    icon: "i-tabler-glass-full",
-    description: "Las palabras de la institución en partes: el pan, la copa, un momento de examen y la acción de gracias.",
-    looks: [
-      look("copa", "La copa y el pan", "copa-y-pan", { "deck-style-title": "literata", "deck-style-reference": "gold", "deck-animate": "fade" }),
-      look("pan", "Pan claro", "pan-claro", { "deck-style-title": "literata", "deck-animate": "fade" }, true),
-    ],
-    models: [
-      m("c-portada", "Portada", "i-tabler-layout-board", `---
-layout: cover
----
-
-# La Santa Cena
-
-Haced esto en memoria de mí`),
-      m("c-examen", "Examinarse", "i-tabler-mood-empty", `---
-layout: statement
----
-
-# Pruébese cada uno a sí mismo
-
-1 Corintios 11:28`),
-      m("c-pan", "El pan", "i-tabler-bread", `> Esto es mi cuerpo que por vosotros es partido; haced esto en memoria de mí.
-> — 1 Corintios 11:24`),
-      m("c-copa", "La copa", "i-tabler-glass-full", `> Esta copa es el nuevo pacto en mi sangre; haced esto todas las veces que la bebiereis, en memoria de mí.
-> — 1 Corintios 11:25`),
-      m("c-gracias", "Acción de gracias", "i-tabler-heart", `---
-layout: end
----
-
-# [[Gracias, Señor, por tu sacrificio]]`),
-    ],
-  },
-];
-
 // ------------------------------------------------------------ building
 
 /** A slide's text as it goes after a «---»: with its frontmatter, if any. */
@@ -587,18 +161,32 @@ export function joinSlides(slides: string[], head: Record<string, string> = {}):
   }).join("\n\n").concat("\n");
 }
 
-/** The models a new presentation has, with the points of the wizard. */
+/**
+ * One slide alone, to be drawn in a miniature. Being the first one of a text
+ * would make a cover of it: one that does not say its design is a text.
+ */
+export function previewSlide(markdown: string, head: Record<string, string> = {}): string {
+  const { meta, content } = slideBody(markdown);
+  return joinSlides([markdown], meta.some(l => /^layout\s*:/i.test(l)) || content.startsWith(">")
+    ? head
+    : { ...head, layout: "default" });
+}
+
 const TITLE_HINTS: Record<SlideTemplateKind, string> = {
   sermon: "Título de la predicación",
   study: "Título del estudio",
   kids: "Título de la historia",
+  prayer: "Título",
   notices: "Título",
   celebration: "Título",
 };
 
+/** The models a new presentation has, with the points of the wizard. */
 export function templateSlides(t: SlideTemplate, models: string[] | null, fill: SlideFill = {}): string[] {
-  const hint = TITLE_HINTS[t.kind];
-  const chosen = t.models.filter(x => !models || models.includes(x.id));
+  const hint = t.titleHint ?? TITLE_HINTS[t.kind];
+  const chosen = t.models.filter(x => models
+    ? models.includes(x.id)
+    : !x.optional);
   const points = fill.points?.length
     ? fill.points
     : [undefined, undefined];
@@ -701,7 +289,12 @@ export function templateFromDeck(markdown: string, background: string | undefine
       ? "diapositiva"
       : "diapositivas"}, guardada desde una presentación.`,
     looks: [
-      look("propio", "Como estaba", background ?? "suave", head),
+      {
+        id: "propio",
+        label: "Como estaba",
+        background: background ?? "suave",
+        head,
+      },
     ],
     models,
     own: true,

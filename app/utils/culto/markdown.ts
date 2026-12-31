@@ -2,9 +2,9 @@ import type { Token, Tokens } from "marked";
 
 import { Marked } from "marked";
 
-import type { Background, PageVariant, RevealKind, ScreenLayout, TextAlign } from "~~/lib/culto";
+import type { Background, PageVariant, PartsVariant, RevealKind, ScreenLayout, TextAlign } from "~~/lib/culto";
 
-import { REVEAL_KINDS } from "~~/lib/culto";
+import { PARTS_VARIANTS, REVEAL_KINDS } from "~~/lib/culto";
 
 import type { LineStyle, StyleLine } from "./line-style";
 import type { PageItem } from "./paginate";
@@ -57,6 +57,7 @@ const META_KEYS = new Set([
   "eyebrow",
   "align",
   "heading",
+  "parts",
   "class",
   "background",
   "transition",
@@ -96,6 +97,8 @@ const META_KEYS = new Set([
   // the whole talk's in the headmatter.
   "animate",
   "deck-animate",
+  // The same background in all the slides (`none`), instead of each one's plate (plates.ts).
+  "deck-plates",
   // The slide template it was made from (slide-templates.ts).
   "template",
   // The letters of each line (line-style.ts).
@@ -469,8 +472,11 @@ const md = new Marked({
         return `<img class="md-img" data-media="${media[1]}" alt="${escapeHtml(text)}">`;
       // A picture of Acapela's gallery, by its name: it travels with the text.
       const gallery = galleryByName(href);
-      if (gallery)
-        return `<img class="md-img" src="${galleryUrl(gallery.id)}" alt="${escapeHtml(text)}">`;
+      if (gallery) {
+        return `<img class="md-img${gallery.focus
+          ? ` md-img--${gallery.focus}`
+          : ""}" src="${galleryUrl(gallery.id)}" alt="${escapeHtml(text)}">`;
+      }
       return /^https:\/\//i.test(href)
         ? `<img class="md-img" src="${escapeHtml(href)}" alt="${escapeHtml(text)}">`
         : "";
@@ -506,12 +512,74 @@ function plain(tokens: Token[] | undefined): string {
   }).join("");
 }
 
-const VARIANTS = new Set([
+const VARIANTS = new Set<string>([
   "section",
   "fact",
   "statement",
   "agenda",
+  "compare",
+  ...PARTS_VARIANTS,
 ]);
+function asParts(value: unknown): PartsVariant | undefined {
+  return PARTS_VARIANTS.find(v => typeof value === "string" && v === value.trim().toLowerCase());
+}
+/** The designs with two sides, whose lists can be drawn in parts too (`parts:`). */
+const SIDED = new Set([
+  "two-cols",
+  "two-cols-header",
+  "compare",
+  "image-left",
+  "image-right",
+]);
+export function hasSides(meta: DeckMeta): boolean {
+  return SIDED.has(String(meta.layout ?? "").toLowerCase());
+}
+/**
+ * How the lists of a slide are drawn, each item with its title, «: » and its
+ * text: the whole slide's design (`layout: steps`), or that of what goes
+ * beside a picture or in a column (`parts: steps`).
+ */
+export function partsOf(meta: DeckMeta): PartsVariant | undefined {
+  return asParts(meta.layout) ?? (hasSides(meta)
+    ? asParts(meta.parts)
+    : undefined);
+}
+
+/** The longest title of a part: beyond it, «: » is only the sentence's. */
+const PART_TITLE = 60;
+
+/**
+ * «Título: texto» in a list item, apart: each one in its span, drawn as the
+ * design says. The first colon with a space after it, outside any mark (a
+ * reference, «Juan 3:16», has none). Without one, the item is all one text.
+ */
+function itemParts(html: string): string {
+  return html.replace(/(<li[^>]*>(?:\s*<p>)?)([\s\S]*?)(?=<\/p>|<ul|<ol|<\/li>)/i, (_, open: string, raw: string) => {
+    const inner = raw.trim().replace(/:(<\/(?:strong|em)>)(?=\s)/, "$1:");
+    let depth = 0;
+    let at = -1;
+    for (const m of inner.matchAll(/<(\/?)[a-z][^>]*>|:(?=\s)/gi)) {
+      if (m[0] === ":") {
+        if (!depth) {
+          at = m.index;
+          break;
+        }
+      }
+      else if (!/^<(?:br|img)\b/i.test(m[0])) {
+        depth += m[1]
+          ? -1
+          : 1;
+      }
+    }
+    const title = at < 0
+      ? ""
+      : inner.slice(0, at).trim();
+    const text = inner.slice(at + 1).trim();
+    return title && text && stripTags(title).length <= PART_TITLE
+      ? `${open}<span class="it"><span class="it-h">${title}</span> <span class="it-t">${text}</span></span>`
+      : `${open}<span class="it it--one">${inner}</span>`;
+  });
+}
 
 /** «10:30 Alabanza» in a list item: the time in a span, to line them up. */
 function agendaTimes(html: string): string {
@@ -548,8 +616,10 @@ export type SlidePage = {
   heading?: HeadingPlace;
   /** How what comes with a click appears (`animate:`, over the deck's `deck-animate:`). */
   animate?: RevealKind;
-  /** Its own look (`layout: section`, `fact`, `statement`, `agenda`). */
+  /** Its own look (`layout: section`, `fact`, `steps`, `cards`…). */
   variant?: PageVariant;
+  /** How the lists of its two sides are drawn (`parts:`). */
+  parts?: PartsVariant;
   /** Font, colour and size of some of its lines (`style-title:`, over the deck's `deck-style-title:`). */
   styles?: Partial<Record<StyleLine, LineStyle>>;
   /** The body of a text slide, in pieces that paginate (paragraphs, list items…). */
@@ -820,7 +890,7 @@ function withReveals(tokens: Token[]): Entry[] {
 }
 
 /** The slide's text as a page: a title, a quote or a body. */
-const COLUMN_LAYOUTS = new Set(["two-cols", "two-cols-header"]);
+const COLUMN_LAYOUTS = new Set(["two-cols", "two-cols-header", "compare"]);
 
 /** A slide's slots, as Slidev names them: a «::right::» line starts one; before any, `default`. */
 function slots(content: string): Record<string, string> {
@@ -938,9 +1008,16 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
   const headingPlace = typeof meta.heading === "string" && HEADINGS.has(meta.heading)
     ? meta.heading as HeadingPlace
     : undefined;
-  const variant = VARIANTS.has(asked)
-    ? asked as PageVariant
-    : undefined;
+  // The lists in parts: on a slide whose second side is missing, all of it.
+  const parts = partsOf(meta);
+  const oneSided = hasSides(meta) && !(asked.startsWith("image")
+    ? meta.image
+    : /^::right::\s*$/m.test(slide.content));
+  const variant = parts && oneSided
+    ? parts
+    : VARIANTS.has(asked)
+      ? asked as PageVariant
+      : undefined;
   const base = {
     eyebrow,
     align,
@@ -950,13 +1027,22 @@ function slideText(slide: DeckSlide, idPrefix: string): SlidePage {
     ...(variant
       ? { variant }
       : {}),
+    ...(parts
+      ? { parts }
+      : {}),
   };
   const made = pieceMaker();
-  // An agenda: the time that starts each item, in its own column.
-  const make: typeof made = (list, prefix) => variant === "agenda"
+  // An agenda: the time that starts each item, in its own column; a design
+  // made of parts: the title of each item apart from its text.
+  const dress = variant === "agenda"
+    ? agendaTimes
+    : parts
+      ? itemParts
+      : null;
+  const make: typeof made = (list, prefix) => dress
     ? made(list, prefix).map(p => ({
         ...p,
-        html: agendaTimes(p.html),
+        html: dress(p.html),
       }))
     : made(list, prefix);
 

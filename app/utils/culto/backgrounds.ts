@@ -1,5 +1,7 @@
 import type { Background, NoticeKind, ScreenItem, SectionMoment } from "~~/lib/culto";
 
+import { isLightPlate, isPlate, plateUrl } from "~/utils/culto/plates";
+
 // Acapela's gallery of backgrounds (public/img/culto/fondos, drawn by
 // scripts/culto-backgrounds.mjs): original illustrations, dark and calm in
 // the middle so the text reads on them. Each one says which moments it is
@@ -15,6 +17,11 @@ export type GalleryBackground = {
   for: (SectionMoment | "reading")[];
   /** Light: the text on it is dark. */
   light?: boolean;
+  /**
+   * What it shows is at one side: cut to a narrower box (beside a text), it
+   * keeps that side. «all»: at both, so it is not cut. None: in the middle.
+   */
+  focus?: "left" | "right" | "all";
 };
 
 export const GALLERY: GalleryBackground[] = [
@@ -42,6 +49,7 @@ export const GALLERY: GalleryBackground[] = [
     name: "mesa-servida",
     label: "La mesa servida",
     for: ["supper"],
+    focus: "right",
   },
   {
     id: "ofrenda-trigal",
@@ -97,12 +105,14 @@ export const GALLERY: GalleryBackground[] = [
     name: "copa-y-pan",
     label: "La copa y el pan",
     for: ["supper"],
+    focus: "right",
   },
   {
     id: "cena-trigo-uvas",
     name: "trigo-y-uvas",
     label: "Trigo y uvas",
     for: ["supper"],
+    focus: "all",
   },
   {
     id: "ofrenda-trigo-dorado",
@@ -127,6 +137,7 @@ export const GALLERY: GalleryBackground[] = [
     name: "lampara",
     label: "Lámpara a mis pies",
     for: ["sermon", "reading"],
+    focus: "left",
   },
   {
     id: "lectura-pergamino",
@@ -145,6 +156,7 @@ export const GALLERY: GalleryBackground[] = [
     name: "puerta-abierta",
     label: "La puerta abierta",
     for: ["welcome"],
+    focus: "right",
   },
   {
     id: "oracion-vela",
@@ -195,6 +207,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Copa y pan, claro",
     for: ["supper"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-ofrenda-trigal",
@@ -251,6 +264,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Trigo y uvas, claro",
     for: ["supper"],
     light: true,
+    focus: "all",
   },
   {
     id: "claro-ofrenda-brote",
@@ -265,6 +279,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Lámpara, clara",
     for: ["sermon", "reading"],
     light: true,
+    focus: "left",
   },
   {
     id: "claro-lectura-rollo",
@@ -279,6 +294,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Puerta, clara",
     for: ["welcome"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-oracion-vela",
@@ -307,6 +323,7 @@ export const GALLERY: GalleryBackground[] = [
     name: "ventana",
     label: "La ventana",
     for: ["welcome"],
+    focus: "right",
   },
   {
     id: "general-ondas",
@@ -325,12 +342,14 @@ export const GALLERY: GalleryBackground[] = [
     name: "pan-partido",
     label: "El pan partido",
     for: ["supper"],
+    focus: "right",
   },
   {
     id: "ofrenda-olivo",
     name: "olivo",
     label: "Rama de olivo",
     for: ["offering"],
+    focus: "right",
   },
   {
     id: "anuncios-puntos",
@@ -355,6 +374,7 @@ export const GALLERY: GalleryBackground[] = [
     name: "mar-de-noche",
     label: "Mar de noche",
     for: [],
+    focus: "right",
   },
   {
     id: "general-oro",
@@ -368,6 +388,7 @@ export const GALLERY: GalleryBackground[] = [
     name: "cruz",
     label: "La cruz en el monte",
     for: ["sermon"],
+    focus: "right",
   },
   {
     id: "predica-monte",
@@ -386,18 +407,21 @@ export const GALLERY: GalleryBackground[] = [
     name: "cayado",
     label: "El cayado",
     for: ["sermon"],
+    focus: "right",
   },
   {
     id: "predica-vid",
     name: "vid",
     label: "La vid",
     for: ["sermon"],
+    focus: "right",
   },
   {
     id: "predica-roca",
     name: "roca",
     label: "La roca",
     for: ["sermon"],
+    focus: "left",
   },
   {
     id: "predica-sembrador",
@@ -410,18 +434,21 @@ export const GALLERY: GalleryBackground[] = [
     name: "ancla",
     label: "El ancla",
     for: ["sermon"],
+    focus: "left",
   },
   {
     id: "predica-paloma",
     name: "paloma",
     label: "La paloma",
     for: ["sermon"],
+    focus: "right",
   },
   {
     id: "predica-tumba-vacia",
     name: "tumba-vacia",
     label: "La tumba vacía",
     for: ["sermon"],
+    focus: "right",
   },
   // More light ones (2026-12).
   {
@@ -430,6 +457,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Ventana, clara",
     for: ["welcome"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-general-ondas",
@@ -451,6 +479,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Pan, claro",
     for: ["supper"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-ofrenda-olivo",
@@ -458,6 +487,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Olivo, claro",
     for: ["offering"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-anuncios-puntos",
@@ -501,6 +531,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "La cruz, clara",
     for: ["sermon"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-predica-monte",
@@ -522,6 +553,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "Las ovejas",
     for: ["sermon"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-predica-vid",
@@ -529,6 +561,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "La vid, clara",
     for: ["sermon"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-predica-roca",
@@ -536,6 +569,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "La roca, clara",
     for: ["sermon"],
     light: true,
+    focus: "left",
   },
   {
     id: "claro-predica-surcos",
@@ -550,6 +584,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "El ancla, clara",
     for: ["sermon"],
     light: true,
+    focus: "left",
   },
   {
     id: "claro-predica-paloma",
@@ -557,6 +592,7 @@ export const GALLERY: GalleryBackground[] = [
     label: "La paloma, clara",
     for: ["sermon"],
     light: true,
+    focus: "right",
   },
   {
     id: "claro-predica-fuente",
@@ -599,7 +635,7 @@ export const HYMNS_SCENE: Background = { kind: "gallery", id: "himnos-pentagrama
 
 /** Whether a gallery background is light (its text goes dark). */
 export function isLightGallery(id: string): boolean {
-  return !!GALLERY.find(g => g.id === id)?.light;
+  return isLightPlate(id) || !!GALLERY.find(g => g.id === id)?.light;
 }
 
 /** A gallery picture by what is written: its name, or its id (as it was written before names). */
@@ -614,9 +650,13 @@ export function galleryName(id: string): string {
 }
 
 export function galleryUrl(id: string): string {
-  return `/img/culto/fondos/${id}.webp`;
+  return isPlate(id)
+    ? plateUrl(id)
+    : `/img/culto/fondos/${id}.webp`;
 }
 
 export function galleryThumb(id: string): string {
-  return `/img/culto/fondos/mini/${id}.webp`;
+  return isPlate(id)
+    ? plateUrl(id)
+    : `/img/culto/fondos/mini/${id}.webp`;
 }

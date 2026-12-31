@@ -269,7 +269,7 @@ try {
     check(await page.evaluate("getComputedStyle(document.querySelector('.me-stage .page-title')).color === getComputedStyle(document.querySelector('.me-stage .page-reference')).color"), "el título se ve con el color del proyector, no con el del editor")
     check(await page.evaluate("document.querySelector('[data-markdown-tab=slide]').getAttribute('aria-selected') === 'true'"), "abre en «Diapositiva»")
     check(!(await cut()).length, `ningún botón cortado (${await cut()})`)
-    await page.waitFor("document.querySelectorAll('[data-design] .culto-screen').length === 11", 15000)
+    await page.waitFor("document.querySelectorAll('[data-design] .culto-screen').length === 18", 15000)
     check(await page.evaluate("[...document.querySelectorAll('[data-design]')].filter(d => d.innerText.includes('Nacer de nuevo')).length >= 9"), "los diseños se dibujan con lo que dice la diapositiva")
     const clicks = await page.evaluate("({ tag: document.querySelectorAll('[data-markdown-rail-slide]')[3].innerText, spill: !!document.querySelector('[data-markdown-spill]') })")
     await click("[data-markdown-rail-slide='3']")

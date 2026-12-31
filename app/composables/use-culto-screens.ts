@@ -2,7 +2,7 @@ import type { PageItem } from "~/utils/culto/paginate";
 import type { SharedPassage } from "~/utils/culto/program";
 import type { Screen } from "~/utils/culto/screens";
 import type { VerseRow } from "~~/lib/bible";
-import type { Background, CultoItem, CultoSection, MarkdownItem, MomentPart, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
+import type { Background, CultoItem, CultoSection, MarkdownItem, MomentPart, PartsVariant, ProjectionTheme, ReadingItem, ScreenItem } from "~~/lib/culto";
 import type { Song } from "~~/lib/types";
 
 import { drawDiagrams } from "~/utils/culto/diagram";
@@ -11,8 +11,9 @@ import { resolveLook } from "~/utils/culto/look";
 import { parseDeck, slidePage } from "~/utils/culto/markdown";
 import { noticePieces } from "~/utils/culto/notices";
 import { paginate } from "~/utils/culto/paginate";
+import { dressSlide } from "~/utils/culto/plates";
 import { passageKey } from "~/utils/culto/program";
-import { PAGE_BODY_PX, renderPage, textPieces, versePieces } from "~/utils/culto/screens";
+import { PAGE_BODY_PX, partsClass, renderPage, textPieces, versePieces } from "~/utils/culto/screens";
 import { inheritedBackgrounds } from "~/utils/culto/sections";
 import { SCREEN_LAYOUT_LABELS } from "~~/lib/culto";
 
@@ -47,6 +48,16 @@ export type ItemScreens = {
   /** A moment's passages that could not be read, by part id: the rest is still projected. */
   partErrors?: Record<string, string>;
 };
+
+/**
+ * An element's first page with all its clicks in sight: how a miniature
+ * shows a slide whose points come one by one (its first screen has none).
+ */
+export function wholeFirstPage(entry: ItemScreens | undefined): Screen | null {
+  const all = entry?.all ?? [];
+  const first = all[0]?.key.replace(/@\d+$/, "");
+  return all.findLast(s => s.key.replace(/@\d+$/, "") === first)?.screen ?? null;
+}
 
 /** One screen in the order of the whole service. */
 export type FlatScreen = {
@@ -94,13 +105,19 @@ function measured<T>(run: () => Promise<T>): Promise<T> {
  * Splits a text page into as many screens as it needs: the title and
  * reference only on the first one, the eyebrow on all of them.
  */
+const hasList = (html: string) => html.includes("class=\"md-list\"");
+
 /** The body of a screen with two columns: `.md-col`, each with its own HTML. */
-function columnsHtml(left: string, right: string): string {
-  return `<div class="md-col">${left}</div><div class="md-col">${right}</div>`;
+function columnsHtml(left: string, right: string, parts?: PartsVariant): string {
+  // In parts, only the side that has a list.
+  const column = (html: string) => `<div class="md-col${hasList(html)
+    ? partsClass(parts)
+    : ""}">${html}</div>`;
+  return `${column(left)}${column(right)}`;
 }
 
 /** Pieces into screens; `column`: those of one column of a two-column body (0, 1). */
-async function paginatePage(base: PageScreen, pieces: PageItem[], font: string, column?: number): Promise<PageItem[][]> {
+async function paginatePage(base: PageScreen, pieces: PageItem[], font: string, column?: number, parts?: PartsVariant): Promise<PageItem[][]> {
   return measured(async () => {
     const el = measuringStage();
     el.style.setProperty("--proj-font", font);
@@ -112,6 +129,8 @@ async function paginatePage(base: PageScreen, pieces: PageItem[], font: string, 
     const body = column === undefined
       ? el.querySelector<HTMLElement>(".page-body")!
       : el.querySelectorAll<HTMLElement>(".page-body > .md-col")[column]!;
+    if (column !== undefined && parts && pieces.some(p => hasList(p.html)))
+      body.className += partsClass(parts);
     const title = el.querySelector<HTMLElement>(".page-title");
     const reference = el.querySelector<HTMLElement>(".page-reference");
     const pages = paginate(body, pieces, (n) => {
@@ -316,6 +335,9 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
     if (slide.meta.hide === true || slide.meta.disabled === true)
       continue;
     const page = slidePage(slide, `${item.id}:s${slide.index}:`, deck.head);
+    // Its plate and its ornaments, by what it is.
+    const dressed = dressSlide(page, slide.meta, deck.head, slide.index === deck.slides[0]?.index, item.background ?? theme.background);
+    page.background ??= dressed.background;
     const base: PageScreen = {
       type: "page",
       layout: page.layout,
@@ -347,6 +369,9 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
       ...(page.background
         ? { background: page.background }
         : {}),
+      ...(dressed.dress
+        ? { dress: dressed.dress }
+        : {}),
       ...(slide.notes
         ? { notes: slide.notes }
         : {}),
@@ -370,7 +395,7 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
     // Two columns: each paginates on its own, side by side; the screens are
     // as many as the longer one needs.
     const sides = columns
-      ? await Promise.all(columns.map((c, n) => paginatePage({ ...base, columns: true }, withBreaks(c, item.breaks), font, n)))
+      ? await Promise.all(columns.map((c, n) => paginatePage({ ...base, columns: true }, withBreaks(c, item.breaks), font, n, page.parts)))
       : null;
     const pages = sides
       ? Array.from({
@@ -419,7 +444,7 @@ async function markdownPages(item: MarkdownItem, theme: ProjectionTheme): Promis
             ? base.title
             : "",
           html: sides
-            ? columnsHtml(show(parts[0]!, step), show(parts[1]!, step))
+            ? columnsHtml(show(parts[0]!, step), show(parts[1]!, step), page.parts)
             : show(p, step),
         },
       }));

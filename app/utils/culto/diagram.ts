@@ -2,6 +2,7 @@ import type { Look } from "~~/lib/culto";
 
 import type { PageItem } from "./paginate";
 
+import { plateColors } from "./plates";
 import { escapeHtml } from "./screens";
 
 // Slidev's diagrams: a ```mermaid block drawn as an SVG while the screens
@@ -42,24 +43,41 @@ function themeVariables(look: Look) {
   const ink = look.darkText
     ? "#1b1a22"
     : "#ffffff";
+  // On a plate, its family's colours.
+  const plate = plateColors(look.background);
+  const panel = plate?.panel ?? (look.darkText
+    ? "#ffffff"
+    : "#2a2933");
+  // A mind map's branches: a colour each in Mermaid, here all of them alike.
+  const branches = plate
+    ? Object.fromEntries([
+        ["git0", panel],
+        ["gitBranchLabel0", ink],
+        ...Array.from({ length: 12 }, (_, i) => [
+          [`cScale${i}`, panel],
+          [`cScaleLabel${i}`, ink],
+          [`cScaleInv${i}`, plate.ink],
+          [`cScalePeer${i}`, plate.ink],
+        ]).flat(),
+      ])
+    : {};
   return {
+    ...branches,
     fontFamily: look.font,
     fontSize: "30px",
     background: look.darkText
       ? "#f4f1ea"
       : "#1c1b22",
-    primaryColor: look.darkText
-      ? "#ffffff"
-      : "#2a2933",
+    primaryColor: panel,
     primaryTextColor: ink,
-    primaryBorderColor: look.accent,
+    primaryBorderColor: plate?.ink ?? look.accent,
     secondaryColor: look.darkText
       ? "#ece7dc"
       : "#33323d",
     tertiaryColor: look.darkText
       ? "#f7f4ee"
       : "#24232c",
-    lineColor: ink,
+    lineColor: plate?.ink ?? ink,
     textColor: ink,
     titleColor: ink,
     edgeLabelBackground: look.darkText
@@ -69,7 +87,7 @@ function themeVariables(look: Look) {
 }
 
 async function draw(code: string, look: Look): Promise<string> {
-  const key = `${look.darkText}|${look.accent}|${look.font}|${code}`;
+  const key = `${look.darkText}|${look.accent}|${look.font}|${plateColors(look.background)?.ink}|${code}`;
   const known = drawn.get(key);
   if (known)
     return known;
@@ -81,6 +99,8 @@ async function draw(code: string, look: Look): Promise<string> {
       htmlLabels: false,
       suppressErrorRendering: true,
       theme: "base",
+      // Wider than its own: a word is not cut in two.
+      flowchart: { wrappingWidth: 420 },
       themeVariables: themeVariables(look),
     });
     const id = `md-diagram-${++count}`;

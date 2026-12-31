@@ -561,12 +561,12 @@ try {
   await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.trim() === 'Ver todas')", 5000)
   await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.trim() === 'Ver todas').click()")
   await page.waitFor("document.querySelector('[data-wizard-gallery]')", 5000)
-  await page.waitFor("document.querySelectorAll('[data-wizard-gallery] [data-wizard-template] .culto-screen').length >= 7", 15000)
+  await page.waitFor("document.querySelectorAll('[data-wizard-gallery] [data-wizard-template] .culto-screen').length >= 25", 30000)
   const gallery = await page.evaluate("({ cards: [...document.querySelectorAll('[data-wizard-template]')].map(c => c.dataset.wizardTemplate), blank: !!document.querySelector('[data-wizard-blank]') })")
-  check(gallery.cards.length === 7 && gallery.blank, `el asistente abre la galería de plantillas de diapositivas, con su portada dibujada (${gallery.cards.join(" · ")})`)
+  check(gallery.cards.length === 25 && new Set(gallery.cards).size === 25 && gallery.blank, `el asistente abre la galería de plantillas de diapositivas, con su portada dibujada (${gallery.cards.join(" · ")})`)
   await shot(page, "7-diapositivas-galeria")
   await page.evaluate("document.querySelector('[data-wizard-template=predicacion]').click()")
-  await page.waitFor("document.querySelectorAll('[data-wizard-models] .culto-screen').length === 7", 15000)
+  await page.waitFor("document.querySelectorAll('[data-wizard-models] .culto-screen').length === 16", 15000)
   const typeIn = async (selector, text) => {
     await page.evaluate(`document.querySelector('${selector}').focus()`)
     await page.send("Input.insertText", { text })
@@ -582,8 +582,8 @@ try {
   await page.evaluate("document.querySelector('[data-wizard-pick=pregunta] button, [data-wizard-pick=pregunta]').click()")
   await sleep(400)
   const wzDetail = await page.evaluate("({ use: document.querySelector('[data-wizard-use]').innerText.trim(), count: document.querySelector('[data-wizard-count]').innerText.trim(), looks: document.querySelectorAll('[data-wizard-look]').length })")
-  // 7 models, without the question; 3 points with 2 slides each: 4 + 6 = 10.
-  check(wzDetail.use.includes("(10)") && wzDetail.looks === 3, `con sus diapositivas (sin la pregunta), sus estilos y tres puntos (${JSON.stringify(wzDetail)})`)
+  // 7 of its 16 models (the others are optional), without the question; 3 points with 2 slides each: 4 + 6 = 10.
+  check(wzDetail.use.includes("(10)") && wzDetail.looks === 4, `con sus diapositivas (sin la pregunta), sus estilos y tres puntos (${JSON.stringify(wzDetail)})`)
   await shot(page, "8-diapositivas-detalle")
   await page.evaluate("document.querySelector('[data-wizard-look=pagina]').click()")
   await page.evaluate("document.querySelector('[data-wizard-use]').click()")
@@ -723,6 +723,71 @@ try {
   const diagramMarked = await page.evaluate("(() => { const d = document.querySelector('.me-stage .md-diagram.me-sel'); return d ? getComputedStyle(d).outlineStyle : 'none' })()")
   await shot(page, "9e-diagrama")
   check(diagramField.startsWith("flowchart LR") && diagramMarked === "solid" && await page.evaluate(`/\`\`\`mermaid\\nflowchart LR\\n {2}A\\[Oír\\] --> B\\[Creer\\]\\n {2}B --> C\\[Vivir\\]\\n\`\`\`/.test(${area}.value)`), `tocar un diagrama en la vista lo elige: su código se cambia en «Ajustes» y se dibuja al momento (${diagramMarked})`)
+
+  // Made of parts: the picker by groups and by search; «Título: texto» drawn
+  // apart, and each one in its field.
+  await page.evaluate("document.querySelector('[data-markdown-rail-new]').click()")
+  await page.waitFor("document.querySelector('[data-model-tab=common]')", 5000)
+  await page.evaluate("document.querySelector('[data-model-tab=common]').click()")
+  await page.waitFor("document.querySelector('[data-model-group=compare]')", 5000)
+  await page.evaluate("document.querySelector('[data-model-group=compare]').click()")
+  await page.waitFor("document.querySelector('[data-model=comparacion]') && !document.querySelector('[data-model=portada]')", 5000)
+  await page.evaluate("document.querySelector('[data-model-search]').focus()")
+  await page.send("Input.insertText", { text: "tarjetas" })
+  await page.waitFor("document.querySelector('[data-model=tarjetas]') && !document.querySelector('[data-model=comparacion]')", 5000)
+  pass("los modelos comunes se eligen por grupos, y se buscan por su nombre")
+  await page.evaluate("document.querySelector('[data-model=tarjetas]').click()")
+  await page.waitFor("document.querySelectorAll('.me-stage .page--v-cards .it-h').length === 3", 15000)
+  await page.evaluate("document.querySelector('.me-stage .page--v-cards .it-h').click()")
+  await page.waitFor("document.querySelector('[data-element-part=title]')", 5000)
+  await typeIn("[data-element-part=title]", "Fe viva ")
+  await typeIn("[data-element-part=text]", "la que obra")
+  await sleep(500)
+  const parts = await page.evaluate(`({ text: ${area}.value.includes('- Fe viva: la que obra'), seen: document.querySelector('.me-stage .page--v-cards .it').innerText })`)
+  await shot(page, "9f-tarjetas")
+  check(parts.text && /Fe viva\s+la que obra/.test(parts.seen), `una tarjeta se rellena con su título y su texto, cada uno en su campo (${JSON.stringify(parts)})`)
+
+  // Two things on one slide: each combined model whole on one screen, the
+  // list beside the picture in parts, and changed from the panel.
+  await page.evaluate("document.querySelector('[data-markdown-rail-new]').click()")
+  await page.waitFor("document.querySelector('[data-model-tab=common]')", 5000)
+  await page.evaluate("document.querySelector('[data-model-tab=common]').click()")
+  await page.waitFor("document.querySelector('[data-model-group=combined]')", 5000)
+  await page.evaluate("document.querySelector('[data-model-group=combined]').click()")
+  await page.waitFor("document.querySelectorAll('[data-model] .culto-screen').length === 12 && !document.querySelector('[data-model=portada]')", 15000)
+  await sleep(500)
+  await shot(page, "9g-completas")
+  const combined = await page.evaluate(`[...document.querySelectorAll('[data-model]')].map(m => ({ id: m.dataset.model, parts: m.querySelectorAll('.md-col.pt .it').length, over: [...m.querySelectorAll('.page-body, .md-col')].some(b => b.scrollHeight > b.clientHeight + 2) }))`)
+  const COMBINED = { "imagen-pasos": 3, "imagen-tarjetas": 3, "imagen-tiempo": 3, "actividad-imagen": 3, "proyecto": 3, "versiculo-pasos": 3, "versiculo-tarjetas": 3, "dos-programas": 6, "hecho-falta": 6, "problema-respuesta": 3, "cifras-explicadas": 2, "tabla-conclusion": 0 }
+  const wrong = combined.filter(c => c.over || c.parts !== COMBINED[c.id])
+  check(combined.length === 12 && !wrong.length, `los modelos completos caben enteros en una pantalla (${wrong.length ? JSON.stringify(wrong) : combined.length})`)
+  await page.evaluate("document.querySelector('[data-model=imagen-pasos]').click()")
+  await page.waitFor("document.querySelectorAll('.me-stage .md-col.pt-steps .it-h').length === 3", 15000)
+  // The panel opens on the first text to fill in: back to the whole slide.
+  await sleep(600)
+  await page.evaluate("document.querySelector('[data-element-back]')?.click()")
+  await page.waitFor("document.querySelector('[data-slide-parts]')", 5000)
+  check((await page.evaluate("document.querySelector('[data-slide-parts]').innerText")).includes("Pasos"), "al lado de una imagen, la lista sale en pasos y «Ajustes» dice cómo va")
+  // The picture of the gallery keeps the side where its motif is.
+  await page.evaluate(`(() => { const a = ${area}; a.value = a.value.replace(/image: camino(?![\\s\\S]*image: camino)/, 'image: ancla'); a.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await page.waitFor("document.querySelector('.me-stage .md-img--left')", 5000)
+  check(await page.evaluate("getComputedStyle(document.querySelector('.me-stage .md-img--left')).objectPosition").then(p => p.startsWith("0%") || p.startsWith("left")), "una imagen de la galería conserva el lado donde está su dibujo")
+
+  // The scene, only on the cover: the others on the plate of what they are,
+  // with their ornaments; and the same background in all, if it is chosen.
+  const plates = () => page.evaluate(`[...document.querySelectorAll('[data-markdown-rail-slide]')].map(s => ({ plate: /laminas\\/([\\w-]+)/.exec(getComputedStyle(s.querySelector('.projection-bg')).backgroundImage)?.[1] ?? '', dress: s.querySelector('.page--dress') ? 1 : 0 }))`)
+  await sleep(500)
+  const dressed = await plates()
+  check(!dressed[0].plate && !dressed[0].dress && new Set(dressed.map(d => d.plate).filter(Boolean)).size >= 4 && dressed.filter(d => d.plate).every(d => d.dress), `la portada lleva la escena y las demás la lámina de lo que son (${[...new Set(dressed.map(d => d.plate || "escena"))].join(", ")})`)
+  const plateFiles = await page.evaluate(`Promise.all(${JSON.stringify([...new Set(dressed.map(d => d.plate).filter(Boolean))])}.map(p => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth === 1920); i.onerror = () => ok(false); i.src = '/img/culto/laminas/' + p + '.webp' }))).then(r => r.every(Boolean))`)
+  check(plateFiles, "y todas sus imágenes existen")
+  await page.evaluate("[...document.querySelectorAll('[role=tab]')].find(t => t.innerText.trim() === 'Presentación').click()")
+  await page.waitFor("document.querySelector('[data-deck-plates]')", 5000)
+  await page.evaluate("(document.querySelector('[data-deck-plates] [role=switch]') ?? document.querySelector('[data-deck-plates]')).click()")
+  await page.waitFor(`/^deck-plates: none/m.test(${area}.value)`, 5000)
+  await sleep(800)
+  check((await plates()).every(d => !d.plate && !d.dress), "sin las láminas, todas con el fondo de la presentación")
+  await shot(page, "9h-sin-laminas")
 
   // «Presentación» in the bar: a grid with the templates themselves.
   await page.goto(`${ORIGIN}/culto`)

@@ -899,13 +899,26 @@ const SLIDE_KIND_TINTS: Record<string, string> = {
   sermon: "blue",
   study: "amber",
   kids: "lime",
+  prayer: "violet",
   notices: "pink",
   celebration: "wine",
 };
+/** The ones a church uses the most, in the grid; the rest, in «Ver todas». */
+const FEATURED_SLIDES = [
+  "predicacion",
+  "serie",
+  "evangelio",
+  "estudio",
+  "ninos",
+  "oracion",
+  "anuncios",
+  "cena",
+  "testimonio",
+];
 const slidesMenu = computed(() => [
   [
     { label: "Plantillas", type: "label" as const },
-    ...slideTemplates.value.map(t => ({
+    ...slideTemplates.value.filter(t => t.own || FEATURED_SLIDES.includes(t.id)).map(t => ({
       label: t.label,
       icon: t.icon,
       tint: t.own
@@ -918,7 +931,7 @@ const slidesMenu = computed(() => [
       label: "Ver todas",
       icon: "i-tabler-layout-grid",
       tint: "indigo",
-      description: "La galería de plantillas, con sus portadas",
+      description: `Las ${slideTemplates.value.length} plantillas, con sus portadas`,
       onSelect: () => writeSlidesFor(null),
     },
   ],

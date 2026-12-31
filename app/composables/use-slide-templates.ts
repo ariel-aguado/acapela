@@ -2,7 +2,8 @@ import { nanoid } from "nanoid";
 
 import type { SlideModel, SlideTemplate } from "~/utils/culto/slide-templates";
 
-import { SLIDE_TEMPLATES, slideAsModel, templateFromDeck } from "~/utils/culto/slide-templates";
+import { SLIDE_TEMPLATES } from "~/utils/culto/slide-catalog";
+import { slideAsModel, templateFromDeck } from "~/utils/culto/slide-templates";
 
 // The slide templates and models a church saves (on this device, like its
 // services): «Guardar como plantilla de diapositivas» keeps a whole

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RevealKind, TextAlign } from "~~/lib/culto";
 
-import { parseDeck, setSlideMeta, slidePage } from "~/utils/culto/markdown";
+import { hasSides, parseDeck, partsOf, setSlideMeta, slidePage } from "~/utils/culto/markdown";
 import { REVEAL_LABELS } from "~~/lib/culto";
 
 // How the chosen slide looks, set by hand instead of written: its alignment,
@@ -53,7 +53,7 @@ const align = computed(() => typeof meta.value.align === "string" && ALIGNS.some
 // left, or together with the text in the middle. Only with a title.
 const HEADINGS: { label: string; value: "auto" | "top" | "middle" }[] = [
   { label: "Automático", value: "auto" },
-  { label: "Arriba a la izquierda", value: "top" },
+  { label: "Arriba", value: "top" },
   { label: "Con el texto", value: "middle" },
 ];
 const hasHeading = computed(() => {
@@ -65,6 +65,29 @@ const hasHeading = computed(() => {
 const headingPlace = computed(() => meta.value.heading === "top" || meta.value.heading === "middle"
   ? meta.value.heading
   : "auto");
+
+// ------------------------------------------------------------ list
+// How the list beside a picture or in a column is drawn (`parts:`); on the
+// other slides that is their design.
+const hasSideList = computed(() => hasSides(meta.value) && /^\s*(?:[-*+]|\d+\.)\s/m.test(slide.value?.content ?? ""));
+const LISTS = [
+  { label: "Puntos", value: "auto" },
+  { label: "Pasos", value: "steps" },
+  { label: "Tarjetas", value: "cards" },
+  { label: "Línea de tiempo", value: "timeline" },
+  { label: "Cifras", value: "stats" },
+  { label: "Verificación", value: "checklist" },
+  { label: "Acróstico", value: "acrostic" },
+];
+const listParts = computed({
+  get: () => partsOf(meta.value) ?? "auto",
+  set: (value: string) => setMeta([
+    "parts",
+    value === "auto"
+      ? null
+      : value,
+  ]),
+});
 
 // ------------------------------------------------------------ clicks
 // How what comes with a click appears (`animate:`): only with clicks.
@@ -153,6 +176,15 @@ const hidden = computed({
           @click="setMeta(['heading', h.value === 'auto' ? null : h.value])"
         />
       </UFieldGroup>
+    </UFormField>
+
+    <UFormField v-if="hasSideList" label="La lista, como" help="Con «Título: texto» en cada punto, el título va aparte.">
+      <USelect
+        v-model="listParts"
+        :items="LISTS"
+        class="w-full"
+        data-slide-parts
+      />
     </UFormField>
 
     <UFormField v-if="hasClicks" label="Al hacer clic" help="Cómo aparece cada punto: solo se mueve el que llega.">

@@ -14,7 +14,8 @@ import { hasOwnLineStyle } from "~/utils/culto/line-style";
 import { appendToSlide, backgroundValue, pageLines, parseDeck, setSlideMeta, slideAtLine, slidePage } from "~/utils/culto/markdown";
 import { DECK_KEYS, kbdsOf, kbdText } from "~/utils/culto/shortcuts";
 import { addItemAfter, elementAt, letterLineOf, removeElement, slideElements } from "~/utils/culto/slide-elements";
-import { COMMON_MODELS, modelText, PLACEHOLDER, placeholderCount } from "~/utils/culto/slide-templates";
+import { COMMON_MODELS } from "~/utils/culto/slide-models";
+import { modelText, PLACEHOLDER, placeholderCount } from "~/utils/culto/slide-templates";
 import { DECK_DRAG, quietHold } from "~/utils/culto/touch-drag";
 
 // The slides of a presentation, on a table laid out as the service's own
