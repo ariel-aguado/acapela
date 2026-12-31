@@ -838,6 +838,13 @@ html.dark .moment--plain {
 }
 
 /* What is already read aloud of the passage on air (utils/culto/read-words.ts). */
+/* What the search of «Ver todas» found (utils/culto/found-words.ts): as a
+   marker pen, readable over any background. */
+::highlight(culto-found) {
+  background-color: #ffd84d;
+  color: #1c1917;
+  text-shadow: none;
+}
 ::highlight(culto-read) {
   color: var(--proj-read, #ffcf5c);
 }
@@ -871,6 +878,46 @@ mark.live-mark {
 }
 [data-highlighting] .live-screen {
   cursor: text;
+}
+
+/* «Ver todas» and «Maximizar»: the panel grows into the dialog and back. Each
+   picture keeps its proportions from the top, cut to the box, instead of
+   stretching. */
+::view-transition-group(culto-slides),
+::view-transition-group(culto-focus) {
+  z-index: 1;
+  overflow: clip;
+  border-radius: var(--radius-panel, 1rem);
+  background: var(--ui-bg);
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.1, 1);
+}
+::view-transition-image-pair(culto-slides),
+::view-transition-image-pair(culto-focus) {
+  overflow: clip;
+}
+::view-transition-old(culto-slides),
+::view-transition-new(culto-slides),
+::view-transition-old(culto-focus),
+::view-transition-new(culto-focus) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+  animation-duration: 240ms;
+}
+
+/* «Quitar» in the order, in the editor and live: with the mouse over its row or the keyboard on it
+   (always on touch), over the row's end, without moving its text. */
+@media (hover: hover) {
+  .order-remove:not(:focus-visible) {
+    opacity: 0;
+  }
+  .order-fix-row:hover .order-remove,
+  .order-row:hover > .order-remove,
+  :is(.order-fix-row, .order-row):has(:focus-visible) .order-remove {
+    opacity: 1;
+  }
 }
 
 /* Keyboard hints, only on a computer; on touch or in the phone's and tablet's

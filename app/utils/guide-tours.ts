@@ -231,7 +231,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
   culto: {
     id: "culto",
     title: "Cómo preparar un culto",
-    summary: "El orden, las diapositivas, tu iglesia, los mensajes y compartirlo con la congregación.",
+    summary: "El orden, las diapositivas, tu iglesia y compartirlo con la congregación.",
     icon: "i-tabler-list-details",
     steps: [
       {
@@ -255,7 +255,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-agregar",
         title: "Agrega lo que va a pasar",
-        description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown. Lo nuevo va justo después de lo que está elegido.",
+        description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown. «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va justo después de lo que está elegido.",
         side: "top",
       },
       {
@@ -285,7 +285,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-menu",
         title: "Más opciones",
-        description: "El tema de tu iglesia (nombre, logo, fondo y letra), los mensajes que salen encima de la pantalla, duplicar el culto y descargarlo como archivo para pasarlo a otro dispositivo: prepáralo en la computadora y dirígelo desde el teléfono.",
+        description: "El tema de tu iglesia (nombre, logo, fondo y letra), duplicar el culto y descargarlo como archivo para pasarlo a otro dispositivo: prepáralo en la computadora y dirígelo desde el teléfono.",
         side: "left",
       },
     ],
@@ -359,19 +359,19 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
-        description: "Inserta un himno, una lectura o una pantalla en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
+        description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
         side: "bottom",
         variants: [
           {
             media: KEYBOARD,
-            description: "Inserta un himno, una lectura o una pantalla en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
+            description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
           },
         ],
       },
       {
         target: "vivo-opciones",
         title: "Más opciones",
-        description: "Lo demás del culto: editarlo o terminarlo, proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, «Escuchar», al lado del proyector, reconoce las citas mientras se dicen y está activo desde que empieza el culto.",
+        description: "Lo demás del culto: terminarlo, proyectar en un televisor inteligente o en esta pantalla, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, «Escuchar», al lado del proyector, reconoce las citas mientras se dicen y está activo desde que empieza el culto.",
         side: "bottom",
       },
     ],

@@ -246,6 +246,185 @@ try {
     check(before === "Himnos" && await chosen() === "h1", `de la sección a su primer himno, con ${how} (${before} → ${await chosen()})`)
   }
 
+  // The trash at the end of each row: at once, with «Deshacer».
+  await open()
+  for (const id of ["h2", "a"]) {
+    // One not chosen, and the chosen one.
+    if (id === "a")
+      await click((await box(`${row("a")} [data-row-title]`)).cx, (await box(row("a"))).cy)
+    await mouse("mouseMoved", 900, 500)
+    await sleep(250)
+    const trash = `${row(id)} > [data-order-trash]`
+    const hidden = await page.evaluate(`getComputedStyle(document.querySelector('${trash}')).opacity`)
+    const r = await box(row(id))
+    await mouse("mouseMoved", r.x + 60, r.cy)
+    await sleep(250)
+    const t = await box(trash)
+    const seen = await page.evaluate(`getComputedStyle(document.querySelector('${trash}')).opacity`)
+    await shot(page, `orden-papelera-${id}`)
+    const was = await order()
+    await click(t.cx, t.cy)
+    await sleep(300)
+    const now = await order()
+    await page.evaluate("[...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer').click()")
+    await sleep(500)
+    check(hidden === "0" && seen === "1" && !now.split(" ").some(i => i.split("/")[0] === id) && await order() === was, `al pasar el ratón sale la papelera de «${id}», lo quita sin preguntar, y «Deshacer» lo devuelve`)
+  }
+
+  // No arrows in the rows: Alt and the arrows move the chosen one.
+  await click((await box(`${row("h1")} [data-row-title]`)).cx, (await box(row("h1"))).cy)
+  await sleep(300)
+  const arrows = await page.evaluate("[...document.querySelectorAll('.c-order button')].filter(b => /^(Subir|Bajar)/.test(b.ariaLabel ?? '')).length")
+  const placed = await order()
+  const alt = async (key, code) => {
+    for (const type of ["rawKeyDown", "keyUp"])
+      await page.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: code, modifiers: 1 })
+    await sleep(500)
+  }
+  await alt("ArrowDown", 40)
+  const lower = await order()
+  await alt("ArrowUp", 38)
+  check(arrows === 0 && lower !== placed && await order() === placed, `las filas no llevan flechas, y Alt+↓ y Alt+↑ mueven el elegido (${lower})`)
+
+  // The panels fade out on the side with more to see: the order and the settings, here and live.
+  const fade = q => page.evaluate(`(async () => {
+    const e = document.querySelector('${q}')
+    const has = () => { const c = getComputedStyle(e); return [e.classList.contains('scroll-fade-y') && c.maskImage !== 'none', c.getPropertyValue('--fade-top').trim() !== '0px', c.getPropertyValue('--fade-bottom').trim() !== '0px'].map(Number).join('') }
+    const wait = () => new Promise(r => setTimeout(r, 200))
+    const more = e.scrollHeight > e.clientHeight + 20
+    e.scrollTop = 0; await wait(); const top = has()
+    e.scrollTop = e.scrollHeight; await wait(); const end = has()
+    e.scrollTop = 0; await wait()
+    return [more, top, end].join(' ')
+  })()`)
+  await size(1280, 480, false)
+  await sleep(500)
+  await shot(page, "desvanecer-editor")
+  const panels = [await fade(".c-order > div"), await fade("[data-settings-scroll]")]
+  await page.goto(`${ORIGIN}/culto/vivo`)
+  await page.waitFor("document.querySelectorAll('[data-order-item]').length > 3", 20000)
+  await sleep(500)
+  await shot(page, "desvanecer-vivo")
+  panels.push(await fade("[data-guia=vivo-orden] > div"))
+  await page.evaluate("sessionStorage.removeItem('cultoLiveStartedAt')")
+  await size(1440, 900, false)
+  check(panels.every(p => p === "true 101 110"), `el orden y los ajustes se desvanecen por donde hay más, en la edición y en el vivo (${panels.join(" · ")})`)
+
+  // «Ver todas»: the same as live, with its sizes and «Quitar».
+  await open()
+  const all = await order()
+  // It grows out of the order's panel: the name goes from one to the other.
+  await page.evaluate("(() => { window.grew = null; const start = document.startViewTransition.bind(document); document.startViewTransition = (cb) => { const from = document.querySelector('[data-morph]')?.dataset.guia; const t = start(cb); t.ready.then(() => { window.grew = [from, document.querySelector('[data-morph]')?.getAttribute('role'), document.getAnimations().some(a => a.effect.pseudoElement === '::view-transition-group(culto-slides)')].join() }, e => { window.grew = String(e) }); return t } })()")
+  await page.evaluate("document.querySelector('[data-all-slides]').click()")
+  await page.waitFor("document.querySelector('[data-item-remove=h2]') && !document.querySelector('[data-morph]')", 5000)
+  const grew = await page.evaluate("window.grew")
+  check(grew === "culto-orden,dialog,true", `«Ver todas» del editor sale de su panel, como en el vivo (${grew})`)
+  await sleep(400)
+  await shot(page, "todas-editor")
+  const under = await page.evaluate("Math.round(document.querySelector('.slides-find').getBoundingClientRect().top - document.querySelector('[data-slides-grid] [role=radiogroup]').getBoundingClientRect().bottom)")
+  check(under >= 0 && !await page.evaluate("!!document.querySelector('[role=dialog]:has([data-slides-grid]) [data-dialog-about]')"), `el tamaño va encima del buscador, sin texto de ayuda (${under})`)
+  // Its search: the text of every slide, without accents, and the elements' names.
+  const find = {
+    type: async (text) => {
+      await page.evaluate("(() => { const i = document.querySelector('[data-search-input]'); i.focus(); i.select() })()")
+      await page.send("Input.insertText", { text })
+      await sleep(450)
+    },
+    state: () => page.evaluate("({ slides: document.querySelectorAll('[data-slides-grid] [data-slide]').length, rows: document.querySelectorAll('[data-slides-grid] [data-grid-item]').length, count: document.querySelector('[data-search-count]').innerText.trim(), near: [...document.querySelectorAll('[data-slides-near]')].map(b => b.innerText.trim()), text: document.querySelector('[data-search-input]').value, focus: document.activeElement.dataset.slide ?? document.activeElement.tagName })"),
+  }
+  const press = async (key, code, text) => {
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, text })
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code })
+    await sleep(400)
+  }
+  await press("/", 55, "/")
+  const whole = await find.state()
+  check(whole.focus === "INPUT" && whole.text === "", "«/» lleva al buscador de «Ver todas»")
+  await find.type("SEÑOR bendito")
+  const some = await find.state()
+  await shot(page, "buscar-editor")
+  check(some.slides > 0 && some.slides < 10 && some.rows === 1, `busca en el texto de cada diapositiva, sin acentos ni orden (${some.count})`)
+  const marked = () => page.evaluate("(() => { const h = CSS.highlights.get('culto-found'); return h ? [...h].map(r => ({ word: r.startContainer.data.slice(r.startOffset, r.endOffset).toLowerCase(), slide: r.startContainer.parentElement.closest('[data-slide]')?.dataset.slide ?? null })) : [] })()")
+  const pen = await marked()
+  const penned = new Set(pen.map(m => m.word))
+  check([...penned].sort().join() === "bendito,señor" && new Set(pen.map(m => m.slide).filter(Boolean)).size === some.slides, `lo encontrado se resalta en cada diapositiva, con sus tildes (${[...penned]}, ${pen.length} veces)`)
+  await find.type("bend")
+  check((await marked()).every(m => m.word === "bend"), "y mientras se escribe, solo lo que ya coincide")
+  await find.type("SEÑOR bendito")
+  await press("Enter", 13, "\r")
+  check((await find.state()).focus !== "INPUT" && await page.evaluate("!!document.querySelector('[data-slides-grid]')"), "↵ va a la primera, sin elegirla")
+  await find.type("himno 12")
+  check((await find.state()).slides === 10, "el nombre de un elemento trae todas las suyas")
+  await find.type("benditto")
+  const none = await find.state()
+  await shot(page, "buscar-nada")
+  check(none.slides === 0 && none.near.includes("bendito"), `sin resultados, propone lo parecido (${none.near})`)
+  await page.evaluate("document.querySelector('[data-slides-near]').click()")
+  await sleep(300)
+  check((await find.state()).slides > 0, "y al tocarlo, lo busca")
+  await page.evaluate("document.querySelector('[data-search-input]').focus()")
+  await press("Escape", 27)
+  const cleared = await find.state()
+  check((await marked()).length === 0, "al limpiar, no queda nada resaltado")
+  check(cleared.text === "" && cleared.slides === whole.slides, "Escape limpia la búsqueda sin cerrar")
+  const sizes = await page.evaluate("(async () => { const w = []; for (const s of ['s', 'l', 'm']) { document.querySelector(`[data-slides-size=${s}]`).click(); await new Promise(r => setTimeout(r, 150)); w.push(Math.round(document.querySelector('[data-slides-grid] li').offsetWidth)) } return w })()")
+  check(sizes[0] < sizes[2] && sizes[2] < sizes[1], `«Ver todas» del editor cambia el tamaño (${sizes})`)
+  const tint = "getComputedStyle(document.querySelector('[data-slides-grid] [data-grid-item=h1]')).backgroundColor"
+  await mouse("mouseMoved", 5, 5)
+  await sleep(300)
+  const idle = await page.evaluate(tint)
+  const removes = "[...document.querySelectorAll('[data-slides-grid] [data-item-remove]')].filter(b => getComputedStyle(b).opacity !== '0').map(b => b.dataset.itemRemove).join()"
+  // With a slide focused, as when it opens, there is none yet; Tab reaches it.
+  await page.evaluate("document.querySelector('[data-grid-item=h2] [data-slide]').focus()")
+  await sleep(300)
+  const hidden = await page.evaluate(removes)
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 })
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 })
+  await page.evaluate("document.querySelector('[data-item-remove=h2]').focus()")
+  await sleep(300)
+  const byKeys = await page.evaluate(removes)
+  check(byKeys === "h2", `con el teclado sobre «Quitar», se ve (${byKeys})`)
+  await page.evaluate("(() => { document.activeElement.blur(); document.querySelector('[data-slides-grid]').parentElement.scrollTop = 0 })()")
+  await sleep(300)
+  const h = await box("[data-grid-item=h1] h3")
+  await mouse("mouseMoved", h.cx, h.cy)
+  await sleep(300)
+  const onRow = await page.evaluate(tint)
+  const shownRemove = await page.evaluate(removes)
+  check(hidden === "" && shownRemove === "h1", `«Quitar» solo sale en la fila que tiene el ratón (antes «${hidden}», después «${shownRemove}»)`)
+  const q = await box("[data-item-remove=h1]")
+  await mouse("mouseMoved", q.cx, q.cy)
+  await sleep(300)
+  const onRemove = await page.evaluate(tint)
+  await shot(page, "todas-fila")
+  check(new Set([idle, onRow, onRemove]).size === 3, `la fila entera se resalta con el ratón, y de otro color desde su «Quitar» (${idle} → ${onRow} → ${onRemove})`)
+  await page.evaluate("document.querySelector('[data-item-remove=h2]').click()")
+  await sleep(500)
+  const lessOne = await order()
+  const undo = await page.evaluate("(() => { const r = [...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()")
+  await click(undo.x, undo.y)
+  await sleep(500)
+  check(!lessOne.includes("h2/") && await order() === all && await page.evaluate("!!document.querySelector('[data-slides-grid]')"), "quita un elemento desde ahí, y «Deshacer» lo devuelve sin cerrarlas")
+  await size(390, 844, true)
+  await sleep(500)
+  // A phone, for real: touch, and so no hover.
+  await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
+  await sleep(300)
+  const onTouch = await page.evaluate(`[matchMedia('(hover: none)').matches, ${removes}, document.querySelectorAll('[data-slides-grid] [data-item-remove]').length]`)
+  check(onTouch[0] && onTouch[1].split(",").length === onTouch[2], `sin ratón, «Quitar» está siempre a la vista (${onTouch})`)
+  const wide = await page.evaluate("[...document.querySelectorAll('[data-slides-grid] button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth })")
+  await shot(page, "todas-390")
+  await find.type("puertas")
+  await page.evaluate("document.querySelector('[data-slides-grid]').parentElement.scrollTop = 0")
+  await shot(page, "buscar-390")
+  await find.type("")
+  await page.evaluate("(() => { document.querySelector('[data-search-clear]')?.click(); document.querySelector('[data-slides-grid]').parentElement.scrollTop = 500 })()")
+  await sleep(300)
+  const stays = await page.evaluate("(() => { const f = document.querySelector('.search-field').getBoundingClientRect(), g = document.querySelector('[data-slides-grid]').parentElement.getBoundingClientRect(); return f.top >= g.top - 1 && f.top < g.top + 40 })()")
+  await shot(page, "buscar-390-baja")
+  check(stays, "y el buscador sigue a la vista al bajar")
+  check(wide, "y cabe en el teléfono")
+
   // ------------------------------------------------------------ a finger
   await size(390, 844, true)
   await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
@@ -318,6 +497,31 @@ try {
   await swipe({ x: from.x + 20, y: from.cy }, { x: from.x + 20, y: from.cy - 220 }, 10, 12)
   const moved = from.y - (await box(`${row("h2")} [data-row-title]`)).y
   check(moved > 60 && await order() === still, `un gesto rápido sobre las filas desplaza la página, sin mover nada (${Math.round(moved)} px)`)
+
+  // «Quitar» in the bar of the chosen one.
+  for (const width of [390, 360]) {
+    await size(width, 780, true)
+    await open()
+    const r = await box(`${row("h2")} [data-row-title]`)
+    await touch("touchStart", r.x + 20, r.cy)
+    await touch("touchEnd")
+    await page.waitFor("document.querySelector('[data-culto-bar-remove]')", 5000)
+    await sleep(500)
+    const only = await page.evaluate("[...document.querySelectorAll('[data-culto-bar] button')].length")
+    const m = await box("[data-culto-bar-remove]")
+    const joined = (await box("[data-culto-bar-close]")).x - (m.x + m.w)
+    await shot(page, `barra-quitar-${width}`)
+    await touch("touchStart", m.cx, m.cy)
+    await touch("touchEnd")
+    await sleep(500)
+    const gone = await order()
+    await shot(page, `barra-quitado-${width}`)
+    await page.evaluate("[...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer').click()")
+    await sleep(400)
+    check(only === 4 && Math.abs(joined) < 1 && !gone.includes("h2/") && await order() === still, `a ${width} px, la papelera está junto a la ✕ del elegido, sin más opciones, y se deshace (${gone})`)
+  }
+  await size(390, 844, true)
+  await open()
 
   // From one section to out of it.
   await place(row("h3"))

@@ -220,9 +220,9 @@ try {
   // With the menu open, its keys choose; the arrows are the menu's.
   await key(page, "ArrowDown")
   check(await has("[data-item-id=a] [aria-current=true]"), "con el menú abierto, las flechas son del menú")
-  await key(page, "m", shift)
+  await key(page, "i", shift)
   await page.waitFor(`document.querySelector('${open}')`, 5000)
-  check(/Mensajes/.test(await title()) && !await has("[role=menu]"), `y ⇧M elige «Mensajes» y lo cierra («${await title()}»)`)
+  check(/iglesia/i.test(await title()) && !await has("[role=menu]"), `y ⇧I elige el tema de la iglesia y lo cierra («${await title()}»)`)
   await key(page, "n", shift)
   check((await page.evaluate("JSON.parse(localStorage.getItem('cultos')).length")) === 1, "con un diálogo abierto, los atajos no hacen nada")
   await close()
@@ -253,7 +253,7 @@ try {
   const added = await items()
   check(added.length === 3 && added[1].kind === "reading", "L añade una lectura después de lo elegido")
   await key(page, "z", { ctrl: true })
-  for (const [k, q] of [["p", "momentos del culto"], ["d", "plantillas"]]) {
+  for (const [k, q] of [["p", "momentos del culto"], ["d", "plantillas"], ["m", "mensaje sobre la pantalla"]]) {
     await key(page, k)
     const heads = await page.evaluate("document.querySelector('[data-add-grid] h3')?.innerText.trim().toLowerCase() ?? ''")
     check(heads === q, `${k.toUpperCase()} abre su grilla (${heads})`)
@@ -327,23 +327,12 @@ try {
   const dark = await seenMode()
   await key(page, "d")
   check(dark === "Negro" && await seenMode() === "Contenido", "B pone en negro y D vuelve al contenido")
-  // «Quitar» from the keyboard alone: its key opens the choice, ↵ takes the first.
+  // Nothing leaves the service with one key while it is projected.
   const count = () => page.evaluate("Number.parseInt(document.querySelector('[data-slides-total]').textContent)")
-  await page.evaluate("document.querySelector('[data-order-item=b]').click()")
-  await sleep(600)
   const all = await count()
-  for (const [mods, what] of [[{}, "Supr"], [{ alt: true }, "Alt+Supr"]]) {
-    await key(page, "Delete", mods)
-    await page.waitFor("document.querySelector('[role=menu] [data-remove-slide]')", 5000)
-    const still = await count()
-    await key(page, "Enter")
-    await sleep(500)
-    const left = await count()
-    await key(page, "z", { ctrl: true })
-    await sleep(300)
-    check(still === all && left === all - 1 && await count() === all, `${what} abre «Quitar», ↵ quita la diapositiva y Ctrl+Z la devuelve (${all} → ${left})`)
-  }
-  check(await page.evaluate("!!document.querySelector('[data-air-remove] kbd')?.offsetParent"), "y su botón muestra la tecla")
+  await key(page, "Delete")
+  await key(page, "Delete", { alt: true })
+  check(await count() === all && !(await page.evaluate("!!document.querySelector('[role=menu], [role=dialog]')")), "en vivo, Supr no quita nada")
   await key(page, "?")
   await page.waitFor("document.querySelector('[data-shortcuts]')", 5000)
   await sleep(300)

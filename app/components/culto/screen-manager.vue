@@ -287,9 +287,13 @@ const place = computed(() => active.value?.hidden
     <!-- Its name, which slide, and what can be done with it (NN/g: actions
       next to their object). -->
     <header class="flex min-h-10 flex-wrap items-center gap-x-2.5">
-      <h2 class="min-w-0 truncate font-bold text-highlighted">
-        {{ plainCase(rowTitle(entry)) }}
-      </h2>
+      <!-- With its tile, as over what is on air in the live console. -->
+      <div class="flex min-w-0 items-center gap-2">
+        <CultoMomentTile :item="entry.item" size="sm" />
+        <h2 class="min-w-0 truncate font-bold text-highlighted">
+          {{ plainCase(rowTitle(entry)) }}
+        </h2>
+      </div>
       <span
         v-if="entry.all.length"
         class="shrink-0 text-sm tabular-nums text-muted"

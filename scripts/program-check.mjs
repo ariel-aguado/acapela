@@ -16,7 +16,7 @@ import { createServer, request } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
-import { openChrome, pickOption } from "./lib/check-env.mjs"
+import { openChrome, openMessages, pickOption } from "./lib/check-env.mjs"
 import { FAKE_RECOGNIZER } from "./lib/fake-recognizer.mjs"
 
 const PORT = 3260
@@ -365,12 +365,12 @@ try {
       const was = [timer.data, count.data]
       timer.data = '1:02:03'; count.data = '· 120'
       const box = e => e.getBoundingClientRect(), tag = box(bar.querySelector('[data-live-tag]')), times = box(bar.querySelector('[data-times]'))
-      const buttons = [...bar.querySelectorAll('a, button')].filter(e => e.offsetParent).map(box)
-      const res = { count: buttons.length, round: buttons.every(b => b.width === 40 && b.height === 40), line: buttons.every(b => Math.abs(b.top - buttons[0].top) <= 1), fits: Math.max(tag.right, times.right) <= Math.min(...buttons.map(b => b.left)) && Math.max(...buttons.map(b => b.right)) <= innerWidth, under: times.top >= tag.bottom, tall: Math.round(box(bar).height), name: bar.querySelector('h1').textContent.trim() !== '' };
+      const buttons = [...bar.querySelectorAll('a, button')].filter(e => e.offsetParent && !e.matches('[data-edit-service]')).map(box), back = box(bar.querySelector('[data-edit-service]'))
+      const res = { back: back.width >= 32 && back.height === 40 && back.left >= 0 && back.right <= tag.left, count: buttons.length, round: buttons.every(b => b.width === 40 && b.height === 40), line: buttons.every(b => Math.abs(b.top - buttons[0].top) <= 1), fits: Math.max(tag.right, times.right) <= Math.min(...buttons.map(b => b.left)) && Math.max(...buttons.map(b => b.right)) <= innerWidth, under: times.top >= tag.bottom, tall: Math.round(box(bar).height), name: bar.querySelector('h1').textContent.trim() !== '' };
       [timer.data, count.data] = was
       return res
     })()`)
-    check(head.count === 4 && head.round && head.line && head.fits && head.under && head.tall <= 72 && head.name, `en el teléfono, «En vivo», la hora y el tiempo comparten la línea con el proyector, insertar, el orden y las opciones (${JSON.stringify(head)})`)
+    check(head.back && head.count === 4 && head.round && head.line && head.fits && head.under && head.tall <= 72 && head.name, `en el teléfono, la vuelta a la edición, «En vivo», la hora y el tiempo comparten la línea con el proyector, insertar, el orden y las opciones (${JSON.stringify(head)})`)
     await pickOption(pc2, "[data-reset-time]")
     await sleep(300)
     check(/^00:0[0-2]$/.test(await pc2.evaluate("document.querySelector('header [role=timer]').textContent")), "«Poner el cronómetro en cero» está en «Opciones»")
@@ -420,9 +420,9 @@ try {
     await sleep(400)
     await shot(pc2, `consola-aire-${width}`)
     check(await pc2.evaluate("document.querySelector('[data-air-edit]')?.innerText.trim() === '' && document.querySelector('[data-air-edit]').ariaLabel.startsWith('Editar') && !!document.querySelector('[data-on-air-title]')"), "«Al aire»: el lápiz de «Editar» a la vista y el nombre encima de la vista previa")
-    await pickOption(pc2, "[data-messages-button]")
+    await openMessages(pc2)
     await pc2.waitFor("document.querySelector('[data-messages-list]')?.innerText.includes('Mostrar')", 5000)
-    pass("«Mensajes» se abre desde «Opciones»")
+    pass("la lista de mensajes se abre desde «Insertar»")
     await sleep(300)
     await shot(pc2, `consola-aire-mensajes-${width}`)
     await key(pc2, "Escape", "Escape", 27)
@@ -430,7 +430,7 @@ try {
     const bar = "document.querySelector('header:has([data-options-button])')"
     check(/1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), "y el encabezado dice cuántos teléfonos lo siguen")
     await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
-    check(await pc2.waitFor("['Editar el culto', 'Terminar el culto', 'Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: editar y terminar el culto, presentar, el QR, el enlace, el mando y SúperBiblia")
+    check(await pc2.waitFor("['Terminar el culto', 'Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: terminar el culto, presentar, el QR, el enlace, el mando y SúperBiblia")
     await sleep(300)
     await shot(pc2, `consola-barra-${width}`)
     await key(pc2, "Escape", "Escape", 27)
@@ -482,11 +482,11 @@ try {
   await pc2.send("Page.bringToFront")
 
   // A message over the screen reaches the phones while it is projected.
-  // «Mostrar» is in «Mensajes», from the console's «Opciones».
+  // «Mostrar» is in the list of messages, from «Insertar».
   const showNotice = async () => {
     const button = "[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))"
     if (!await pc2.evaluate(`!!${button}`))
-      await pickOption(pc2, "[data-messages-button]")
+      await openMessages(pc2)
     await pc2.waitFor(button, 5000)
     await pc2.evaluate(`${button}.click()`)
   }

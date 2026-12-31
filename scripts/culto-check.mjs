@@ -227,7 +227,7 @@ try {
   await sleep(300)
 
   // Every group of the two grids of the bar has its title.
-  for (const [button, first] of [["[data-add-screen]", "momentos del culto"], ["[data-add-slides]", "plantillas"]]) {
+  for (const [button, first] of [["[data-add-screen]", "momentos del culto"], ["[data-add-slides]", "plantillas"], ["[data-add-message]", "mensaje sobre la pantalla"]]) {
     await page.evaluate(`document.querySelector('${button}').click()`)
     await page.waitFor("document.querySelector('[data-add-grid] [data-add-tile]')", 5000)
     await sleep(400)

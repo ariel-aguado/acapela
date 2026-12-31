@@ -5,25 +5,21 @@ import { kindLabel, plainCase, rowTitle, spokenLabel } from "~/utils/culto/momen
 import { pendingOf } from "~/utils/culto/pending";
 import { quietHold } from "~/utils/culto/touch-drag";
 
-// One element in the order of a service: its first slide, title and kind (as
-// in the live console), and,
-// when chosen, the arrows that move it (NN/g, WCAG 2.2 · 2.5.7: the
-// alternative to dragging by the handle, which assistive technology skips).
+// One element in the order of a service: its first slide, title and kind, as
+// in the live console. It moves by dragging it, or with Alt and the arrows.
 const props = defineProps<{
   entry: ItemScreens;
   selected: boolean;
-  canUp: boolean;
-  canDown: boolean;
   /** Class that says which list drags it: the order's or a section's (see touch-drag.ts). */
   handle: string;
   /** Just added: lit for a moment. */
   flash?: boolean;
-  /** Messages over the screen that show by themselves with it. */
-  messages?: number;
+  /** «Quitar» at its end, with the mouse over it (on a phone, in the bar below). */
+  removable?: boolean;
 }>();
 const emit = defineEmits<{
   choose: [];
-  step: [delta: -1 | 1];
+  remove: [];
 }>();
 
 /**
@@ -43,7 +39,7 @@ const spoken = computed(() => pending.value
 
 <template>
   <div
-    class="order-row flex items-center rounded-item border transition-colors"
+    class="order-row relative flex items-center rounded-item border transition-colors"
     :class="[handle, selected ? 'border-transparent bg-primary/12' : pending ? 'border-dashed border-warning hover:bg-elevated' : 'border-transparent hover:bg-elevated', { 'row-flash': flash }]"
     :data-pending="pending ?? undefined"
     @contextmenu="quietHold"
@@ -70,7 +66,6 @@ const spoken = computed(() => pending.value
           <template v-if="entry.status === 'ready'"> · {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}</template>
           <template v-if="pending && !empty"> · <span class="text-warning">{{ pending.toLowerCase() }}</span></template>
           <template v-if="entry.item.inserted"> · insertado en vivo</template>
-          <template v-if="messages"> · {{ messages === 1 ? '1 mensaje' : `${messages} mensajes` }}</template>
         </span>
       </span>
       <UIcon
@@ -86,32 +81,19 @@ const spoken = computed(() => pending.value
         aria-label="Preparando"
       />
     </button>
-    <div v-if="selected" class="flex flex-col pe-1">
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        square
-        icon="i-tabler-chevron-up"
-        :disabled="!canUp"
-        :aria-label="`Subir: ${spoken}`"
-        :data-move-for="entry.item.id"
-        data-move="up"
-        @click="emit('step', -1)"
-      />
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        square
-        icon="i-tabler-chevron-down"
-        :disabled="!canDown"
-        :aria-label="`Bajar: ${spoken}`"
-        :data-move-for="entry.item.id"
-        data-move="down"
-        @click="emit('step', 1)"
-      />
-    </div>
+    <UButton
+      v-if="removable"
+      color="neutral"
+      variant="outline"
+      size="sm"
+      square
+      icon="i-tabler-trash"
+      class="order-remove absolute end-1.5 top-1/2 -translate-y-1/2"
+      :aria-label="`Quitar del culto: ${spoken}`"
+      title="Quitar del culto"
+      data-order-trash
+      @click="emit('remove')"
+    />
   </div>
 </template>
 

@@ -7,22 +7,20 @@ import { VueDraggable } from "vue-draggable-plus";
 
 import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
-import type { BibleBook } from "~~/lib/bible";
-import type { Background, Culto, CultoItem, CultoSection, NoticeKind, ScreenItem, SectionMoment, TextField } from "~~/lib/culto";
+import type { Background, Culto, CultoItem, CultoSection, MessageKind, NoticeKind, ScreenItem, ScreenMessage, SectionMoment, TextField } from "~~/lib/culto";
 
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
-import { fetchBooks } from "~/utils/bible/books";
-import { shortReference } from "~/utils/bible/short-book-names";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
 import { deckTitle, parseDeck } from "~/utils/culto/markdown";
+import { MESSAGE_ICONS, MESSAGE_KINDS, MESSAGE_TINTS, messagesInOrder, messageWhen } from "~/utils/culto/message-look";
 import { itemLook, MOMENT_TINTS, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { pendingOf } from "~/utils/culto/pending";
 import { blocksOf } from "~/utils/culto/sections";
-import { EDITOR_KEYS, kbdsOf, kbdText } from "~/utils/culto/shortcuts";
+import { EDITOR_KEYS, kbdsOf, kbdText, SLIDES_FIND } from "~/utils/culto/shortcuts";
 import { ORDER_DRAG, quietHold } from "~/utils/culto/touch-drag";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
-import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
+import { MESSAGE_KIND_LABELS, MESSAGE_TEMPLATES, SCREEN_MOMENT_LABELS } from "~~/lib/culto";
 
 // Preparing a service: its order (hymns, readings, screens), each element's
 // fields and a preview of the screens it becomes. Works the same on a phone
@@ -291,7 +289,6 @@ const isBlank = computed(() => {
 });
 
 const showTheme = ref(false);
-const showMessages = ref(false);
 const showShare = ref(false);
 
 // SúperBiblia's lectern, paired before the service (see use-atril.ts): whoever
@@ -325,15 +322,8 @@ watch(() => current.value?.id, (id) => {
     : null;
   atril.resume();
 }, { immediate: true });
-/** How many messages show by themselves with each element. */
-const messagesByItem = computed(() => {
-  const counts: Record<string, number> = {};
-  for (const m of current.value?.messages ?? []) {
-    if (m.trigger)
-      counts[m.trigger.itemId] = (counts[m.trigger.itemId] ?? 0) + 1;
-  }
-  return counts;
-});
+/** The messages over the screen, each under the element that brings it. */
+const orderMessages = computed(() => messagesInOrder(current.value?.messages ?? [], items.value.map(x => x.id)));
 
 // ------------------------------------------------------------ another device
 // A file with the service, its theme and images (utils/culto/transfer.ts).
@@ -457,6 +447,16 @@ const showNew = ref(false);
 const showSaveTemplate = ref(false);
 /** The latest service, to repeat it: the newest by its day. */
 const showGrid = ref(false);
+/** «Ver todas» grows out of the order's panel and goes back to it, as live. */
+const { MORPHS, morphDialog } = useMorphDialog();
+function setGrid(open: boolean) {
+  morphDialog(open, {
+    name: "culto-slides",
+    state: showGrid,
+    inside: "[data-slides-grid]",
+    to: "[data-guia=culto-orden]",
+  });
+}
 /** A text touched on the preview: the editor goes to it (item-editor.vue). */
 const editOnScreen = useState<{ field: TextField; at: number } | null>("culto-edit-on-screen", () => null);
 const lastCulto = computed(() => culto.sorted[0] ?? null);
@@ -528,14 +528,6 @@ const cultoMenu = computed(() => [
       kbds: kbdsOf(EDITOR_KEYS.church),
       icon: "i-tabler-palette",
       onSelect: () => (showTheme.value = true),
-    },
-    {
-      label: current.value?.messages?.length
-        ? `Mensajes sobre la pantalla (${current.value.messages.length})…`
-        : "Mensajes sobre la pantalla…",
-      kbds: kbdsOf(EDITOR_KEYS.messages),
-      icon: "i-tabler-message-2",
-      onSelect: () => (showMessages.value = true),
     },
     {
       label: "Compartir con la congregación…",
@@ -994,6 +986,13 @@ function basicTiles(target: Target) {
       description: "Diapositivas desde un archivo: PDF, imágenes, .md, .html o .zip",
       onSelect: () => pickSlidesFor(target),
     },
+    {
+      label: "Mensaje",
+      icon: "i-tabler-message-2",
+      tint: "pink",
+      description: "Un aviso, una alerta o una felicitación encima de la pantalla, sin cambiarla",
+      onSelect: () => writeMessageFor(target),
+    },
   ];
 }
 
@@ -1021,6 +1020,71 @@ function addMenu(target: Target) {
     ],
   ];
 }
+
+// «Mensaje»: over the slides instead of among them. Added from an element, it
+// is hung on it (it shows by itself when that goes on air), which the dialog
+// says and lets change. In the order, it is a line under that element.
+const writingMessage = ref(false);
+const editingMessage = ref<ScreenMessage | null>(null);
+const messageStart = ref<ScreenMessage | null>(null);
+const messageElements = computed(() => entries.value.map(e => ({ id: e.item.id, label: e.label })));
+/** Under it in the dialog: the first slide of its element, or of the service. */
+const messageScreen = computed(() => {
+  const on = (editingMessage.value ?? messageStart.value)?.trigger?.itemId;
+  return (entries.value.find(e => e.item.id === on && e.screens.length) ?? entries.value.find(e => e.screens.length))?.screens[0] ?? null;
+});
+function writeMessageFor(target: Target, kind: MessageKind = "notice") {
+  const itemId = target && "after" in target && !target.loose
+    ? target.after
+    : null;
+  editingMessage.value = null;
+  messageStart.value = {
+    ...culto.newMessage(kind),
+    ...(itemId
+      ? {
+          trigger: { itemId, delay: 0 },
+        }
+      : {}),
+  };
+  writingMessage.value = true;
+}
+function editMessage(message: ScreenMessage) {
+  editingMessage.value = message;
+  writingMessage.value = true;
+}
+function saveMessage(message: ScreenMessage) {
+  const isNew = !editingMessage.value;
+  culto.saveMessage(message);
+  if (!isNew)
+    return;
+  const cultoId = current.value?.id;
+  toast("Se añadió el mensaje.", {
+    label: "Deshacer",
+    run: () => culto.removeMessage(message.id, cultoId),
+  });
+}
+function removeMessage(id: string) {
+  const cultoId = current.value?.id;
+  const removed = culto.removeMessage(id, cultoId);
+  if (removed) {
+    toast("Se eliminó el mensaje.", {
+      label: "Deshacer",
+      run: () => culto.saveMessage(removed, cultoId),
+    });
+  }
+}
+const messageMenu = computed(() => [
+  [
+    { label: "Mensaje sobre la pantalla", type: "label" as const },
+    ...MESSAGE_KINDS.map(kind => ({
+      label: MESSAGE_KIND_LABELS[kind],
+      icon: MESSAGE_ICONS[kind],
+      tint: MESSAGE_TINTS[kind],
+      description: MESSAGE_TEMPLATES[kind].hint,
+      onSelect: () => writeMessageFor(addTarget.value, kind),
+    })),
+  ],
+]);
 
 function addReading() {
   place(culto.newReading("", bible.currentId), addTarget.value);
@@ -1080,11 +1144,6 @@ function removeItem(id: string) {
   });
 }
 
-/** Each element's family and label, for its row and the service's map. */
-const looks = computed(() => new Map(items.value.map(i => [
-  i.id,
-  itemLook(i),
-])));
 /** The chosen element's first field to fill (a reading's passage), focused. */
 async function focusEditorField() {
   document.querySelector<HTMLElement>("#c-selected [data-editor-tab=content]")?.click();
@@ -1093,30 +1152,6 @@ async function focusEditorField() {
   field?.scrollIntoView({ block: "center", behavior: "smooth" });
   field?.focus({ preventScroll: true });
   field?.select();
-}
-
-/** A reading's name: its passage, short («Ap 3:2-5»), which says more than «Lectura». */
-const bibleBooks = shallowRef<BibleBook[]>([]);
-onMounted(async () => {
-  const bible = useBibleStore();
-  if (!bible.loaded)
-    await bible.refresh().catch(() => {});
-  if (bible.currentId)
-    bibleBooks.value = await fetchBooks(bible.currentId).catch(() => []);
-});
-/** An element's name among all the slides. */
-function stripName(entry: ItemScreens) {
-  return entry.item.kind === "slides" || entry.item.kind === "markdown"
-    ? entry.label
-    : mapName(entry.item);
-}
-function mapName(item: CultoItem) {
-  if (item.kind === "reading") {
-    return item.reference.trim()
-      ? shortReference(item.reference, bibleBooks.value)
-      : "Lectura";
-  }
-  return looks.value.get(item.id)?.label ?? "";
 }
 
 // A service already live (left for the editor from the console): the
@@ -1159,9 +1194,6 @@ watch([entries, sections], () => {
 }, { immediate: true });
 
 /** Where everything is, in order: the first and last can't go further. */
-const flatIds = computed(() => dragBlocks.value.flatMap(b => b.kind === "item"
-  ? [b.entry.item.id]
-  : b.items.map(e => e.entry.item.id)));
 
 function announce(id: string) {
   const index = entries.value.findIndex(e => e.item.id === id);
@@ -1198,15 +1230,6 @@ async function step(id: string, delta: -1 | 1) {
   culto.stepItemInOrder(id, delta);
   await nextTick();
   announce(id);
-  const here = delta < 0
-    ? "up"
-    : "down";
-  const there = delta < 0
-    ? "down"
-    : "up";
-  const button = document.querySelector<HTMLButtonElement>(`[data-move-for="${id}"][data-move="${here}"]:not(:disabled)`)
-    ?? document.querySelector<HTMLButtonElement>(`[data-move-for="${id}"][data-move="${there}"]`);
-  button?.focus();
 }
 
 // ------------------------------------------------------------ a chosen section
@@ -1231,9 +1254,6 @@ async function stepSection(id: string, delta: -1 | 1) {
   const at = dragBlocks.value.findIndex(b => b.kind === "section" && b.section.id === id);
   if (section)
     announcement.value = `${section.title}. Lugar ${at + 1} de ${dragBlocks.value.length} en el orden.`;
-  document.querySelector<HTMLButtonElement>(`[data-section-move="${id}"][data-move="${delta < 0
-    ? "up"
-    : "down"}"]:not(:disabled)`)?.focus();
 }
 
 function removeSection(section: CultoSection) {
@@ -1271,6 +1291,12 @@ function choose(id: string) {
   // one changes nothing in `selectedId`, and the section has to be let go.
   selectedSectionId.value = null;
   selectedId.value = id;
+}
+
+/** From «Ver todas»: its element, chosen. */
+function chooseFromSlides(id: string) {
+  setGrid(false);
+  choose(id);
 }
 
 // ------------------------------------------------------------ the chosen one, on a phone
@@ -1353,61 +1379,13 @@ watchEffect(() => {
 onBeforeUnmount(() => {
   appNavHidden.value = false;
 });
-/** «⋯» of the bar: what the order's row offers, for the chosen one. */
-const barMenu = computed(() => {
-  const section = selectedSection.value;
-  const id = selectedId.value;
-  if (section) {
-    return [
-      [
-        {
-          label: "Subir la sección",
-          icon: "i-tabler-chevron-up",
-          onSelect: () => stepSection(section.id, -1),
-        },
-        {
-          label: "Bajar la sección",
-          icon: "i-tabler-chevron-down",
-          onSelect: () => stepSection(section.id, 1),
-        },
-      ],
-      [
-        {
-          label: "Quitar con sus elementos",
-          icon: "i-tabler-trash",
-          color: "error" as const,
-          onSelect: () => removeSection(section),
-        },
-      ],
-    ];
-  }
-  if (!id)
-    return [];
-  return [
-    [
-      {
-        label: "Subir",
-        icon: "i-tabler-chevron-up",
-        disabled: flatIds.value[0] === id,
-        onSelect: () => step(id, -1),
-      },
-      {
-        label: "Bajar",
-        icon: "i-tabler-chevron-down",
-        disabled: flatIds.value.at(-1) === id,
-        onSelect: () => step(id, 1),
-      },
-    ],
-    [
-      {
-        label: "Quitar",
-        icon: "i-tabler-trash",
-        color: "error" as const,
-        onSelect: () => removeItem(id),
-      },
-    ],
-  ];
-});
+/** «Quitar» of the bar and its key: the section with its elements, or the element. */
+function removeChosen() {
+  if (selectedSection.value)
+    removeSection(selectedSection.value);
+  else if (selectedId.value)
+    removeItem(selectedId.value);
+}
 
 // ------------------------------------------------------------ keyboard
 // The keys are in utils/culto/shortcuts.ts, with the live page's. A dialog,
@@ -1422,7 +1400,7 @@ function press(selector: string) {
 }
 bind([EDITOR_KEYS.options], () => (optionsOpen.value = true), { inMenu: false });
 bind([EDITOR_KEYS.help], () => (showHelp.value = true));
-bind([EDITOR_KEYS.allSlides], () => (showGrid.value = items.value.length > 0));
+bind([EDITOR_KEYS.allSlides], () => items.value.length && setGrid(true));
 bind([EDITOR_KEYS.start], () => {
   if (totalScreens.value)
     navigateTo("/culto/vivo");
@@ -1432,6 +1410,7 @@ bind([EDITOR_KEYS.hymn], () => pickHymnFor(addTarget.value));
 bind([EDITOR_KEYS.reading], addReading);
 bind([EDITOR_KEYS.screen], () => press("[data-add-screen]"));
 bind([EDITOR_KEYS.slides], () => press("[data-add-slides]"));
+bind([EDITOR_KEYS.message], () => press("[data-add-message]"));
 // The chosen slide.
 bind([EDITOR_KEYS.hide], () => press("[data-slide-hide]"));
 bind([EDITOR_KEYS.cut], () => press("[data-slide-cut]"));
@@ -1468,15 +1447,9 @@ function moveChosen(delta: -1 | 1) {
 }
 bind(["alt+ArrowUp"], () => moveChosen(-1));
 bind(["alt+ArrowDown"], () => moveChosen(1));
-bind([EDITOR_KEYS.removeItem], () => {
-  if (selectedSection.value)
-    removeSection(selectedSection.value);
-  else if (selectedId.value)
-    removeItem(selectedId.value);
-});
+bind([EDITOR_KEYS.removeItem], removeChosen);
 // «Opciones».
 bind([EDITOR_KEYS.church], () => (showTheme.value = true));
-bind([EDITOR_KEYS.messages], () => (showMessages.value = true));
 bind([EDITOR_KEYS.share], () => (showShare.value = true));
 bind([EDITOR_KEYS.atril], () => atril.openAtril());
 bind([EDITOR_KEYS.look], () => (fontSidebarOpen.value = !fontSidebarOpen.value));
@@ -1515,6 +1488,10 @@ const shortcutGroups = computed(() => [
         keys: kbdsOf(EDITOR_KEYS.slides),
         label: "Diapositivas",
       },
+      {
+        keys: kbdsOf(EDITOR_KEYS.message),
+        label: "Mensaje sobre la pantalla",
+      },
     ],
   },
   {
@@ -1539,6 +1516,10 @@ const shortcutGroups = computed(() => [
       {
         keys: kbdsOf(EDITOR_KEYS.allSlides),
         label: "Ver todas las diapositivas",
+      },
+      {
+        keys: kbdsOf(SLIDES_FIND),
+        label: "Buscar, dentro de «Ver todas»",
       },
       {
         keys: kbdsOf(EDITOR_KEYS.start),
@@ -1606,7 +1587,7 @@ const shortcutGroups = computed(() => [
       <!-- Adding, always in the same place: right after what is chosen. -->
       <div class="flex shrink-0 flex-col items-center gap-1.5" data-guia="culto-agregar">
         <div class="add-bar flex max-w-full flex-wrap items-center justify-center rounded-panel bg-default px-2.5 py-1.5 shadow-[var(--shadow-float)] ring-1 ring-default" role="group" :aria-label="selectedSection ? `Añadir a ${selectedSection.title}` : selected ? `Añadir después de «${spokenLabel(selected)}»` : 'Añadir'">
-          <span class="flex items-center gap-1.5 ps-1.5 pe-2.5 text-sm font-bold text-primary @max-[28rem]:hidden" aria-hidden="true"><UIcon name="i-tabler-plus" class="size-4.5" />Añadir</span>
+          <span class="flex items-center gap-1.5 ps-1.5 pe-2.5 text-sm font-bold text-primary @max-[34rem]:hidden" aria-hidden="true"><UIcon name="i-tabler-plus" class="size-4.5" />Añadir</span>
           <button
             type="button"
             class="add-bar__button"
@@ -1649,6 +1630,16 @@ const shortcutGroups = computed(() => [
                 size="md"
                 :spin="!!importing"
               />Diapositivas
+            </button>
+          </CultoAddGrid>
+          <CultoAddGrid :items="messageMenu" label="Añadir un mensaje sobre la pantalla" :content="{ side: 'top' }">
+            <button
+              type="button"
+              class="add-bar__button"
+              :title="`Añadir un mensaje sobre la pantalla (${kbdText(EDITOR_KEYS.message)})`"
+              data-add-message
+            >
+              <CultoAddIcon icon="i-tabler-message-2" tint="pink" size="md" />Mensaje
             </button>
           </CultoAddGrid>
         </div>
@@ -1826,6 +1817,7 @@ const shortcutGroups = computed(() => [
             :label="liveSince ? 'Volver al culto en vivo' : 'Iniciar culto'"
             class="order-6 shrink-0 justify-center"
             data-guia="culto-iniciar"
+            :title="liveSince ? 'El culto sigue: lo proyectado se queda en pantalla' : undefined"
             :disabled="!totalScreens"
           >
             <template #trailing>
@@ -1866,7 +1858,7 @@ const shortcutGroups = computed(() => [
               :title="`Ver todas las diapositivas (${kbdText(EDITOR_KEYS.allSlides)})`"
               aria-haspopup="dialog"
               data-all-slides
-              @click="showGrid = true"
+              @click="setGrid(true)"
             >
               <span class="@max-[17.5rem]:hidden">Ver todas</span>
               <CultoKeys :combo="EDITOR_KEYS.allSlides" class="@max-[17.5rem]:hidden" />
@@ -1884,6 +1876,7 @@ const shortcutGroups = computed(() => [
             Each level is dragged by its own handle. -->
           <VueDraggable
             v-model="dragBlocks"
+            v-scroll-fade.parent="isLarge"
             tag="ol"
             class="flex flex-col gap-1"
             v-bind="ORDER_DRAG"
@@ -1910,14 +1903,23 @@ const shortcutGroups = computed(() => [
                 v-if="block.kind === 'item'"
                 :entry="block.entry"
                 :selected="block.entry.item.id === selectedId && !selectedSection"
-                :can-up="flatIds[0] !== block.entry.item.id"
-                :can-down="flatIds.at(-1) !== block.entry.item.id"
                 handle="block-handle"
                 :flash="flashId === block.entry.item.id"
-                :messages="messagesByItem[block.entry.item.id] ?? 0"
+                :removable="isLarge"
                 @choose="choose(block.entry.item.id)"
-                @step="d => step(block.entry.item.id, d)"
+                @remove="removeItem(block.entry.item.id)"
               />
+              <template v-if="block.kind === 'item'">
+                <CultoMessageLine
+                  v-for="m in orderMessages.byItem[block.entry.item.id]"
+                  :key="m.id"
+                  :message="m"
+                  :note="messageWhen(m)"
+                  action="Editar el mensaje"
+                  @choose="editMessage(m)"
+                  @remove="removeMessage(m.id)"
+                />
+              </template>
               <!-- A section: its name over its elements, as in the live console. -->
               <section
                 v-else
@@ -1938,32 +1940,6 @@ const shortcutGroups = computed(() => [
                   >
                     {{ block.section.title }}
                   </button>
-                  <template v-if="selectedSectionId === block.section.id">
-                    <UButton
-                      color="neutral"
-                      variant="ghost"
-                      size="sm"
-                      square
-                      icon="i-tabler-chevron-up"
-                      :disabled="dragBlocks[0] === block"
-                      :aria-label="`Subir la sección ${block.section.title}`"
-                      :data-section-move="block.section.id"
-                      data-move="up"
-                      @click="stepSection(block.section.id, -1)"
-                    />
-                    <UButton
-                      color="neutral"
-                      variant="ghost"
-                      size="sm"
-                      square
-                      icon="i-tabler-chevron-down"
-                      :disabled="dragBlocks.at(-1) === block"
-                      :aria-label="`Bajar la sección ${block.section.title}`"
-                      :data-section-move="block.section.id"
-                      data-move="down"
-                      @click="stepSection(block.section.id, 1)"
-                    />
-                  </template>
                 </div>
                 <VueDraggable
                   v-model="block.items"
@@ -1989,19 +1965,46 @@ const shortcutGroups = computed(() => [
                     <CultoOrderRow
                       :entry="entry"
                       :selected="entry.item.id === selectedId && !selectedSection"
-                      :can-up="true"
-                      :can-down="true"
                       handle="item-handle"
                       :flash="flashId === entry.item.id"
-                      :messages="messagesByItem[entry.item.id] ?? 0"
+                      :removable="isLarge"
                       @choose="choose(entry.item.id)"
-                      @step="d => step(entry.item.id, d)"
+                      @remove="removeItem(entry.item.id)"
+                    />
+                    <CultoMessageLine
+                      v-for="m in orderMessages.byItem[entry.item.id]"
+                      :key="m.id"
+                      :message="m"
+                      :note="messageWhen(m)"
+                      action="Editar el mensaje"
+                      @choose="editMessage(m)"
+                      @remove="removeMessage(m.id)"
                     />
                   </li>
                 </VueDraggable>
               </section>
             </li>
           </VueDraggable>
+          <!-- Without an element: shown by hand, during the service. -->
+          <section
+            v-if="orderMessages.loose.length"
+            class="flex flex-col gap-1"
+            aria-label="Mensajes"
+            data-loose-messages
+          >
+            <h3 class="px-2 pt-1 text-[0.8125rem] font-semibold text-muted">
+              Mensajes
+            </h3>
+            <CultoMessageLine
+              v-for="m in orderMessages.loose"
+              :key="m.id"
+              :message="m"
+              note="a mano"
+              action="Editar el mensaje"
+              @choose="editMessage(m)"
+              @remove="removeMessage(m.id)"
+            />
+          </section>
           <p class="sr-only" aria-live="polite">
             {{ announcement }}
           </p>
@@ -2092,6 +2095,7 @@ const shortcutGroups = computed(() => [
             </template>
             <div
               ref="selectedGrid"
+              v-scroll-fade="!isLarge"
               :class="[
                 phoneScreens ? 'flex flex-col gap-5' : 'grid grid-cols-[minmax(0,1fr)] gap-5',
                 isLarge ? 'min-h-0 flex-1 grid-rows-[minmax(0,1fr)]' : 'culto-sheet__body min-h-0 flex-1 content-start overflow-y-auto overscroll-contain px-3 pt-3',
@@ -2117,23 +2121,31 @@ const shortcutGroups = computed(() => [
               </button>
               <div
                 v-show="isLarge || editorTab === 'settings' || selectedSection"
-                class="min-w-0 rounded-panel bg-default p-4 shadow-card"
-                :class="{ 'soft-scrollbar order-3 min-h-0 overflow-y-auto pt-1.5': isLarge }"
+                class="min-w-0 rounded-panel bg-default shadow-card"
+                :class="{ 'order-3 flex min-h-0 flex-col': isLarge }"
                 data-settings
               >
-                <CultoSectionEditor
-                  v-if="selectedSection"
-                  :key="selectedSection.id"
-                  :section="selectedSection"
-                  @remove="removeSection(selectedSection)"
-                  @add-notice="kind => placeNotice(kind, { section: selectedSection!.id })"
-                />
-                <CultoItemEditor
-                  v-else
-                  :key="selected.item.id"
-                  :entry="selected"
-                  @remove="removeItem(selected.item.id)"
-                />
+                <!-- It scrolls inside the panel: what fades is the content, not the white box. -->
+                <div
+                  v-scroll-fade="isLarge"
+                  class="p-4"
+                  :class="{ 'soft-scrollbar min-h-0 flex-1 overflow-y-auto pt-1.5': isLarge }"
+                  data-settings-scroll
+                >
+                  <CultoSectionEditor
+                    v-if="selectedSection"
+                    :key="selectedSection.id"
+                    :section="selectedSection"
+                    @remove="removeSection(selectedSection)"
+                    @add-notice="kind => placeNotice(kind, { section: selectedSection!.id })"
+                  />
+                  <CultoItemEditor
+                    v-else
+                    :key="selected.item.id"
+                    :entry="selected"
+                    @remove="removeItem(selected.item.id)"
+                  />
+                </div>
               </div>
               <CultoResizeHandle
                 v-if="isLarge"
@@ -2199,7 +2211,15 @@ const shortcutGroups = computed(() => [
     >
     <AppShortcutsHelp v-model:open="showHelp" :groups="shortcutGroups" />
     <CultoThemeDialog v-model:open="showTheme" />
-    <CultoMessagesDialog v-model:open="showMessages" :entries="entries" />
+    <CultoMessageDialog
+      v-model:open="writingMessage"
+      :message="editingMessage"
+      :start="messageStart"
+      :items="messageElements"
+      :screen="messageScreen"
+      @save="saveMessage"
+      @remove="removeMessage"
+    />
     <CultoShareDialog v-model:open="showShare" />
     <CultoAtrilDialog
       v-model:open="atril.open.value"
@@ -2213,12 +2233,15 @@ const shortcutGroups = computed(() => [
       @rotate="atril.openAtril(true)"
     />
     <CultoListDialog v-model:open="showList" @duplicate="startDuplicate" />
-    <CultoScreensGrid
-      v-model:open="showGrid"
+    <CultoAllSlides
+      :open="showGrid"
+      :transition="!MORPHS"
       :entries="entries"
+      :flat="flat"
       :selected-id="selectedSection ? null : selectedId"
-      :name="stripName"
-      @choose="choose"
+      @update:open="setGrid($event)"
+      @choose="chooseFromSlides"
+      @remove-item="removeItem"
     />
     <CultoSaveTemplateDialog
       v-model:open="showSaveTemplate"
@@ -2302,24 +2325,28 @@ const shortcutGroups = computed(() => [
                   <template v-else>{{ selected.screens.length }} {{ selected.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}</template>
                 </span>
               </span>
-              <UDropdownMenu :items="barMenu" :content="{ side: 'top', align: 'end' }">
+              <div class="flex shrink-0">
                 <UButton
                   color="neutral"
                   variant="ghost"
                   square
-                  icon="i-tabler-dots"
-                  aria-label="Más acciones"
+                  icon="i-tabler-trash"
+                  class="h-11 w-10 justify-center hover:text-error"
+                  :aria-label="selectedSection ? `Quitar la sección ${chosenLabel} con sus elementos` : `Quitar del culto: ${chosenLabel}`"
+                  data-culto-bar-remove
+                  @click="removeChosen"
                 />
-              </UDropdownMenu>
-              <UButton
-                color="neutral"
-                variant="ghost"
-                square
-                icon="i-tabler-x"
-                aria-label="Dejar de elegirlo"
-                data-culto-bar-close
-                @click="selectedId = null"
-              />
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  icon="i-tabler-x"
+                  class="h-11 w-10 justify-center"
+                  aria-label="Dejar de elegirlo"
+                  data-culto-bar-close
+                  @click="selectedId = null"
+                />
+              </div>
             </div>
             <div class="grid gap-2" :class="selectedSection ? 'grid-cols-1' : 'grid-cols-2'">
               <UButton
@@ -2435,6 +2462,14 @@ const shortcutGroups = computed(() => [
   line-height: 1;
   transition: background-color 120ms ease;
 }
+/* Little room between the two panels: the five still go in one row. */
+@container (max-width: 28.5rem) {
+  .add-bar__button {
+    min-width: 3.5rem;
+    padding-inline: 0.3rem;
+    font-size: 0.75rem;
+  }
+}
 .add-bar__button:hover,
 .add-bar__button[data-state="open"] {
   background: var(--ui-bg-elevated);
@@ -2479,6 +2514,10 @@ const shortcutGroups = computed(() => [
 }
 .culto-sheet__body {
   scrollbar-width: none;
+}
+/* The slide stays on top while the settings scroll: only the bottom fades. */
+.culto-sheet__body.scroll-fade-y {
+  --fade-top: 0px;
 }
 .culto-bar-enter-active,
 .culto-bar-leave-active {

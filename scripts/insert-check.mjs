@@ -63,6 +63,8 @@ const chrome = openChrome([
   // Desktop width: Bibles and Culto are only shown on large screens.
   "--window-size=1280,900",
   "--disable-gpu",
+  // A mouse, whatever this machine has (without one, a page has no hover).
+  "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
   "--no-sandbox",
   "--disable-dev-shm-usage",
   `--user-data-dir=${PROFILE}`,
@@ -199,7 +201,7 @@ try {
 
   // «Ver todas»: every slide in a dialog out of the order's panel; one tap projects it.
   {
-    const slides = "document.querySelectorAll('[data-live-slides] [data-slide]').length"
+    const slides = "document.querySelectorAll('[data-slides-grid] [data-slide]').length"
     const closed = "!document.querySelector('[role=dialog]') && !document.querySelector('[data-morph]')"
     const before = await live()
     await page.waitFor("Number.parseInt(document.querySelector('[data-slides-total]')?.textContent) > 2", 20000)
@@ -210,7 +212,7 @@ try {
     check(await page.evaluate(slides) === total && wide > 0.9, `«Ver todas» muestra las ${total} diapositivas del culto en casi toda la pantalla`)
     await key(page, "ArrowRight", "ArrowRight", 39)
     check(await live() === before, "y con ellas abiertas, las flechas no pasan la pantalla")
-    await page.evaluate("document.querySelector('[data-live-slides] [data-slide=\"2\"]').click()")
+    await page.evaluate("document.querySelector('[data-slides-grid] [data-slide=\"2\"]').click()")
     await page.waitFor(closed, 5000)
     check(/Diapositiva 2 de/.test(await live()), `al tocar una se proyecta y se cierra (${await live()})`)
     await page.evaluate("document.querySelector('[data-all-slides]').click()")
@@ -416,24 +418,12 @@ try {
   await page.waitFor("!document.querySelector('[data-insert-editor]')", 5000)
   await page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
 
-  // Taking something off while it is projected: the slide on air, the next
-  // one, a whole element; the projector goes on, and «Deshacer» brings it back.
+  // Taking an element off while it is projected, from «Ver todas»: the projector goes on, and «Deshacer» brings it back.
   {
     await page.evaluate("document.querySelector('[role=dialog]') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
     await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
     const total = () => page.evaluate("Number.parseInt(document.querySelector('[data-slides-total]').textContent)")
-    const spot = () => page.evaluate("document.querySelector('[data-live-strip=on]').innerText.trim().split('\\n').at(-1) + ' de ' + document.querySelectorAll('[data-guia=vivo-pantallas] > li').length")
     const slide = () => page.evaluate("document.querySelector('[data-live-present]').innerText")
-    const undo = async () => {
-      await page.evaluate("[...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer').click()")
-      await sleep(500)
-    }
-    const pick = async (button, entry) => {
-      await page.evaluate(`document.querySelector('${button}').click()`)
-      await page.waitFor(`document.querySelector('[role=menu] ${entry}')`, 5000)
-      await page.evaluate(`document.querySelector('[role=menu] ${entry}').click()`)
-      await sleep(600)
-    }
     await page.evaluate("(() => { const e = document.querySelector('[data-order-item=b]'); (e.matches('button') ? e : e.querySelector('button')).click() })()")
     await sleep(500)
     const all = await total()
@@ -441,37 +431,73 @@ try {
     // One slide only: the one leaving has gone.
     await page.waitFor("document.querySelectorAll('[data-live-present] .culto-screen').length === 1", 5000)
     const shown = await slide()
-    const count = Number((await spot()).split(' de ')[1])
-    await key(page, "Delete", "Delete", 46)
-    await page.waitFor("document.querySelector('[role=menu] [data-remove-slide]')", 5000)
-    check(await total() === all && await live() === first, "Supr abre «Quitar» y no quita nada por sí sola")
-    await shot(page, "quitar-menu")
-    await key(page, "Escape", "Escape", 27)
-    await pick("[data-air-remove]", "[data-remove-slide]")
-    check(await total() === all - 1 && await slide() !== shown && await spot() === `1 de ${count - 1}`, `«Quitar esta diapositiva» la quita, y al aire queda la siguiente (${await spot()})`)
-    await undo()
-    check(await total() === all && await slide() === shown && await spot() === `1 de ${count}`, "«Deshacer» la devuelve al aire")
-    await pick("[data-next-remove]", "[data-remove-slide]")
-    check(await total() === all - 1 && await slide() === shown && await spot() === `1 de ${count - 1}`, "desde «Siguiente» se quita la que viene, sin tocar lo que está al aire")
-    await undo()
-    await pick("[data-air-remove]", "[data-remove-item]")
-    check(!(await items()).some(i => i.id === "b") && !(await live()).includes("torre fuerte"), "y todo el elemento: el proyector pasa a lo que sigue")
-    await undo()
-    check((await items()).some(i => i.id === "b") && await live() === first, "también se deshace")
+    // In the order: the trash with the mouse over the row; it takes it off at once, with «Deshacer».
+    const trash = "document.querySelector('.order-fix-row:has([data-order-item=b]) [data-order-trash]')"
+    const at = q => page.evaluate(`(() => { const r = ${q}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+    const click = async (q) => {
+      const p = await at(q)
+      for (const [t, more] of [["mouseMoved", {}], ["mousePressed", { button: "left", clickCount: 1 }], ["mouseReleased", { button: "left", clickCount: 1 }]])
+        await page.send("Input.dispatchMouseEvent", { type: t, ...p, ...more })
+      await sleep(400)
+    }
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 900, y: 750 })
+    await sleep(300)
+    const away = await page.evaluate(`getComputedStyle(${trash}).opacity`)
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...await at("document.querySelector('[data-order-item=b]')") })
+    await sleep(300)
+    const over = await page.evaluate(`(() => { const t = ${trash}.getBoundingClientRect(), r = ${trash}.closest('.order-fix-row').getBoundingClientRect(); return getComputedStyle(${trash}).opacity + (r.right - t.right < 12 ? ' derecha' : '') })()`)
+    check(away === "0" && over === "1 derecha", `en el orden, la papelera sale a la derecha al pasar el ratón (${away} → ${over})`)
+    await shot(page, "quitar-orden")
+    await click(trash)
+    check(!(await items()).some(i => i.id === "b") && await slide() !== shown, "al tocarla se quita sin preguntar, y el proyector pasa a lo que sigue")
+    await page.evaluate("[...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer').click()")
+    await sleep(700)
+    check(await total() === all && await slide() === shown, "y «Deshacer» lo devuelve al aire")
+    await key(page, "ArrowRight", "ArrowRight", 39)
+    await sleep(500)
+    const goesOn = await slide() !== shown
+    await key(page, "ArrowLeft", "ArrowLeft", 37)
+    await sleep(500)
+    check(goesOn && await slide() === shown, "después, las flechas vuelven a pasar la pantalla")
     await page.evaluate("document.querySelector('[data-all-slides]').click()")
-    await page.waitFor("document.querySelector('[data-slide-remove]') && !document.querySelector('[data-morph]')", 5000)
+    await page.waitFor("document.querySelector('[data-item-remove=b]') && !document.querySelector('[data-morph]')", 5000)
     await shot(page, "quitar-todas")
-    await page.evaluate("[...document.querySelectorAll('[data-slide-remove]')].at(-1).click()")
+    check(await page.evaluate("[...document.querySelectorAll('[data-slides-grid] li')].every(l => l.querySelectorAll('button').length === 1)"), "en «Ver todas» cada diapositiva solo se proyecta: no lleva papelera")
+    const across = await page.evaluate("(async () => { const w = []; for (const s of ['s', 'l', 'm']) { document.querySelector(`[data-slides-size=${s}]`).click(); await new Promise(r => setTimeout(r, 150)); w.push(Math.round(document.querySelector('[data-slides-grid] li').offsetWidth)) } return w })()")
+    check(across[0] < across[2] && across[2] < across[1], `y se ven pequeñas, medianas o grandes (${across})`)
+    // The search, live: found by its text, without changing what is on air.
+    await page.evaluate("document.querySelector('[data-search-input]').focus()")
+    await page.send("Input.insertText", { text: "jehova pastor" })
+    await sleep(500)
+    const found = await page.evaluate("[...document.querySelectorAll('[data-slides-grid] [data-slide]')].map(b => b.innerText.replace(/\\s+/g, ' ')).join('|')")
+    await shot(page, "buscar-vivo")
+    check(/pastor/i.test(found) && !found.includes("|") && await slide() === shown, "en el vivo se busca igual, sin cambiar la pantalla")
+    await key(page, "Escape", "Escape", 27)
+    await sleep(300)
+    check(await page.evaluate("document.querySelector('[data-search-input]')?.value === ''"), "Escape limpia sin cerrar")
+    await page.evaluate("document.querySelector('[data-item-remove=b]').click()")
     await sleep(500)
     const less = await total()
+    check(!(await items()).some(i => i.id === "b") && await slide() !== shown, "un elemento al aire se quita desde ahí, y el proyector pasa a lo que sigue")
     const place = await page.evaluate("(() => { const b = [...document.querySelectorAll('[data-undo-toast] button')].find(b => b.innerText.trim() === 'Deshacer'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()")
     for (const type2 of ["mousePressed", "mouseReleased"])
       await page.send("Input.dispatchMouseEvent", { type: type2, ...place, button: "left", clickCount: 1 })
     await sleep(500)
-    check(less === all - 1 && await total() === all && await page.evaluate("!!document.querySelector('[data-live-slides]')"), "en «Ver todas» cada una tiene su papelera, y «Deshacer» funciona sin cerrarlas")
+    check(less < all && await total() === all && await page.evaluate("!!document.querySelector('[data-slides-grid]')"), "«Deshacer» lo devuelve sin cerrarlas")
+    check(await live() === first && await slide() === shown, "y vuelve al aire")
     await key(page, "Escape", "Escape", 27)
     await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
   }
+
+  // No trash over the slides on air and next, at any size.
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 1000 })
+    await sleep(500)
+    check(await page.evaluate("!!document.querySelector('[data-air-edit]') && ![...document.querySelectorAll('.live-stage__head button')].some(b => /quitar/i.test(b.ariaLabel + b.title + b.innerText) && !/resaltad|mensaje/i.test(b.ariaLabel + b.title))"), `a ${width}×${height}, «Al aire» y «Siguiente» no llevan papelera`)
+    await shot(page, `sin-papelera-${width}`)
+  }
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(500)
 
   // Back to the quick way.
   await openInsert()

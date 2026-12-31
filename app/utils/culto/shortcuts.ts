@@ -3,7 +3,7 @@
 // Two rules (NN/g: consistency and standards, recognition rather than recall):
 //  · a letter alone is what is done all the time on that page;
 //  · ⇧ and a letter is something of «Opciones», the same letter in both
-//    pages for the same thing (⇧M messages, ⇧C share, ⇧S SúperBiblia).
+//    pages for the same thing (⇧C share, ⇧S SúperBiblia).
 // What cannot be taken back asks for the key twice.
 
 /** «Opciones» of both pages. */
@@ -11,11 +11,13 @@ const SHARED = {
   options: "o",
   help: "?",
   allSlides: "t",
-  messages: "shift+m",
   share: "shift+c",
   atril: "shift+s",
   remove: "shift+Delete",
 } as const;
+
+/** In «Ver todas», of both pages: to its search. */
+export const SLIDES_FIND = "/";
 
 export const LIVE_KEYS = {
   ...SHARED,
@@ -24,10 +26,9 @@ export const LIVE_KEYS = {
   present: "f",
   qr: "q",
   remote: "shift+r",
-  removeSlide: "Delete",
-  removeNext: "alt+Delete",
   listen: "e",
   content: "d",
+  messages: "shift+m",
   hideMessage: "x",
   saveQuick: "s",
   closePassage: "shift+v",
@@ -42,6 +43,7 @@ export const EDITOR_KEYS = {
   reading: "l",
   screen: "p",
   slides: "d",
+  message: "m",
   hide: "x",
   cut: "s",
   join: "u",

@@ -2,6 +2,8 @@
 import type { Screen } from "~/utils/culto/screens";
 import type { CultoItem } from "~~/lib/culto";
 
+import { kbdText, LIVE_KEYS } from "~/utils/culto/shortcuts";
+
 // «Al aire», maximised: only what leading the slides needs, over the rest of
 // the console. What is on air, large, and what comes next beside it, as the
 // presenter views do; the one before is only a button, since it is behind.
@@ -80,17 +82,19 @@ useResizeObserver(stepsRef, followSteps);
             En vivo
           </span>
           <span class="min-w-0 flex-1 truncate font-semibold text-highlighted"><span class="max-sm:hidden">{{ name }}</span></span>
+          <!-- One ✕: its key is also an X, and drawn inside it looked like another button; it is said in the tooltip. -->
           <UButton
             v-if="messageLeft"
             color="neutral"
             variant="outline"
             icon="i-tabler-x"
             class="shrink-0 tabular-nums"
+            :title="`Quitar el mensaje de la pantalla (${kbdText(LIVE_KEYS.hideMessage)})`"
             :aria-label="`Quitar mensaje, ${messageLeft}`"
+            data-hide-message
             @click="emit('hideMessage')"
           >
             <span class="max-md:hidden">Quitar mensaje · </span>{{ messageLeft }}
-            <CultoKeys combo="x" class="max-xl:hidden" />
           </UButton>
           <span class="shrink-0 text-sm tabular-nums text-muted" role="timer" aria-label="Tiempo transcurrido del culto"><span class="max-md:hidden">Transcurrido </span><b class="text-highlighted">{{ elapsed }}</b></span>
           <span class="shrink-0 text-2xl font-bold tabular-nums leading-none text-highlighted max-sm:text-lg">{{ clock }}</span>

@@ -444,7 +444,8 @@ export type ScreenMessage = {
   /** Seconds on screen; 0: until it is taken off. A countdown counts these down. */
   duration: number;
   /** Shown by itself when this element goes on air, `delay` seconds later. */
-  trigger?: { itemId: string; delay: number };
+  /** `repeat`: every time its element goes on air, not only the first in the service. */
+  trigger?: { itemId: string; delay: number; repeat?: boolean };
 };
 
 export const MESSAGE_KIND_LABELS: Record<MessageKind, string> = {
