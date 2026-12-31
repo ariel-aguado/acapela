@@ -18,6 +18,18 @@
   --home-tint: #17142b;
   background: #100d20;
 }
+/* The home is always at night, whatever the app's theme. */
+.home--night,
+.dark .home--night {
+  --home-ink: #fff;
+  --home-soft: #cfc9e4;
+  --home-line: #2f2850;
+  --home-card: #17142b;
+  background: #100d20;
+}
+.home--night .home__wrap {
+  max-width: 75.5rem;
+}
 .home__dark {
   --home-ink: #fff;
   --home-soft: #cfc9e4;
@@ -200,13 +212,6 @@
 }
 .pill--outline:hover {
   background: rgb(255 255 255 / 0.1);
-}
-.pill--violet {
-  background: #5e46d6;
-  color: #fff;
-}
-.pill--violet:hover {
-  background: #4b36c4;
 }
 .home :is(a, button):focus-visible {
   outline: 3px solid #9583ea;

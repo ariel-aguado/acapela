@@ -6,7 +6,7 @@
 export const ANDROID_PAGE = {
   title: "Acapela para Android",
   description: "Proyecta en el televisor de la iglesia y dirige el culto desde el teléfono, sin computadora. Gratis, sin cuentas y sin anuncios.",
-  image: "https://acapela.app/img/android-og.jpg",
+  image: "https://acapela.app/img/android-og.jpg?v=2",
   imageAlt: "Acapela para Android: un teléfono con el mando del culto y, al fondo del templo, la pantalla grande con el mismo versículo.",
   url: "https://acapela.app/android",
 } as const;

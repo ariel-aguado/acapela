@@ -6,12 +6,15 @@
 //          maskable-icon-512x512.<v>.png, shortcut-{sing,search,favorites}.<v>.png
 //          (<v>: ICONS_V below)
 //   public/screenshots/*.png  (install dialog screenshots, from the real app)
+//   public/img/inicio/{culto,orden,vivo,buscar,leer,letra}.webp
+//                             (the app in the home page, dark)
 //   public/og-image.jpg       (link preview, 1200×630)
 //   public/img/android-og.jpg (the same for /android)
 //
 // Run after `pnpm build` (the screenshots come from .output):
 //   node scripts/brand-assets.mjs            → everything
 //   node scripts/brand-assets.mjs --icons    → icons only (no build needed)
+//   node scripts/brand-assets.mjs --home     → the home page's images only
 
 import { spawn } from "node:child_process"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -27,6 +30,7 @@ const NIGHT = "#100d20"
 // icon over the new launch colour. Raise it whenever BRAND changes.
 const ICONS_V = "v2"
 const ICONS_ONLY = process.argv.includes("--icons")
+const HOME_ONLY = process.argv.includes("--home")
 const PORT = 4000
 const APP = `http://localhost:${PORT}`
 const PROFILE = "/tmp/acapela-brand-assets"
@@ -43,7 +47,7 @@ const TABLER = {
   search: `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m18 11l-6-6"/>`,
   heart: `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.5 12.572L12 20l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572"/>`,
 }
-const FONTS = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400&display=block">`
+const FONTS = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:ital,wght@0,600;0,700;1,400&display=block">`
 
 // ------------------------------------------------------------------ chrome
 rmSync(PROFILE, { recursive: true, force: true })
@@ -169,12 +173,12 @@ const appReady = path => `location.pathname === ${JSON.stringify(path)} && docum
   && getComputedStyle(document.querySelector("#__nuxt main, #__nuxt > div") ?? document.body).opacity === "1"
   && (document.querySelector("#__nuxt")?.__vue_app__?.config.globalProperties.$pinia?._s.get("useSongStore")?.songs.length ?? 0) > 0`
 
-async function capture(cdp, path, { width, height, scale = 3, mobile = true, setup = "", after = "", ready = appReady(path.split("?")[0]) }) {
+async function capture(cdp, path, { width, height, scale = 3, mobile = true, setup = "", after = "", settle = 1200, image = { format: "png" }, ready = appReady(path.split("?")[0]) }) {
   await cdp.send("Emulation.setDefaultBackgroundColorOverride", {})
   await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile })
   await cdp.send("Page.navigate", { url: `${APP}/` })
   await waitUntil(cdp, `location.origin === ${JSON.stringify(APP)} && document.readyState === "complete"`, "app origin")
-  await cdp.ev(`(() => { localStorage.clear(); localStorage.setItem("songbookId", "songbook-lavilla"); localStorage.setItem("songIdBySongbook", JSON.stringify({ "songbook-lavilla": 4 })); localStorage.setItem("recentBySongbook", JSON.stringify({ "songbook-lavilla": [4] })); ${setup}; return true })()`)
+  await cdp.ev(`(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("songbookId", "songbook-lavilla"); localStorage.setItem("songIdBySongbook", JSON.stringify({ "songbook-lavilla": 4 })); localStorage.setItem("recentBySongbook", JSON.stringify({ "songbook-lavilla": [4] })); ${setup}; return true })()`)
   await cdp.send("Page.navigate", { url: `${APP}${path}` })
   await sleep(300)
   await waitUntil(cdp, ready, path)
@@ -184,9 +188,9 @@ async function capture(cdp, path, { width, height, scale = 3, mobile = true, set
   }
   // Let the page transition and fonts settle.
   await cdp.ev(`document.fonts.ready.then(() => true)`)
-  await sleep(1200)
-  const shot = await cdp.send("Page.captureScreenshot", { format: "png" })
-  return `data:image/png;base64,${shot.result.data}`
+  await sleep(settle)
+  const shot = await cdp.send("Page.captureScreenshot", image)
+  return `data:image/${image.format};base64,${shot.result.data}`
 }
 
 const phone = (src, w) => `<div style="width:${w}px;border-radius:${w * 0.11}px;background:#0f0c22;padding:${w * 0.03}px;box-shadow:0 0 0 1.5px #4a4270"><img src="${src}" style="display:block;width:100%;border-radius:${w * 0.085}px"></div>`
@@ -212,6 +216,12 @@ const SERVICE = {
 }
 // The guided tours stay out of the captures.
 const WITH_SERVICE = `localStorage.setItem("cultos", ${JSON.stringify(JSON.stringify([SERVICE]))}); localStorage.setItem("cultoId", "muestra"); localStorage.setItem("cultoTheme", JSON.stringify({ churchName: "Iglesia de Cristo", background: { kind: "acapela" }, accent: "#ffffff", font: "inter" })); localStorage.setItem("guideSeen", JSON.stringify(["cantar", "buscar", "favoritos", "ajustes", "culto", "vivo", "programa", "mando"]))`
+
+// As with a mouse: without the buttons a touch screen always shows (headless
+// Chrome has none).
+const AS_WITH_MOUSE = `document.head.insertAdjacentHTML("beforeend", "<style>.order-remove{display:none!important}</style>")`
+// Live, on to the hymn. With `settle: 4000`, past the change of screen.
+const NEXT_SCREEN = `${AS_WITH_MOUSE}; document.querySelector("[data-guia=vivo-siguiente]").click()`
 
 async function screenshots(cdp) {
   mkdirSync("public/screenshots", { recursive: true })
@@ -248,11 +258,13 @@ async function screenshots(cdp) {
     culto: ["Prepara el culto entero, en una sola ventana", await capture(cdp, "/culto", {
       ...COMPUTER,
       ready: `document.querySelectorAll(".culto-screen").length > 5`,
-      after: `document.querySelector("[data-item-id=b] button, [data-item-id=b]").click()`,
+      after: AS_WITH_MOUSE,
     })],
     vivo: ["Dirígelo en vivo y siempre sabes qué sigue", await capture(cdp, "/culto/vivo", {
       ...COMPUTER,
       ready: `document.querySelector("[data-guia=vivo-siguiente]")`,
+      after: NEXT_SCREEN,
+      settle: 4000,
     })],
   }
   for (const [name, [caption, src]] of Object.entries(wides)) {
@@ -265,22 +277,50 @@ async function screenshots(cdp) {
   }
 }
 
-// Link preview (WhatsApp, social networks): 1200×630, the home hero's words
-// over its picture. WhatsApp may crop it to the centred square (x 285–915):
-// the cross and most of the big screen fall inside. A JPEG: WhatsApp leaves out
-// heavy pictures, and as a PNG the photo weighs 600 KB.
+// The app in the home page (pages/index.vue, components/home), in its dark
+// theme.
+async function homeImages(cdp) {
+  const DARK = `localStorage.setItem("nuxt-color-mode", "dark")`
+  const image = { format: "webp", quality: 84 }
+  const PHONE = { width: 390, height: 800, scale: 2, setup: DARK, image }
+  const COMPUTER = { width: 1440, height: 860, scale: 1.5, mobile: false, setup: `${WITH_SERVICE}; ${DARK}`, image }
+  const EDITOR = { ...COMPUTER, ready: `document.querySelectorAll(".culto-screen").length > 5`, after: AS_WITH_MOUSE }
+  const save = (name, src) => {
+    writeFileSync(`public/img/inicio/${name}.webp`, Buffer.from(src.split(",")[1], "base64"))
+    console.log(`✓ img/inicio/${name}.webp`)
+  }
+  save("culto", await capture(cdp, "/culto", EDITOR))
+  // Only the order of the service, at its left.
+  save("orden", await capture(cdp, "/culto", { ...EDITOR, image: { ...image, clip: { x: 13, y: 73, width: 340, height: 553, scale: 1 } } }))
+  save("vivo", await capture(cdp, "/culto/vivo", {
+    ...COMPUTER,
+    ready: `document.querySelector("[data-guia=vivo-siguiente]")`,
+    after: NEXT_SCREEN,
+    settle: 4000,
+  }))
+  save("buscar", await capture(cdp, "/search?q=gracia", PHONE))
+  save("leer", await capture(cdp, "/cantar", PHONE))
+  save("letra", await capture(cdp, "/cantar", {
+    ...PHONE,
+    setup: `${DARK}; localStorage.setItem("acappellaFontSize", "20")`,
+    after: `document.querySelector("[aria-label^='Apariencia']").click()`,
+  }))
+}
+
+// Link preview (WhatsApp, social networks): 1200×630, the home's front (the
+// words and, under them, the app; its image comes from homeImages). WhatsApp
+// may crop it to the centred square (x 285–915): the words and the projected
+// screen fall inside. A JPEG: WhatsApp leaves out heavy pictures.
 async function linkPreview(cdp) {
-  const temple = `data:image/webp;base64,${readFileSync("public/img/inicio/templo.webp").toString("base64")}`
-  const og = `<div style="width:1200px;height:630px;position:relative;color:#fff;overflow:hidden;background:${NIGHT}">
-    <img src="${temple}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
-    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgb(16 13 32/.97) 0%,rgb(16 13 32/.93) 36%,rgb(16 13 32/.45) 50%,rgb(16 13 32/0) 62%)"></div>
-    <div style="position:absolute;left:64px;top:0;bottom:0;width:520px;display:flex;flex-direction:column;justify-content:center;gap:30px">
-      <div style="display:flex;align-items:center;gap:18px">
-        <div style="width:72px;height:72px;border-radius:17px;background:${BRAND};display:grid;place-items:center">${mark(50)}</div>
-        <div style="font:700 44px/1 Literata,Georgia,serif;letter-spacing:-.01em">Acapela</div>
-      </div>
-      <div style="font:700 66px/1.04 Literata,Georgia,serif;letter-spacing:-.02em">Comparte la adoración en cada pantalla.</div>
-      <div style="font:600 28px/1 Inter,sans-serif;color:#cfc9e4">acapela.app</div>
+  const app = `data:image/webp;base64,${readFileSync("public/img/inicio/culto.webp").toString("base64")}`
+  const og = `<div style="width:1200px;height:630px;color:#fff;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;background:radial-gradient(520px 420px at 8% 36%,rgb(110 86 226/.42),transparent 70%),radial-gradient(520px 360px at 94% 0%,rgb(244 183 64/.26),transparent 70%),radial-gradient(760px 340px at 50% 70%,rgb(110 86 226/.34),transparent 70%),${NIGHT}">
+    <div style="display:flex;align-items:center;gap:14px;margin-top:38px">
+      <div style="width:54px;height:54px;border-radius:13px;background:${BRAND};display:grid;place-items:center">${mark(38)}</div>
+      <div style="font:700 34px/1 Literata,Georgia,serif;letter-spacing:-.005em">Acapela</div>
+    </div>
+    <div style="margin-top:24px;font:700 57px/1.05 Literata,Georgia,serif;letter-spacing:-.02em">Comparte la adoración<br>en cada pantalla.</div>
+    <div style="margin-top:34px;padding:9px 9px 0;border:1px solid #4a4270;border-radius:20px 20px 0 0;background:#1b1732">
+      <img src="${app}" style="display:block;width:980px;border-radius:12px 12px 0 0">
     </div>
   </div>`
   writeFileSync("public/og-image.jpg", await render(cdp, og, 1200, 630, { jpeg: 86 }))
@@ -304,8 +344,12 @@ async function linkPreview(cdp) {
 
 try {
   const cdp = await connect()
-  await icons(cdp)
-  if (!ICONS_ONLY) {
+  if (!HOME_ONLY)
+    await icons(cdp)
+  if (!ICONS_ONLY)
+    await homeImages(cdp)
+  if (!ICONS_ONLY && !HOME_ONLY) {
+    // After the home's images: it shows one of them.
     await linkPreview(cdp)
     await screenshots(cdp)
   }
