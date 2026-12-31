@@ -7,13 +7,15 @@ import { MARKDOWN_TOOL_LABELS, MARKDOWN_TOOLS, markdownActive, markdownEdit } fr
 // barra de los talleres de SúperBiblia, con Ligera y Avanzada
 // (Ligera y Avanzada), pero cada herramienta escribe Markdown en
 // el texto. Nada le quita el foco al texto (en el teléfono el teclado no se
-// cierra) y se escribe con insertText, así «Deshacer» del sistema sigue
-// andando. La misma barra está en SúperBiblia (bible/MarkdownToolbar.vue).
+// cierra) y se escribe con insertText. La misma barra está en SúperBiblia (bible/MarkdownToolbar.vue).
 const props = defineProps<{
   target: HTMLTextAreaElement | null;
   /** Abajo, encima del teclado (modo enfoque del teléfono). */
   docked?: boolean;
 }>();
+
+/** Deshacer y rehacer: los del editor, que también cuentan lo hecho con botones. */
+const emit = defineEmits<{ history: [kind: "undo" | "redo"] }>();
 
 const mode = useLocalStorage<"light" | "advanced">("markdown-toolbar-mode", "light");
 const isAdvanced = computed(() => mode.value === "advanced");
@@ -68,8 +70,8 @@ function apply(tool: MarkdownTool) {
 }
 function history(kind: "undo" | "redo") {
   props.target?.focus({ preventScroll: true });
-  document.execCommand(kind);
-  measure();
+  emit("history", kind);
+  nextTick(measure);
 }
 </script>
 

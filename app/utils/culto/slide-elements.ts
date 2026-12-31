@@ -6,7 +6,7 @@ import { setSlideMeta } from "~/utils/culto/markdown";
 // The elements of a slide in Markdown, as Canva's: each thing seen on it
 // (its tag, its title, a paragraph, each point of a list, a quote and its
 // reference, a picture) found in the text, with where it is, so it can be
-// chosen in the view and changed in «Ajustes» without reading Markdown.
+// chosen in the view and changed in the panel without reading Markdown.
 // Changing one writes the text again, keeping its marks («## », «- », «> »).
 
 export type ElementKind = "eyebrow" | "heading" | "text" | "item" | "quote" | "reference" | "image" | "cover-image" | "diagram" | "background";
@@ -281,6 +281,23 @@ export function addItemAfter(source: string, el: SlideElement): { text: string; 
     text: lines.join("\n"),
     line: at,
   };
+}
+
+/**
+ * A part of a steps, cards… slide («Título: texto»), in two: the same colon
+ * as when it is drawn (markdown.ts), the first with a space after it.
+ */
+export function splitPart(value: string): { title: string; text: string } | null {
+  const m = /^((?:\[\[[^[\]]*\]\]|[^:]|:(?!\s))+):\s+(\S.*)$/.exec(value.trim());
+  return m && plainOf(m[1]!).length <= 60
+    ? {
+        title: m[1]!.trim(),
+        text: m[2]!.trim(),
+      }
+    : null;
+}
+export function joinPart(title: string, text: string): string {
+  return `${title.trim().replace(/:$/, "")}: ${text.trim()}`;
 }
 
 /** A whole text that is only a text to change: shown as its hint, to write over. */

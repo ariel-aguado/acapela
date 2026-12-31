@@ -555,6 +555,8 @@ try {
   // chosen one and the text, side by side (CultoMarkdownEditor).
   await page.evaluate(`document.querySelector('[data-markdown-open]').click()`)
   await page.waitFor(`!!document.querySelector('[data-markdown-editor] textarea[data-markdown-text]')`, 10000)
+  await page.evaluate(`document.querySelector('[data-markdown-tab=text]').click()`)
+  await page.waitFor(`!!document.querySelector('[data-markdown-band]')`, 5000)
   const editorParts = await page.evaluate(`(() => { const e = document.querySelector('[data-markdown-editor]'); return { rail: e.querySelectorAll('[data-markdown-rail-slide]').length, view: e.querySelectorAll('[data-markdown-preview] .page').length, band: !!e.querySelector('[data-markdown-band]') } })()`)
   check(editorParts.rail === 4 && editorParts.view >= 1 && editorParts.band, `«Editar las diapositivas»: la lista (${editorParts.rail}), la vista y el texto con la diapositiva marcada`)
   // Writing one more slide in the editor adds a screen.
@@ -581,10 +583,10 @@ try {
   const TEXTAREA = "document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea')"
   const stageTitle = `document.querySelector('.edit-slide .page-title')?.innerText ?? ''`
   await page.evaluate(`(() => { const t = ${TEXTAREA}; t.focus(); const at = t.value.indexOf('## Tres verdades') + 4; t.setSelectionRange(at, at); t.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true })) })()`)
-  // Its settings, in «Ajustes» (a panel over the text, the view in sight).
-  await page.evaluate(`document.querySelector('[data-markdown-settings]').click()`)
+  // Its settings, in «Diapositiva», the panel's first tab.
+  await page.evaluate(`document.querySelector('[data-markdown-tab=slide]').click()`)
   await page.waitFor(`!!document.querySelector('[data-markdown-settings-panel] [data-markdown-slide]')`, 5000)
-  await page.waitFor(`(document.querySelector('[data-markdown-slide]')?.innerText ?? '').includes('Tres verdades') && (${stageTitle}) === 'Tres verdades'`, 10000)
+  await page.waitFor(`(document.querySelector('[data-markdown-panel]')?.innerText ?? '').includes('Tres verdades') && (${stageTitle}) === 'Tres verdades'`, 10000)
     .catch(async (err) => {
       console.log("  panel:", JSON.stringify(await page.evaluate(`[document.querySelector('[data-markdown-slide]')?.innerText, ${stageTitle}]`)))
       throw err
@@ -594,13 +596,17 @@ try {
   await page.waitFor(`/---\\nalign: center\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
   await page.waitFor(`!!document.querySelector('.edit-slide .page--align-center')`, 10000)
   pass("«Centro» escribe align: center arriba de ella y la vista previa la centra")
-  await page.evaluate(`[...document.querySelectorAll('[data-markdown-slide] [role=radio]')].find(b => b.innerText.trim() === 'Color' || b.textContent.trim() === 'Color')?.click() ?? [...document.querySelectorAll('[data-markdown-slide] label')].find(l => l.innerText.trim() === 'Color').click()`)
+  await page.evaluate(`document.querySelector('[data-element=background-1]').click()`)
+  await page.waitFor(`!!document.querySelector('[data-element-edit=background-1] [role=radio]')`, 5000)
+  await page.evaluate(`[...document.querySelectorAll('[data-element-edit] [role=radio]')].find(b => b.innerText.trim() === 'Color' || b.textContent.trim() === 'Color')?.click() ?? [...document.querySelectorAll('[data-element-edit] label')].find(l => l.innerText.trim() === 'Color').click()`)
   await page.waitFor(`/align: center\\nbackground: "#[0-9a-f]{6}"\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
     .catch(async (err) => {
       console.log("  texto:", JSON.stringify(await page.evaluate(`${TEXTAREA}.value.slice(0, 400)`)))
       throw err
     })
   pass("un color de fondo se escribe entre comillas, como lo lee Slidev")
+  await page.evaluate(`document.querySelector('[data-element-back]').click()`)
+  await page.waitFor(`!!document.querySelector('[data-markdown-slide] [role=switch]')`, 5000)
   const slideScreens = await page.evaluate("document.querySelectorAll('[data-screen] .page').length")
   await page.evaluate(`document.querySelector('[data-markdown-slide] [role=switch]').click()`)
   await page.waitFor(`document.querySelectorAll('[data-screen] .page').length === ${slideScreens - 1} && /hide: true\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
@@ -612,7 +618,7 @@ try {
   // «Letras»: touching the title in the view chooses it; a colour is written
   // for the whole presentation, at the top of the first slide.
   await page.evaluate(`document.querySelector('[data-markdown-preview] .page-title').click()`)
-  await page.waitFor(`document.querySelector('[data-letters-line=title]')?.getAttribute('aria-checked') === 'true'`, 5000)
+  await page.waitFor(`!!document.querySelector('[data-letters-of=title]')`, 5000)
   await page.evaluate(`document.querySelector('[data-letters-color=gold]').click()`)
   await page.waitFor(`${TEXTAREA}.value.split('# La gracia')[0].includes('deck-style-title: gold')`, 5000)
     .catch(async (err) => {
@@ -623,7 +629,7 @@ try {
   pass("«Letras»: el título tocado en la vista se elige, y su color va a toda la presentación (deck-style-title)")
   await page.evaluate(`document.querySelector('[data-letters-reset]').click()`)
   await page.waitFor(`!${TEXTAREA}.value.includes('deck-style-title')`, 5000)
-  await page.evaluate(`document.querySelector('[data-markdown-settings-close]').click()`)
+  await page.evaluate(`document.querySelector('[data-element-back]').click()`)
 
   // Two columns (two-cols): what is before «::right::» on the left; a long
   // column goes on to another screen while the short one stays on the first.
@@ -700,7 +706,7 @@ try {
   check(!mdText.includes("cruz.png") && (mdText.match(/media:/g) ?? []).length === 2, "el texto nombra la imagen guardada (media:…), no el archivo")
   // «Agregar imagen» writes one more where the cursor was (here, at the end).
   // It opens the picker (gallery, «Tus imágenes», or a new photo).
-  await page.evaluate(`document.querySelector('[data-markdown-add-menu]').click()`)
+  await page.evaluate(`document.querySelector('[data-markdown-tab=slide]').click()`)
   await page.waitFor(`!!document.querySelector('[data-markdown-add-image]')`, 5000)
   await page.evaluate(`document.querySelector('[data-markdown-add-image]').click()`)
   await page.waitFor(`!!document.querySelector('input[data-picture-upload]')`, 5000)
@@ -713,7 +719,7 @@ try {
   check(!!named, `con el nombre de su archivo; como ya había una «cruz», esta es media:${named || "?"}`)
   // Brought once, it stays in «Tus imágenes» with that name, for any slide.
   await page.waitFor(`!document.querySelector('input[data-picture-upload]')`, 5000)
-  await page.evaluate(`document.querySelector('[data-markdown-add-menu]').click()`)
+  await page.evaluate(`document.querySelector('[data-markdown-tab=slide]').click()`)
   await page.waitFor(`!!document.querySelector('[data-markdown-add-image]')`, 5000)
   await page.evaluate(`document.querySelector('[data-markdown-add-image]').click()`)
   await page.waitFor(`[...document.querySelectorAll('button')].some(b => b.innerText.startsWith('Tus imágenes'))`, 5000)
@@ -730,6 +736,8 @@ try {
   rmSync(TALK_DOWNLOADS, { recursive: true, force: true })
   await page.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: TALK_DOWNLOADS }).catch(() => page.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: TALK_DOWNLOADS }))
   await page.waitFor(`!document.querySelector('input[data-picture-upload]')`, 5000)
+  await page.evaluate(`document.querySelector('[data-markdown-add-menu]').click()`)
+  await page.waitFor(`!!document.querySelector('[data-markdown-download]')`, 5000)
   await page.evaluate(`document.querySelector('[data-markdown-download]').click()`)
   let talkZip = null
   for (let i = 0; i < 40 && !talkZip; i++) {

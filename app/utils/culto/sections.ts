@@ -1,9 +1,10 @@
 import { nanoid } from "nanoid";
 
-import type { Culto, CultoItem, CultoSection, ScreenItem, ScreenMoment } from "~~/lib/culto";
+import type { Background, Culto, CultoItem, CultoSection, ScreenItem, ScreenMoment } from "~~/lib/culto";
 
 import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
 
+import { HYMNS_SCENE } from "./backgrounds";
 import { screenMoment } from "./moment";
 
 // The order of a service in blocks: an element on its own, or a section
@@ -239,4 +240,29 @@ export function stepSection(items: CultoItem[], sections: CultoSection[], sectio
     return items;
   [blocks[at], blocks[to]] = [blocks[to]!, blocks[at]!];
   return flattenBlocks(blocks);
+}
+
+/**
+ * The background each element shows without one of its own: that of the slide
+ * that opens its section (the Lord's supper's table, for the passage read
+ * next); a hymn anywhere else, and all in «Himnos», the hymns' scene, unless the
+ * church chose its own background. By element; not in it, the church's. Worked
+ * out, never kept in the element: moved to another section, or with another
+ * picture in that slide, it follows.
+ */
+export function inheritedBackgrounds(items: CultoItem[], sections: CultoSection[] | undefined, church: Background): Map<string, Background> {
+  const given = new Map<string, Background>();
+  const scenes = church.kind === "acapela";
+  for (const item of items) {
+    const section = sections?.find(s => s.id === item.sectionId);
+    const first = section && items.find(i => i.sectionId === section.id && i.kind === "screen" && screenMoment(i) === section.moment);
+    if (item === first)
+      continue;
+    const background = first?.background ?? (scenes && (item.kind === "hymn" || section?.moment === "hymns")
+      ? HYMNS_SCENE
+      : undefined);
+    if (background)
+      given.set(item.id, background);
+  }
+  return given;
 }

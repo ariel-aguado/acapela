@@ -150,6 +150,8 @@ onMounted(async () => {
   flex-direction: column;
   color: var(--proj-fg, #fff);
   font-family: var(--proj-font, var(--font-sans));
+  /* Not what it is drawn in: a miniature inside a button would be centred. */
+  text-align: start;
   text-shadow: var(--proj-shadow, var(--proj-outline));
 }
 /* The outline is in em: each text works it out with its own size (on .page
@@ -266,6 +268,291 @@ onMounted(async () => {
   color: var(--proj-accent, #f29a5c);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+/* Made of parts (`steps`, `cards`, `timeline`, `stats`, `checklist`,
+   `acrostic`): each item of the list, a list of its own (so it paginates),
+   is a cell of a grid, with its title (.it-h) and its text (.it-t). How many
+   columns, by how many items there are. «safe»: what does not fit goes over
+   the bottom, where it is measured, never over the top. */
+.page .pt {
+  --cols: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  align-content: safe center;
+  gap: 0.5em 0.6em;
+}
+.page .pt > :nth-child(n) {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.page .pt > .md-list:nth-child(n) {
+  position: relative;
+  grid-column: auto;
+  padding: 0;
+  list-style: none;
+}
+.page .pt li::marker {
+  content: none;
+}
+.pt .it,
+.pt .it-h,
+.pt .it-t {
+  display: block;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.pt .it-h {
+  font-weight: 800;
+  line-height: 1.15;
+}
+.pt .it-t {
+  margin-top: 0.2em;
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1.3;
+}
+/* Cards, and the two sides of a comparison: a calm panel under the text. */
+.page .pt-cards > .md-list:nth-child(n),
+.page--v-compare .page-body > .md-col {
+  padding: 0.5em 0.6em;
+  border-radius: 0.42em;
+  background: var(--proj-panel, rgba(14, 12, 22, 0.42));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 14%, transparent);
+}
+.pt-cards .it-h {
+  color: var(--proj-accent, inherit);
+}
+.pt-cards .it {
+  font-size: 1.08em;
+}
+.page .pt-cards:has(> .md-list:nth-of-type(2)) {
+  --cols: 2;
+}
+.page .pt-cards:has(> .md-list:nth-of-type(3)) {
+  --cols: 3;
+}
+.page .pt-cards:has(> .md-list:nth-of-type(4)):not(:has(> .md-list:nth-of-type(5))) {
+  --cols: 2;
+}
+/* Three across: narrower, smaller. */
+.page .pt-cards:has(> .md-list:nth-of-type(3)):not(:has(> .md-list:nth-of-type(4))) .it,
+.page .pt-cards:has(> .md-list:nth-of-type(5)) .it {
+  font-size: 0.92em;
+}
+/* Steps: the number in a ring; from five on, in two columns. */
+.page .pt-steps > .md-list {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+.page .pt-steps > .md-list::before {
+  content: "";
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  background: var(--proj-panel, rgba(14, 12, 22, 0.42));
+  box-shadow: inset 0 0 0 0.08em var(--proj-accent, #f29a5c);
+  color: var(--proj-accent, #f29a5c);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.page .pt-steps > ol.md-list::before {
+  content: "1";
+}
+.page .pt-steps > ol.md-list[start]::before {
+  content: attr(start);
+}
+.page .pt-steps li {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.18em;
+}
+.page .pt-steps:has(> .md-list:nth-of-type(5)) {
+  --cols: 2;
+}
+.page .pt-steps:not(:has(> .md-list:nth-of-type(4))) {
+  row-gap: 0.75em;
+  font-size: calc(var(--page-body, 62px) * 1.12);
+}
+.page .pt-steps:has(> .md-list:nth-of-type(5)) .it {
+  font-size: 0.9em;
+}
+/* Figures: each number in the accent, its meaning under it. */
+.page .pt-stats {
+  text-align: center;
+}
+.pt-stats .it-h,
+.pt-stats .it--one {
+  color: var(--proj-accent, #f29a5c);
+  font-size: 1.9em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.page .pt-stats:has(> .md-list:nth-of-type(2)) {
+  --cols: 2;
+}
+.page .pt-stats:has(> .md-list:nth-of-type(3)) {
+  --cols: 3;
+}
+.page .pt-stats:has(> .md-list:nth-of-type(4)):not(:has(> .md-list:nth-of-type(5))) {
+  --cols: 2;
+}
+/* A timeline: from left to right up to five moments; more, downwards. */
+.page .pt-timeline > .md-list:nth-child(n) {
+  padding-top: 0.95em;
+}
+.page .pt-timeline > .md-list::before {
+  content: "";
+  position: absolute;
+  inset: 0.24em -0.6em auto 0;
+  height: 0.07em;
+  background: color-mix(in srgb, currentColor 40%, transparent);
+}
+.page .pt-timeline > .md-list:last-of-type::before {
+  right: 0;
+}
+.page .pt-timeline > .md-list::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--proj-accent, #f29a5c);
+}
+.pt-timeline .it-h {
+  color: var(--proj-accent, inherit);
+}
+.page .pt-timeline:has(> .md-list:nth-of-type(4)) .it {
+  font-size: 0.88em;
+}
+.page .pt-timeline:has(> .md-list:nth-of-type(5)) .it {
+  font-size: 0.76em;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) .it {
+  font-size: 0.94em;
+}
+.page .pt-timeline:has(> .md-list:nth-of-type(2)) {
+  --cols: 2;
+}
+.page .pt-timeline:has(> .md-list:nth-of-type(3)) {
+  --cols: 3;
+}
+.page .pt-timeline:has(> .md-list:nth-of-type(4)) {
+  --cols: 4;
+}
+.page .pt-timeline:has(> .md-list:nth-of-type(5)) {
+  --cols: 5;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) {
+  --cols: 1;
+  row-gap: 0;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) > .md-list:nth-child(n) {
+  padding: 0 0 0.35em 1.1em;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) > .md-list::before {
+  inset: 0.5em auto -0.5em 0.24em;
+  width: 0.07em;
+  height: auto;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) > .md-list:last-of-type::before {
+  display: none;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) > .md-list::after {
+  top: 0.24em;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) .it:not(.it--one),
+.pt-acrostic .it:not(.it--one) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) .it-h {
+  flex: 0 0 6em;
+}
+.page .pt-timeline:is(.md-col, :has(> .md-list:nth-of-type(6))) .it-t {
+  flex: 1;
+  margin: 0;
+}
+/* A checklist: a tick in the accent for each thing; from six on, in two columns. */
+.page .pt-checklist > .md-list:nth-child(n) {
+  padding-inline-start: 1.4em;
+}
+.page .pt-checklist > .md-list::before {
+  content: "";
+  position: absolute;
+  top: 0.14em;
+  left: 0;
+  width: 1em;
+  height: 1em;
+  background: var(--proj-accent, #f29a5c);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='20' height='20' rx='6'/%3E%3Cpath d='m7 12.5 3.4 3.4L17 9'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.page .pt-checklist:has(> .md-list:nth-of-type(6)) {
+  --cols: 2;
+}
+/* An acrostic: the first letter of each word, large, one under the other. */
+.page .pt-acrostic {
+  row-gap: 0.12em;
+}
+.pt-acrostic .it-h {
+  flex: 0 0 7.6em;
+}
+.pt-acrostic .it-t {
+  flex: 1;
+  margin: 0;
+}
+.pt-acrostic .it-h::first-letter,
+.pt-acrostic .it--one::first-letter {
+  color: var(--proj-accent, #f29a5c);
+  font-size: 1.65em;
+  font-weight: 800;
+}
+/* Beside a picture or in a column (`parts:`): one under the other, smaller. */
+.page .page-body--cols > .md-col.pt.pt {
+  --cols: 1 !important;
+  display: grid;
+  gap: 0.36em;
+  font-size: inherit;
+}
+.page .page-body--cols > .md-col.pt > .md-list {
+  font-size: 0.84em;
+}
+/* In panels, both sides start at the same height. */
+.page--v-compare .page-body--cols > .md-col.pt.pt {
+  align-content: start;
+}
+.page--v-compare .page-body--cols:has(> .pt) > .md-col {
+  justify-content: flex-start;
+}
+.page .page-body--cols > .md-col.pt-stats:has(> .md-list:nth-of-type(4)) {
+  --cols: 2 !important;
+}
+.page .page-body--cols > .md-col.pt-timeline .it:not(.it--one) {
+  display: block;
+}
+.page .page-body--cols > .md-col.pt-timeline .it-t {
+  margin-top: 0.1em;
+}
+.page .page-body--cols > .md-col.pt-acrostic .it-h {
+  flex-basis: 6em;
+}
+/* A comparison: each side in its panel (.page-body--cols), a little smaller. */
+.page--v-compare .page-body--cols {
+  column-gap: 0.6em;
+  font-size: calc(var(--page-body, 62px) * 0.88);
+}
+.page--v-compare .page-body > .md-col:last-child {
+  box-shadow: inset 0 0 0 4px var(--proj-accent, #f29a5c);
 }
 .page--quote .page-title {
   font-family: var(--font-brand);
@@ -440,22 +727,37 @@ onMounted(async () => {
   text-shadow: none;
 }
 .page-body :where(table) {
+  width: 100%;
   margin-bottom: 0.42em;
   border-collapse: collapse;
-  font-size: 0.8em;
+  font-size: 0.76em;
 }
 .page-body th,
 .page-body td {
-  padding: 0.15em 0.6em;
-  border-bottom: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  padding: 0.36em 0.6em;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 22%, transparent);
   text-align: start;
 }
-/* Two columns (two-cols, image-left/right): each fills from the top and
-   is cut at its own height, as measured column by column. */
+.page-body th {
+  border-bottom-width: 4px;
+  color: var(--proj-accent, inherit);
+  font-size: 0.82em;
+  font-weight: 800;
+}
+.page-body tr:last-child td {
+  border-bottom: 0;
+}
+.page-body td:first-child {
+  font-weight: 800;
+}
+/* Two columns (two-cols, compare, image-left/right): as tall as the longer
+   one, in the middle of the screen, up to its whole height; each is cut at
+   its own, as measured column by column. */
 .page-body--cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: fit-content(100%);
+  align-content: center;
   column-gap: 1.2em;
 }
 .page-body.page-body--cols > .md-col {
@@ -557,12 +859,252 @@ onMounted(async () => {
   object-fit: contain;
   border-radius: 12px;
 }
+/* Beside a text, a picture of the gallery fills its side (they are all
+   landscapes; which part is kept, below); a photo or a flyer of one's own
+   stays whole. */
+.page-body .md-col > p:only-child:has(> .md-img[src^="/img/culto/"]) {
+  flex: 0 1 620px;
+  min-height: 0;
+  margin: 0;
+}
+/* Its text, at the middle of the picture. */
+.page-body--cols:has(> .md-col > p:only-child > .md-img) > .md-col {
+  justify-content: safe center;
+}
+.page-body .md-col > p:only-child > .md-img[src^="/img/culto/"] {
+  width: 100%;
+  height: 100%;
+  margin-bottom: 0;
+  object-fit: cover;
+  border-radius: 28px;
+}
+/* What it shows is at one side (backgrounds.ts, `focus`): that side stays. */
+.page-body .md-col > p:only-child > .md-img.md-img--left {
+  object-position: left;
+}
+.page-body .md-col > p:only-child > .md-img.md-img--right {
+  object-position: right;
+}
+.page-body .md-col > p:only-child > .md-img.md-img--all {
+  object-fit: contain;
+}
+/* ------------------------------------------------------------ dress
+   The ornaments of a Markdown slide (plates.ts): around what is written, so
+   they grow with it. None takes room: what fits on a slide is the same with
+   them and without. --orn: the family's metal; --plate: what goes under. */
+.page--dress {
+  --orn: #e0b46c;
+  --plate: rgba(20, 12, 7, 0.62);
+}
+.dress-gloria {
+  --orn: #e3bb74;
+  --plate: rgba(7, 10, 28, 0.62);
+}
+.dress-noche {
+  --orn: #a9c8f2;
+  --plate: rgba(6, 11, 28, 0.6);
+}
+.dress-alba {
+  --orn: #f5b27c;
+  --plate: rgba(24, 11, 34, 0.58);
+}
+.dress-trigal {
+  --orn: #f0c668;
+  --plate: rgba(23, 12, 3, 0.6);
+}
+.dress-campo {
+  --orn: #d9c56e;
+  --plate: rgba(8, 18, 12, 0.6);
+}
+.dress-fiesta {
+  --orn: #ffc861;
+  --plate: rgba(26, 10, 46, 0.6);
+}
+.dress-cena {
+  --orn: #e6b48a;
+  --plate: rgba(23, 7, 12, 0.6);
+}
+.dress-papel {
+  --orn: #a07a42;
+  --plate: rgba(255, 252, 244, 0.82);
+}
+.dress-cielo {
+  --orn: #5c86b4;
+  --plate: rgba(255, 255, 255, 0.84);
+}
+.dress-jardin {
+  --orn: #7a9156;
+  --plate: rgba(255, 255, 250, 0.84);
+}
+.dress-acuarela {
+  --orn: #a8688a;
+  --plate: rgba(255, 253, 254, 0.84);
+}
+/* The title's band, from the screen's edge, as tall as the title is. */
+.page--dress:is(.page--text, .page--image, .page--v-section) .page-title {
+  position: relative;
+  isolation: isolate;
+}
+.page--dress:is(.page--text, .page--image, .page--v-section) .page-title::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16px 0 -14px -130px;
+  background:
+    linear-gradient(var(--orn), var(--orn)) left / 18px 100% no-repeat,
+    linear-gradient(90deg, var(--orn) 55%, transparent) top / 100% 3px no-repeat,
+    linear-gradient(90deg, var(--orn) 55%, transparent) bottom / 100% 3px no-repeat,
+    linear-gradient(90deg, var(--plate) 60%, transparent);
+}
+.page--dress.page--v-section .page-title {
+  align-self: stretch;
+}
+.page--dress.page--v-section .page-title::after {
+  inset-block: 24px -40px;
+}
+.page--dress.page--v-section .page-title::before {
+  width: 220px;
+  height: 22px;
+  border-radius: 0;
+  background:
+    conic-gradient(from 45deg at 50% 50%, var(--orn) 0 100%) center / 20px 20px no-repeat,
+    linear-gradient(var(--orn), var(--orn)) left center / 90px 4px no-repeat,
+    linear-gradient(var(--orn), var(--orn)) right center / 90px 4px no-repeat;
+}
+/* In the middle or at the end: a plaque of the title's own width. */
+.page--dress:is(.page--image, .page--align-center, .page--align-end, .page--heading-middle):not(.page--heading-top)
+  .page-title::after {
+  inset-inline: -48px;
+  background:
+    linear-gradient(90deg, transparent, var(--orn) 14% 86%, transparent) top / 100% 3px no-repeat,
+    linear-gradient(90deg, transparent, var(--orn) 14% 86%, transparent) bottom / 100% 3px no-repeat,
+    linear-gradient(90deg, transparent, var(--plate) 14% 86%, transparent);
+}
+/* A list's box: grows with the list. Only where it is shown (.page-host):
+   while measuring, the body is as tall as it can be. */
+.page-host .dress-k-lista .page-body {
+  position: relative;
+  isolation: isolate;
+  flex: 0 1 auto;
+  overflow: visible;
+  margin-block: auto;
+}
+.page-host .dress-k-lista .page-body::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -30px -40px;
+  border: 3px solid var(--orn);
+  border-radius: 10px;
+  outline: 1.5px solid color-mix(in srgb, var(--orn) 60%, transparent);
+  outline-offset: -14px;
+  background: var(--plate);
+}
+.page-host .dress-k-lista .page-title {
+  z-index: 1;
+}
+/* Cards, and the two sides of a comparison: with the family's edge. */
+.page--dress .pt-cards > .md-list:nth-child(n),
+.page--dress.page--v-compare .page-body > .md-col {
+  background: var(--plate);
+  box-shadow:
+    inset 0 0.12em 0 var(--orn),
+    inset 0 0 0 2px color-mix(in srgb, var(--orn) 60%, transparent);
+}
+.page--dress.page--v-compare .page-body > .md-col:last-child {
+  box-shadow:
+    inset 0 0.12em 0 var(--orn),
+    inset 0 0 0 4px var(--orn);
+}
+/* Each figure in its plaque. */
+.page-host .page--dress .pt-stats {
+  overflow: visible;
+}
+.page-host .page--dress .pt-stats > .md-list {
+  isolation: isolate;
+}
+.page-host .page--dress .pt-stats > .md-list::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.2em 0;
+  border: 3px solid var(--orn);
+  border-radius: 10px;
+  background: var(--plate);
+}
+.page-host .page--dress .md-col.pt-stats > .md-list::before {
+  inset-block: -0.12em;
+}
+/* A table in its box. */
+.page--dress .page-body table {
+  background: var(--plate);
+  outline: 3px solid var(--orn);
+  outline-offset: -3px;
+}
+.page--dress .page-body thead {
+  background: color-mix(in srgb, var(--orn) 24%, transparent);
+}
+/* A picture's frame: the moulding and its mat, at its own size. */
+.page--dress .page-body .md-img,
+.page--dress .page-media {
+  padding: 20px;
+  border: 10px solid var(--orn);
+  border-radius: 4px;
+  background: var(--plate);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 3px color-mix(in srgb, var(--orn) 70%, transparent);
+}
+.page--dress .page-body .md-col > p:only-child > .md-img[src^="/img/culto/"] {
+  border-radius: 4px;
+}
+/* Clear of the title's band when it takes the whole height. */
+.page--dress .page-body .md-col > p:only-child:has(> .md-img) {
+  padding-top: 22px;
+}
+/* What is framed keeps off the frame: a long verse, a little smaller. */
+.page--dress.dress-k-frase .page-main {
+  padding: 40px 30px 20px;
+}
+/* A mind map in the family's colours (its own come inside the SVG). */
+.page--dress .md-diagram [class*="section-edge"] {
+  stroke: var(--orn) !important;
+}
+.page--dress .md-diagram .mindmap-node :is(circle, rect, path) {
+  stroke: var(--orn) !important;
+  stroke-width: 2px !important;
+}
+/* A verse between its marks. */
+.page--dress.page--quote::before,
+.page--dress.page--quote::after {
+  position: absolute;
+  font:
+    700 480px / 1 Georgia,
+    "Times New Roman",
+    serif;
+  color: var(--orn);
+  opacity: 0.22;
+  text-shadow: none;
+}
+.page--dress.page--quote::before {
+  content: "“";
+  top: 60px;
+  left: 90px;
+}
+.page--dress.page--quote::after {
+  content: "”";
+  right: 90px;
+  bottom: -230px;
+}
 /* Image: a flyer or photo as large as the screen allows, under the title
    if there is one. Logo: the church's logo above its name. */
 .page--image .page-main {
   align-items: center;
   text-align: center;
   gap: 24px;
+}
+.page--image .page-title {
+  font-size: 64px;
 }
 .page-media {
   flex: 1;

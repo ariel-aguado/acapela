@@ -20,6 +20,10 @@ const props = defineProps<{
   first: boolean;
   /** The lines this slide shows. */
   present: StyleLine[];
+  /** The line of the element chosen in the view: no other to choose here. */
+  fixed?: boolean;
+  /** Only the whole presentation's («Presentación»). */
+  deckOnly?: boolean;
 }>();
 const emit = defineEmits<{ set: [key: string, value: string | null, deck: boolean] }>();
 const line = defineModel<StyleLine>("line", { required: true });
@@ -83,7 +87,7 @@ watch([
   () => props.meta,
   line,
 ], () => {
-  scope.value = hasOwn.value
+  scope.value = hasOwn.value && !props.deckOnly
     ? "slide"
     : "deck";
 }, { immediate: true });
@@ -163,13 +167,23 @@ const unreadable = computed(() => {
 </script>
 
 <template>
-  <section class="ml" aria-labelledby="ml-h" data-markdown-letters>
+  <section
+    class="ml"
+    aria-labelledby="ml-h"
+    data-markdown-letters
+    :data-letters-of="line"
+  >
     <h3 id="ml-h" class="ml-h">
       <UIcon name="i-tabler-typography" class="size-5" />
-      Letras
+      {{ fixed ? "Su letra" : "Letras" }}
     </h3>
 
-    <div class="me-seg ml-lines" role="radiogroup" aria-label="Línea">
+    <div
+      v-if="!fixed"
+      class="me-seg ml-lines"
+      role="radiogroup"
+      aria-label="Línea"
+    >
       <button
         v-for="l in LINES"
         :key="l.id"
@@ -185,7 +199,7 @@ const unreadable = computed(() => {
       </button>
     </div>
     <p
-      v-if="absent"
+      v-if="absent && !fixed"
       class="ml-warn"
       role="status"
       data-letters-absent
@@ -281,7 +295,12 @@ const unreadable = computed(() => {
     </div>
 
     <div class="ml-foot">
-      <div class="me-seg" role="radiogroup" aria-label="Vale para">
+      <div
+        v-if="!deckOnly"
+        class="me-seg"
+        role="radiogroup"
+        aria-label="Vale para"
+      >
         <button
           type="button"
           role="radio"
@@ -313,9 +332,7 @@ const unreadable = computed(() => {
     </div>
     <p class="ml-note">
       <template v-if="scope === 'deck'">
-        Cambia {{ current.the }} {{ current.name }} en todas las diapositivas<template v-if="first">
-          (se guarda arriba, en la primera)
-        </template>.
+        Cambia {{ current.the }} {{ current.name }} en todas las diapositivas{{ first ? " (se guarda arriba, en la primera)" : "" }}.
       </template>
       <template v-else>
         Solo esta diapositiva lleva {{ current.this }} {{ current.name }}; en la tira se marca con «Aa».

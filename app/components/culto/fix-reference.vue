@@ -59,7 +59,14 @@ const draft = computed<CultoItem[]>(() => (props.entry && open.value
       } as CultoItem,
     ]
   : []));
-const { entries: preview } = useCultoScreens(draft);
+const culto = useCultoStore();
+const { entries: preview } = useCultoScreens(draft, {
+  // In its place in the service, for the background its section gives it.
+  sections: () => culto.current?.sections,
+  among: () => culto.current?.items.map(i => i.id === props.entry?.item.id
+    ? draft.value[0] ?? i
+    : i),
+});
 const previewEntry = computed(() => preview.value[0] ?? null);
 const ready = computed(() => changed.value && previewEntry.value?.status === "ready" && previewEntry.value.screens.length > 0);
 

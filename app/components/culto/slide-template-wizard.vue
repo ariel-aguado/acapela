@@ -3,7 +3,7 @@ import type { SlideFill, SlideTemplate, SlideTemplateKind } from "~/utils/culto/
 import type { Background, CultoItem } from "~~/lib/culto";
 
 import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
-import { buildDeck, joinSlides, placeholderCount, SLIDE_TEMPLATE_KIND_LABELS, templateSlides } from "~/utils/culto/slide-templates";
+import { buildDeck, placeholderCount, previewSlide, SLIDE_TEMPLATE_KIND_LABELS, templateSlides } from "~/utils/culto/slide-templates";
 
 // «Presentación»: the wizard of templates (Canva's templates for a
 // presentation). First the gallery, each template with its cover drawn as
@@ -54,6 +54,8 @@ const fill = reactive<Required<Omit<SlideFill, "reading">>>({
   preacher: "",
   points: ["", ""],
 });
+/** Whether its slides use a field: only those are asked for. */
+const uses = (...fields: string[]) => !!chosen.value?.models.some(x => fields.some(f => x.markdown.includes(`{${f}}`)));
 const hasPoints = computed(() => !!chosen.value?.models.some(x => x.each === "point"));
 
 // The passage, typed or picked as everywhere else (CultoPassagePicker): its
@@ -95,7 +97,7 @@ const hasReading = computed(() => !!chosen.value?.models.some(x => x.markdown.in
 function choose(t: SlideTemplate) {
   chosen.value = t;
   lookId.value = t.looks[0]?.id ?? "";
-  picked.value = t.models.map(x => x.id);
+  picked.value = t.models.filter(x => !x.optional).map(x => x.id);
   at.value = t.models[0]?.id ?? "";
   Object.assign(fill, {
     title: "",
@@ -149,9 +151,9 @@ const previewItems = computed<CultoItem[]>(() => {
       id: `wz-cover-${x.id}`,
       kind: "markdown" as const,
       title: "",
-      markdown: joinSlides(templateSlides(x, x.models[0]
+      markdown: previewSlide(templateSlides(x, x.models[0]
         ? [x.models[0].id]
-        : [], {}).slice(0, 1), lookOf(x)?.head),
+        : [], {})[0] ?? "", lookOf(x)?.head),
       background: backgroundOf(lookOf(x)?.background),
     }));
   }
@@ -160,12 +162,12 @@ const previewItems = computed<CultoItem[]>(() => {
     id: `wz-m-${x.id}`,
     kind: "markdown" as const,
     title: "",
-    markdown: joinSlides(templateSlides(t, [x.id], fillNow.value).slice(0, 1), look?.head),
+    markdown: previewSlide(templateSlides(t, [x.id], fillNow.value)[0] ?? "", look?.head),
     background: backgroundOf(look?.background),
   }));
 });
 const { entries } = useCultoScreens(previewItems);
-const screenOf = (id: string) => entries.value.find(e => e.item.id === id)?.screens[0] ?? null;
+const screenOf = (id: string) => wholeFirstPage(entries.value.find(e => e.item.id === id));
 
 /** How many slides it will have, with the points. */
 const slideCount = computed(() => chosen.value
@@ -174,6 +176,13 @@ const slideCount = computed(() => chosen.value
 const toChange = computed(() => chosen.value
   ? placeholderCount(templateSlides(chosen.value, picked.value, fillNow.value).join("\n"))
   : 0);
+
+const extras = computed(() => chosen.value?.models.filter(x => x.optional).length ?? 0);
+const allPicked = computed(() => picked.value.length === chosen.value?.models.length);
+/** All of them, or back to the ones it comes with. */
+function pickAll() {
+  picked.value = chosen.value!.models.filter(x => !allPicked.value || !x.optional).map(x => x.id);
+}
 
 function toggle(id: string) {
   picked.value = picked.value.includes(id)
@@ -287,16 +296,30 @@ function useBlank() {
             <CultoScreen v-if="screenOf(`wz-m-${at}`)" :screen="screenOf(`wz-m-${at}`)!" />
             <span v-else class="block aspect-video" />
           </div>
-          <p class="text-sm text-muted">
-            Toca una diapositiva para verla; la casilla la deja dentro o fuera.
-          </p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-muted">
+              Toca una diapositiva para verla; la casilla la deja dentro o fuera.<template v-if="extras">
+                Las que llegan sin marcar son opcionales.
+              </template>
+            </p>
+            <UButton
+              v-if="extras"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              :icon="allPicked ? 'i-tabler-restore' : 'i-tabler-checks'"
+              :label="allPicked ? 'Solo las básicas' : 'Marcar todas'"
+              data-wizard-pick-all
+              @click="pickAll"
+            />
+          </div>
           <ol class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3" aria-label="Sus diapositivas" data-wizard-models>
             <li v-for="x in chosen.models" :key="x.id" class="flex flex-col gap-1">
               <div class="relative">
                 <button
                   type="button"
                   class="wz-thumb block w-full overflow-hidden rounded-tile bg-[#17151d]"
-                  :class="{ 'wz-thumb--on': at === x.id, 'opacity-40': !picked.includes(x.id) }"
+                  :class="{ 'wz-thumb--on': at === x.id, 'opacity-55': !picked.includes(x.id) && at !== x.id }"
                   :aria-pressed="at === x.id"
                   :aria-label="`Ver «${x.label}»`"
                   @click="at = x.id"
@@ -308,7 +331,7 @@ function useBlank() {
                 </button>
                 <UCheckbox
                   :model-value="picked.includes(x.id)"
-                  class="absolute start-1.5 top-1.5 rounded bg-default/90 p-0.5"
+                  class="absolute end-1.5 top-1.5 rounded bg-default/90 p-0.5"
                   :aria-label="`Incluir «${x.label}»`"
                   :data-wizard-pick="x.id"
                   @update:model-value="toggle(x.id)"
@@ -348,18 +371,18 @@ function useBlank() {
           </UFormField>
 
           <form class="flex flex-col gap-3" data-wizard-fill @submit.prevent="use">
-            <p class="text-sm text-muted">
+            <p v-if="uses('título', 'pasaje', 'lectura', 'predicador') || hasPoints" class="text-sm text-muted">
               Rellena lo que ya sabes. Lo que dejes vacío queda como texto de ejemplo, marcado para cambiarlo después.
             </p>
-            <UFormField label="Título">
+            <UFormField v-if="uses('título')" label="Título">
               <UInput
                 v-model="fill.title"
                 class="w-full"
-                placeholder="La gracia que nos alcanza"
+                :placeholder="chosen.titleHint ?? 'La gracia que nos alcanza'"
                 data-wizard-title
               />
             </UFormField>
-            <UFormField label="Pasaje" help="Escríbelo o elige libro, capítulo y versículos.">
+            <UFormField v-if="uses('pasaje', 'lectura')" label="Pasaje" help="Escríbelo o elige libro, capítulo y versículos.">
               <div data-wizard-passage>
                 <CultoPassagePicker v-model="fill.passage" placeholder="Efesios 2:1-10" />
               </div>
@@ -381,7 +404,7 @@ function useBlank() {
                 </template>
               </p>
             </UFormField>
-            <UFormField v-if="chosen.kind === 'sermon'" label="Quién predica">
+            <UFormField v-if="uses('predicador')" label="Quién predica">
               <UInput v-model="fill.preacher" class="w-full" placeholder="Pastor Juan Pérez" />
             </UFormField>
             <UFormField v-if="hasPoints" label="Puntos" :help="`Cada punto trae sus diapositivas. ${fill.points.length} ${fill.points.length === 1 ? 'punto' : 'puntos'}.`">

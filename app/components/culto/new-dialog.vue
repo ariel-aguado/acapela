@@ -7,6 +7,7 @@ import { cultoWhen } from "~/stores/culto";
 import { resolveLook } from "~/utils/culto/look";
 import { itemLook } from "~/utils/culto/moment";
 import { pendingOf } from "~/utils/culto/pending";
+import { inheritedBackgrounds } from "~/utils/culto/sections";
 import { BUILT_IN_TEMPLATES, TEMPLATE_KIND_LABELS } from "~/utils/culto/templates";
 
 // «Nuevo culto»: de dónde se parte, como la galería de plantillas de Canva.
@@ -67,10 +68,13 @@ function choose(t: CultoTemplate) {
 // Each element as its first screen would look: enough to choose, without
 // reading the Bible or the hymnal.
 
-function previewOf(item: CultoItem, withColors = colors.value): Screen {
-  const look = resolveLook(culto.theme, withColors === "template"
-    ? item
-    : {});
+function previewOf(t: CultoTemplate, item: CultoItem, withColors = colors.value): Screen {
+  const own = (i: CultoItem) => withColors === "template"
+    ? i
+    : { ...i, background: undefined };
+  // What it takes from its section, or from being a hymn, as it will be in the service.
+  const given = inheritedBackgrounds(t.items.map(own), t.sections, culto.theme.background);
+  const look = resolveLook(culto.theme, { background: own(item).background ?? given.get(item.id) });
   const page = {
     type: "page" as const,
     layout: "title" as const,
@@ -124,7 +128,7 @@ function previewOf(item: CultoItem, withColors = colors.value): Screen {
   };
 }
 
-const cover = (t: CultoTemplate) => previewOf(t.items[0]!, "template");
+const cover = (t: CultoTemplate) => previewOf(t, t.items[0]!, "template");
 const holes = (t: CultoTemplate) => t.items.filter(i => pendingOf(i)).length;
 
 function count(t: CultoTemplate) {
@@ -248,7 +252,7 @@ function removeOwn(t: CultoTemplate) {
       <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" data-new-detail>
         <div class="flex min-w-0 flex-col gap-3">
           <div class="overflow-hidden rounded-item ring-1 ring-default">
-            <CultoScreen :screen="previewOf(chosen.items[at]!)" />
+            <CultoScreen :screen="previewOf(chosen, chosen.items[at]!)" />
           </div>
           <ol class="flex gap-2 overflow-x-auto pb-2 snap-x" aria-label="Sus diapositivas">
             <li v-for="(item, i) in chosen.items" :key="item.id" class="w-28 shrink-0 snap-start">
@@ -259,7 +263,7 @@ function removeOwn(t: CultoTemplate) {
                 :aria-label="`${i + 1}: ${label(item)}`"
                 @click="at = i"
               >
-                <CultoScreen :screen="previewOf(item)" />
+                <CultoScreen :screen="previewOf(chosen, item)" />
               </button>
               <span class="mt-1 block truncate text-xs text-muted">{{ i + 1 }} · {{ itemLook(item).label }}</span>
             </li>

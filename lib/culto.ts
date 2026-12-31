@@ -55,9 +55,20 @@ export const TRANSITION_LABELS: Record<TransitionKind, string> = {
 /**
  * A Markdown slide's own look within its layout (Slidev's `layout:` of the
  * same name): a section's divider, a figure that stands out, a statement
- * and an agenda with its times in a column.
+ * and an agenda with its times in a column. And the ones made of parts, each
+ * item of a list one of them («Título: texto»): steps, cards, a timeline,
+ * figures, a checklist and an acrostic; `compare`, two columns face to face.
  */
-export type PageVariant = "section" | "fact" | "statement" | "agenda";
+export type PageVariant = "section" | "fact" | "statement" | "agenda" | "compare" | PartsVariant;
+export const PARTS_VARIANTS = [
+  "steps",
+  "cards",
+  "timeline",
+  "stats",
+  "checklist",
+  "acrostic",
+] as const;
+export type PartsVariant = typeof PARTS_VARIANTS[number];
 
 export type RevealKind = "rise" | "fade" | "clarify" | "wipe" | "pop" | "none";
 export const REVEAL_LABELS: Record<RevealKind, string> = {

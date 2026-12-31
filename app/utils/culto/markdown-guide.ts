@@ -200,7 +200,7 @@ La fe viene por el oír.
       title: "Imágenes",
       intro: [
         "Una diapositiva puede llevar una imagen de dos lugares: **de la galería de Acapela**, que ya viene con la app, o **una foto tuya**, de tu computadora o tu teléfono.",
-        "Hay dos botones que hacen todo por ti. «Imagen en esta diapositiva», en «Agregar», pone la imagen al final del texto de la diapositiva elegida. «Elegir imagen», en «Ajustes», aparece al elegir el diseño «Imagen», «Imagen a la izquierda» o «Imagen a la derecha». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
+        "Hay dos botones que hacen todo por ti. «Imagen», en «Añadir a esta diapositiva», la pone al final de la diapositiva elegida. Los diseños «Solo imagen», «Imagen a la izquierda» e «Imagen a la derecha», debajo de la vista, traen una para empezar: tócala y elige «Cambiar imagen». Los dos abren lo mismo: la **Galería**, **Tus imágenes** y un botón para subir una foto.",
         "Cada imagen tiene un nombre, y con ese nombre la puedes escribir tú mismo: después de `image:`, arriba de la diapositiva, o entre los paréntesis de `![]()`, dentro del texto.",
         "Las de la galería se llaman como aparecen más abajo, por ejemplo `lampara` o `copa-y-pan`. Cuando subes una foto tuya, Acapela le da un nombre sacado del nombre del archivo: de «Sembrador.jpg» sale `media:sembrador`. Si ya tienes otra con ese nombre, la nueva se llama `media:sembrador-2`. Por eso conviene que el archivo tenga un nombre que diga lo que muestra.",
         "La foto queda guardada en «Tus imágenes», con su nombre y un botón para copiarlo, así la usas en otra diapositiva, o en el culto de la semana que viene, sin volver a subirla.",
@@ -246,7 +246,7 @@ Haced esto en memoria de mí.`,
       icon: "i-tabler-columns-2",
       title: "Dos columnas",
       intro: [
-        "Elige «Dos columnas» en «Ajustes» (o escribe `layout: two-cols` arriba, como en el ejemplo). Después, una línea con `::right::` sola empieza la columna de la derecha.",
+        "Elige «Dos columnas» entre los diseños, debajo de la vista (o escribe `layout: two-cols` arriba, como en el ejemplo). Después, una línea con `::right::` sola empieza la columna de la derecha.",
         "Un título al principio queda arriba, sobre las dos columnas.",
       ],
       examples: [
@@ -266,6 +266,148 @@ layout: two-cols
 - Perdona el pecado`,
         },
       ],
+    },
+    {
+      id: "partes",
+      icon: "i-tabler-cards",
+      title: "Pasos, tarjetas, fechas y cifras",
+      intro: [
+        "Una lista también se puede dibujar como pasos, tarjetas, línea de tiempo, cifras, lista de verificación o acróstico. Se escribe igual que siempre y cambia el diseño: `layout: cards`, por ejemplo.",
+        "En cada punto, lo que va antes de los dos puntos es su título, y lo que va después, su texto: `- Fe: creer sin ver`. Deja un espacio después de los dos puntos.",
+        "Acapela los acomoda según cuántos sean: tres tarjetas van en una fila, cuatro en dos; una línea de tiempo va de lado hasta cinco momentos y hacia abajo desde seis.",
+      ],
+      examples: [
+        {
+          title: "Tarjetas",
+          code: `---
+layout: cards
+---
+
+## Lo que permanece
+
+- Fe: confiar en lo que Dios dijo
+- Esperanza: aguardar lo que prometió
+- Amor: vivir como él nos amó`,
+        },
+        {
+          title: "Pasos",
+          code: `---
+layout: steps
+---
+
+## Cómo orar
+
+1. Adorar: quién es Dios
+2. Confesar: lo que hice mal
+3. Pedir: por otros y por mí`,
+        },
+        {
+          title: "Línea de tiempo",
+          code: `---
+layout: timeline
+---
+
+## La vida de Pablo
+
+- Tarso: nace y estudia
+- Damasco: se encuentra con Jesús
+- Antioquía: sale a predicar
+- Roma: anuncia el evangelio preso`,
+        },
+        {
+          title: "Cifras",
+          code: `---
+layout: stats
+---
+
+## Este año
+
+- 120: personas en el culto
+- 18: bautismos
+- 7: grupos en casas`,
+        },
+        {
+          title: "Lista de verificación",
+          code: `---
+layout: checklist
+---
+
+## Esta semana
+
+- Leer Efesios 2
+- Orar por un vecino
+- Invitar a alguien`,
+        },
+        {
+          title: "Acróstico",
+          code: `---
+layout: acrostic
+---
+
+## Una guía para orar
+
+- Adoración: quién es Dios
+- Confesión: lo que necesito dejar
+- Gratitud: lo que él hizo
+- Petición: por otros y por mí`,
+        },
+        {
+          title: "Dos lados, frente a frente",
+          code: `---
+layout: compare
+---
+
+## Lo que Cristo cambió
+
+### Antes
+
+- Lejos de Dios
+- Sin esperanza
+
+::right::
+
+### Ahora
+
+- Hijos suyos
+- Con una herencia`,
+          note: "Como las dos columnas, con `::right::`. El segundo lado lleva el borde del color de acento.",
+        },
+        {
+          title: "Una imagen, y pasos a su lado",
+          code: `---
+layout: image-left
+image: lampara
+parts: steps
+---
+
+## Leer la Biblia cada día
+
+1. Elige: un momento fijo
+2. Lee: un pasaje corto
+3. Responde: ora con lo que leíste`,
+          note: "`parts:` dibuja así la lista que va al lado de una imagen o en una columna: `steps`, `cards`, `timeline`, `stats`, `checklist` o `acrostic`.",
+        },
+      ],
+      tip: "No hace falta escribirlos: en «Más», «Nueva diapositiva» trae cada uno listo para rellenar, y al elegir un punto en la vista aparecen sus dos campos.",
+    },
+    {
+      id: "tablas",
+      icon: "i-tabler-table",
+      title: "Tablas",
+      intro: [
+        "Separa las columnas con `|`. La primera línea lleva los títulos, y la segunda, tres guiones por cada columna.",
+      ],
+      examples: [
+        {
+          code: `## Este mes
+
+| Fecha | Actividad | Hora |
+| --- | --- | --- |
+| Sáb 4 | Reunión de jóvenes | 18:00 |
+| Dom 12 | Santa Cena | 10:00 |`,
+        },
+      ],
+      tip: "Tres columnas y cinco o seis filas se leen bien desde el fondo; con más, mejor otra diapositiva.",
     },
     {
       id: "diagramas",
@@ -313,7 +455,7 @@ mindmap
       icon: "i-tabler-adjustments-horizontal",
       title: "El diseño y el fondo de cada diapositiva",
       intro: [
-        "«Ajustes», arriba de la vista, abre un panel con la diapositiva donde está el cursor: su diseño, su alineación, su fondo, sus letras o que no se proyecte. Lo que eliges allí, Acapela lo escribe arriba de la diapositiva, entre dos líneas `---`, y la vista lo muestra enseguida. Puedes cambiarlo en el panel o en el texto: es lo mismo.",
+        "Los diseños están debajo de la vista (en el teléfono, en «Diseño»), dibujados con lo que dice la diapositiva. En la pestaña «Diapositiva» (en el teléfono, «Estilo») están sus elementos, su alineación, su fondo o que no se proyecte; en «Presentación», lo que vale para todas. Lo que eliges allí, Acapela lo escribe arriba de la diapositiva, entre dos líneas `---`, y la vista lo muestra enseguida. Puedes cambiarlo en el panel o en el texto: es lo mismo.",
       ],
       examples: [
         {
@@ -324,7 +466,7 @@ background: lampara
 ---
 
 # Él es fiel`,
-          note: "`eyebrow` es una línea pequeña sobre el título. Como fondo sirve cualquier nombre de la galería de imágenes (sección 7).",
+          note: "`eyebrow` es una línea pequeña sobre el título. Como fondo sirve cualquier nombre de la galería (están en «Imágenes»).",
         },
         {
           title: "Un dato que se destaca",
@@ -358,13 +500,15 @@ layout: agenda
 
 /** Every key a slide can have, for the table of «El diseño y el fondo». */
 export const GUIDE_KEYS: { key: string; values: string; what: string }[] = [
-  { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols · section · fact · statement · agenda", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto, dos columnas, un separador de sección, un dato grande, una frase sola o una agenda con las horas en columna." },
+  { key: "layout", values: "cover · center · quote · image · image-left · image-right · two-cols · section · fact · statement · agenda · cards · steps · timeline · stats · checklist · acrostic · compare", what: "El diseño: portada, centrada, cita, imagen sola, imagen al lado del texto, dos columnas, un separador de sección, un dato grande, una frase sola, una agenda con las horas en columna, tarjetas, pasos, línea de tiempo, cifras, lista de verificación, acróstico o dos lados frente a frente." },
+  { key: "parts", values: "steps · cards · timeline · stats · checklist · acrostic", what: "Con una imagen al lado o en dos columnas: cómo se dibuja la lista." },
   { key: "animate", values: "rise · fade · clarify · wipe · pop · none", what: "Cómo aparece lo que llega con un clic: sube, aparece, se aclara, barrido, resalta o sin animación. Para todas: deck-animate en la primera." },
   { key: "image", values: "un nombre de la galería (lampara) o de tus imágenes (media:sembrador)", what: "La imagen de los diseños de imagen." },
   { key: "align", values: "start · center · end", what: "El texto a la izquierda, al centro o a la derecha." },
   { key: "heading", values: "top · middle", what: "El título arriba a la izquierda, o junto al texto, los dos en el medio." },
   { key: "style-title", values: "fuente · color · tamaño (literata gold xl)", what: "Las letras del título de esta diapositiva; también style-eyebrow, style-body y style-reference. Fuentes: inter, literata, atkinson, merriweather, figtree, open-sans, roboto, roboto-serif; colores: light, accent, gold, soft, sky o #rrggbb; tamaños: s, m, l, xl." },
   { key: "deck-style-title", values: "lo mismo", what: "En el encabezado de la primera diapositiva: las letras del título en todas (deck-style-eyebrow, deck-style-body, deck-style-reference). Una diapositiva con style-title manda sobre esto." },
+  { key: "deck-plates", values: "none", what: "En la primera diapositiva: el mismo fondo en todas. Sin escribirlo, el de la galería queda para la portada y el cierre, y cada diapositiva lleva una lámina del mismo color, con su banda para el título y su marco o recuadro." },
   { key: "background", values: "un color (#1b1a22) o un nombre de la galería", what: "Su propio fondo, en vez del de la iglesia." },
   { key: "eyebrow", values: "un texto corto", what: "Una línea pequeña sobre el título." },
   { key: "hide", values: "true", what: "Se queda en el texto, pero no se proyecta." },
@@ -385,6 +529,8 @@ export const GUIDE_SHEET: [code: string, what: string][] = [
   ["![](copa-y-pan)", "Una imagen de la galería dentro del texto"],
   ["![](media:sembrador)", "Una foto tuya, por su nombre (en «Tus imágenes»)"],
   ["::right::", "Empieza la columna de la derecha"],
+  ["- Título: texto", "En tarjetas, pasos, fechas y cifras: el título y su texto"],
+  ["| a | b |", "Una tabla (la segunda línea: | --- | --- |)"],
   ["[[texto]]", "Un texto de ejemplo de una plantilla, por cambiar"],
   ["```mermaid … ```", "Un diagrama"],
 ];

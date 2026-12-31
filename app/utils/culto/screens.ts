@@ -1,8 +1,8 @@
 import type { Slide } from "~/utils/slides";
 import type { VerseRow } from "~~/lib/bible";
-import type { Background, FieldStyle, Look, NoticeKind, PageVariant, RevealKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
+import type { Background, FieldStyle, Look, NoticeKind, PageVariant, PartsVariant, RevealKind, ScreenLayout, TextAlign, TextField } from "~~/lib/culto";
 
-import { PROJECTION_FONTS } from "~~/lib/culto";
+import { PARTS_VARIANTS, PROJECTION_FONTS } from "~~/lib/culto";
 
 import type { PageItem } from "./paginate";
 
@@ -62,6 +62,8 @@ export type Screen
     reveal?: RevealKind;
     /** Its own look within the layout (a Markdown slide's `layout: fact`…). */
     variant?: PageVariant;
+    /** Its ornaments: the family of colours and the kind of slide (plates.ts). */
+    dress?: string;
     /** Words highlighted live, on air (withMarks). */
     marks?: string[];
     /** Words of the body already read aloud, in colour (read-words.ts). */
@@ -111,6 +113,13 @@ function fieldStyle(style: FieldStyle | undefined): string {
     : "";
 }
 
+/** The class of a body, or of one of its columns, whose lists are drawn in parts (steps, cards…). */
+export function partsClass(parts: PartsVariant | undefined): string {
+  return parts
+    ? ` pt pt-${parts}`
+    : "";
+}
+
 export function renderPage(screen: Extract<Screen, { type: "page" }>, body = screen.html): string {
   const align = screen.align
     ? ` page--align-${screen.align}`
@@ -127,8 +136,12 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   const variant = screen.variant
     ? ` page--v-${screen.variant}`
     : "";
+  const [family, kind] = screen.dress?.split(" ") ?? [];
+  const dress = family && kind
+    ? ` page--dress dress-${family} dress-k-${kind}`
+    : "";
   const mark = (html: string) => markWords(html, screen.marks);
-  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}${reveal}${variant}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
+  const parts = [`<div class="page page--${screen.layout}${align}${heading}${notice}${reveal}${variant}${dress}" style="--page-body:${Math.round(PAGE_BODY_PX * screen.scale)}px">`];
   if (screen.eyebrow)
     parts.push(`<p class="page-eyebrow"${fieldStyle(screen.styles?.eyebrow)}>${mark(escapeHtml(screen.eyebrow))}</p>`);
   parts.push(`<div class="page-main">`);
@@ -141,7 +154,7 @@ export function renderPage(screen: Extract<Screen, { type: "page" }>, body = scr
   if (screen.layout === "text") {
     parts.push(`<div class="page-body${screen.columns
       ? " page-body--cols"
-      : ""}"${fieldStyle(screen.styles?.body)}>${mark(body)}</div>`);
+      : partsClass(PARTS_VARIANTS.find(v => v === screen.variant))}"${fieldStyle(screen.styles?.body)}>${mark(body)}</div>`);
   }
   if (screen.layout === "image" && screen.mediaId)
     parts.push(`<img class="page-media" data-media="${escapeHtml(screen.mediaId)}" alt="">`);

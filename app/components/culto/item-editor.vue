@@ -3,6 +3,7 @@ import type { ItemScreens } from "~/composables/use-culto-screens";
 import type { ImportProgress } from "~/utils/culto/import-slides";
 import type { Background, CultoItem, FieldStyle, ReadingMode, ScreenLayout, ScreenMoment, ScreenTransition, TextAlign, TextField, TitleCorner } from "~~/lib/culto";
 
+import { HYMNS_SCENE } from "~/utils/culto/backgrounds";
 import { importSlides } from "~/utils/culto/import-slides";
 import { parseDeck, setSlideMeta, slideBackground } from "~/utils/culto/markdown";
 import { importImage, mediaUrl } from "~/utils/culto/media";
@@ -18,6 +19,8 @@ import { DEFAULT_TRANSITIONS, NOTICE_KIND_LABELS, SCREEN_LAYOUT_LABELS, SCREEN_M
 const props = defineProps<{
   entry: ItemScreens;
   live?: boolean;
+  /** Straight to the slides of a presentation (a phone's «Editar»); closing them says so. */
+  slides?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -25,6 +28,8 @@ const emit = defineEmits<{
   (e: "change", changes: Partial<CultoItem>): void;
   /** Enter on a complete passage in its field. */
   (e: "referenceDone"): void;
+  /** Its slides closed; `details`: to go on to the rest of its settings. */
+  (e: "slidesClosed", details: boolean): void;
 }>();
 
 const culto = useCultoStore();
@@ -138,7 +143,7 @@ const screenAlign = computed<TextAlign>(() => {
 const backgroundMoment = computed(() => {
   const it = item.value;
   const section = sections.value.find(s => s.id === it.sectionId);
-  if (section && section.moment !== "hymns")
+  if (section)
     return { moment: section.moment, label: section.title };
   if (it.kind === "screen") {
     return {
@@ -146,6 +151,8 @@ const backgroundMoment = computed(() => {
       label: itemLook(it).label,
     };
   }
+  if (it.kind === "hymn")
+    return { moment: "hymns" as const, label: "himnos" };
   if (it.kind === "reading")
     return { moment: "reading" as const, label: "lecturas" };
   return null;
@@ -167,6 +174,16 @@ const modeItems: { label: string; value: ReadingMode }[] = [
 ];
 const versionItems = computed(() => versions.value.map(v => ({ label: v.label, value: v.id })));
 
+/** What it shows without a background of its own: its section's, if it gives one. */
+const inheritedBackground = computed(() => props.entry.inherited);
+const inheritedNote = computed(() => {
+  if (!inheritedBackground.value)
+    return undefined;
+  const section = sections.value.find(s => s.id === item.value.sectionId);
+  return !section || JSON.stringify(inheritedBackground.value) === JSON.stringify(HYMNS_SCENE)
+    ? "El de los himnos."
+    : `El de su sección, «${section.title}». Se cambia en la diapositiva que la abre.`;
+});
 const background = computed({
   get: () => item.value.background,
   set: (value: Background | undefined) => set({ background: value }),
@@ -233,7 +250,17 @@ async function onImage(e: Event) {
 // The talk is one text, as in Slidev: «---» starts a new slide. It is
 // written in its own screen (CultoMarkdownEditor): the slides, the view of
 // the chosen one and the text, side by side.
-const markdownOpen = ref(false);
+const markdownOpen = ref(!!props.slides);
+let toRest = false;
+function toDetails() {
+  toRest = true;
+  markdownOpen.value = false;
+}
+watch(markdownOpen, (open) => {
+  if (!open)
+    emit("slidesClosed", toRest);
+  toRest = false;
+});
 const markdownCount = computed(() => item.value.kind === "markdown"
   ? parseDeck(item.value.markdown).slides.length
   : 0);
@@ -589,7 +616,7 @@ onMounted(() => {
             <span class="text-sm font-bold text-highlighted">
               {{ markdownCount ? `${markdownCount} ${markdownCount === 1 ? "diapositiva" : "diapositivas"}` : "Sin diapositivas todavía" }}
             </span>
-            <span class="text-xs text-muted">Se escriben en su propia pantalla: las diapositivas, la vista y el texto, lado a lado.</span>
+            <span class="text-xs text-muted">Su orden, lo que dicen y cómo se ven.</span>
           </span>
           <UButton
             icon="i-tabler-edit"
@@ -602,17 +629,24 @@ onMounted(() => {
           v-model:open="markdownOpen"
           fullscreen
           :title="title || 'Presentación'"
-          description="Las diapositivas, la vista de la elegida y el texto."
-          :ui="{ body: 'flex flex-1 min-h-0 flex-col p-0 sm:p-0', description: 'max-sm:sr-only' }"
+          description="Sus diapositivas: su orden, lo que dicen y cómo se ven."
         >
-          <template #body>
+          <template #content>
             <CultoMarkdownEditor
               v-model="markdown"
               v-model:slide="markdownSlide"
+              v-model:background="background"
+              v-model:transition="transition"
+              v-model:scale="scalePercent"
+              :inherited="inheritedBackground"
+              :inherited-note="inheritedNote"
               :entry="entry"
               :title="title"
-              :inherited="background"
-              @background="b => background = b"
+              :saved="!live"
+              :details="slides"
+              @arrange="kept => set(kept as Partial<CultoItem>)"
+              @details="toDetails"
+              @close="markdownOpen = false"
             />
           </template>
         </UModal>
@@ -863,6 +897,8 @@ onMounted(() => {
         <CultoBackgroundPicker
           v-model="background"
           inherit
+          :inherited="inheritedBackground"
+          :inherited-note="inheritedNote"
           :moment="backgroundMoment?.moment"
           :moment-label="backgroundMoment?.label"
         />

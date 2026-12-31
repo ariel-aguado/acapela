@@ -45,6 +45,34 @@ void main(){vec3 c=vec3(0);
 
 // p: the centre is 0, 0; y goes from -0.5 (bottom) to 0.5.
 const SCENES = {
+  // A staff of light with its notes, rising from below: singing, with no instrument.
+  "himnos-pentagrama": { light: 0.66, contrast: 1.3, code: `
+float cy(float x){return -.345+.045*sin(x*2.4+.4)+.022*sin(x*5.1+2.2)+.20*pow(smoothstep(.0,1.05,x),1.6);}
+float hw(float x){return mix(.020,.088,pow(smoothstep(-1.05,1.,x),1.25));}
+float sb(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
+vec2 at(float x,float l){return vec2(x,cy(x)+l*hw(x)*.5);}
+float head(vec2 p,vec2 c,float g){vec2 q=rot(.42)*(p-c);return (length(q/vec2(.70,.46))-g)*.46;}
+void one(vec2 p,float x,float l,float flag,inout float m,inout float gl){float g=hw(x)*.5;vec2 c=at(x,l),a=c+vec2(.60*g,.2*g),b=a+vec2(0.,3.3*g);float d=min(head(p,c,g),sb(p,a,b)-.06*g);gl=min(gl,d);
+ if(flag>.5){vec2 q=(p-b)/g;if(q.y<.05&&q.y>-2.5){float t=-q.y/2.4;float mid=1.05*sin(clamp(t,0.,1.)*2.5)*(1.-.15*t);d=min(d,max((abs(q.x-mid*.95)-.30*(1.-t)*(1.-t)*smoothstep(-.06,.10,t)-.035)*g*.5,-q.x*g));}}m=min(m,d);}
+void two(vec2 p,float x,float l,float x2,float l2,inout float m,inout float gl){float g=hw(x)*.5,h=hw(x2)*.5;vec2 c=at(x,l),e=at(x2,l2);vec2 a=c+vec2(.60*g,.2*g),b=e+vec2(.60*h,.2*h);vec2 a2=vec2(a.x,max(c.y+3.*g,e.y+2.4*h-.25*(b.x-a.x))),b2=vec2(b.x,e.y+3.1*h);
+ float d=min(min(head(p,c,g),head(p,e,h)),min(sb(p,a,a2)-.06*g,sb(p,b,b2)-.06*h));vec2 w=vec2(0.,.22*g);d=min(d,max(max(abs(p.y-mix(a2.y,b2.y,(p.x-a.x)/(b.x-a.x))+.16*g)-.24*g,a.x-.06*g-p.x),p.x-b.x-.06*h));m=min(m,d);gl=min(gl,min(min(head(p,c,g),head(p,e,h)),sb(p,a2,b2)-.1*g));}
+vec3 scene(vec2 p){vec2 s=vec2(.74,.56);float d=length((p-s)*vec2(.85,1.));
+ vec3 c=mix(vec3(.075,.020,.165),vec3(.014,.010,.060),smoothstep(-.5,.42,p.y));c+=vec3(.26,.10,.66)*exp(-d*2.2)*.8+vec3(1.9,.66,.14)*exp(-d*4.8)*.85+vec3(2.2,1.0,.22)*exp(-d*d*34.)*.4;
+ float a=atan(p.x-s.x,s.y-p.y);float ray=fbm(vec2(a*5.,2.))*fbm(vec2(a*15.,9.));c+=mix(vec3(.34,.20,.85),vec3(1.7,.80,.32),exp(-d*2.2))*ray*exp(-d*1.8)*.85;
+ vec2 fp=p*vec2(1.3,2.6);float f=fbm(fp+fbm(p*2.+4.)*1.5);c*=.55+.85*f;
+ float y=cy(p.x),w=hw(p.x),v=(p.y-y)/w;float near=smoothstep(-1.,.95,p.x);
+ float shine=.22+.78*exp(-pow((p.x-.60)*1.45,2.))+.22*exp(-pow((p.x+.50)*3.2,2.));
+ float veil=fbm(vec2(p.x*3.,v*.55+p.x*2.));c+=mix(vec3(.40,.12,.62),vec3(1.1,.40,.24),shine*.7)*exp(-v*v*.22)*veil*(.16+.36*near);
+ float sl=(cy(p.x+.002)-cy(p.x-.002))/.004;float n=1./sqrt(1.+sl*sl);float soft=mix(.0026,.0007,smoothstep(-.95,-.1,p.x))+.0012*smoothstep(.72,.95,p.x);
+ vec3 gold=mix(vec3(.62,.30,.62),vec3(1.75,.88,.30),clamp(shine*1.15,0.,1.));
+ for(int i=-2;i<=2;i++){float e=abs(p.y-y-float(i)*w*.5)*n;float th=.0006+.0007*near;c+=gold*(smoothstep(th+soft,th-soft*.4,e)*.80+.13*exp(-e*190.)*(.3+near))*(.35+.75*shine);}
+ float m=1e3,g=1e3;one(p,-.72,1.,0.,m,g);two(p,-.50,-1.,-.415,0.,m,g);one(p,-.20,1.,1.,m,g);one(p,.045,-1.,0.,m,g);two(p,.26,-2.,.405,0.,m,g);one(p,.655,0.,1.,m,g);
+ c+=gold*(.30*exp(-max(g,0.)*46.)+.10*exp(-max(g,0.)*14.))*(.25+shine)*.85;
+ vec3 body=gold*(.55+.55*shine)*(.72+.22*clamp(v,-2.,2.4));body+=vec3(1.5,1.05,.6)*smoothstep(-.0035,.0,m)*.35*shine;
+ c=mix(c,body,smoothstep(soft,-soft,m));
+ for(int i=0;i<90;i++){float k=float(i);float x=(h1(k)-.5)*1.9;float up=pow(h1(k+31.),2.);vec2 b=vec2(x+up*.10,cy(x)+.01+up*.70);float z=.0010+.0040*pow(h1(k+7.),4.);float l=length(p-b);c+=mix(vec3(1.7,.90,.38),vec3(.95,.55,1.2),h1(k+3.)*.8)*(smoothstep(z,z*.3,l)+.10*exp(-l*l/(z*z*16.)))*.62*(1.-up*.75)*(.25+.75*h1(k+17.))*(.45+.55*near);}
+ for(int i=0;i<11;i++){float k=float(i)+90.;vec2 b=vec2(.42+.52*h1(k),.06+.42*h1(k+5.));float z=.014+.040*h1(k+2.);float l=length(p-b);c+=mix(vec3(.70,.25,.75),vec3(1.4,.62,.28),h1(k+8.))*smoothstep(z,z*.86,l)*(.35+.65*smoothstep(z*.5,z,l))*.085;}
+ return c;}` },
   "bienvenida-montes": { light: 0.42, contrast: 1.3, code: `
 vec3 scene(vec2 p){vec2 s=vec2(.42,-.03);float d=length((p-s)*vec2(1.,1.25));
  vec3 c=mix(vec3(1.1,.42,.16),vec3(.10,.10,.26),smoothstep(-.12,.42,p.y+.12*abs(p.x-s.x)));

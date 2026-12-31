@@ -59,7 +59,9 @@ useHead(() => ({
 }));
 
 const items = computed<CultoItem[]>(() => liveCulto.value?.items ?? []);
-const { entries, flat } = useCultoScreens(items);
+const { entries, flat } = useCultoScreens(items, {
+  sections: () => liveCulto.value?.sections,
+});
 
 /** The order on the right, with its sections as headings. */
 const orderBlocks = computed(() => blocksOf(

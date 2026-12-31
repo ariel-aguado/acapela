@@ -50,6 +50,16 @@ export const ORDER_DRAG = {
   onChoose,
 };
 
+/**
+ * The slides of a presentation: the whole thumbnail drags, at once with the
+ * mouse and after holding it with a finger; its buttons do not.
+ */
+export const DECK_DRAG = {
+  ...ORDER_DRAG,
+  filter: ".deck-act",
+  delay: HOLD_MS,
+};
+
 /** Holding a row is to drag it: the browser's own menu does not come up. */
 export function quietHold(e: MouseEvent) {
   if (byFinger(e))

@@ -2,6 +2,7 @@ import type { VerseRow } from "~~/lib/bible";
 import type { Background, Culto, CultoItem, CultoSection, ProjectionTheme } from "~~/lib/culto";
 
 import { withoutLocalMedia, withoutNotes } from "./markdown";
+import { inheritedBackgrounds } from "./sections";
 
 // The service's program for the congregation: what the screen will show,
 // read-only, to follow it on a phone. It travels inside a link, after the
@@ -92,6 +93,8 @@ export function buildProgram(culto: Culto, theme: ProjectionTheme, passages: Rec
     background: noImage(theme.background) ?? { kind: "acapela" },
   };
   delete look.logoId;
+  // What each element takes from its section goes in it: whoever reads it needs nothing else.
+  const given = inheritedBackgrounds(culto.items, culto.sections, theme.background);
   return {
     format: FORMAT,
     version: 1,
@@ -103,7 +106,7 @@ export function buildProgram(culto: Culto, theme: ProjectionTheme, passages: Rec
       ? { time: culto.time }
       : {}),
     theme: look,
-    items: culto.items.map(forCongregation),
+    items: culto.items.map(i => forCongregation({ ...i, background: i.background ?? given.get(i.id) })),
     ...(culto.sections?.length
       ? {
           sections: JSON.parse(JSON.stringify(culto.sections)) as CultoSection[],

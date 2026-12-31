@@ -1,14 +1,17 @@
 <script lang="ts" setup>
-import type { SlideModel } from "~/utils/culto/slide-templates";
+import type { SlideModel, SlideModelGroup } from "~/utils/culto/slide-templates";
 import type { Background, CultoItem } from "~~/lib/culto";
 
 import { parseDeck } from "~/utils/culto/markdown";
-import { COMMON_MODELS, joinSlides, modelText, templateOf } from "~/utils/culto/slide-templates";
+import { looseOf } from "~/utils/culto/slide-elements";
+import { COMMON_MODELS, SLIDE_MODEL_GROUP_LABELS } from "~/utils/culto/slide-models";
+import { modelText, previewSlide, templateOf } from "~/utils/culto/slide-templates";
 
 // «Nueva diapositiva»: the models to start one from, drawn as they will look
 // in this presentation (its background and its letters): those of its own
 // template first, the common ones, those of any other template and the ones
 // this church saved. Each one comes with its design and texts to change.
+// The common ones, by what they are for; and a search among all of them.
 const props = defineProps<{
   /** The presentation's text, for its template and its look. */
   markdown: string;
@@ -40,6 +43,13 @@ const tabs = computed(() => [
 ]);
 const others = computed(() => all.value.filter(t => t.id !== current.value?.id));
 
+const group = ref<"all" | SlideModelGroup>("all");
+const groups = [
+  { value: "all" as const, label: "Todos" },
+  ...(Object.entries(SLIDE_MODEL_GROUP_LABELS) as [SlideModelGroup, string][]).map(([value, label]) => ({ value, label })),
+];
+const search = ref("");
+
 watch(open, (value) => {
   if (!value)
     return;
@@ -47,14 +57,48 @@ watch(open, (value) => {
     ? "this"
     : "common";
   otherId.value ||= others.value[0]?.id ?? "";
+  group.value = "all";
+  search.value = "";
+});
+
+// What is typed is looked for in every model, wherever it is: its name, its
+// template's and what it says. The same slide in several templates, once.
+const searched = refDebounced(search, 200);
+const MOST = 24;
+const matches = computed<SlideModel[] | null>(() => {
+  const words = searched.value.split(/\s+/).map(looseOf).filter(Boolean);
+  if (!words.length)
+    return null;
+  const seen = new Set<string>();
+  return [
+    ...mine.value.map(x => ({ x, from: "" })),
+    ...COMMON_MODELS.map(x => ({
+      x,
+      from: x.group
+        ? SLIDE_MODEL_GROUP_LABELS[x.group]
+        : "",
+    })),
+    ...all.value.flatMap(t => t.models.map(x => ({
+      x: { ...x, id: `${t.id}/${x.id}` },
+      from: t.label,
+    }))),
+  ].filter(({ x, from }) => {
+    const text = looseOf(`${x.label} ${from} ${x.markdown}`);
+    if (seen.has(x.markdown) || !words.every(w => text.includes(w)))
+      return false;
+    seen.add(x.markdown);
+    return true;
+  }).map(({ x }) => x).sort((a, b) => Number(words.every(w => looseOf(b.label).includes(w))) - Number(words.every(w => looseOf(a.label).includes(w)))).slice(0, MOST);
 });
 
 const shown = computed<SlideModel[]>(() => {
+  if (matches.value)
+    return matches.value;
   switch (tab.value) {
     case "this": return current.value?.models ?? [];
     case "other": return others.value.find(t => t.id === otherId.value)?.models ?? [];
     case "mine": return mine.value;
-    default: return COMMON_MODELS;
+    default: return COMMON_MODELS.filter(x => group.value === "all" || x.group === group.value);
   }
 });
 
@@ -70,16 +114,14 @@ const items = computed<CultoItem[]>(() => open.value
       id: `mp-${x.id}`,
       kind: "markdown" as const,
       title: "",
-      markdown: joinSlides([
-        modelText(x),
-      ], head.value),
+      markdown: previewSlide(modelText(x), head.value),
       ...(props.background
         ? { background: props.background }
         : {}),
     }))
   : []);
 const { entries } = useCultoScreens(items);
-const screenOf = (id: string) => entries.value.find(e => e.item.id === `mp-${id}`)?.screens[0] ?? null;
+const screenOf = (id: string) => wholeFirstPage(entries.value.find(e => e.item.id === `mp-${id}`));
 
 function pick(x: SlideModel) {
   emit("pick", modelText(x), x.label);
@@ -102,7 +144,21 @@ function blank() {
         Elige un modelo: llega con su diseño y textos de ejemplo, con las letras y el fondo de esta presentación.
       </AppDialogAbout>
       <div class="flex flex-col gap-4" data-model-picker>
-        <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Modelos">
+        <UInput
+          v-model="search"
+          type="search"
+          icon="i-tabler-search"
+          placeholder="Buscar: pasos, evento, oración…"
+          aria-label="Buscar un modelo"
+          class="w-full"
+          data-model-search
+        />
+        <div
+          v-if="!matches"
+          class="flex flex-wrap items-center gap-1.5"
+          role="tablist"
+          aria-label="Modelos"
+        >
           <button
             v-for="t in tabs"
             :key="t.value"
@@ -126,8 +182,31 @@ function blank() {
             data-model-other
           />
         </div>
+        <div
+          v-if="!matches && tab === 'common'"
+          class="flex flex-wrap gap-x-4 gap-y-1"
+          role="radiogroup"
+          aria-label="Para qué es"
+        >
+          <button
+            v-for="g in groups"
+            :key="g.value"
+            type="button"
+            role="radio"
+            class="min-h-8 border-b-2 text-sm font-medium"
+            :class="group === g.value ? 'border-primary text-highlighted' : 'border-transparent text-muted hover:text-highlighted'"
+            :aria-checked="group === g.value"
+            :data-model-group="g.value"
+            @click="group = g.value"
+          >
+            {{ g.label }}
+          </button>
+        </div>
+        <p v-if="matches && !matches.length" class="py-6 text-center text-sm text-muted" data-model-none>
+          Ningún modelo coincide con «{{ searched }}». Prueba con otra palabra, o empieza en blanco desde «Comunes».
+        </p>
         <ul class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
-          <li v-if="tab === 'common'">
+          <li v-if="!matches && tab === 'common' && group === 'all'">
             <button
               type="button"
               class="mp-card"
@@ -159,7 +238,7 @@ function blank() {
               </span>
             </button>
             <UButton
-              v-if="tab === 'mine'"
+              v-if="!matches && tab === 'mine'"
               color="neutral"
               variant="soft"
               size="xs"
