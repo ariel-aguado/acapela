@@ -6,12 +6,15 @@
 //          maskable-icon-512x512.<v>.png, shortcut-{sing,search,favorites}.<v>.png
 //          (<v>: ICONS_V below)
 //   public/screenshots/*.png  (install dialog screenshots, from the real app)
+//   public/img/inicio/{culto,orden,vivo,buscar,leer,letra}.webp
+//                             (the app in the home page, dark)
 //   public/og-image.jpg       (link preview, 1200×630)
 //   public/img/android-og.jpg (the same for /android)
 //
 // Run after `pnpm build` (the screenshots come from .output):
 //   node scripts/brand-assets.mjs            → everything
 //   node scripts/brand-assets.mjs --icons    → icons only (no build needed)
+//   node scripts/brand-assets.mjs --home     → the home page's images only
 
 import { spawn } from "node:child_process"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -27,6 +30,7 @@ const NIGHT = "#100d20"
 // icon over the new launch colour. Raise it whenever BRAND changes.
 const ICONS_V = "v2"
 const ICONS_ONLY = process.argv.includes("--icons")
+const HOME_ONLY = process.argv.includes("--home")
 const PORT = 4000
 const APP = `http://localhost:${PORT}`
 const PROFILE = "/tmp/acapela-brand-assets"
@@ -169,7 +173,7 @@ const appReady = path => `location.pathname === ${JSON.stringify(path)} && docum
   && getComputedStyle(document.querySelector("#__nuxt main, #__nuxt > div") ?? document.body).opacity === "1"
   && (document.querySelector("#__nuxt")?.__vue_app__?.config.globalProperties.$pinia?._s.get("useSongStore")?.songs.length ?? 0) > 0`
 
-async function capture(cdp, path, { width, height, scale = 3, mobile = true, setup = "", after = "", ready = appReady(path.split("?")[0]) }) {
+async function capture(cdp, path, { width, height, scale = 3, mobile = true, setup = "", after = "", settle = 1200, image = { format: "png" }, ready = appReady(path.split("?")[0]) }) {
   await cdp.send("Emulation.setDefaultBackgroundColorOverride", {})
   await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile })
   await cdp.send("Page.navigate", { url: `${APP}/` })
@@ -184,9 +188,9 @@ async function capture(cdp, path, { width, height, scale = 3, mobile = true, set
   }
   // Let the page transition and fonts settle.
   await cdp.ev(`document.fonts.ready.then(() => true)`)
-  await sleep(1200)
-  const shot = await cdp.send("Page.captureScreenshot", { format: "png" })
-  return `data:image/png;base64,${shot.result.data}`
+  await sleep(settle)
+  const shot = await cdp.send("Page.captureScreenshot", image)
+  return `data:image/${image.format};base64,${shot.result.data}`
 }
 
 const phone = (src, w) => `<div style="width:${w}px;border-radius:${w * 0.11}px;background:#0f0c22;padding:${w * 0.03}px;box-shadow:0 0 0 1.5px #4a4270"><img src="${src}" style="display:block;width:100%;border-radius:${w * 0.085}px"></div>`
@@ -265,6 +269,39 @@ async function screenshots(cdp) {
   }
 }
 
+// The app in the home page (pages/index.vue, components/home), in its dark
+// theme. On the computer, as with a mouse: without the buttons a touch
+// screen always shows.
+async function homeImages(cdp) {
+  const DARK = `localStorage.setItem("nuxt-color-mode", "dark")`
+  const AS_WITH_MOUSE = `document.head.insertAdjacentHTML("beforeend", "<style>.order-remove{display:none!important}</style>")`
+  const image = { format: "webp", quality: 84 }
+  const PHONE = { width: 390, height: 800, scale: 2, setup: DARK, image }
+  const COMPUTER = { width: 1440, height: 860, scale: 1.5, mobile: false, setup: `${WITH_SERVICE}; ${DARK}`, image }
+  const EDITOR = { ...COMPUTER, ready: `document.querySelectorAll(".culto-screen").length > 5`, after: AS_WITH_MOUSE }
+  const save = (name, src) => {
+    writeFileSync(`public/img/inicio/${name}.webp`, Buffer.from(src.split(",")[1], "base64"))
+    console.log(`✓ img/inicio/${name}.webp`)
+  }
+  save("culto", await capture(cdp, "/culto", EDITOR))
+  // Only the order of the service, at its left.
+  save("orden", await capture(cdp, "/culto", { ...EDITOR, image: { ...image, clip: { x: 13, y: 73, width: 340, height: 553, scale: 1 } } }))
+  save("vivo", await capture(cdp, "/culto/vivo", {
+    ...COMPUTER,
+    ready: `document.querySelector("[data-guia=vivo-siguiente]")`,
+    after: `${AS_WITH_MOUSE}; document.querySelector("[data-guia=vivo-siguiente]").click()`,
+    // Past the change from one screen to the next.
+    settle: 4000,
+  }))
+  save("buscar", await capture(cdp, "/search?q=gracia", PHONE))
+  save("leer", await capture(cdp, "/cantar", PHONE))
+  save("letra", await capture(cdp, "/cantar", {
+    ...PHONE,
+    setup: `${DARK}; localStorage.setItem("acappellaFontSize", "20")`,
+    after: `document.querySelector("[aria-label^='Apariencia']").click()`,
+  }))
+}
+
 // Link preview (WhatsApp, social networks): 1200×630, the home hero's words
 // over its picture. WhatsApp may crop it to the centred square (x 285–915):
 // the cross and most of the big screen fall inside. A JPEG: WhatsApp leaves out
@@ -304,8 +341,11 @@ async function linkPreview(cdp) {
 
 try {
   const cdp = await connect()
-  await icons(cdp)
-  if (!ICONS_ONLY) {
+  if (!HOME_ONLY)
+    await icons(cdp)
+  if (!ICONS_ONLY)
+    await homeImages(cdp)
+  if (!ICONS_ONLY && !HOME_ONLY) {
     await linkPreview(cdp)
     await screenshots(cdp)
   }

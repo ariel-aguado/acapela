@@ -23,11 +23,12 @@ const recents = computed(() =>
 const { openHymnal } = useOpenHymnal();
 
 // The page's sections. On a computer they are in the bar; on a phone or
-// tablet, in the menu. The two actions go with them as text, not as buttons:
-// the hymnal like any other item, the service in the primary colour.
+// tablet, in the menu. The service goes with them as text, not as a button,
+// in the primary colour.
 const SECTIONS = [
-  { id: "culto", label: "Funcionalidades en el culto" },
-  { id: "himnario", label: "Funcionalidades en el himnario" },
+  { id: "culto", label: "El culto" },
+  { id: "pantallas", label: "Las pantallas" },
+  { id: "himnario", label: "El himnario" },
 ] as const;
 const menuOpen = ref(false);
 const bar = useTemplateRef<HTMLElement>("bar");
@@ -55,57 +56,6 @@ function goToSection(id: string) {
 const offersInstall = computed(() => canInstall.value && !isInstalled.value && !platform.ios && !(platform.android && showBanner.value));
 const offersIosInstall = platform.ios && !platform.standalone;
 
-const CULTO = [
-  {
-    title: "El himnario",
-    text: "Busca por número, por título o por la frase que recuerdes, y mézclalos en un mismo culto.",
-  },
-  {
-    title: "La Biblia en cuatro versiones",
-    text: "Escribe la cita y el pasaje queda listo para proyectar, en Reina-Valera 1960, NVI, LBLA o DHH.",
-  },
-  {
-    title: "El orden del culto",
-    text: "Bienvenida, himnos, lecturas, sermón, Cena y ofrenda, en su lugar. Guárdalo como plantilla y el próximo domingo ya tienes la mitad.",
-  },
-  {
-    title: "Diapositivas en minutos",
-    text: "Modelos para la predicación, el estudio bíblico, la escuela dominical o los anuncios. Tú solo escribes.",
-  },
-  {
-    title: "Trae lo que ya tienes",
-    text: "Importa la presentación en PDF, en imágenes, en Markdown o como página web, y cada página se vuelve una pantalla.",
-  },
-  {
-    title: "Avisos sobre la pantalla",
-    text: "Una alerta, un pedido de oración o una cuenta regresiva, encima de lo que se está proyectando y sin interrumpirlo.",
-  },
-  {
-    title: "Siempre sabes qué sigue",
-    text: "La consola te muestra lo que está al aire y lo próximo. La congregación solo ve su pantalla.",
-  },
-  {
-    title: "El teléfono como control",
-    text: "Escanea un código y pasa las pantallas desde cualquier lugar del templo, con tus notas a la vista.",
-  },
-  {
-    title: "La congregación te sigue",
-    text: "Con otro código, cada uno ve en su teléfono el programa, las lecturas y lo que se proyecta.",
-  },
-  {
-    title: "Del teléfono al televisor",
-    text: "¿No hay computadora? Con la app para Android, el televisor muestra la letra y tú diriges desde el móvil.",
-  },
-  {
-    title: "Las Escrituras que se muestran por sí mismas",
-    text: "Alguien lee «Juan, capítulo tres, versículo dieciséis», y Acapela lo proyecta en la pantalla. El sistema procesa la información localmente en el propio equipo, sin necesidad de conexión a internet.",
-  },
-  {
-    title: "Con la imagen de tu iglesia",
-    text: "Tu nombre, tu logo, tus fondos y tu letra en todas las pantallas del culto.",
-  },
-] as const;
-
 const HIMNARIO = [
   {
     title: "Busca como lo recuerdes",
@@ -116,40 +66,28 @@ const HIMNARIO = [
     text: "Elige con cuál cantas y cambia cuando quieras. Cada uno guarda sus favoritos y el último himno que abriste.",
   },
   {
-    title: "Favoritos con orden",
-    text: "Toca el corazón y ahí queda. Ordénalos por número, por título o por los más recientes.",
-  },
-  {
-    title: "Vuelve a lo último",
-    text: "Los himnos que abriste y lo que buscaste te esperan, para no empezar de cero.",
-  },
-  {
-    title: "De principio a fin",
-    text: "Recorre todo el himnario por número o por título, como si pasaras las páginas.",
-  },
-  {
     title: "Letra a tu medida",
     text: "Tamaño, interlineado, margen y seis tipos de letra, con tema claro u oscuro.",
   },
   {
     title: "De favoritos al culto",
-    text: "Marca varios himnos y agrégalos juntos al orden del domingo.",
+    text: "Toca el corazón, ordénalos a tu gusto y agrega varios juntos al orden del domingo.",
   },
   {
     title: "Proyecta sin preparar nada",
     text: "¿Pidieron un himno de improviso? Ábrelo y llévalo a la pantalla al momento.",
   },
   {
-    title: "Instálala y canta sin señal",
-    text: "En Android, iPhone o la computadora. Se abre como una app más y funciona sin internet.",
+    title: "Vuelve a lo último",
+    text: "Los himnos que abriste y lo que buscaste te esperan, para no empezar de cero.",
   },
 ] as const;
 </script>
 
 <template>
-  <div class="home h-dvh overflow-y-auto">
+  <div class="home home--night h-dvh overflow-y-auto">
     <!-- ===================== Hero ===================== -->
-    <header class="hero">
+    <header class="hero front">
       <div ref="bar" class="hero__bar">
         <div class="home__wrap hero__row">
           <HomeLogo />
@@ -161,11 +99,11 @@ const HIMNARIO = [
               class="hero__link"
               @click.prevent="goToSection(item.id)"
             >{{ item.label }}</a>
+            <NuxtLink to="/guia" class="hero__link">
+              Guía
+            </NuxtLink>
           </nav>
           <div class="hidden items-center justify-end gap-6 whitespace-nowrap text-sm font-medium min-[70rem]:gap-8 min-[70rem]:text-base lg:flex" data-home-actions>
-            <button type="button" class="hero__link" @click="openHymnal">
-              Abrir el himnario
-            </button>
             <NuxtLink to="/culto" class="hero__link hero__link--primary">
               Preparar el culto
             </NuxtLink>
@@ -195,6 +133,9 @@ const HIMNARIO = [
             :href="`#${item.id}`"
             @click.prevent="goToSection(item.id)"
           >{{ item.label }}</a>
+          <NuxtLink to="/guia">
+            Guía
+          </NuxtLink>
           <button type="button" @click="openHymnal">
             Abrir el himnario
           </button>
@@ -204,39 +145,32 @@ const HIMNARIO = [
         </nav>
       </div>
 
-      <div class="home__wrap hero__inner">
-        <div class="flex min-w-0 flex-col gap-6.5">
-          <div class="flex flex-col gap-3.5">
-            <p class="hero__eyebrow">
-              Herramienta de presentación
-            </p>
-            <h1 id="home-title" class="hero__title">
-              Comparte la adoración en cada pantalla.
-            </h1>
-          </div>
-          <p class="max-w-[27em] text-xl/[1.55] text-[#f4efff]">
-            Cánticos espirituales, pasajes bíblicos y diapositivas de sermones en tus pantallas.
-          </p>
-          <div class="flex flex-wrap gap-3">
-            <NuxtLink to="/culto" class="pill pill--primary" data-home-culto>
-              Preparar el culto
-            </NuxtLink>
-            <button
-              type="button"
-              class="pill pill--outline"
-              data-home-hymnal
-              @click="openHymnal"
-            >
-              Abrir el himnario
-            </button>
-          </div>
-          <p class="text-[#f4efff]">
-            Gratis, sin cuentas y desde cualquier dispositivo.
-          </p>
+      <div class="home__wrap front__inner">
+        <h1 id="home-title" class="front__title">
+          Comparte la adoración en cada pantalla.
+        </h1>
+        <p class="max-w-[31em] text-xl/normal text-[#f4efff]">
+          Cánticos espirituales, pasajes bíblicos y diapositivas de sermones en tus pantallas.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <NuxtLink to="/culto" class="pill pill--primary" data-home-culto>
+            Preparar el culto
+          </NuxtLink>
+          <button
+            type="button"
+            class="pill pill--outline"
+            data-home-hymnal
+            @click="openHymnal"
+          >
+            Abrir el himnario
+          </button>
         </div>
+        <p class="text-(--home-soft)">
+          Gratis, sin cuentas y desde cualquier dispositivo.
+        </p>
 
         <!-- Phone: what is already theirs. -->
-        <section v-if="lastSong" class="flex min-w-0 flex-col gap-3 lg:hidden" aria-label="Lo tuyo">
+        <section v-if="lastSong" class="flex w-full min-w-0 flex-col gap-3 pt-4 lg:hidden" aria-label="Lo tuyo">
           <button
             type="button"
             class="mine"
@@ -266,22 +200,22 @@ const HIMNARIO = [
           </ul>
         </section>
 
-        <div class="hero__card">
+        <div class="front__app">
           <img
-            src="/img/inicio/templo.webp"
-            width="2240"
-            height="1260"
+            src="/img/inicio/culto.webp"
+            width="2160"
+            height="1290"
             fetchpriority="high"
-            alt="Un templo visto desde la mesa de quien dirige: Hebreos 13:15 en la pantalla grande, en la computadora y en el teléfono a la vez."
+            alt="El culto del domingo en Acapela: el orden a la izquierda, la pantalla de bienvenida al centro y sus ajustes a la derecha."
           >
         </div>
       </div>
     </header>
 
     <!-- ===================== The service ===================== -->
-    <section id="culto" class="home__dark" aria-labelledby="home-culto">
-      <div class="home__wrap home__room">
-        <div class="home__head">
+    <section id="culto" class="part" aria-labelledby="home-culto">
+      <div class="home__wrap">
+        <div class="part__head">
           <h2 id="home-culto" class="home__title">
             Todo lo que un servicio de adoración necesita, en una sola ventana.
           </h2>
@@ -289,41 +223,35 @@ const HIMNARIO = [
             Pensado en los voluntarios. Fácil de armar y estable el domingo.
           </p>
         </div>
-        <HomeFeatureList :items="CULTO" />
+        <HomeShowcase />
       </div>
     </section>
 
-    <section aria-labelledby="home-screens">
-      <div class="home__wrap home__room">
-        <div class="home__head">
-          <h2 id="home-screens" class="home__title">
-            El culto entero, en orden y listo para proyectar.
-          </h2>
-          <p class="home__lead">
-            Ordénalo en la computadora o en el teléfono. Cada parte ya trae su pantalla; tú pones el nombre y el logo de tu iglesia.
-          </p>
-        </div>
-        <HomeCultoScreens />
-        <NuxtLink to="/culto" class="pill pill--violet mt-9">
-          Preparar el culto
-        </NuxtLink>
+    <section id="pantallas" class="part" aria-labelledby="home-pantallas">
+      <div class="home__wrap">
+        <HomeRoom />
       </div>
     </section>
 
     <!-- ===================== The hymnal ===================== -->
-    <section id="himnario" class="home__tinted" aria-labelledby="home-himnario">
-      <div class="home__wrap home__room">
-        <div class="home__head">
-          <h2 id="home-himnario" class="home__title">
-            Todo el himnario, en tu teléfono y en tu computadora.
-          </h2>
-          <p class="home__lead">
-            Encuentra el himno en segundos y canta con la letra a tu medida.
-          </p>
-        </div>
-        <HomeHymnalDevices />
-        <HomeFeatureList :items="HIMNARIO" class="mt-4.5" />
-        <button type="button" class="pill pill--violet mt-9" @click="openHymnal">
+    <section id="himnario" class="part part--last" aria-labelledby="home-himnario">
+      <div class="home__wrap part__head">
+        <h2 id="home-himnario" class="home__title">
+          Todo el himnario, en tu teléfono y en tu computadora.
+        </h2>
+        <p class="home__lead">
+          Encuentra el himno en segundos y canta con la letra a tu medida.
+        </p>
+      </div>
+      <HomeHymnalPhones />
+      <div class="home__wrap flex flex-col items-center gap-7 pt-7">
+        <ul class="hymnal">
+          <li v-for="item in HIMNARIO" :key="item.title">
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.text }}</p>
+          </li>
+        </ul>
+        <button type="button" class="pill pill--primary" @click="openHymnal">
           Abrir el himnario
         </button>
       </div>
@@ -375,6 +303,104 @@ const HIMNARIO = [
 <style src="~/assets/css/site.css"></style>
 
 <style scoped>
+/* The front: everything centred and, under it, the app itself, fading into
+   the page. A violet light on one side and a warm one on the other. */
+.front {
+  border-bottom: 0;
+  background:
+    radial-gradient(38rem 29rem at 12% 30%, rgb(110 86 226 / 0.36), transparent 70%),
+    radial-gradient(38rem 26rem at 88% 6%, rgb(244 183 64 / 0.22), transparent 70%),
+    radial-gradient(56rem 26rem at 50% 74%, rgb(110 86 226 / 0.3), transparent 70%), #100d20;
+}
+.front .hero__bar {
+  border-bottom: 0;
+}
+.front__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding-top: clamp(2.5rem, 5vw, 4.25rem);
+  text-align: center;
+}
+.front__title {
+  max-width: 13em;
+  font-family: var(--font-brand);
+  font-weight: 700;
+  font-size: clamp(2.625rem, 5.4vw, 4.5rem);
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.front__app {
+  width: 100%;
+  margin-top: 1.5rem;
+  overflow: hidden;
+  padding: 0.625rem 0.625rem 0;
+  border: 1px solid #4a4270;
+  border-bottom: 0;
+  border-radius: 1.375rem 1.375rem 0 0;
+  background: #1b1732;
+  mask-image: linear-gradient(#000 76%, transparent);
+}
+/* On a phone, its left part at a readable size, not the whole one tiny. */
+.front__app img {
+  width: 47.5rem;
+  max-width: none;
+  height: auto;
+  border-radius: 0.8125rem 0.8125rem 0 0;
+}
+@media (min-width: 860px) {
+  .front__app img {
+    width: 100%;
+  }
+}
+
+.part {
+  padding-top: clamp(4rem, 8vw, 7rem);
+}
+.part--last {
+  padding-bottom: clamp(4.5rem, 8vw, 7rem);
+}
+.part__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.125rem;
+  margin-bottom: 3.25rem;
+  text-align: center;
+}
+.part__head .home__title {
+  max-width: 18em;
+}
+
+.hymnal {
+  display: grid;
+  width: 100%;
+  column-gap: 2.5rem;
+}
+.hymnal li {
+  padding-block: 1.375rem 1.625rem;
+  border-top: 1px solid var(--home-line);
+}
+.hymnal h3 {
+  margin-bottom: 0.5rem;
+  font-family: var(--font-brand);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--home-ink);
+}
+.hymnal p {
+  line-height: 1.55;
+  color: var(--home-soft);
+}
+@media (min-width: 860px) {
+  .hymnal {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .hero__menu-button {
   display: grid;
   place-items: center;

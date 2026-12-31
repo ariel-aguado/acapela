@@ -241,7 +241,7 @@ const TV = [
             El mismo himnario y el mismo culto que en el navegador, con lo que hace falta para proyectar desde el teléfono.
           </p>
         </div>
-        <HomeFeatureList :items="ADDS" :foldable="false" />
+        <HomeFeatureList :items="ADDS" />
       </div>
     </section>
 
@@ -297,7 +297,7 @@ const TV = [
             Elige cómo unir el teléfono y el televisor. Después, en el culto en vivo, toca <b class="text-(--home-ink)">«Al televisor»</b>.
           </p>
         </div>
-        <HomeFeatureList :items="TV" :foldable="false" />
+        <HomeFeatureList :items="TV" />
       </div>
     </section>
 
