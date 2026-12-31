@@ -33,6 +33,17 @@ export function openChrome(args) {
   return chrome
 }
 
+/** The list of messages, where it is: «Insertar» → «Mensaje» → «Editar o eliminar». */
+export async function openMessages(page) {
+  const tile = "[...document.querySelectorAll('[data-add-tile]')].find(t => t.innerText.trim() === 'Editar o eliminar')"
+  await page.evaluate("document.querySelector('[data-guia=vivo-insertar]').click()")
+  await page.waitFor("document.querySelector('[data-insert-kind=message]')", 5000)
+  await page.evaluate("document.querySelector('[data-insert-kind=message]').click()")
+  await page.waitFor(`!!${tile}`, 5000)
+  await page.evaluate(`${tile}.click()`)
+  await page.waitFor("document.querySelector('[data-messages-list]')", 5000)
+}
+
 /** Picks an entry of the live console's «Opciones» menu, by its selector. */
 export async function pickOption(page, selector) {
   await page.waitFor("document.querySelector('[data-options-button]')", 20000)

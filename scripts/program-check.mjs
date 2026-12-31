@@ -16,7 +16,8 @@ import { createServer, request } from "node:http"
 import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
-import { openChrome, pickOption } from "./lib/check-env.mjs"
+import { openChrome, openMessages, pickOption } from "./lib/check-env.mjs"
+import { FAKE_RECOGNIZER } from "./lib/fake-recognizer.mjs"
 
 const PORT = 3260
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -151,17 +152,6 @@ async function connect(wsUrl) {
   return { send, evaluate, waitFor, goto, close: () => ws.close() }
 }
 
-// «Poner en cero», beside the times: its room, its shape and whether 1:02:03 still fits.
-const resetOf = p => p.evaluate(`(() => {
-  const b = document.querySelector('[data-reset-time]'), r = b.getBoundingClientRect(), w = b.parentElement.getBoundingClientRect(), times = document.querySelector('[data-times]'), timer = times.querySelector('[role=timer]')
-  const was = timer.firstChild.data
-  timer.firstChild.data = '1:02:03'
-  const cell = timer.parentElement.getBoundingClientRect(), t = timer.getBoundingClientRect()
-  const range = document.createRange(); range.selectNodeContents(timer)
-  const fits = range.getBoundingClientRect().right <= cell.right && t.left >= cell.left && [...times.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline')
-  timer.firstChild.data = was
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, seen: getComputedStyle(b).pointerEvents !== 'none', room: Math.round(w.width), round: Math.abs(r.width - r.height) < 0.5 && r.height < times.closest('section').getBoundingClientRect().height - 4, fits, times: Math.round(times.firstElementChild.getBoundingClientRect().width), timer: was }
-})()`)
 // Headless Chrome moves its transitions only when it draws.
 async function settle(p) {
   for (let n = 0; n < 10; n++) {
@@ -334,6 +324,7 @@ try {
   await phone.send("Page.close").catch(() => {})
   await sleep(500)
   const pc2 = await newPage(`${ORIGIN}/`)
+  await pc2.send("Page.addScriptToEvaluateOnNewDocument", { source: FAKE_RECOGNIZER })
   await pc2.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await pc2.evaluate(`localStorage.clear(); localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'prog'); localStorage.setItem('cultoTheme', JSON.stringify({ churchName: 'Iglesia de Prueba', background: { kind: 'acapela' }, accent: '#ffffff', font: 'inter' }))`)
   await pc2.goto(`${ORIGIN}/culto`)
@@ -368,53 +359,21 @@ try {
     await pc2.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 2, mobile: true })
     await sleep(500)
     check(await pc2.evaluate("document.documentElement.scrollWidth") <= width, `en el teléfono (${width}), la consola no se sale de la pantalla`)
-    const sides = await pc2.evaluate("[...document.querySelectorAll('.culto-panel')].map(p => p.getBoundingClientRect()).map(r => [Math.round(r.left), Math.round(innerWidth - r.right)])")
-    check(sides.length > 1 && sides.every(([left, right]) => left === right), `las secciones dejan lo mismo a los dos lados (${JSON.stringify(sides)})`)
-    const starts = await pc2.evaluate(`(() => {
-      const panel = document.querySelector('.live-wrap').closest('.culto-panel')
-      return [panel.querySelector('header > *'), panel.querySelector('[data-on-air-title]'), panel.querySelector('.live-wrap'), panel.querySelector('ol li button'), panel.querySelector('[data-guia=vivo-congregacion]')].map(e => Math.round(e.getBoundingClientRect().left))
-    })()`)
-    check(new Set(starts).size === 1, `en «Al aire», el título, la vista previa, sus pantallas y los botones parten de la misma línea (${starts})`)
-    check(await pc2.evaluate("document.querySelector('[data-guia=vivo-siguiente]').getBoundingClientRect().bottom <= document.querySelector('[data-guia=vivo-congregacion]').getBoundingClientRect().top"), "«Anterior» y «Siguiente» van antes que «En pantalla»")
-    const low = await pc2.evaluate("(() => { const n = document.querySelector('[data-guia=vivo-siguiente]'), b = document.querySelector('[data-live-prev]'); return { next: n.offsetHeight, back: b.offsetHeight, picture: !!n.lastElementChild.offsetParent, title: n.querySelector('[title]').offsetWidth > 100 } })()")
-    check(low.next <= 96 && low.next === low.back && !low.picture && low.title, `en el teléfono, «Siguiente» va sin miniatura y ocupa poco (${JSON.stringify(low)})`)
     // With the longest texts: many phones, over an hour.
-    await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
-    await sleep(300)
     const head = await pc2.evaluate(`(() => {
-      const time = document.querySelector('[data-time-card]')
-      const tag = document.querySelector('header [data-phones]')
-      const timer = time.querySelector('[role=timer]').firstChild, count = tag.querySelector('span[aria-hidden]').firstChild
+      const bar = document.querySelector('header:has([data-options-button])'), timer = bar.querySelector('[role=timer]').firstChild, count = bar.querySelector('[data-phones] span[aria-hidden]').firstChild
       const was = [timer.data, count.data]
       timer.data = '1:02:03'; count.data = '· 120'
-      const box = e => e.getBoundingClientRect()
-      const mid = r => (r.top + r.bottom) / 2
-      const a = box(tag.parentElement), b = box(time), edit = box(document.querySelector('header [data-edit-service]')), insert = box(document.querySelector('header [data-guia=vivo-insertar]')), projector = box(document.querySelector('header [data-guia=vivo-proyector]')), title = box(document.querySelector('header h1')), date = box(document.querySelector('header h1').nextElementSibling)
-      const res = { tags: Math.round(a.right), over: a.bottom <= title.top + 2 && Math.abs(a.left - title.left) <= 1, name: (h => h.scrollWidth <= h.clientWidth)(document.querySelector('header h1')), edit: edit.right <= insert.left && projector.right <= edit.left && edit.left - projector.right <= 9 && insert.top < date.bottom && title.right <= projector.left && Math.abs(projector.top - edit.top) <= 2 && Math.abs(edit.top + edit.bottom - insert.top - insert.bottom) <= 2, time: b.top >= box(document.querySelector('header')).bottom && b.bottom <= box(document.querySelector('.live-wrap')).top && Math.abs(b.width - box(document.querySelector('[data-air-column]')).width) <= 1 && [...time.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'), tall: Math.round(b.height), right: Math.round(b.right) };
+      const box = e => e.getBoundingClientRect(), tag = box(bar.querySelector('[data-live-tag]')), times = box(bar.querySelector('[data-times]'))
+      const buttons = [...bar.querySelectorAll('a, button')].filter(e => e.offsetParent).map(box)
+      const res = { count: buttons.length, round: buttons.every(b => b.width === 40 && b.height === 40), line: buttons.every(b => Math.abs(b.top - buttons[0].top) <= 1), fits: Math.max(tag.right, times.right) <= Math.min(...buttons.map(b => b.left)) && Math.max(...buttons.map(b => b.right)) <= innerWidth, under: times.top >= tag.bottom, tall: Math.round(box(bar).height), name: bar.querySelector('h1').textContent.trim() !== '' };
       [timer.data, count.data] = was
       return res
     })()`)
-    check(head.tall <= 44 && head.over && head.name && head.edit && head.time && head.tags <= width && head.right <= width, `el nombre del culto comparte la primera línea con las opciones, y «EN VIVO» va encima del nombre; la hora en su tarjeta a todo lo ancho encima de «Al aire» (${JSON.stringify(head)})`)
-    const mids = await pc2.evaluate(`(() => {
-      const card = document.querySelector('[data-time-card]'), walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT), out = []
-      while (walker.nextNode()) { if (!walker.currentNode.data.trim()) continue; const r = document.createRange(); r.selectNodeContents(walker.currentNode); const b = r.getBoundingClientRect(); out.push((b.top + b.bottom) / 2) }
-      const b = card.querySelector('button').getBoundingClientRect()
-      return [...out, (b.top + b.bottom) / 2]
-    })()`)
-    check(mids.length === 5 && Math.max(...mids) - Math.min(...mids) <= 1, `«Ahora», «Transcurrido», sus tiempos y el botón van centrados en la misma línea (${mids})`)
-    // «Poner en cero» out of reach until the time is touched; the touch that shows it does not press it.
-    const reset = () => resetOf(pc2)
-    const hidden = await reset()
-    await pc2.evaluate("document.querySelector('[data-times]').click()")
-    await settle(pc2)
-    const seen = await reset()
-    await shot(pc2, `consola-reinicio-${width}`)
-    check(!hidden.seen && hidden.room === 0 && seen.seen && seen.round && seen.fits && seen.times < hidden.times - 30, `«Poner en cero» está escondido; al tocar el tiempo los textos se corren y sale, redondo (${JSON.stringify([hidden, seen])})`)
-    await sleep(1200)
-    await clickAt(pc2, seen)
-    await settle(pc2)
-    const after = await reset()
-    check(/^00:0[01]$/.test(after.timer) && !after.seen && after.room === 0 && after.times === hidden.times, `y al reiniciar se esconde y todo vuelve a su sitio (${JSON.stringify(after)})`)
+    check(head.count === 4 && head.round && head.line && head.fits && head.under && head.tall <= 72 && head.name, `en el teléfono, «En vivo», la hora y el tiempo comparten la línea con el proyector, insertar, el orden y las opciones (${JSON.stringify(head)})`)
+    await pickOption(pc2, "[data-reset-time]")
+    await sleep(300)
+    check(/^00:0[0-2]$/.test(await pc2.evaluate("document.querySelector('header [role=timer]').textContent")), "«Poner el cronómetro en cero» está en «Opciones»")
     // The order, in a drawer from «Al aire»; not under it any more.
     const inPage = await pc2.evaluate("document.querySelectorAll('[data-order-item]').length")
     await pc2.evaluate("document.querySelector('[data-order-open]').click()")
@@ -422,8 +381,8 @@ try {
     for (let n = 0; n < 15; n++) await pc2.send("Page.captureScreenshot", { format: "jpeg", quality: 10 })
     await sleep(300)
     await shot(pc2, `consola-orden-${width}`)
-    const drawer = await pc2.evaluate(`(() => { const d = document.querySelector('[role=dialog]'), r = d.getBoundingClientRect(); return { top: Math.round(r.top), free: r.top / innerHeight >= 0.25, bottom: Math.abs(r.bottom - innerHeight) <= 1, end: [...document.querySelectorAll('.live-wrap')].map(e => e.closest('section')).some(e => e && [...e.querySelectorAll('button')].at(-1).innerText.includes('Terminar el culto')) && !d.innerText.includes('Terminar') } })()`)
-    check(inPage === 0 && drawer.free && drawer.bottom && drawer.end, `el orden del culto sube desde abajo con su botón, sin tapar toda la pantalla, y «Terminar el culto» cierra «Al aire» (${JSON.stringify(drawer)})`)
+    const drawer = await pc2.evaluate(`(() => { const d = document.querySelector('[role=dialog]'), r = d.getBoundingClientRect(); return { free: r.top / innerHeight >= 0.25, bottom: Math.abs(r.bottom - innerHeight) <= 1, end: !d.innerText.includes('Terminar') } })()`)
+    check(inPage === 0 && drawer.free && drawer.bottom && drawer.end, `el orden del culto sube desde abajo con su botón, sin tapar toda la pantalla (${JSON.stringify(drawer)})`)
     // A slide to the left takes an element out; «Deshacer» puts it back where it was.
     const order = () => pc2.evaluate("[...document.querySelectorAll('[role=dialog] [data-order-item]')].map(e => e.dataset.orderItem).join()")
     const slide = async (at, by) => {
@@ -457,29 +416,21 @@ try {
     check(await order() === full, "y también se deshace")
     await pc2.evaluate("document.querySelector('[role=dialog] [data-order-item][aria-current=step]').click()")
     await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
-    const round = await pc2.evaluate(`[...document.querySelectorAll('header [data-guia=vivo-proyector], header [data-edit-service], header [data-guia=vivo-insertar], header [data-options-button]')].map(e => [e.offsetWidth, e.offsetHeight])`)
-    check(round.length === 4 && round.every(([w, h]) => w === 36 && h === 36), `y las cuatro opciones son redondas y del mismo tamaño (${JSON.stringify(round)})`)
     await pc2.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     await sleep(400)
     await shot(pc2, `consola-aire-${width}`)
     check(await pc2.evaluate("document.querySelector('[data-air-edit]')?.innerText.trim() === '' && document.querySelector('[data-air-edit]').ariaLabel.startsWith('Editar') && !!document.querySelector('[data-on-air-title]')"), "«Al aire»: el lápiz de «Editar» a la vista y el nombre encima de la vista previa")
-    await pickOption(pc2, "[data-messages-button]")
+    await openMessages(pc2)
     await pc2.waitFor("document.querySelector('[data-messages-list]')?.innerText.includes('Mostrar')", 5000)
-    pass("«Mensajes» se abre desde «Opciones»")
+    pass("la lista de mensajes se abre desde «Insertar»")
     await sleep(300)
     await shot(pc2, `consola-aire-mensajes-${width}`)
     await key(pc2, "Escape", "Escape", 27)
     await pc2.waitFor("!document.querySelector('[role=dialog]')", 5000)
-    await pc2.evaluate("window.scrollTo({ top: 600, behavior: 'instant' })")
-    const bar = "document.querySelector('header:has([data-edit-service])')"
-    await sleep(300)
-    const pinned = await pc2.evaluate(`(() => {
-      const b = ${bar}, r = b.getBoundingClientRect(), buttons = [...b.querySelectorAll('a, button')]
-      return { down: Math.round(scrollY), top: Math.round(r.top), right: Math.round(Math.max(...buttons.map(e => e.getBoundingClientRect().right))), buttons: buttons.length, name: !!b.querySelector('h1').innerText, front: b.contains(document.elementFromPoint(innerWidth / 2, r.top + r.height / 2)) }
-    })()`)
-    check(pinned.down > 50 && pinned.top === 0 && pinned.front && pinned.buttons === 4 && pinned.name && pinned.right <= width && /1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), `en el teléfono (${width}), el encabezado sigue entero arriba al bajar (${JSON.stringify(pinned)})`)
+    const bar = "document.querySelector('header:has([data-options-button])')"
+    check(/1 teléfono siguiendo/.test(await pc2.evaluate(`${bar}.textContent`)), "y el encabezado dice cuántos teléfonos lo siguen")
     await pc2.evaluate(`${bar}.querySelector("[data-options-button]").click()`)
-    check(await pc2.waitFor("['Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: presentar, el QR, el enlace, el mando y SúperBiblia")
+    check(await pc2.waitFor("['Terminar el culto', 'Presentar aquí', 'Mostrar el código QR', 'Compartir el enlace', 'Mando', 'SúperBiblia'].every(name => [...document.querySelectorAll('[role=menuitem]')].some(i => i.innerText.includes(name)))", 5000), "y su «Opciones» lo trae todo: editar y terminar el culto, presentar, el QR, el enlace, el mando y SúperBiblia")
     await sleep(300)
     await shot(pc2, `consola-barra-${width}`)
     await key(pc2, "Escape", "Escape", 27)
@@ -531,11 +482,11 @@ try {
   await pc2.send("Page.bringToFront")
 
   // A message over the screen reaches the phones while it is projected.
-  // «Mostrar» is in «Mensajes», from the console's «Opciones».
+  // «Mostrar» is in the list of messages, from «Insertar».
   const showNotice = async () => {
     const button = "[...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Mostrar: Hoy'))"
     if (!await pc2.evaluate(`!!${button}`))
-      await pickOption(pc2, "[data-messages-button]")
+      await openMessages(pc2)
     await pc2.waitFor(button, 5000)
     await pc2.evaluate(`${button}.click()`)
   }
@@ -707,6 +658,43 @@ try {
   await remote.waitFor("document.querySelector('[data-mando-live]')?.innerText.includes('Pantalla en negro')", 10000)
   pass("«Negro» desde el teléfono, y el mando lo muestra")
   await remote.evaluate("[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Negro').click()")
+  // A passage the console hears: on the phone too, without moving its buttons.
+  const card = "document.querySelector('[data-mando-heard]')"
+  const nextTop = () => remote.evaluate("Math.round(document.querySelector('[data-mando-next]').getBoundingClientRect().top)")
+  const say = (t, final = false) => pc2.evaluate(`window.__say(${JSON.stringify(t)}, ${final})`)
+  const still = await nextTop()
+  await say("abramos en filipenses 4")
+  await say("abramos en filipenses 4 6", true)
+  await remote.waitFor(`${card}?.innerText.includes('Filipenses 4:6') && ${card}.innerText.includes('Por nada')`, 20000)
+  pass("la cita que reconoce la consola aparece en el mando, con su texto")
+  for (const [width, height] of [[390, 844], [360, 640], [844, 390]]) {
+    await remote.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true })
+    await sleep(400)
+    const fit = await remote.evaluate(`(() => { const r = ${card}.getBoundingClientRect(), x = ${card}.querySelector('[data-mando-heard-close]').getBoundingClientRect(), s = ${card}.querySelector('[data-mando-heard-show]').getBoundingClientRect(), n = document.querySelector('[data-mando-next]').getBoundingClientRect(), k = document.querySelector('[data-guia=mando-acciones]').getBoundingClientRect(); return { inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && n.bottom <= innerHeight, last: x.left >= s.right, clear: r.bottom <= k.top, tap: s.height >= 44 && x.height >= 44 && x.width >= 44 } })()`)
+    check(Object.values(fit).every(Boolean), `a ${width}×${height}, la cita y los botones se ven enteros, y cerrar es lo último a la derecha (${JSON.stringify(fit)})`)
+    await shot(remote, `mando-cita-${width}`)
+  }
+  await remote.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+  await sleep(300)
+  check(await nextTop() === still, "y «Siguiente» no se mueve de su sitio")
+  check(!(await phone2.evaluate("document.body.innerText.includes('Filipenses 4:6')")), "la congregación no la ve todavía")
+  await remote.evaluate("document.querySelector('[data-mando-heard-show]').click()")
+  await pc2.waitFor("document.querySelector('#v-live')?.innerText.includes('Filipenses 4:6')", 10000)
+  await remote.waitFor("document.querySelector('[data-mando-live]')?.innerText.includes('Por nada')", 15000)
+  check(!await remote.evaluate(`!!${card}`), "«Mostrar» en el teléfono la proyecta, y el mando la muestra al aire")
+  await say("y romanos 8 28", true)
+  await remote.waitFor(`${card}?.innerText.includes('Romanos 8:28')`, 10000)
+  await remote.evaluate("document.querySelector('[data-mando-heard-close]').click()")
+  await pc2.waitFor("!document.querySelector('[data-listen-offer]')", 10000)
+  check(!await remote.evaluate(`!!${card}`) && (await pc2.evaluate("document.querySelector('#v-live').innerText")).includes("Filipenses 4:6"), "cerrarla la quita de los dos sitios, sin cambiar la pantalla")
+  // Without network, it does not get lost.
+  await say("en salmo 23 1", true)
+  await remote.waitFor(`${card}?.innerText.includes('Salmos 23:1')`, 10000)
+  await remote.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+  await remote.evaluate("document.querySelector('[data-mando-heard-show]').click()")
+  await remote.waitFor(`document.querySelector('[data-mando-lost]') && ${card}?.innerText.includes('Salmos 23:1')`, 8000)
+  pass("si el toque no llega, avisa y la cita sigue ahí")
+  await remote.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
   await pickOption(pc2, "[data-remote-button]")
   await sleep(600)
   await pc2.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.includes('Código nuevo')).click()")
@@ -723,7 +711,8 @@ try {
   await pc2.send("Page.bringToFront")
   await pc2.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
   await sleep(500)
-  check(await clickText(pc2, "Terminar el culto"), "la consola termina el culto")
+  await pickOption(pc2, "[data-end-service]")
+  pass("la consola termina el culto")
   await phone2.waitFor("document.querySelector('[data-program-ended]')", 10000)
   check((await phone2.evaluate("document.querySelector('[data-program-ended]').innerText")).includes("El culto terminó"), "el teléfono que lo seguía muestra «El culto terminó»")
   await sleep(600)

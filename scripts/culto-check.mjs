@@ -205,7 +205,7 @@ try {
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelectorAll('ol li').length === 5", 20000)
   await page.waitFor("!document.querySelector('[aria-label=Preparando]')", 30000)
-  const counts = await page.evaluate(`[...document.querySelectorAll('ol li')].map(l => Number((l.innerText.match(/(\\d+) pantallas?/) ?? [])[1] ?? 0))`)
+  const counts = await page.evaluate(`[...document.querySelectorAll('ol li')].map(l => Number((l.innerText.match(/(\\d+) diapositivas?/) ?? [])[1] ?? 0))`)
   check(counts[0] === 1, `bienvenida: 1 pantalla (${counts[0]})`)
   check(counts[1] >= 2, `himno 12: ${counts[1]} pantallas, una por estrofa`)
   check(counts[2] >= 2, `Salmo 46:1-7 repartido en ${counts[2]} pantallas`)
@@ -213,18 +213,34 @@ try {
   check(counts[4] === 1, `Santa Cena: 1 pantalla (${counts[4]})`)
   const total = counts.reduce((a, b) => a + b, 0)
   await shot(page, "editor")
-  // The strip above the panels: one thumbnail per element at a standard
-  // size from the left, not stretched across the width.
-  const strip = () => page.evaluate(`(() => { const nav = document.querySelector('nav[aria-labelledby="strip-title"]'); const sc = nav.querySelector('.strip-scroll'); const thumbs = [...nav.querySelectorAll('[data-strip-item]')]; return { n: thumbs.length, widths: [...new Set(thumbs.map(t => Math.round(t.getBoundingClientRect().width)))], used: Math.round(thumbs.at(-1).getBoundingClientRect().right - nav.getBoundingClientRect().left), width: Math.round(nav.getBoundingClientRect().width), tiles: nav.querySelectorAll('[data-strip-item] .moment-tile').length, overflow: sc.scrollWidth > sc.clientWidth, fade: sc.classList.contains('scroll-fade-x') } })()`)
-  const s1 = await strip()
-  check(s1.n === 5 && s1.tiles === 5 && s1.widths.length === 1 && s1.widths[0] === 128, `la tira: una miniatura por elemento, con su ícono, todas de ${s1.widths.join("/")} px`)
-  check(s1.used < s1.width * 0.6 && !s1.overflow && !s1.fade, `alineadas a la izquierda, sin estirarse (${s1.used} de ${s1.width} px), sin desvanecido`)
-  const stripHead = await page.evaluate(`document.querySelector('#strip-title')?.parentElement.innerText.replace(/\\s+/g, " ").trim()`)
-  check(/^Mapa del culto 5 elementos · \d+ pantallas Todas las pantallas$/.test(stripHead), `la tira tiene su encabezado con lo que lleva («${stripHead}»)`)
+  // One list, with each element's first slide; and the whole editor in the
+  // window, whatever its size: the page never scrolls, each part does.
+  const head = await page.evaluate(`({ total: document.querySelector('[data-slides-total]').innerText.trim(), all: !!document.querySelector('[data-all-slides]'), thumbs: document.querySelectorAll('.c-order li .order-thumb .culto-screen').length, map: !!document.querySelector('[data-strip-item]') })`)
+  check(head.total === `${total} diapositivas` && head.all && head.thumbs === 5 && !head.map, `una sola lista, con una miniatura por elemento, el total y «Ver todas» (${JSON.stringify(head)})`)
+  for (const [width, height] of [[1024, 768], [1280, 640], [1440, 900], [1920, 1080]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
+    await sleep(400)
+    const fit = await page.evaluate(`(() => { const pg = document.querySelector('.page-scroll'); const inside = q => { const r = document.querySelector(q)?.getBoundingClientRect(); return !!r?.width && r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1 }; return { page: pg.scrollHeight - pg.clientHeight, slide: inside('.edit-slide'), add: inside('.add-bar'), row: new Set([...document.querySelectorAll('.add-bar__button')].map(b => Math.round(b.getBoundingClientRect().top))).size, order: inside('.c-order'), settings: inside('[data-settings]') } })()`)
+    check(fit.page <= 1 && fit.slide && fit.add && fit.row === 1 && fit.order && fit.settings, `a ${width}×${height}, el orden, la diapositiva, «Añadir» y los ajustes caben sin desplazar la página (${JSON.stringify(fit)})`)
+  }
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(300)
+
+  // Every group of the two grids of the bar has its title.
+  for (const [button, first] of [["[data-add-screen]", "momentos del culto"], ["[data-add-slides]", "plantillas"], ["[data-add-message]", "mensaje sobre la pantalla"]]) {
+    await page.evaluate(`document.querySelector('${button}').click()`)
+    await page.waitFor("document.querySelector('[data-add-grid] [data-add-tile]')", 5000)
+    await sleep(400)
+    const heads = await page.evaluate("[...document.querySelectorAll('[data-add-grid] section')].map(s => s.querySelector('h3')?.innerText.trim().toLowerCase() ?? '')")
+    check(heads[0] === first && heads.every(Boolean), `cada grupo del popover tiene su título (${heads.join(" · ")})`)
+    await shot(page, `anadir-${button.slice(10, -1)}`)
+    await key(page, "Escape", "Escape", 27)
+    await page.waitFor("!document.querySelector('[data-add-grid]')", 5000)
+  }
 
   // The editor's three parts: two lines to drag between them, the order
   // shrunk to its handles and tiles, and all of it kept on this device.
-  await page.evaluate(`document.querySelector('ol li .moment-tile').closest('button').click()`)
+  await page.evaluate(`document.querySelector('ol li [data-order-choose]').click()`)
   await page.waitFor("document.querySelectorAll('[data-resize-handle]').length === 2", 5000)
   const widthOf = sel => page.evaluate(`Math.round(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect().width)`)
   const orderBefore = await widthOf(".c-order")
@@ -232,36 +248,25 @@ try {
   for (let i = 0; i < 4; i++) await key(page, "ArrowRight", "ArrowRight", 39)
   const orderAfter = await widthOf(".c-order")
   check(orderAfter - orderBefore === 64, `el separador del orden lo ensancha desde el teclado (${orderBefore} → ${orderAfter} px)`)
-  const settingsBox = "[data-editor-grid] section#c-selected > div > div"
-  const previewBox = "[data-editor-grid] section#c-selected > div > div:last-child"
+  const settingsBox = "[data-settings]"
+  const previewBox = "[data-guia=culto-pantallas]"
   const leftOf = sel => page.evaluate(`Math.round(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect().left)`)
   const settingsBefore = await widthOf(settingsBox)
   const preview0 = await widthOf(previewBox)
-  check(settingsBefore === 400 && preview0 > settingsBefore && await leftOf(previewBox) < await leftOf(settingsBox), `la vista previa en el centro, con el ancho; los ajustes a la derecha (${preview0} / ${settingsBefore} px)`)
+  check(settingsBefore === 352 && preview0 > settingsBefore && await leftOf(previewBox) < await leftOf(settingsBox), `la vista previa en el centro, con el ancho; los ajustes a la derecha (${preview0} / ${settingsBefore} px)`)
   await page.evaluate(`document.querySelectorAll('[data-resize-handle]')[1].focus()`)
   for (let i = 0; i < 2; i++) await key(page, "ArrowLeft", "ArrowLeft", 37)
   const settingsAfter = await widthOf(settingsBox)
   check(settingsAfter - settingsBefore === 32, `el de los ajustes los ensancha hacia la izquierda, y la vista previa cede (${settingsBefore} → ${settingsAfter} px)`)
-  await page.evaluate(`document.querySelector('[data-order-compact]').click()`)
-  await sleep(400)
-  const compact = await page.evaluate(`(() => { const o = document.querySelector('.c-order'); return { w: Math.round(o.getBoundingClientRect().width), text: [...o.querySelectorAll('ol li')].some(l => /pantalla/.test(l.innerText)), handles: o.querySelectorAll('ol li .cursor-grab').length, tiles: o.querySelectorAll('ol li .moment-tile').length, options: !!o.querySelector('[data-add-options]'), plus: !!o.querySelector('.insert-line') } })()`)
-  check(compact.w < 140 && !compact.text && compact.handles === 5 && compact.tiles === 5 && compact.plus, `encogido, el orden muestra solo sus agarres, sus íconos y el «+» para insertar (${compact.w} px)`)
-  check(compact.options && await page.evaluate("document.querySelectorAll('[data-resize-handle]').length") === 1, "con «Opciones» para agregar, y sin el separador del orden")
-  await page.evaluate(`document.querySelector('[data-add-options]').click()`)
-  await page.waitFor(`[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('Cita bíblica'))`, 5000)
-  const options = await page.evaluate(`[...document.querySelectorAll('[data-add-tile]')].map(m => m.innerText.trim())`)
-  check(["Himno", "Cita bíblica", "Diapositivas", "Subir diapositivas", "En blanco"].every(o => options.includes(o)), `«Opciones» trae todo lo que se puede agregar, en una grilla (${options.length})`)
-  await key(page, "Escape", "Escape", 27)
-  await shot(page, "editor-encogido")
+  // It cannot be shrunk; a device that had it shrunk shows it whole, as wide as it was.
+  await page.evaluate(`(() => { const l = JSON.parse(localStorage.getItem('culto-editor-layout')); localStorage.setItem('culto-editor-layout', JSON.stringify({ ...l, orderCompact: true })) })()`)
   await page.goto(`${ORIGIN}/culto`)
-  await page.waitFor("document.querySelector('[data-add-options]')", 15000)
-  pass("encogido se recuerda al volver")
-  await page.evaluate(`document.querySelector('[data-order-compact]').click()`)
+  await page.waitFor("document.querySelectorAll('ol li [data-row-title]').length === 5", 15000)
   await sleep(400)
-  check(await widthOf(".c-order") === orderAfter, `y al mostrarlo de nuevo, con el ancho que se le dio (${orderAfter} px)`)
+  check(await widthOf(".c-order") === orderAfter && await page.evaluate("!document.querySelector('[data-order-compact]')"), `el orden no se encoge: siempre entero, con el ancho que se le dio (${orderAfter} px)`)
   await page.evaluate(`document.querySelectorAll('[data-resize-handle]')[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`)
   await sleep(300)
-  check(await widthOf(".c-order") === 352, "doble clic en el separador lo deja como al principio")
+  check(await widthOf(".c-order") === 312, "doble clic en el separador lo deja como al principio")
   await page.evaluate(`localStorage.removeItem('culto-editor-layout')`)
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelectorAll('ol li').length === 5", 20000)
@@ -385,7 +390,7 @@ try {
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelectorAll('ol li').length === 6", 20000)
   await page.waitFor("!document.querySelector('[aria-label=Preparando]')", 30000)
-  const labels = () => page.evaluate(`[...document.querySelectorAll('ol li')].map(l => l.innerText.split('\\n').find(t => t.trim() && !/^\\d+$/.test(t.trim()))?.trim())`)
+  const labels = () => page.evaluate(`[...document.querySelectorAll('ol li [data-row-title]')].map(l => l.innerText.trim())`)
   // Brought into the window first: the preview in the middle is taller, and its
   // strip may start under the window's edge.
   const center = sel => page.evaluate(`(() => { ${sel}.scrollIntoView({ block: 'nearest' }); const r = ${sel}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
@@ -411,31 +416,31 @@ try {
   // list has settled, as a person would.
   await sleep(2000)
   // The last element (Santa Cena) dragged by its handle above the first.
-  await drag(await center("document.querySelectorAll('ol li .block-handle')[5]"), await corner("document.querySelectorAll('ol li')[0]"))
+  await drag(await center("document.querySelectorAll('ol li .block-handle .order-row__grip')[5]"), await corner("document.querySelectorAll('ol li')[0]"))
   const order = await labels()
   check(order[0]?.includes("Haced"), `arrastrar: Santa Cena pasa al primer lugar (${order.slice(0, 2).join(" · ")})`)
 
   // The stage shows the chosen screen; the strip below has one thumbnail
   // per screen ([data-screen]), and the actions work on the chosen one.
   const thumbs = "document.querySelectorAll('[data-screen]')"
-  const pressStage = label => page.evaluate(`[...document.querySelectorAll('section[aria-label="Pantallas del elemento"] button')].find(b => b.innerText.trim() === ${JSON.stringify(label)})?.click()`)
+  const pressStage = label => page.evaluate(`[...document.querySelectorAll('section[aria-label="Diapositivas del elemento"] button')].find(b => b.innerText.trim() === ${JSON.stringify(label)})?.click()`)
 
   // Hymn: hide its first screen; its verses keep the songbook's order.
-  await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('EL NOMBRE'))?.click()`)
+  await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('El nombre de Dios'))?.click()`)
   await page.waitFor(`${thumbs}.length >= 4`, 10000)
   const hymnScreens = await page.evaluate(`${thumbs}.length`)
   await page.evaluate(`${thumbs}[0].click()`)
   await sleep(300)
   await pressStage("Ocultar")
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('EL NOMBRE') && l.innerText.includes('${hymnScreens - 1} pantallas'))`, 10000)
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('El nombre de Dios') && l.innerText.includes('${hymnScreens - 1} diapositivas'))`, 10000)
   pass(`ocultar una estrofa: el himno queda con ${hymnScreens - 1} pantallas`)
   const hymnFirst = await page.evaluate(`${thumbs}[0].querySelector('.projection-lyric')?.innerText.slice(0, 20)`)
   await drag(await center(`${thumbs}[1]`), await corner(`${thumbs}[0]`))
   const hymnStill = await page.evaluate(`${thumbs}[0].querySelector('.projection-lyric')?.innerText.slice(0, 20)`)
-  const hint = await page.evaluate(`document.querySelector('section[aria-label="Pantallas del elemento"]').innerText.includes('arrastra para ordenar')`)
+  const hint = await page.evaluate(`document.querySelector('section[aria-label="Diapositivas del elemento"]').innerHTML.includes('Arrastra para cambiar el orden')`)
   check(hymnStill === hymnFirst && !hint, `un himno no se reordena al arrastrar sus estrofas («${hymnStill}»)`)
   await page.evaluate(`[...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? '').startsWith('Restablecer'))?.click()`)
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('EL NOMBRE') && l.innerText.includes('${hymnScreens} pantallas'))`, 10000)
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('El nombre de Dios') && l.innerText.includes('${hymnScreens} diapositivas'))`, 10000)
   pass(`restablecer: el himno vuelve a sus ${hymnScreens} pantallas`)
 
   // Reading: start a new screen inside the first one.
@@ -459,9 +464,8 @@ try {
   await shot(page, "gestor")
 
   // ---------------------------------------------------------- the church: in sight, invited once, in Ajustes
-  const church = () => page.evaluate(`(() => ({ chip: document.querySelector('[data-church-chip]')?.innerText.replace(/\\s+/g, ' ').trim() ?? '', invite: !!document.querySelector('[data-church-invite]') }))()`)
-  let ch = await church()
-  check(ch.chip.includes("Agrega nombre y logo") && ch.invite, `sin nombre ni logo, el chip lo pide y la invitación está arriba («${ch.chip}»)`)
+  const church = () => page.evaluate("!!document.querySelector('[data-church-invite]')")
+  check(await church(), "sin nombre ni logo, una línea arriba invita a ponerlos")
   await page.evaluate(`[...document.querySelectorAll('[data-church-invite] button')].find(b => b.innerText.includes('Personalizar')).click()`)
   await page.waitFor(`[...document.querySelectorAll('[role=dialog]')].some(d => d.innerText.includes('Tema de la iglesia'))`, 5000)
   pass("«Personalizar» abre el tema de la iglesia")
@@ -483,8 +487,10 @@ try {
   await page.waitFor("document.querySelector('[data-church-invite] button')", 20000)
   await page.evaluate(`[...document.querySelectorAll('[data-church-invite] button')].find(b => b.innerText.includes('Ahora no')).click()`)
   await sleep(200)
-  ch = await church()
-  check(!ch.invite && ch.chip.includes("Agrega nombre y logo"), "«Ahora no» quita la invitación; el chip sigue a mano")
+  check(!await church(), "«Ahora no» quita la invitación")
+  await page.evaluate("document.querySelector('[data-guia=culto-menu]').click()")
+  await page.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.includes('Tema de la iglesia'))", 5000)
+  pass("y el tema de la iglesia sigue en «Opciones»")
   await page.goto(`${ORIGIN}/settings`)
   await page.waitFor("document.querySelector('[data-settings-church] button')", 15000)
   await page.evaluate(`document.querySelector('[data-settings-church] button').click()`)
@@ -497,9 +503,8 @@ try {
   const settingsName = await page.evaluate(`document.querySelector('[data-settings-church]').innerText`)
   check(settingsName.includes("Iglesia del Ajuste"), "en Ajustes, «Tu iglesia» abre el mismo tema y muestra el nombre")
   await page.goto(`${ORIGIN}/culto`)
-  await page.waitFor("document.querySelector('[data-church-chip]')", 15000)
-  ch = await church()
-  check(ch.chip.includes("Iglesia del Ajuste") && !ch.invite, `y el chip del editor lo muestra («${ch.chip}»)`)
+  await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 15000)
+  check(!await church(), "con el nombre puesto, el editor ya no invita")
   await shot(page, "iglesia")
 
   // ---------------------------------------------------------- theme, slides from a PDF, logo
@@ -507,17 +512,17 @@ try {
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelectorAll('ol li').length === 6", 20000)
   await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('Esta semana'))?.click()`)
-  await page.waitFor("document.querySelector('section[aria-label=\"Pantallas del elemento\"] .page')", 15000)
-  const themed = await page.evaluate(`(() => { const p = document.querySelector('section[aria-label="Pantallas del elemento"] .page'); const cs = getComputedStyle(p); return { color: cs.color, font: cs.fontFamily, footer: p.querySelector('.page-footer')?.innerText ?? '' } })()`)
+  await page.waitFor("document.querySelector('section[aria-label=\"Diapositivas del elemento\"] .page')", 15000)
+  const themed = await page.evaluate(`(() => { const p = document.querySelector('section[aria-label="Diapositivas del elemento"] .page'); const cs = getComputedStyle(p); return { color: cs.color, font: cs.fontFamily, footer: p.querySelector('.page-footer')?.innerText ?? '' } })()`)
   check(themed.color === "rgb(27, 26, 34)", `tema claro: texto oscuro (${themed.color})`)
   check(themed.font.includes("Literata"), `tema: letra Literata (${themed.font.slice(0, 30)})`)
   check(themed.footer.includes("Iglesia de Prueba"), `tema: el nombre de la iglesia abajo («${themed.footer.trim()}»)`)
 
   // A two-page PDF becomes a "Diapositivas" element with two screens.
   const { root } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
-  const { nodeId } = await page.send("DOM.querySelector", { nodeId: root.nodeId, selector: "input[type=file][multiple]" })
+  const { nodeId } = await page.send("DOM.querySelector", { nodeId: root.nodeId, selector: "[data-slides-file]" })
   await page.send("DOM.setFileInputFiles", { nodeId, files: [path.resolve("scripts/fixtures/dos-diapositivas.pdf")] })
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('Diapositivas') && l.innerText.includes('2 pantallas'))`, 30000)
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('Diapositivas') && l.innerText.includes('2 diapositivas'))`, 30000)
     .catch(async (err) => {
       console.log("  pantalla:", JSON.stringify(await page.evaluate("document.body.innerText.slice(0, 1500)")))
       throw err
@@ -531,9 +536,9 @@ try {
   // A Markdown file, as in Slidev, becomes slides that are pages: a cover,
   // a quote and a list (the hidden one left out), with the church's look.
   const { root: rm } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
-  const { nodeId: nm } = await page.send("DOM.querySelector", { nodeId: rm.nodeId, selector: "input[type=file][multiple]" })
+  const { nodeId: nm } = await page.send("DOM.querySelector", { nodeId: rm.nodeId, selector: "[data-slides-file]" })
   await page.send("DOM.setFileInputFiles", { nodeId: nm, files: [path.resolve("scripts/fixtures/diapositivas.md")] })
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La gracia de Dios') && l.innerText.includes('3 pantallas'))`, 20000)
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La gracia de Dios') && l.innerText.includes('3 diapositivas'))`, 20000)
     .catch(async (err) => {
       console.log("  pantalla:", JSON.stringify(await page.evaluate("document.body.innerText.slice(0, 1500)")))
       throw err
@@ -574,7 +579,7 @@ try {
   // The slide where the cursor is, set by hand: the preview goes to it, and
   // what is chosen is written above it, between two «---».
   const TEXTAREA = "document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea')"
-  const stageTitle = `document.querySelector('section.stage > div.relative .page-title')?.innerText ?? ''`
+  const stageTitle = `document.querySelector('.edit-slide .page-title')?.innerText ?? ''`
   await page.evaluate(`(() => { const t = ${TEXTAREA}; t.focus(); const at = t.value.indexOf('## Tres verdades') + 4; t.setSelectionRange(at, at); t.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true })) })()`)
   // Its settings, in «Ajustes» (a panel over the text, the view in sight).
   await page.evaluate(`document.querySelector('[data-markdown-settings]').click()`)
@@ -587,7 +592,7 @@ try {
   pass("con el cursor en «Tres verdades», el panel y la vista previa van a esa diapositiva")
   await page.evaluate(`document.querySelector('[data-markdown-slide] [role=radio][aria-label=Centro]').click()`)
   await page.waitFor(`/---\\nalign: center\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
-  await page.waitFor(`!!document.querySelector('section.stage > div.relative .page--align-center')`, 10000)
+  await page.waitFor(`!!document.querySelector('.edit-slide .page--align-center')`, 10000)
   pass("«Centro» escribe align: center arriba de ella y la vista previa la centra")
   await page.evaluate(`[...document.querySelectorAll('[data-markdown-slide] [role=radio]')].find(b => b.innerText.trim() === 'Color' || b.textContent.trim() === 'Color')?.click() ?? [...document.querySelectorAll('[data-markdown-slide] label')].find(l => l.innerText.trim() === 'Color').click()`)
   await page.waitFor(`/align: center\\nbackground: "#[0-9a-f]{6}"\\n---\\n\\n## Tres verdades/.test(${TEXTAREA}.value)`, 10000)
@@ -659,9 +664,9 @@ try {
   // A presentation made as a web page (.html, a <section> per slide), with
   // its picture: it becomes a Markdown talk, none of its scripts run.
   const { root: rh } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
-  const { nodeId: nh } = await page.send("DOM.querySelector", { nodeId: rh.nodeId, selector: "input[type=file][multiple]" })
+  const { nodeId: nh } = await page.send("DOM.querySelector", { nodeId: rh.nodeId, selector: "[data-slides-file]" })
   await page.send("DOM.setFileInputFiles", { nodeId: nh, files: [path.resolve("scripts/fixtures/diapositivas.html"), path.resolve("scripts/fixtures/cruz.png")] })
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La luz') && l.innerText.includes('5 pantallas'))`, 20000)
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La luz') && l.innerText.includes('5 diapositivas'))`, 20000)
     .catch(async (err) => {
       console.log("  pantalla:", JSON.stringify(await page.evaluate("document.body.innerText.slice(0, 1500)")))
       throw err
@@ -676,9 +681,9 @@ try {
 
   // A .md chosen with its pictures: they are matched by name and kept here.
   const { root: ri } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
-  const { nodeId: ni } = await page.send("DOM.querySelector", { nodeId: ri.nodeId, selector: "input[type=file][multiple]" })
+  const { nodeId: ni } = await page.send("DOM.querySelector", { nodeId: ri.nodeId, selector: "[data-slides-file]" })
   await page.send("DOM.setFileInputFiles", { nodeId: ni, files: [path.resolve("scripts/fixtures/con-imagen.md"), path.resolve("scripts/fixtures/cruz.png")] })
-  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La cruz') && l.innerText.includes('2 pantallas'))`, 20000)
+  await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes('La cruz') && l.innerText.includes('2 diapositivas'))`, 20000)
   pass("un .md con su imagen: «La cruz» con 2 pantallas, sin quedar la imagen suelta como diapositiva")
   await page.waitFor(`!document.querySelector('[data-markdown-editor]') && !!document.querySelector('[data-markdown-open]')`, 10000)
   await page.evaluate(`document.querySelector('[data-markdown-open]').click()`)
@@ -743,7 +748,7 @@ try {
     check(listing.includes("La cruz.md") && pictures.length === 2, `el .zip lleva el .md y sus 2 imágenes (${listing.join(", ")})`)
     check(!talkMd.includes("media:") && pictures.every(n => talkMd.includes(n)), "y el .md las nombra por su archivo, no por media:")
     const { root: rz } = await page.send("DOM.getDocument", { depth: -1, pierce: true })
-    const { nodeId: nz } = await page.send("DOM.querySelector", { nodeId: rz.nodeId, selector: "input[type=file][multiple]" })
+    const { nodeId: nz } = await page.send("DOM.querySelector", { nodeId: rz.nodeId, selector: "[data-slides-file]" })
     await page.send("DOM.setFileInputFiles", { nodeId: nz, files: [path.join(TALK_DOWNLOADS, talkZip)] })
     await page.waitFor(`[...document.querySelectorAll('ol li')].filter(l => l.innerText.includes('La cruz')).length === 2`, 20000)
     await page.waitFor(`[...document.querySelectorAll('[data-screen] img[data-media]')].filter(i => i.complete && i.naturalWidth > 0).length === 3`, 15000)
@@ -759,15 +764,28 @@ try {
   await shot(page, "logo")
 
   // ---------------------------------------------------------- the editor on a phone
-  // Only the strip and the order; choosing brings a bar up in the app menu's
+  // Only the order; choosing brings a bar up in the app menu's
   // place; «Editar» opens the element over the whole screen, with tabs, and
   // the phone's Back closes it.
   {
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
     await page.goto(`${ORIGIN}/culto`)
     await page.waitFor("document.querySelectorAll('li[data-item-id]').length > 0", 20000)
-    const start = await page.evaluate(`({ panels: !!document.querySelector('#c-selected'), bar: !!document.querySelector('[data-culto-bar]') })`)
-    check(!start.panels && !start.bar, "en el teléfono la página es la tira y el orden, sin ajustes ni vista previa debajo")
+    const start = await page.evaluate(`({ panels: !!document.querySelector('#c-selected'), bar: !!document.querySelector('[data-culto-bar]'), begin: !!document.querySelector('[data-culto-start] [data-add-all]') })`)
+    check(!start.panels && !start.bar && start.begin, "en el teléfono la página es el orden, con «Añadir» e «Iniciar culto» abajo, sin ajustes ni vista previa debajo")
+    // The logo is the way out; the hymnal's letter and theme are in «Opciones».
+    const seen = q => page.evaluate(`[...document.querySelectorAll('${q}')].some(e => e.getBoundingClientRect().width > 0)`)
+    check(await seen('[data-chrome-top] a[href="/"]') && !await seen("[data-guia=apariencia]"), "arriba queda el logo, para salir, sin la cápsula de ajustes del himnario")
+    await shot(page, "telefono-editor")
+    await page.evaluate("document.querySelector('[data-guia=culto-menu]').click()")
+    await page.waitFor("[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.includes('Apariencia'))", 5000)
+    await page.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(m => m.innerText.includes('Apariencia')).click()")
+    await page.waitFor("[...document.querySelectorAll('[role=dialog][data-state=open]')].length > 0", 5000)
+    await sleep(500)
+    await shot(page, "telefono-apariencia")
+    pass("y «Opciones» abre la apariencia")
+    await key(page, "Escape", "Escape", 27)
+    await page.waitFor("!document.querySelector('[role=dialog][data-state=open]')", 5000)
     await page.evaluate(`document.querySelector('li[data-item-id] [data-order-choose]').click()`)
     await page.waitFor("!!document.querySelector('[data-culto-bar]')", 5000)
     const menuGone = await page.evaluate(`[...document.querySelectorAll('nav.chrome-bottom')].every(n => getComputedStyle(n).display === 'none')`)
@@ -788,7 +806,7 @@ try {
   if (other) {
     await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); all[0].items.push({ id: 'z', kind: 'hymn', songbookId: ${JSON.stringify(other.id)}, songId: 3 }); localStorage.setItem('cultos', JSON.stringify(all)) })()`)
     await page.goto(`${ORIGIN}/culto`)
-    await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes(${JSON.stringify(`(${other.name})`)}) && /\\d+ pantallas?/.test(l.innerText))`, 30000)
+    await page.waitFor(`[...document.querySelectorAll('ol li')].some(l => l.innerText.includes(${JSON.stringify(`(${other.name})`)}) && /\\d+ diapositivas?/.test(l.innerText))`, 30000)
     pass(`un himno de otro himnario (${other.name}) se proyecta sin cambiar el de Ajustes`)
   }
 
@@ -797,7 +815,7 @@ try {
   rmSync(DOWNLOADS, { recursive: true, force: true })
   await page.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: DOWNLOADS }).catch(() => page.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: DOWNLOADS }))
   const itemsBefore = await page.evaluate(`document.querySelectorAll('ol li').length`)
-  await page.evaluate(`document.querySelector('[aria-label="Más opciones del culto"]').click()`)
+  await page.evaluate(`document.querySelector('[aria-label="Opciones del culto"]').click()`)
   await page.waitFor(`[...document.querySelectorAll('[role=menuitem]')].some(m => m.innerText.includes('Descargar archivo'))`, 5000)
   await page.evaluate(`[...document.querySelectorAll('[role=menuitem]')].find(m => m.innerText.includes('Descargar archivo')).click()`)
   let exported = null
@@ -826,23 +844,17 @@ try {
     await page.send("DOM.setFileInputFiles", { nodeId: n2, files: [path.join(DOWNLOADS, exported)] })
     await page.waitFor(`document.querySelectorAll('ol li').length === ${itemsBefore}`, 20000)
     pass(`importar en otro dispositivo: el culto llega con sus ${itemsBefore} elementos`)
-    const s2 = await strip()
-    check(s2.n === itemsBefore && s2.overflow && s2.fade, `con ${s2.n} elementos la tira se desliza de lado y se desvanece donde hay más`)
-    await shot(page, "tira-larga")
-    await page.evaluate(`[...document.querySelectorAll('ol li button')].find(b => b.innerText.includes('diapositivas'))?.click()`)
+    await page.evaluate(`document.querySelector('[data-item-id="' + JSON.parse(localStorage.getItem('cultos')).flatMap(c => c.items).find(i => i.kind === 'slides').id + '"] [data-order-choose]').click()`)
     await page.waitFor("[...document.querySelectorAll('[data-screen] img')].filter(i => i.complete && i.naturalWidth > 0).length === 2", 15000)
     pass("las diapositivas llegan con sus imágenes")
     const themeName = await page.evaluate(`JSON.parse(localStorage.getItem('cultoTheme') || '{}').churchName`)
     check(themeName === "Iglesia de Prueba", `y el tema de la iglesia, porque este dispositivo no tenía uno («${themeName}»)`)
-    // A section in the strip: its name once, on its box's edge; under the
-    // element of the same name, its own; every thumbnail on one line.
+    // A section in the order: its name once, over its elements.
     await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(x => x.id === localStorage.getItem('cultoId')) ?? all[0]; c.sections = [{ id: 'sc', moment: 'supper', title: 'Santa Cena' }]; c.items[0].sectionId = 'sc'; c.items[1].sectionId = 'sc'; localStorage.setItem('cultos', JSON.stringify(all)) })()`)
     await page.goto(`${ORIGIN}/culto`)
-    await page.waitFor("document.querySelector('nav[aria-labelledby=\"strip-title\"] .strip-section')", 15000)
-    const sec = await page.evaluate(`(() => { const nav = document.querySelector('nav[aria-labelledby="strip-title"]'); const box = nav.querySelector('.strip-section'); const names = [...box.querySelectorAll('[data-strip-item] .truncate')].map(n => n.innerText.trim()); const tops = [...new Set([...nav.querySelectorAll('.strip-thumb__frame')].map(f => Math.round(f.getBoundingClientRect().top)))]; return { names, tops, legend: box.querySelector('.strip-section__name').innerText.trim() } })()`)
-    check(/santa cena/i.test(sec.legend) && !sec.names.some(n => /^santa cena$/i.test(n)), `la sección nombra una vez «${sec.legend}»; sus elementos, lo suyo (${sec.names.join(" · ")})`)
-    check(sec.tops.length === 1, `todas las miniaturas en la misma línea, en una sección o no (${sec.tops.join("/")})`)
-    await shot(page, "tira-seccion")
+    await page.waitFor("document.querySelectorAll('section[aria-label=\"Sección Santa Cena\"] li[data-item-id]').length === 2", 15000)
+    pass("la sección junta sus elementos bajo su nombre")
+    await shot(page, "seccion")
     // A long order: scrolled to its end, the preview of the chosen element
     // stays in sight beside it, not left at the end of the settings.
     await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('cultos')); const c = all.find(x => x.id === localStorage.getItem('cultoId')) ?? all[0]; for (let i = 0; i < 14; i++) c.items.push({ id: 'largo' + i, kind: 'screen', layout: 'title', eyebrow: '', title: 'Pantalla ' + (i + 1), body: '', reference: '' }); localStorage.setItem('cultos', JSON.stringify(all)) })()`)
@@ -852,19 +864,15 @@ try {
     await page.waitFor("document.querySelector('#c-selected [data-guia=culto-pantallas]')", 10000)
     await sleep(500)
     const follow = await page.evaluate(`(async () => {
-      const grid = document.querySelector('[data-editor-grid]')
-      let sc = grid.parentElement
-      while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement
-      sc = sc ?? document.scrollingElement
-      const order = document.querySelector('.c-order').getBoundingClientRect().height
-      const settings = document.querySelector('#c-selected [data-guia=culto-pantallas]').closest('[class*=order-1]').parentElement.querySelector('.order-3').getBoundingClientRect().height
-      sc.scrollTop = sc.scrollHeight
+      const list = [...document.querySelectorAll('.c-order, .c-order *')].find(e => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY === 'auto')
+      list.scrollTop = list.scrollHeight
       await new Promise(r => setTimeout(r, 300))
-      const r = document.querySelector('#c-selected [data-guia=culto-pantallas]').getBoundingClientRect()
-      return { order: Math.round(order), settings: Math.round(settings), top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight }
+      const r = document.querySelector('.edit-slide').getBoundingClientRect()
+      const last = [...document.querySelectorAll('.c-order li')].at(-1).getBoundingClientRect()
+      return { scrolled: list.scrollTop > 0, last: last.bottom <= innerHeight, top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight }
     })()`)
     await shot(page, "vista-sigue")
-    check(follow.order > follow.settings && follow.top >= 0 && follow.bottom <= follow.h, `con el orden más largo que los ajustes, la vista previa sigue a la vista al bajar hasta el final (${JSON.stringify(follow)})`)
+    check(follow.scrolled && follow.last && follow.top >= 0 && follow.bottom <= follow.h, `con un orden largo, su lista se desliza sola y la diapositiva sigue a la vista al bajar hasta el final (${JSON.stringify(follow)})`)
   }
 }
 catch (err) {

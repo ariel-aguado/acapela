@@ -100,7 +100,10 @@ export function useProjectorSender(state: Ref<ProjectorState> | ComputedRef<Proj
     connected.value = false;
   }
 
+  // Leaving the console (to edit), the projector keeps what it shows; what was
+  // taken off while leaving (a message) is said now, or it would stay on.
   onBeforeUnmount(() => {
+    post();
     if (timer)
       clearInterval(timer);
     channel?.close();

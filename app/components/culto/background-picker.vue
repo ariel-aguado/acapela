@@ -223,7 +223,7 @@ watchEffect(async () => {
     <div v-if="kind === 'inherit'" class="flex items-center gap-3">
       <span class="h-14 aspect-video shrink-0 rounded-tile ring-1 ring-default bg-muted" :style="inheritedThumb" aria-hidden="true" />
       <p class="text-sm text-muted">
-        {{ inheritedNote ?? "El mismo de todo el culto. Se cambia en ⋯ › Tema de la iglesia." }}
+        {{ inheritedNote ?? "El mismo de todo el culto. Se cambia en Opciones › Tema de la iglesia." }}
       </p>
     </div>
     <!-- The gallery -->

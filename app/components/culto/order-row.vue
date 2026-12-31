@@ -1,32 +1,29 @@
 <script lang="ts" setup>
 import type { ItemScreens } from "~/composables/use-culto-screens";
 
-import { itemLook, rowTitle, spokenLabel } from "~/utils/culto/moment";
+import { kindLabel, plainCase, rowTitle, spokenLabel } from "~/utils/culto/moment";
 import { pendingOf } from "~/utils/culto/pending";
+import { quietHold } from "~/utils/culto/touch-drag";
 
-// One element in the order of a service: its tile, title and kind, and,
-// when chosen, the arrows that move it (NN/g, WCAG 2.2 · 2.5.7: the
-// alternative to dragging by the handle, which assistive technology skips).
+// One element in the order of a service: its first slide, title and kind, as
+// in the live console. It moves by dragging it, or with Alt and the arrows.
 const props = defineProps<{
   entry: ItemScreens;
   selected: boolean;
-  canUp: boolean;
-  canDown: boolean;
-  /** Class of the drag handle: the order's or a section's list. */
+  /** Class that says which list drags it: the order's or a section's (see touch-drag.ts). */
   handle: string;
   /** Just added: lit for a moment. */
   flash?: boolean;
-  /** Messages over the screen that show by themselves with it. */
-  messages?: number;
-  /** The order shrunk: only its handle and its tile (its name, on hover and for screen readers). */
-  compact?: boolean;
+  /** «Quitar» at its end, with the mouse over it. */
+  removable?: boolean;
+  /** On a phone: a finger slides it to the left to take it out, as in the live order. */
+  swipe?: boolean;
 }>();
 const emit = defineEmits<{
   choose: [];
-  step: [delta: -1 | 1];
+  remove: [];
 }>();
 
-const look = computed(() => itemLook(props.entry.item));
 /**
  * What is left to fill in (a template's hymn without its number, a reading
  * without its passage, a sermon without its title): waiting, not wrong.
@@ -36,101 +33,112 @@ const pending = computed(() => pendingOf(props.entry.item));
 const empty = computed(() => Boolean(pending.value) && (props.entry.item.kind === "hymn" || props.entry.item.kind === "reading"));
 const title = computed(() => empty.value
   ? pending.value!
-  : rowTitle(props.entry));
+  : plainCase(rowTitle(props.entry)));
 const spoken = computed(() => pending.value
   ? `${spokenLabel(props.entry)}. Por completar: ${pending.value}`
   : spokenLabel(props.entry));
 </script>
 
 <template>
-  <div
-    class="flex items-center gap-1 rounded-item border transition-colors"
-    :class="[selected ? 'border-primary bg-primary/10' : pending ? 'border-dashed border-warning bg-default hover:bg-elevated/60' : 'border-default bg-default hover:bg-elevated/60', { 'row-flash': flash }]"
-    :data-pending="pending ?? undefined"
+  <CultoSwipeRow
+    class="order-swipe"
+    :label="spoken"
+    :disabled="!swipe"
+    draggable
+    @remove="emit('remove')"
   >
-    <span
-      class="self-stretch flex items-center ps-2 cursor-grab touch-none opacity-50 hover:opacity-100"
-      :class="handle"
-      aria-hidden="true"
-      title="Arrastrar para mover"
+    <div
+      class="order-row relative flex items-center rounded-item border transition-colors"
+      :class="[handle, selected ? 'border-transparent bg-primary/12' : pending ? 'border-dashed border-warning hover:bg-elevated' : 'border-transparent hover:bg-elevated', { 'row-flash': flash }]"
+      :data-pending="pending ?? undefined"
+      @contextmenu="quietHold"
     >
-      <UIcon name="i-tabler-grip-vertical" class="size-5" />
-    </span>
-    <button
-      v-if="compact"
-      type="button"
-      class="relative pe-1.5 py-1.5"
-      :aria-current="selected ? 'true' : undefined"
-      :aria-label="spoken"
-      :title="`${title} · ${look.label}`"
-      data-order-choose
-      @click="emit('choose')"
-    >
-      <CultoMomentTile :item="entry.item" />
-      <UIcon
-        v-if="entry.status === 'error' && !pending"
-        name="i-tabler-alert-triangle"
-        class="absolute -top-0.5 -end-0.5 size-4 rounded-full bg-default text-warning"
-        :aria-label="entry.error"
-      />
-    </button>
-    <button
-      v-else
-      type="button"
-      class="flex-1 min-w-0 flex items-center gap-3 ps-1 py-2.5 text-start"
-      :aria-current="selected ? 'true' : undefined"
-      data-order-choose
-      @click="emit('choose')"
-    >
-      <CultoMomentTile :item="entry.item" />
-      <span class="flex-1 min-w-0 flex flex-col">
-        <span class="font-semibold truncate" :class="empty ? 'text-warning' : 'text-highlighted'">{{ title }}</span>
-        <span class="text-xs text-muted truncate">
-          <span class="font-semibold text-(--m-label)" :class="`moment--${look.tone}`">{{ look.label }}</span>
-          <template v-if="entry.status === 'ready'"> · {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'pantalla' : 'pantallas' }}</template>
-          <template v-if="pending && !empty"> · <span class="text-warning">{{ pending.toLowerCase() }}</span></template>
-          <template v-if="entry.item.inserted"> · insertado en vivo</template>
-          <template v-if="messages"> · {{ messages === 1 ? '1 mensaje' : `${messages} mensajes` }}</template>
-        </span>
+      <span
+        class="order-row__grip flex cursor-grab touch-none items-center justify-center self-stretch text-muted"
+        aria-hidden="true"
+        title="Arrastrar para mover"
+      >
+        <UIcon name="i-tabler-grip-vertical" class="order-row__dots size-4" />
       </span>
-      <UIcon
-        v-if="entry.status === 'error' && !pending"
-        name="i-tabler-alert-triangle"
-        class="size-5 text-warning shrink-0"
-        :aria-label="entry.error"
-      />
-      <UIcon
-        v-else-if="entry.status === 'loading'"
-        name="i-tabler-loader-2"
-        class="size-4 animate-spin opacity-60 shrink-0"
-        aria-label="Preparando"
-      />
-    </button>
-    <div v-if="selected && !compact" class="flex flex-col pe-1">
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 items-center gap-3 py-2 pe-2 text-start"
+        :aria-current="selected ? 'true' : undefined"
+        data-order-choose
+        @click="emit('choose')"
+      >
+        <CultoOrderThumb :entry="entry" class="w-21" :ring="selected ? 'selected' : undefined" />
+        <span class="flex-1 min-w-0 flex flex-col">
+          <span class="truncate text-[0.9375rem] font-semibold leading-5" data-row-title :class="empty ? 'text-warning' : 'text-highlighted'">{{ title }}</span>
+          <span class="truncate text-xs leading-5 text-muted">
+            <span>{{ kindLabel(entry.item) }}</span>
+            <template v-if="entry.status === 'ready'"> · {{ entry.screens.length }} {{ entry.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}</template>
+            <template v-if="pending && !empty"> · <span class="text-warning">{{ pending.toLowerCase() }}</span></template>
+            <template v-if="entry.item.inserted"> · insertado en vivo</template>
+          </span>
+        </span>
+        <UIcon
+          v-if="entry.status === 'error' && !pending"
+          name="i-tabler-alert-triangle"
+          class="size-5 text-warning shrink-0"
+          :aria-label="entry.error"
+        />
+        <UIcon
+          v-else-if="entry.status === 'loading'"
+          name="i-tabler-loader-2"
+          class="size-4 animate-spin opacity-60 shrink-0"
+          aria-label="Preparando"
+        />
+      </button>
       <UButton
+        v-if="removable"
         color="neutral"
-        variant="ghost"
+        variant="outline"
         size="sm"
         square
-        icon="i-tabler-chevron-up"
-        :disabled="!canUp"
-        :aria-label="`Subir: ${spoken}`"
-        :data-move-for="entry.item.id"
-        data-move="up"
-        @click="emit('step', -1)"
-      />
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        square
-        icon="i-tabler-chevron-down"
-        :disabled="!canDown"
-        :aria-label="`Bajar: ${spoken}`"
-        :data-move-for="entry.item.id"
-        data-move="down"
-        @click="emit('step', 1)"
+        icon="i-tabler-trash"
+        class="order-remove absolute end-1.5 top-1/2 -translate-y-1/2"
+        :aria-label="`Quitar del culto: ${spoken}`"
+        title="Quitar del culto"
+        data-order-trash
+        @click="emit('remove')"
       />
     </div>
-  </div>
+  </CultoSwipeRow>
 </template>
+
+<style>
+/* Held to be dragged: nothing in it is selected, nor its picture offered. */
+.order-row {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+/* The handle: always in sight and the size of a finger, except on a computer
+   without a touch screen, where it shows with the mouse over its row (some
+   phones say they have hover: it is not enough to hide it). */
+.order-row__grip {
+  width: 2.5rem;
+}
+.order-row__dots {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  .order-row__grip {
+    width: 1rem;
+  }
+  .order-row__dots {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .order-row__grip {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .order-li:hover > .order-swipe > * > .order-row > .order-row__grip {
+    opacity: 1;
+  }
+}
+</style>

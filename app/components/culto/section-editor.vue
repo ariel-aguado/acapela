@@ -30,20 +30,10 @@ const title = computed({
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
-    <div class="flex items-center justify-between gap-2">
-      <h2 class="text-xs font-bold uppercase tracking-wider opacity-70">
-        Sección
-      </h2>
-      <UButton
-        color="error"
-        variant="ghost"
-        size="sm"
-        icon="i-tabler-trash"
-        label="Quitar con sus elementos"
-        @click="emit('remove')"
-      />
-    </div>
+  <div class="flex min-h-full flex-col gap-5">
+    <h2 class="font-bold text-highlighted">
+      Sección
+    </h2>
     <!-- «Anuncios»: its templates first, the reason to open it. -->
     <section v-if="section.moment === 'notices'" class="flex flex-col gap-2" aria-labelledby="notice-templates">
       <h3 id="notice-templates" class="text-sm font-bold text-highlighted">
@@ -71,7 +61,7 @@ const title = computed({
     <UFormField label="Nombre" help="Para reconocerla en el orden; no se proyecta.">
       <UInput v-model="title" size="lg" class="w-full" />
     </UFormField>
-    <UFormField label="Momento" help="Su color en el orden del culto.">
+    <UFormField label="Momento" help="Decide los fondos que se ofrecen primero.">
       <USelect
         :model-value="section.moment"
         :items="momentItems"
@@ -81,7 +71,7 @@ const title = computed({
       />
     </UFormField>
     <p class="text-sm text-muted">
-      Para añadirle una pantalla, una cita bíblica o un himno, usa «Añadir a {{ section.title }}» al pie de la sección.
+      Mientras está elegida, lo que añadas va dentro de ella.
     </p>
     <UButton
       color="neutral"
@@ -94,5 +84,15 @@ const title = computed({
     <p class="-mt-3 text-xs text-muted">
       Sus elementos quedan en el orden, sueltos.
     </p>
+    <div class="mt-auto border-t border-default pt-3">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        icon="i-tabler-trash"
+        label="Quitar con sus elementos"
+        class="-ms-2 text-muted hover:text-error"
+        @click="emit('remove')"
+      />
+    </div>
   </div>
 </template>

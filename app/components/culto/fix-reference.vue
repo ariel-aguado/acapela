@@ -141,7 +141,7 @@ function apply(show: "now" | "later" | "none") {
     side="right"
     :overlay="pageScrolls"
     :title="title"
-    :ui="{ content: 'max-w-lg' }"
+    :ui="{ content: 'max-w-lg', body: 'max-lg:[scrollbar-width:none]' }"
   >
     <template #body>
       <AppDialogAbout v-if="entry">
@@ -152,7 +152,7 @@ function apply(show: "now" | "later" | "none") {
           <h3 class="text-xs font-bold uppercase tracking-wider text-muted">
             Cómo quedará
             <template v-if="previewEntry.status === 'ready'">
-              · {{ previewEntry.screens.length }} {{ previewEntry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
+              · {{ previewEntry.screens.length }} {{ previewEntry.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}
             </template>
             <template v-if="!changed">
               · sin cambios
@@ -195,7 +195,7 @@ function apply(show: "now" | "later" | "none") {
             color="neutral"
             variant="outline"
             label="Aplicar al pasar"
-            title="La pantalla actual sigue hasta que avances"
+            title="La diapositiva actual sigue hasta que avances"
             :disabled="!ready"
             @click="apply('later')"
           />

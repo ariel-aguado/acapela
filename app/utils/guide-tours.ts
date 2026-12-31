@@ -231,7 +231,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
   culto: {
     id: "culto",
     title: "Cómo preparar un culto",
-    summary: "Tu iglesia, el orden, las pantallas, los mensajes y compartirlo con la congregación.",
+    summary: "El orden, las diapositivas, tu iglesia y compartirlo con la congregación.",
     icon: "i-tabler-list-details",
     steps: [
       {
@@ -247,12 +247,6 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
         ],
       },
       {
-        target: "culto-iglesia",
-        title: "Tu iglesia",
-        description: "El nombre, el logo, el fondo y la letra de todas las pantallas, para todos tus cultos. Se guarda en este dispositivo y viaja con el culto cuando lo descargas como archivo. También está en Ajustes.",
-        side: "bottom",
-      },
-      {
         target: "culto-fecha",
         title: "Cuándo",
         description: "La fecha y, si quieres, la hora: distingue varios cultos del mismo día.",
@@ -261,32 +255,20 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-agregar",
         title: "Agrega lo que va a pasar",
-        description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown.",
-        side: "right",
+        description: "Himnos de cualquier himnario, lecturas de la Biblia, pantallas (bienvenida, Santa Cena, ofrenda, anuncios…) y las diapositivas del sermón en PDF, imágenes o escritas en Markdown. «Mensaje» es un aviso que sale encima de la pantalla. Lo nuevo va justo después de lo que está elegido.",
+        side: "top",
       },
       {
         target: "culto-orden",
         title: "El orden del culto",
-        description: "Arrastra cada elemento desde su agarrador para cambiarlo de lugar, o júntalos en secciones. Entre dos elementos puedes insertar otro. Todo se guarda solo.",
+        description: "Arrastra cada elemento desde su agarrador para cambiarlo de lugar, o júntalos en secciones. «Ver todas» muestra todas las diapositivas a la vez. Todo se guarda solo.",
         side: "right",
       },
       {
-        target: "culto-mapa",
-        title: "El culto de un vistazo",
-        description: "Una miniatura por elemento: su primera pantalla, en el color de su tipo, con su ícono y cuántas pantallas tiene. Toca una para elegirlo; si no caben, la tira se desliza de lado.",
-        side: "bottom",
-      },
-      {
         target: "culto-pantallas",
-        title: "Sus pantallas",
-        description: "El texto se reparte solo en pantallas que caben. Aquí las ves como se proyectarán y, al lado, cambias el fondo, la letra, las notas para quien dirige y lo demás del elemento.",
+        title: "Sus diapositivas",
+        description: "El texto se reparte solo en diapositivas que caben. Aquí las ves como se proyectarán y, al lado, cambias su contenido, su aspecto y las notas para quien dirige.",
         side: "left",
-      },
-      {
-        target: "culto-mensajes",
-        title: "Mensajes sobre la pantalla",
-        description: "Avisos que aparecen encima de lo proyectado: una cuenta regresiva, «silencien los teléfonos», un aviso para alguien… Se lanzan en vivo o se cuelgan de un elemento, y también se ven en los teléfonos que siguen el culto.",
-        side: "bottom",
       },
       {
         target: "culto-compartir",
@@ -297,13 +279,13 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "culto-iniciar",
         title: "Iniciar culto",
-        description: "Abre la consola en vivo, desde donde proyectas y pasas las pantallas: en la computadora, con la ventana del proyector; en la app de Android, en el televisor conectado al teléfono.",
+        description: "Abre la consola en vivo, desde donde proyectas y pasas las diapositivas: en la computadora, con la ventana del proyector; en la app de Android, en el televisor conectado al teléfono.",
         side: "bottom",
       },
       {
         target: "culto-menu",
         title: "Más opciones",
-        description: "El tema de la iglesia, duplicar el culto y descargarlo como archivo para pasarlo a otro dispositivo: prepáralo en la computadora y dirígelo desde el teléfono.",
+        description: "El tema de tu iglesia (nombre, logo, fondo y letra), duplicar el culto y descargarlo como archivo para pasarlo a otro dispositivo: prepáralo en la computadora y dirígelo desde el teléfono.",
         side: "left",
       },
     ],
@@ -311,7 +293,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
   vivo: {
     id: "vivo",
     title: "Cómo dirigir en vivo",
-    summary: "El proyector o el televisor, pasar pantallas, negro y logo, insertar, mensajes y la congregación.",
+    summary: "El proyector o el televisor, pasar diapositivas, negro y logo, insertar, mensajes y la congregación.",
     icon: "i-tabler-broadcast",
     steps: [
       {
@@ -329,24 +311,24 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-al-aire",
         title: "Al aire",
-        description: "Lo que se ve ahora en el proyector. Con «Aa» agrandas o achicas el texto de este elemento.",
+        description: "Lo que se ve ahora en el proyector. Con «Aa» agrandas o achicas el texto de este elemento, y «Maximizar» deja solo esta diapositiva y la siguiente.",
         side: "right",
       },
       {
         target: "vivo-pantallas",
-        title: "Las pantallas del elemento",
+        title: "Las diapositivas del elemento",
         description: "La que está al aire va en rojo y la siguiente, punteada. Toca una para proyectarla.",
         side: "top",
       },
       {
         target: "vivo-siguiente",
         title: "Siguiente",
-        description: "Pasa a la diapositiva siguiente y te muestra cuál es. «Anterior», a su izquierda, vuelve a la que se acaba de ver.",
+        description: "Pasa a la diapositiva siguiente, la que ves en «Siguiente». «Anterior» vuelve a la que se acaba de ver.",
         side: "top",
         variants: [
           {
             media: KEYBOARD,
-            description: "Pasa a la diapositiva siguiente y te muestra cuál es. También con → o la barra espaciadora; ← vuelve.",
+            description: "Pasa a la diapositiva siguiente, la que ves en «Siguiente». También con → o la barra espaciadora; ← vuelve.",
           },
         ],
       },
@@ -365,31 +347,31 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "vivo-orden",
         title: "El orden del culto",
-        description: "Toca un elemento para ir a él. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
-        side: "left",
+        description: "Toca un elemento para ir a él, o «Ver todas» para elegir entre todas las diapositivas. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
+        side: "right",
         variants: [
           {
             media: "(max-width: 47.99rem)",
-            description: "Este botón lo abre desde abajo. Toca un elemento para ir a él, o deslízalo hacia la izquierda para quitarlo. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
+            description: "Este botón lo abre desde abajo. Toca un elemento para ir a él, o deslízalo hacia la izquierda para quitarlo; «Ver todas» muestra todas las diapositivas. Lo que todavía no está listo se marca, y se puede corregir sin salir.",
           },
         ],
       },
       {
         target: "vivo-insertar",
         title: "¿Algo que no estaba?",
-        description: "Inserta un himno, una lectura o una pantalla en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
+        description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto: escribe el número o la cita, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
         side: "bottom",
         variants: [
           {
             media: KEYBOARD,
-            description: "Inserta un himno, una lectura o una pantalla en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
+            description: "Inserta un himno, una lectura, una pantalla o un mensaje en pleno culto (I): escribe el número o la cita y Enter, o ábrelo con todas las herramientas del editor para ajustarlo antes. Queda marcado como «Agregado» y lo que sigue se acomoda solo.",
           },
         ],
       },
       {
         target: "vivo-opciones",
         title: "Más opciones",
-        description: "Lo demás del culto: proyectar en un televisor inteligente o en esta pantalla, mostrar un mensaje encima de lo que está al aire, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, también «Escuchar», que reconoce las citas mientras se dicen y está activo desde que empieza el culto.",
+        description: "Lo demás del culto: terminarlo, proyectar en un televisor inteligente o en esta pantalla, el código QR y el enlace para que la congregación lo siga en su teléfono, el teléfono como mando y SúperBiblia. En Chrome de computadora, «Escuchar», al lado del proyector, reconoce las citas mientras se dicen y está activo desde que empieza el culto.",
         side: "bottom",
       },
     ],
@@ -459,7 +441,7 @@ export const GUIDE_TOURS: Record<string, GuideTour> = {
       {
         target: "mando-pasar",
         title: "Anterior y siguiente",
-        description: "Pasa las pantallas. La pantalla de este teléfono no se apaga mientras lo usas.",
+        description: "Pasa las pantallas. Si la consola está escuchando y reconoce una cita, aparece aquí encima con «Mostrar». Este teléfono no se apaga mientras lo usas.",
         side: "top",
       },
     ],

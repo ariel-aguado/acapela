@@ -23,9 +23,11 @@ export type SpokenReference = {
   label: string;
   /** Where it ends in the text, in words: what follows is said after it. */
   end: number;
+  /** «Corintios», without saying which letter: offered with the other one. */
+  either?: boolean;
 };
 
-export type SpokenContext = { bookId: number; chapter: number };
+export type SpokenContext = { bookId: number; chapter: number; either?: boolean };
 
 const UNITS: Record<string, number> = {
   un: 1,
@@ -127,7 +129,9 @@ const SPOKEN_NAMES: Record<string, string[]> = {
   hechos: ["hechos de los apostoles", "los hechos"],
   apocalipsis: ["el apocalipsis"],
   nahum: ["naum"],
-  habacuc: ["abacuc"],
+  // As recognizers write it: «bakuk», «Avacuc» (see soundOf).
+  habacuc: ["bacuc", "abacu"],
+  lamentaciones: ["lamentacion"],
   hageo: ["ageo"],
   abdias: ["obadias"],
   oseas: ["hoseas"],
@@ -193,9 +197,62 @@ const CHAPTER_ORDINALS: Record<string, number> = {
 };
 const RANGE_WORDS = new Set(["al", "a", "hasta", "-"]);
 
-/** The words of a text, without accents or punctuation; «3:16» and «4-7» in their parts. */
+/** Said after a chapter alone, it is a quote: «Santiago 4 dice…». */
+const QUOTE_WORDS = new Set([
+  "dice",
+  "habla",
+  "ensena",
+  "declara",
+  "afirma",
+  "leemos",
+  "encontramos",
+]);
+/** Said before «el capítulo 11», it is one to look up: «léanse el capítulo 11». */
+const READ_WORDS = new Set([
+  "lee",
+  "lea",
+  "lean",
+  "leete",
+  "lease",
+  "leanse",
+  "leamos",
+  "leemos",
+  "leer",
+  "busca",
+  "busque",
+  "busquen",
+  "busquemos",
+  "buscar",
+  "abran",
+  "abramos",
+  "vayan",
+  "vayamos",
+]);
+/** What a book is called before its name: «el profeta Habacuc». */
+const BOOK_KINDS = new Set([
+  "profeta",
+  "libro",
+  "carta",
+  "epistola",
+  "evangelio",
+]);
+
+/**
+ * «Santiago IV», «II Timoteo»: as recognizers sometimes write a number. Only
+ * in capitals («Juan vi una luz»), and up to the 150 of Salmos.
+ */
+const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLC])(C?)(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})(?![\p{L}\p{N}])/gu;
+const ROMAN_VALUES: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+function readRoman(roman: string): string {
+  const values = [...roman].map(letter => ROMAN_VALUES[letter]!);
+  return String(values.reduce((sum, value, i) => sum + (value < (values[i + 1] ?? 0)
+    ? -value
+    : value), 0));
+}
+
+/** The words of a text, without accents or punctuation; «3:16» and «4-7» in their parts, «IV» as 4. */
 export function spokenWords(text: string): string[] {
-  return normalizeText(text)
+  return normalizeText(text.replace(ROMAN, readRoman))
     .replace(/[–—]/g, "-")
     .replace(/(\d)\s*-\s*(?=\d)/g, "$1 - ")
     .replace(/[^\p{L}\p{N}\s-]|(?<!\d )-(?! \d)/gu, " ")
@@ -240,6 +297,28 @@ export function readNumber(words: string[], i: number): Read {
     : { value, next: i + 1 };
 }
 
+/** How a word sounds in Spanish, however it is written: «Avacuc», «Habacuk» and «Abacuc» are one. */
+const sounds = new Map<string, string>();
+function soundOf(word: string): string {
+  let sound = sounds.get(word);
+  if (sound === undefined) {
+    // Every word of a service goes through here, again and again.
+    if (sounds.size > 5000)
+      sounds.clear();
+    sound = word
+      .replace(/ph/g, "f")
+      .replace(/h/g, (_, at: number) => word[at - 1] === "c"
+        ? "h"
+        : "")
+      .replace(/qu(?=[ei])|k|q/g, "c")
+      .replace(/v/g, "b")
+      .replace(/z|c(?=[ei])/g, "s")
+      .replace(/([^lr])\1/g, "$1");
+    sounds.set(word, sound);
+  }
+  return sound;
+}
+
 type SpokenName = { words: string[]; books: BibleBook[]; ordinal?: number };
 const nameCache = new WeakMap<BibleBook[], SpokenName[]>();
 
@@ -279,7 +358,7 @@ function namesOf(books: BibleBook[]): SpokenName[] {
       add(n, book);
   }
   const names = [...byName].map(([key, value]) => ({
-    words: key.slice(key.indexOf("|") + 1).split(" "),
+    words: key.slice(key.indexOf("|") + 1).split(" ").map(soundOf),
     ...value,
   })).sort((a, b) => b.words.length - a.words.length);
   nameCache.set(books, names);
@@ -288,7 +367,7 @@ function namesOf(books: BibleBook[]): SpokenName[] {
 
 /** The book named at `i`: «Juan», «primera de Juan», «segunda a los Corintios». */
 function readBook(words: string[], i: number, names: SpokenName[]): { books: BibleBook[]; next: number } | null {
-  const at = (from: number, ordinal?: number) => names.find(n => n.ordinal === ordinal && n.words.every((w, k) => words[from + k] === w));
+  const at = (from: number, ordinal?: number) => names.find(n => n.ordinal === ordinal && n.words.every((w, k) => words[from + k] !== undefined && soundOf(words[from + k]!) === w));
   const ordinal = ORDINALS[words[i]!];
   if (ordinal) {
     let j = i + 1;
@@ -572,9 +651,30 @@ function readAfterBook(words: string[], from: number, book: BibleBook): SpokenRe
   if (verses)
     return make(chapter.value, verses.next, verses.start, verses.end);
   // The chapter alone, only when it is clear that it is one.
-  return named || book.name === "Salmos"
+  const after = words[chapter.next] === "nos"
+    ? chapter.next + 1
+    : chapter.next;
+  const quoted = QUOTE_WORDS.has(words[after] ?? "") && !["un", "uno", "una"].includes(words[i]!);
+  return named || quoted || book.name === "Salmos"
     ? make(chapter.value, chapter.next)
     : null;
+}
+
+/**
+ * «El profeta Racuque, capítulo 2»: at the chapter, a book was named and not
+ * understood. It is not the one being talked about: better nothing than
+ * another book's verse.
+ */
+function namesUnknownBook(words: string[], i: number): boolean {
+  let j = i - 1;
+  while (j >= 0 && FILLERS.has(words[j]!))
+    j--;
+  if (j < 1 || BOOK_LINKS.has(words[j]!) || QUOTE_WORDS.has(words[j]!))
+    return false;
+  let k = j - 1;
+  while (k > j - 4 && ["de", "del", "a", "la", "los", "el"].includes(words[k] ?? ""))
+    k--;
+  return BOOK_KINDS.has(words[k] ?? "");
 }
 
 /**
@@ -592,6 +692,9 @@ export function findSpokenReferences(text: string, books: BibleBook[], context?:
   while (i < words.length) {
     const named = readBook(words, i, names);
     const book = last && books.find(b => b.id === last!.bookId);
+    // «Los Corintios», while talking about the second letter: that one.
+    if (named && named.books.length > 1 && book && !last!.either && named.books.includes(book))
+      named.books = [book];
     let refs = named
       ? named.books.map(b => readAfterBook(words, named.next, b)).filter(r => r !== null)
       : [];
@@ -603,6 +706,8 @@ export function findSpokenReferences(text: string, books: BibleBook[], context?:
             .filter(r => !growing || r.end < words.length || r.bookId !== last?.bookId || words.slice(i).some((_, k) => readBook(words, i + k, names)));
     }
     if (refs.length) {
+      if (new Set(refs.map(r => r.bookId)).size > 1)
+        refs = refs.map(r => ({ ...r, either: true }));
       found.push(...refs);
       last = refs[0]!;
       i = refs[0]!.end;
@@ -610,7 +715,16 @@ export function findSpokenReferences(text: string, books: BibleBook[], context?:
     }
     if (book && last && CHAPTER_WORDS.has(words[i]!)) {
       const ref = readAfterBook(words, i, book);
-      if (ref?.verseStart) {
+      if (ref && namesUnknownBook(words, i)) {
+        last = null;
+        i = ref.end;
+        continue;
+      }
+      // Alone, if it is one to look up, and not «el capítulo 11 de…» another book.
+      const lookUp = ref && !ref.verseStart && words.slice(Math.max(0, i - 3), i).some(w => READ_WORDS.has(w))
+        && !["de", "del"].includes(words[ref.end] ?? "")
+        && (!growing || ref.end < words.length);
+      if (ref && (ref.verseStart || lookUp)) {
         found.push(ref);
         last = ref;
         i = ref.end;

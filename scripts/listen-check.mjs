@@ -17,6 +17,7 @@ import path from "node:path"
 import process from "node:process"
 import { setTimeout as sleep } from "node:timers/promises"
 import { openChrome, today } from "./lib/check-env.mjs"
+import { FAKE_RECOGNIZER } from "./lib/fake-recognizer.mjs"
 
 const PORT = 3320
 // BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
@@ -238,34 +239,56 @@ const SAID = [
   ["primer capítulo de mi libro", ""],
   ["los últimos tres días Marcos estuvo aquí", ""],
   ["romanos 8 28 y luego los tres últimos versículos", "Romanos 8:28|Romanos 8:37-39"],
+  // As the recognizers wrote a real sermon.
+  ["Santiago 4 dice de dónde vienen las guerras", "Santiago 4"],
+  ["santiago cuatro nos dice que", "Santiago 4"],
+  ["santiago 4 y su familia", ""],
+  ["marcos uno dice que viene", ""],
+  ["Santiago IV dice, ¿de dónde viene la guerra?", "Santiago 4"],
+  ["II Timoteo III, 16", "2 Timoteo 3:16"],
+  ["Salmo XC versículo XII", "Salmos 90:12"],
+  ["Juan vi tres luces", ""],
+  ["en el siglo XVI Juan vivía aquí", ""],
+  ["y el libro de la lamentación, el capítulo 3, verso 27, dice", "Lamentaciones 3:27"],
+  ["el profeta bakuk capítulo 2 versículo 4", "Habacuc 2:4"],
+  ["El profeta Avacuc, capítulo 2, versículo 4", "Habacuc 2:4"],
+  ["el proceso ocurrió en 3 años y 16 días", ""],
 ]
 
-/** The recognizer's stand-in: `__say(text)` as it grows, `__say(text, true)` once said. */
-const FAKE_RECOGNIZER = `
-  class FakeRecognition extends EventTarget {
-    static available() { return Promise.resolve("available") }
-    static install() { return Promise.resolve(true) }
-    start() { window.__recognizer = this; this.results = []; setTimeout(() => this.dispatchEvent(new Event("start")), 20) }
-    abort() {}
-  }
-  window.SpeechRecognition = window.webkitSpeechRecognition = FakeRecognition
-  navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream
-  window.__say = (transcript, isFinal = false) => {
-    const r = window.__recognizer
-    const open = r.results.length && !r.results.at(-1).isFinal
-    r.results = [...(open ? r.results.slice(0, -1) : r.results), { isFinal, 0: { transcript } }]
-    r.dispatchEvent(Object.assign(new Event("result"), { resultIndex: r.results.length - 1, results: r.results }))
-  }
-`
+/** After talking about 2 Corintios 12: what is said without its book. */
+const SAID_AFTER = [
+  ["los corintios capítulo 12 versículo nueve y diez", "2 Corintios 12:9-10"],
+  ["primera de corintios 13 4", "1 Corintios 13:4"],
+  ["en el verso 7 pablo dice", "2 Corintios 12:7"],
+  ["léete el capítulo 11 para que tú veas", "2 Corintios 11"],
+  ["leamos el capítulo 11 de juan", "Juan 11"],
+  ["en el capítulo 11 pasan muchas cosas", ""],
+  ["el profeta racuque capítulo 2 versículo 4 dice", ""],
+  ["la carta de pablo capítulo 4 versículo 2", "2 Corintios 4:2"],
+]
 
 try {
   // The app's own reader of references, its types and its imports taken off.
-  const code = (await Promise.all(["normalize-text", "spoken-reference", "spoken-version", "spoken-correction", "spoken-follow", "reading-pace"].map(f => readFile(`app/utils/bible/${f}.ts`, "utf8"))))
+  const code = (await Promise.all(["normalize-text", "spoken-reference", "spoken-context", "spoken-version", "spoken-correction", "spoken-follow", "reading-pace"].map(f => readFile(`app/utils/bible/${f}.ts`, "utf8"))))
     .map(ts => stripTypeScriptTypes(ts).replace(/^import .*$/gm, "")).join("\n")
-  const { findSpokenReferences, findSpokenVersions, versionsFor, spokenWords, findSpokenCorrection, movePassage, followReading, readingPace } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)
+  const { followContext, findSpokenReferences, findSpokenVersions, versionsFor, spokenWords, findSpokenCorrection, movePassage, followReading, readingPace } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)
   const bible = JSON.parse(await readFile("public/bibles/rvr1960.books.json", "utf8"))
   const wrong = SAID.map(([said, expected]) => [said, expected, findSpokenReferences(said, bible).map(r => r.label).join("|")]).filter(([, expected, got]) => got !== expected)
   check(!wrong.length, `${SAID.length} frases dichas de viva voz se entienden${wrong.map(([s, e, g]) => `\n    «${s}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
+
+  const corinthians = findSpokenReferences("2 Corintios 12:9", bible)[0]
+  const lost = SAID_AFTER.map(([said, expected]) => [said, expected, findSpokenReferences(said, bible, corinthians).map(r => r.label).join("|")]).filter(([, expected, got]) => got !== expected)
+  check(!lost.length, `${SAID_AFTER.length} frases sin su libro se entienden por el pasaje del que se habla${lost.map(([x, e, g]) => `\n    «${x}» → ${g || "nada"}, se esperaba ${e || "nada"}`).join("")}`)
+  {
+    // A quote in passing, and back to the text of the day without naming it.
+    const talk = followContext(), refs = t => findSpokenReferences(t, bible)
+    talk.said(refs("2 Corintios 12:9"), 0)
+    talk.said(refs("2 Corintios 12:10"), 15000)
+    talk.said(refs("Lamentaciones 3:1"), 98000)
+    talk.said(refs("Lamentaciones 3:27"), 100000)
+    const soon = talk.at(110000), later = talk.at(135000), shown = talk.at(135000, refs("Romanos 8:1")[0])
+    check(soon.bookName === "Lamentaciones" && later.label === "2 Corintios 12:10" && shown.bookName === "Romanos", "tras una cita de paso, «el verso 7» vuelve al pasaje principal, o al que está en pantalla")
+  }
 
   const VERSIONS = [
     ["juan 3 16 en la nueva versión internacional", "Juan 3:16 nvi1999"],
@@ -429,13 +452,13 @@ try {
   await offered("Hechos 3:1-5")
   check([...seen].every(o => !o || o.includes("Hechos 3:1-5")), `«los cinco primeros versículos del capítulo 3 del libro de los Hechos» se ofrece, y antes ninguna equivocada (${[...seen].join(" / ")})`)
   await say(words.join(" "), true)
-  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
+  await page.evaluate("document.querySelector('[data-listen-close]').click()")
 
   // Read without announcing it.
   await say("jehová es mi pastor nada me faltará")
   await offered("Salmos 23:1")
   pass("un pasaje leído sin anunciar se reconoce por sus palabras")
-  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
+  await page.evaluate("document.querySelector('[data-listen-close]').click()")
   await say("jehová es mi pastor nada me faltará", true)
   await sleep(600)
   check(!(await offers()), "descartado, no vuelve")
@@ -485,6 +508,16 @@ try {
   await offered("El Señor es mi pastor", 40000)
   check(await pressed() === "NVI", "la versión dicha con la cita: su texto, y queda marcada entre las disponibles")
   await shot(page, "escuchar-version")
+  // Closing it: one button, at the end of everything in the card, on a computer and on a phone.
+  for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 })
+    await sleep(400)
+    const end = await page.evaluate(`(() => { const c = document.querySelector('[data-listen-close]'), card = c.closest('section'), x = c.getBoundingClientRect(), box = card.getBoundingClientRect(); const rest = [...card.querySelectorAll('button')].filter(b => b !== c && b.offsetParent).map(b => b.getBoundingClientRect().right); return { last: rest.every(r => r <= x.left + 1), fits: box.left >= 0 && box.right <= innerWidth } })()`)
+    check(end.last && end.fits, `a ${width}×${height}, cerrar está a la derecha de todo (${JSON.stringify(end)})`)
+    await shot(page, `cita-${width}`)
+  }
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+  await sleep(300)
   await say("salmo veintitrés uno en la nueva versión internacional", true)
   await say("en la reina valera", true)
   await offered("Jehová es mi pastor")
@@ -492,11 +525,11 @@ try {
   await page.evaluate("[...document.querySelectorAll('[data-listen-versions] button')].find(b => b.innerText.includes('NVI')).click()")
   await offered("El Señor es mi pastor")
   pass("o tocándola")
-  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
+  await page.evaluate("document.querySelector('[data-listen-close]').click()")
   await say("romanos doce uno", true)
   await offered("Romanos 12:1")
   check(await pressed() === "RVR", "la cita siguiente vuelve a la versión de siempre")
-  await page.evaluate("document.querySelector('[data-listen-offer] [aria-label^=Descartar]').click()")
+  await page.evaluate("document.querySelector('[data-listen-close]').click()")
   const rows = (await items()).length
   await say("cómo lo dice la nvi", true)
   await offered("Juan 3:16-18")
@@ -616,11 +649,13 @@ try {
   await press("Seguir escuchando")
   await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
   check(await page.evaluate("!!document.querySelector('[data-listen-status=on]')"), "y si no se confirma, sigue escuchando")
-  await page.evaluate("document.querySelector('[data-listen-bar] [aria-label=\"Dejar de escuchar\"]').click()")
+  await page.evaluate("document.querySelector('[data-listen-options]').click()")
+  await page.waitFor("document.querySelector('[data-listen-off]')", 5000)
+  await page.evaluate("document.querySelector('[data-listen-off]').click()")
   await page.waitFor(asked, 5000)
   await press("Dejar de escuchar")
   await page.waitFor("!document.querySelector('[data-listen-bar]') && !document.querySelector('[role=dialog]')", 5000)
-  pass("la X también pregunta, y confirmado deja de escuchar")
+  pass("su botón también pregunta, y confirmado deja de escuchar")
   await page.goto(`${ORIGIN}/culto/vivo`)
   await page.waitFor("document.querySelector('[data-options-button]')", 20000)
   await sleep(1500)

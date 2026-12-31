@@ -185,7 +185,29 @@ export type RemotePrivate = {
   notes: string;
   logo: boolean;
   qr: boolean;
+  /** The passage just recognized by «Escuchar», to show it from the phone. */
+  heard?: RemotePassage | null;
+  /** When it was sent: two in a row can arrive the other way round. */
+  at?: number;
 };
+
+export type RemotePassage = { id: string; label: string; text: string };
+
+/**
+ * The phone's answer to a recognized passage travels as a «goto» to a place
+ * no element has: the relay only lets its known commands through, and this
+ * way it does not have to change (nor drop its rooms to be updated).
+ */
+const PASSAGE_PLACE = /^cita-(mostrar|quitar):(.+)$/;
+export function passagePlace(answer: "mostrar" | "quitar", id: string): string {
+  return `cita-${answer}:${id}`;
+}
+export function readPassagePlace(place: string): { show: boolean; id: string } | null {
+  const [, answer, id] = PASSAGE_PLACE.exec(place) ?? [];
+  return id
+    ? { show: answer === "mostrar", id }
+    : null;
+}
 
 export function newKey(): string {
   return random(32, `${ALPHABET}abcdefghijkmnpqrstuvwxyz`);

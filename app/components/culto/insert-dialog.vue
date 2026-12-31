@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import type { CultoItem } from "~~/lib/culto";
+import type { CultoItem, MessageKind, ScreenMessage } from "~~/lib/culto";
 
 import { SCREEN_TEMPLATES } from "~/stores/culto";
 import { MARKDOWN_TEMPLATE } from "~/utils/culto/markdown";
+import { MESSAGE_ICONS, MESSAGE_KINDS, MESSAGE_TINTS, messageLabel } from "~/utils/culto/message-look";
 import { itemLook, MOMENT_TINTS } from "~/utils/culto/moment";
+import { MESSAGE_KIND_LABELS, MESSAGE_TEMPLATES } from "~~/lib/culto";
 
 // Live insertion during the service, in two ways:
 // - quick: type a hymn number, a Bible reference or any text, Enter.
@@ -14,9 +16,26 @@ import { itemLook, MOMENT_TINTS } from "~/utils/culto/moment";
 //   editor as the service's right panel (the passage picker, the version,
 //   how a reading is split, a screen's design, texts, styles, background…),
 //   with the screens it will give, before it is inserted.
+// A message goes over what is on air instead of among the slides: what is
+// typed can be shown as one, and «Mensaje» writes one or shows a prepared one.
 export type InsertWhere = "now" | "next" | "end";
 
-const emit = defineEmits<{ (e: "insert", item: CultoItem, where: InsertWhere): void }>();
+withDefaults(defineProps<{
+  /** The service's messages, ready to show. */
+  messages?: ScreenMessage[];
+}>(), {
+  messages: () => [],
+});
+const emit = defineEmits<{
+  (e: "insert", item: CultoItem, where: InsertWhere): void;
+  /** Shown at once, and kept in the service. */
+  (e: "message", message: ScreenMessage): void;
+  /** To be written in its own dialog, starting like this. */
+  (e: "writeMessage", start: ScreenMessage): void;
+  (e: "showMessage", id: string): void;
+  /** The list of them all, to edit or remove them. */
+  (e: "allMessages"): void;
+}>();
 const open = defineModel<boolean>("open", { required: true });
 const culto = useCultoStore();
 const bible = useBibleStore();
@@ -27,8 +46,9 @@ const text = ref("");
 const where = ref<InsertWhere>("now");
 const choice = ref(0);
 
-type Option = { kind: string; label: string; detail: string; make: () => CultoItem };
-const readingOptions = ref<Option[]>([]);
+type ItemOption = { kind: string; label: string; detail: string; make: () => CultoItem };
+type Option = ItemOption | { kind: string; label: string; detail: string; message: () => ScreenMessage };
+const readingOptions = ref<ItemOption[]>([]);
 
 // The Bible readings of what is typed (async: the book index is in the
 // worker), as SúperBiblia's "Ir a": every valid passage it can be, the
@@ -74,20 +94,39 @@ const options = computed<Option[]>(() => {
   }
   list.push(...readingOptions.value);
   const lines = typed.split("\n");
+  const label = lines[0]!.length > 60
+    ? `${lines[0]!.slice(0, 60)}…`
+    : lines[0]!;
   list.push({
     kind: "Texto",
-    label: lines[0]!.length > 60
-      ? `${lines[0]!.slice(0, 60)}…`
-      : lines[0]!,
-    detail: "Se reparte en las pantallas que haga falta",
+    label,
+    detail: "Se reparte en las diapositivas que haga falta",
     make: () => culto.newScreen(undefined, { body: typed, inserted: true }),
   });
+  if (!/^\d+$/.test(typed)) {
+    list.push({
+      kind: "Mensaje",
+      label,
+      detail: "Un aviso encima de lo que está al aire, sin cambiarlo",
+      message: () => ({
+        ...culto.newMessage("notice"),
+        title: "",
+        text: typed,
+      }),
+    });
+  }
   return list;
 });
 
 watch(options, () => {
   if (choice.value >= options.value.length)
     choice.value = 0;
+});
+
+/** What is chosen goes over the screen: there is no place in the order to ask for. */
+const asMessage = computed(() => {
+  const option = options.value[choice.value];
+  return !!option && "message" in option;
 });
 
 // ------------------------------------------------------------ with every tool
@@ -140,8 +179,16 @@ function back() {
 /** A quick suggestion, opened in the editor to adjust it first. */
 function adjust(i = choice.value) {
   const option = options.value[i];
-  if (option)
+  if (!option)
+    return;
+  if ("message" in option)
+    writeMessage(option.message());
+  else
     edit(option.make());
+}
+function writeMessage(start: ScreenMessage) {
+  open.value = false;
+  emit("writeMessage", start);
 }
 
 const typedHymn = computed(() => /^\d+$/.test(text.value.trim())
@@ -171,6 +218,57 @@ const screenMenu = computed(() => [
     },
   ],
 ]);
+
+function messageMenu(prepared: ScreenMessage[]) {
+  return [
+    ...(prepared.length
+      ? [
+          [
+            { label: "Preparados: mostrar ahora", type: "label" as const },
+            ...prepared.map(m => ({
+              label: shortLabel(m),
+              icon: MESSAGE_ICONS[m.kind],
+              tint: MESSAGE_TINTS[m.kind],
+              description: `Mostrar ahora: ${messageLabel(m)}`,
+              onSelect: () => {
+                open.value = false;
+                emit("showMessage", m.id);
+              },
+            })),
+            {
+              label: "Editar o eliminar",
+              icon: "i-tabler-pencil",
+              tint: "gray",
+              description: "Todos los mensajes de este culto",
+              onSelect: () => {
+                open.value = false;
+                emit("allMessages");
+              },
+            },
+          ],
+        ]
+      : []),
+    [
+      { label: "Escribir uno", type: "label" as const },
+      ...MESSAGE_KINDS.map((kind: MessageKind) => ({
+        label: MESSAGE_KIND_LABELS[kind],
+        icon: MESSAGE_ICONS[kind],
+        tint: MESSAGE_TINTS[kind],
+        description: MESSAGE_TEMPLATES[kind].hint,
+        onSelect: () => writeMessage(culto.newMessage(kind)),
+      })),
+    ],
+  ];
+}
+/** What tells it apart in a tile: its words, cut short. */
+function shortLabel(m: ScreenMessage) {
+  const words = m.kind === "countdown"
+    ? messageLabel(m)
+    : m.text || messageLabel(m);
+  return words.length > 32
+    ? `${words.slice(0, 32).trimEnd()}…`
+    : words;
+}
 
 // Opens in the first field, with what it holds selected: ready to type over.
 const form = useTemplateRef<HTMLElement>("form");
@@ -229,7 +327,10 @@ function submit() {
     const option = options.value[choice.value];
     if (!option)
       return;
-    emit("insert", option.make(), where.value);
+    if ("message" in option)
+      emit("message", option.message());
+    else
+      emit("insert", option.make(), where.value);
   }
   open.value = false;
 }
@@ -264,7 +365,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
   <UModal
     v-model:open="open"
     :title="dialogTitle"
-    :ui="{ content: draft ? 'sm:max-w-3xl' : 'sm:max-w-2xl' }"
+    :ui="{ content: draft ? 'sm:max-w-3xl' : 'sm:max-w-2xl', body: 'max-lg:[scrollbar-width:none]' }"
   >
     <template #body>
       <AppDialogAbout>
@@ -281,7 +382,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
           <h3 class="text-xs font-bold uppercase tracking-wider text-muted">
             Cómo quedará
             <template v-if="draftEntry.status === 'ready'">
-              · {{ draftEntry.screens.length }} {{ draftEntry.screens.length === 1 ? 'pantalla' : 'pantallas' }}
+              · {{ draftEntry.screens.length }} {{ draftEntry.screens.length === 1 ? 'diapositiva' : 'diapositivas' }}
             </template>
           </h3>
           <p v-if="choosingHymn" class="rounded-item bg-muted px-3 py-2 text-sm text-muted">
@@ -294,7 +395,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
             <UIcon name="i-tabler-loader-2" class="size-6 animate-spin opacity-60" aria-label="Preparando" />
           </div>
           <p v-else-if="!draftEntry.screens.length" class="rounded-item bg-muted px-3 py-2 text-sm text-muted">
-            Todavía no tiene pantallas.
+            Todavía no tiene diapositivas.
           </p>
           <ol
             v-else
@@ -426,10 +527,24 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
               data-insert-kind="markdown"
               @click="newMarkdown"
             />
+            <CultoAddGrid :items="messageMenu(messages)" label="Un mensaje sobre la pantalla" :content="{ align: 'start' }">
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-tabler-message-2"
+                label="Mensaje"
+                trailing-icon="i-tabler-chevron-down"
+                data-insert-kind="message"
+              />
+            </CultoAddGrid>
           </div>
         </div>
 
+        <p v-if="asMessage" class="rounded-item bg-muted px-3 py-2 text-sm text-muted" data-insert-over>
+          Sale ahora encima de la pantalla, sin cambiarla, y queda guardado en los mensajes del culto.
+        </p>
         <URadioGroup
+          v-else
           v-model="where"
           :items="whereItems"
           legend="Dónde"
@@ -454,8 +569,8 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
         <UButton
           data-cta
           size="lg"
-          icon="i-tabler-plus"
-          label="Insertar"
+          :icon="!draft && asMessage ? 'i-tabler-player-play-filled' : 'i-tabler-plus'"
+          :label="!draft && asMessage ? 'Mostrar' : 'Insertar'"
           :disabled="draft ? !ready : !options.length"
           @click="submit"
         />

@@ -185,6 +185,8 @@ export default defineAppConfig({
       ],
     },
     kbd: {
+      // Monospaced: its capital I has serifs, so the key does not look like a bar.
+      base: "font-mono",
       compoundVariants: [
         {
           color: "neutral",

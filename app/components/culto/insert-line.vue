@@ -11,20 +11,20 @@ defineProps<{
   label: string;
   /** Always shown: the row is the chosen one. */
   on?: boolean;
-  /** In the shrunk order: across the narrow row, its lines short. */
-  compact?: boolean;
+  /** What can be added, in a drawer (on a phone). */
+  drawer?: boolean;
 }>();
 </script>
 
 <template>
-  <div class="insert-line pointer-events-none absolute -bottom-[0.55rem] z-10 flex h-[0.85rem] items-center gap-1.5 opacity-0 transition-opacity" :class="[compact ? 'inset-x-1' : 'inset-x-8', { 'insert-line--on': on }]">
+  <div class="insert-line pointer-events-none absolute inset-x-8 -bottom-[0.55rem] z-10 flex h-[0.85rem] items-center gap-1.5 opacity-0 transition-opacity" :class="{ 'insert-line--on': on }">
     <span class="h-0.5 flex-1 rounded-full bg-primary" aria-hidden="true" />
-    <CultoAddGrid :items="items" :label="label">
+    <CultoAddGrid :items="items" :label="label" :drawer="drawer">
       <UButton
         size="xs"
         square
         icon="i-tabler-plus"
-        class="pointer-events-auto rounded-full"
+        class="rounded-full"
         :tabindex="on ? 0 : -1"
         :aria-label="label"
         :title="label"
@@ -39,6 +39,14 @@ defineProps<{
    its menu is open; never on touch screens, where it would only get in the
    way: there the chosen element's «+» is the way. */
 .insert-line {
+  pointer-events: auto;
+}
+/* While it is not seen, the button takes no clicks: it is wider than the gap,
+   and would take its neighbours'. */
+.insert-line :deep(button) {
+  pointer-events: none;
+}
+.insert-line:is(:hover, .insert-line--on, :has([data-state="open"])) :deep(button) {
   pointer-events: auto;
 }
 .insert-line:hover,

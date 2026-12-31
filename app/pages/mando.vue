@@ -3,13 +3,14 @@ import type { Program } from "~/utils/culto/program";
 import type { RelayNow, RemoteCommand, RemotePrivate } from "~/utils/culto/relay";
 
 import { decodeProgram } from "~/utils/culto/program";
-import { fetchRoomProgram, followRemote, followRoom, NotPairedError, sendCommand, unseal } from "~/utils/culto/relay";
+import { fetchRoomProgram, followRemote, followRoom, NotPairedError, passagePlace, sendCommand, unseal } from "~/utils/culto/relay";
 import { DEFAULT_THEME } from "~~/lib/culto";
 
 // The presenter's phone as the live console's remote control: what is on
 // air and what comes next (as projected), the notes of the element on air
 // (encrypted, only this phone reads them), and large buttons: next, back,
-// black, logo, the QR, and any element of the order. Paired by the QR of
+// black, logo, the QR, and any element of the order. When the console
+// recognizes a passage («Escuchar»), it is offered here too. Paired by the QR of
 // «Mando» in the console; the key stays on this phone.
 definePageMeta({ bare: true });
 useHead({ title: "Mando del culto" });
@@ -74,9 +75,9 @@ async function loadProgram() {
 /** The last tap did not reach the console: said until another one does. */
 const lost = ref(false);
 let taps = 0;
-async function command(cmd: RemoteCommand, itemId = "") {
+async function command(cmd: RemoteCommand, itemId = ""): Promise<boolean> {
   if (!key.value)
-    return;
+    return false;
   // «hello» is the phone's own, no one tapped: it only clears the notice.
   const tapped = cmd !== "hello";
   const mine = tapped
@@ -91,11 +92,11 @@ async function command(cmd: RemoteCommand, itemId = "") {
   catch (err) {
     if (err instanceof NotPairedError) {
       unpaired.value = true;
-      return;
+      return false;
     }
   }
   if (mine !== taps)
-    return;
+    return arrived;
   if (arrived) {
     lost.value = false;
   }
@@ -103,6 +104,18 @@ async function command(cmd: RemoteCommand, itemId = "") {
     lost.value = true;
     navigator.vibrate?.([60, 60, 60]);
   }
+  return arrived;
+}
+
+/** Answered here: gone at once, and back if it did not reach the console. */
+const answered = ref("");
+const heard = computed(() => secret.value?.heard && secret.value.heard.id !== answered.value
+  ? secret.value.heard
+  : null);
+async function answer(what: "mostrar" | "quitar", id: string) {
+  answered.value = id;
+  if (!await command("goto", passagePlace(what, id)) && answered.value === id)
+    answered.value = "";
 }
 
 const showOrder = ref(false);
@@ -182,7 +195,7 @@ onMounted(async () => {
       phone: true,
       sealed: async (sealed) => {
         const opened = await unseal<RemotePrivate>(key.value, sealed);
-        if (opened)
+        if (opened && (opened.at ?? 0) >= (secret.value?.at ?? 0))
           secret.value = opened;
       },
       reset: () => (unpaired.value = true),
@@ -313,69 +326,109 @@ onBeforeUnmount(() => {
 
       <div class="flex-1" />
 
-      <!-- Right above the buttons, where the thumb and the eye are. -->
-      <div role="alert">
-        <p
-          v-if="lost"
-          class="flex items-center gap-2.5 rounded-panel bg-[#f4b740] px-4 py-3 font-semibold text-[#17142b]"
-          data-mando-lost
-        >
-          <UIcon name="i-tabler-wifi-off" class="size-6 shrink-0" aria-hidden="true" />
-          No llegó, toca otra vez
-        </p>
-      </div>
+      <!-- Always at hand, also under long notes. -->
+      <div class="mando-foot sticky bottom-0 z-10 flex flex-col gap-3">
+        <!-- A passage just recognized: over what is above, so no button moves
+          under the thumb. Closing it, last and at the right. -->
+        <div class="absolute inset-x-4 bottom-full" aria-live="polite">
+          <section
+            v-if="heard"
+            aria-label="Cita reconocida"
+            class="flex items-center gap-2 rounded-panel bg-white p-2 ps-4 text-[#17142b] shadow-[0_8px_30px_rgb(0_0_0/0.5)]"
+            data-mando-heard
+          >
+            <div class="min-w-0 flex-1">
+              <p class="font-bold leading-tight">
+                {{ heard.label }}
+              </p>
+              <p class="truncate text-sm text-[#17142b]/70">
+                {{ heard.text || "Cita reconocida" }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="min-h-14 shrink-0 rounded-item bg-[#4b36c4] px-5 font-bold text-white"
+              :aria-label="`Mostrar ${heard.label} en la pantalla`"
+              data-mando-heard-show
+              @click="answer('mostrar', heard.id)"
+            >
+              Mostrar
+            </button>
+            <button
+              type="button"
+              class="grid min-h-14 w-11 shrink-0 place-items-center rounded-item"
+              :aria-label="`Quitar ${heard.label}, sin mostrarla`"
+              data-mando-heard-close
+              @click="answer('quitar', heard.id)"
+            >
+              <UIcon name="i-tabler-x" class="size-6" aria-hidden="true" />
+            </button>
+          </section>
+        </div>
+        <!-- Right above the buttons, where the thumb and the eye are. -->
+        <div role="alert">
+          <p
+            v-if="lost"
+            class="flex items-center gap-2.5 rounded-panel bg-[#f4b740] px-4 py-3 font-semibold text-[#17142b]"
+            data-mando-lost
+          >
+            <UIcon name="i-tabler-wifi-off" class="size-6 shrink-0" aria-hidden="true" />
+            No llegó, toca otra vez
+          </p>
+        </div>
 
-      <div class="grid grid-cols-4 gap-2" data-guia="mando-acciones">
-        <button
-          type="button"
-          class="mando-key"
-          :class="{ 'mando-key--on': black }"
-          :aria-pressed="black"
-          @click="command('black')"
-        >
-          <UIcon name="i-tabler-device-desktop-off" class="size-5" />Negro
-        </button>
-        <button
-          type="button"
-          class="mando-key"
-          :class="{ 'mando-key--on': logo }"
-          :aria-pressed="logo"
-          @click="command('logo')"
-        >
-          <UIcon name="i-tabler-building-church" class="size-5" />Logo
-        </button>
-        <button
-          type="button"
-          class="mando-key"
-          :class="{ 'mando-key--on': qrOn }"
-          :aria-pressed="qrOn"
-          @click="command('qr')"
-        >
-          <UIcon name="i-tabler-qrcode" class="size-5" />QR
-        </button>
-        <button type="button" class="mando-key" @click="showOrder = true">
-          <UIcon name="i-tabler-list-numbers" class="size-5" />Ir a…
-        </button>
-      </div>
-      <div class="grid grid-cols-[1fr_2fr] gap-2" data-guia="mando-pasar">
-        <button
-          type="button"
-          class="mando-big mando-big--back"
-          aria-label="Pantalla anterior"
-          @click="command('prev')"
-        >
-          <UIcon name="i-tabler-arrow-left" class="size-7" />
-        </button>
-        <button
-          type="button"
-          class="mando-big mando-big--next"
-          aria-label="Siguiente pantalla"
-          data-mando-next
-          @click="command('next')"
-        >
-          Siguiente
-          <UIcon name="i-tabler-arrow-right" class="size-7" />
-        </button>
+        <div class="grid grid-cols-4 gap-2" data-guia="mando-acciones">
+          <button
+            type="button"
+            class="mando-key"
+            :class="{ 'mando-key--on': black }"
+            :aria-pressed="black"
+            @click="command('black')"
+          >
+            <UIcon name="i-tabler-device-desktop-off" class="size-5" />Negro
+          </button>
+          <button
+            type="button"
+            class="mando-key"
+            :class="{ 'mando-key--on': logo }"
+            :aria-pressed="logo"
+            @click="command('logo')"
+          >
+            <UIcon name="i-tabler-building-church" class="size-5" />Logo
+          </button>
+          <button
+            type="button"
+            class="mando-key"
+            :class="{ 'mando-key--on': qrOn }"
+            :aria-pressed="qrOn"
+            @click="command('qr')"
+          >
+            <UIcon name="i-tabler-qrcode" class="size-5" />QR
+          </button>
+          <button type="button" class="mando-key" @click="showOrder = true">
+            <UIcon name="i-tabler-list-numbers" class="size-5" />Ir a…
+          </button>
+        </div>
+        <div class="grid grid-cols-[1fr_2fr] gap-2" data-guia="mando-pasar">
+          <button
+            type="button"
+            class="mando-big mando-big--back"
+            aria-label="Pantalla anterior"
+            @click="command('prev')"
+          >
+            <UIcon name="i-tabler-arrow-left" class="size-7" />
+          </button>
+          <button
+            type="button"
+            class="mando-big mando-big--next"
+            aria-label="Siguiente pantalla"
+            data-mando-next
+            @click="command('next')"
+          >
+            Siguiente
+            <UIcon name="i-tabler-arrow-right" class="size-7" />
+          </button>
+        </div>
       </div>
     </template>
 
@@ -403,6 +456,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mando {
+  background: #17142b;
+}
+/* Down to the edge of the screen, over the page's own margins. */
+.mando-foot {
+  margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom, 0px));
+  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
   background: #17142b;
 }
 .mando-key {

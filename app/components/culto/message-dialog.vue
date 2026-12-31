@@ -2,6 +2,7 @@
 import type { Screen } from "~/utils/culto/screens";
 import type { MessageAnimation, MessageKind, MessagePosition, MessageSize, ScreenMessage } from "~~/lib/culto";
 
+import { MESSAGE_ICONS, MESSAGE_KINDS } from "~/utils/culto/message-look";
 import {
   MESSAGE_ANIMATION_LABELS,
   MESSAGE_KIND_LABELS,
@@ -18,6 +19,8 @@ import {
 const props = withDefaults(defineProps<{
   /** The one to edit; none: a new one. */
   message?: ScreenMessage | null;
+  /** What a new one starts as: its kind, its words, where it is hung. */
+  start?: ScreenMessage | null;
   /** Elements it can be hung on; none: not offered. */
   items?: { id: string; label: string }[];
   /** Offer «Guardar y mostrar» (live console). */
@@ -26,6 +29,7 @@ const props = withDefaults(defineProps<{
   screen?: Screen | null;
 }>(), {
   message: null,
+  start: null,
   items: undefined,
   live: false,
   screen: null,
@@ -45,22 +49,11 @@ watch(open, (value) => {
   if (!value)
     return;
   isNew.value = !props.message;
-  draft.value = props.message
-    ? JSON.parse(JSON.stringify(props.message))
+  const from = props.message ?? props.start;
+  draft.value = from
+    ? JSON.parse(JSON.stringify(from))
     : culto.newMessage("notice");
 }, { immediate: true });
-
-const KINDS = Object.keys(MESSAGE_KIND_LABELS) as MessageKind[];
-const KIND_ICONS: Record<MessageKind, string> = {
-  alert: "i-tabler-alert-triangle",
-  notice: "i-tabler-speakerphone",
-  notification: "i-tabler-bell",
-  congrats: "i-tabler-confetti",
-  welcome: "i-tabler-heart-handshake",
-  prayer: "i-tabler-pray",
-  countdown: "i-tabler-clock",
-  ticker: "i-tabler-news",
-};
 
 /**
  * Another kind: its template (place, look, motion), keeping the id, where it
@@ -131,7 +124,7 @@ const triggerItem = computed({
     else {
       draft.value = {
         ...draft.value,
-        trigger: { itemId: value, delay: draft.value.trigger?.delay ?? 0 },
+        trigger: { delay: 0, ...draft.value.trigger, itemId: value },
       };
     }
   },
@@ -153,6 +146,27 @@ const delay = computed({
       draft.value = {
         ...draft.value,
         trigger: { ...draft.value.trigger, delay: value },
+      };
+    }
+  },
+});
+
+const repeatItems = [
+  { label: "Una sola vez en el culto", value: "once" },
+  { label: "Cada vez que se muestre el elemento", value: "always" },
+];
+const repeat = computed({
+  get: () => draft.value.trigger?.repeat
+    ? "always"
+    : "once",
+  set: (value: string) => {
+    if (draft.value.trigger) {
+      const { repeat: _r, ...trigger } = draft.value.trigger;
+      draft.value = {
+        ...draft.value,
+        trigger: value === "always"
+          ? { ...trigger, repeat: true }
+          : trigger,
       };
     }
   },
@@ -217,7 +231,7 @@ function remove() {
           <UFormField label="Tipo">
             <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label="Tipo de mensaje">
               <button
-                v-for="k in KINDS"
+                v-for="k in MESSAGE_KINDS"
                 :key="k"
                 type="button"
                 role="radio"
@@ -226,7 +240,7 @@ function remove() {
                 :class="draft.kind === k ? 'bg-primary/10 font-semibold text-highlighted ring-primary' : 'ring-default hover:bg-elevated'"
                 @click="pickKind(k)"
               >
-                <UIcon :name="KIND_ICONS[k]" class="size-5 shrink-0 text-primary" />
+                <UIcon :name="MESSAGE_ICONS[k]" class="size-5 shrink-0 text-primary" />
                 {{ MESSAGE_KIND_LABELS[k] }}
               </button>
             </div>
@@ -337,6 +351,15 @@ function remove() {
                 v-model="delay"
                 :items="delayItems"
                 class="w-full"
+                aria-label="Cuánto después"
+              />
+              <USelect
+                v-if="draft.trigger"
+                v-model="repeat"
+                :items="repeatItems"
+                class="w-full"
+                aria-label="Cuántas veces"
+                data-message-repeat
               />
             </div>
           </UFormField>
