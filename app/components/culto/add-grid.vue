@@ -90,9 +90,11 @@ function move(event: KeyboardEvent) {
 
 <template>
   <DefineGrid>
+    <!-- Floating, its limits leave room for the panel's padding (1.5rem) and
+      the gap to the screen's edges (1rem): on a phone it stays inside. -->
     <div
       class="flex flex-col p-0.5"
-      :class="drawer ? 'mx-auto w-full max-w-lg gap-4' : 'max-h-[min(36rem,calc(var(--reka-popover-content-available-height,36rem)-1rem))] max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto overscroll-contain'"
+      :class="drawer ? 'mx-auto w-full max-w-lg gap-4' : 'max-h-[min(36rem,calc(var(--reka-popover-content-available-height,36rem)-1.5rem))] max-w-[calc(100vw-2.5rem)] gap-3 overflow-y-auto overscroll-contain'"
       role="group"
       :aria-label="label"
       data-add-grid

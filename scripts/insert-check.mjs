@@ -496,6 +496,23 @@ try {
     check(await page.evaluate("!!document.querySelector('[data-air-edit]') && ![...document.querySelectorAll('.live-stage__head button')].some(b => /quitar/i.test(b.ariaLabel + b.title + b.innerText) && !/resaltad|mensaje/i.test(b.ariaLabel + b.title))"), `a ${width}×${height}, «Al aire» y «Siguiente» no llevan papelera`)
     await shot(page, `sin-papelera-${width}`)
   }
+  // On a phone, what each kind opens stays inside the screen.
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true })
+    await sleep(500)
+    await openInsert()
+    for (const kind of ["screen", "slides", "message"]) {
+      await page.evaluate(`document.querySelector('[data-insert-kind=${kind}]').click()`)
+      await page.waitFor("document.querySelector('.add-grid-panel [data-add-tile]')", 5000)
+      await sleep(400)
+      const box = await page.evaluate("(() => { const r = document.querySelector('.add-grid-panel').getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].map(Math.round) })()")
+      check(box.every(n => n >= 0), `a ${width}×${height}, lo que abre «${kind}» cabe en la pantalla (márgenes ${box.join(", ")})`)
+      await page.evaluate(`document.querySelector('[data-insert-kind=${kind}]').click()`)
+      await page.waitFor("!document.querySelector('.add-grid-panel')", 5000)
+    }
+    await page.evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+    await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  }
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await sleep(500)
 
