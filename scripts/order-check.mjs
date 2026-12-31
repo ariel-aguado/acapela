@@ -1,0 +1,336 @@
+// The order of a service, on a computer and with a finger: the «+» under
+// every row, choosing a section and then its first element, and dragging by
+// the handle or by holding the row, without the browser's own menu.
+//
+// Prereqs: pnpm generate, Google Chrome (or CHROME=<path>). SHOTS=<dir> also
+// saves screenshots. Run: pnpm pwa:check:order
+
+import { createReadStream, rmSync, writeFileSync } from "node:fs"
+import { stat } from "node:fs/promises"
+import { createServer } from "node:http"
+import path from "node:path"
+import process from "node:process"
+import { setTimeout as sleep } from "node:timers/promises"
+import { openChrome, today } from "./lib/check-env.mjs"
+
+const PORT = 3340
+// BIBLE_CHECK_ORIGIN=https://staging.acapela.app checks a deployed site instead.
+const ORIGIN = process.env.BIBLE_CHECK_ORIGIN ?? `http://localhost:${PORT}`
+
+function pass(msg) {
+  console.log(`✓ ${msg}`)
+}
+function fail(msg) {
+  console.log(`✗ ${msg}`)
+  process.exitCode = 1
+}
+
+// The static site, as in production (Dockerfile: nuxt generate + nginx):
+// files from .output/public, unknown paths fall back to the SPA shell.
+const PUBLIC = path.resolve(".output/public")
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8" }
+const server = createServer(async (req, res) => {
+  const urlPath = decodeURIComponent(new URL(req.url, ORIGIN).pathname)
+  let file = path.join(PUBLIC, urlPath)
+  if (!file.startsWith(PUBLIC))
+    return res.writeHead(403).end()
+  if (urlPath.endsWith("/"))
+    file = path.join(file, "index.html")
+  const exists = await stat(file).then(s => s.isFile()).catch(() => false)
+  if (!exists) {
+    if (path.extname(urlPath))
+      return res.writeHead(404).end()
+    file = path.join(PUBLIC, "200.html")
+    if (!await stat(file).catch(() => false))
+      file = path.join(PUBLIC, "index.html")
+  }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Content-Length": (await stat(file)).size })
+  createReadStream(file).pipe(res)
+})
+let serverReady = false
+if (process.env.BIBLE_CHECK_ORIGIN)
+  serverReady = true
+else
+  server.listen(PORT, () => {
+    serverReady = true
+  })
+
+const PROFILE = "/tmp/pwa-chrome-validation-order"
+rmSync(PROFILE, { recursive: true, force: true })
+const chrome = openChrome([
+  // Desktop width: Bibles and Culto are only shown on large screens.
+  "--window-size=1280,900",
+  "--disable-gpu",
+  // A mouse, whatever this machine has (without one, a page has no hover).
+  "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+  "--no-sandbox",
+  "--disable-dev-shm-usage",
+  `--user-data-dir=${PROFILE}`,
+  `--remote-debugging-port=${PORT + 1}`,
+  "--remote-allow-origins=*",
+  "about:blank",
+])
+
+/** Minimal CDP session on one page target. */
+async function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl)
+  let id = 0
+  const pending = new Map()
+  ws.addEventListener("message", (e) => {
+    const msg = JSON.parse(e.data)
+    if (process.env.DEBUG && (msg.method === "Runtime.exceptionThrown" || (msg.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(msg.params.type))))
+      console.log("  [page]", JSON.stringify(msg.params.exceptionDetails?.exception?.description ?? msg.params.args?.map(a => a.value ?? a.description)).slice(0, 400))
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id)
+      pending.delete(msg.id)
+      msg.error
+        ? reject(new Error(msg.error.message))
+        : resolve(msg.result)
+    }
+  })
+  await new Promise(r => ws.addEventListener("open", r, { once: true }))
+  // A page that stops answering fails the check instead of hanging it.
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const msgId = ++id
+    const timer = setTimeout(() => {
+      pending.delete(msgId)
+      reject(new Error(`${method}: la página no respondió en 30 s`))
+    }, 30000)
+    pending.set(msgId, { resolve: (v) => { clearTimeout(timer); resolve(v) }, reject: (e) => { clearTimeout(timer); reject(e) } })
+    ws.send(JSON.stringify({ id: msgId, method, params }))
+  })
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails)
+      throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result.value
+  }
+  const waitFor = async (expression, timeoutMs = 60000) => {
+    const end = Date.now() + timeoutMs
+    while (Date.now() < end) {
+      const value = await evaluate(expression).catch(() => null)
+      if (value)
+        return value
+      await sleep(250)
+    }
+    throw new Error(`timeout esperando: ${expression}`)
+  }
+  const goto = async (url) => {
+    // In front, as for the person using it: a hidden tab gets no animation
+    // frames (dragging, pdf.js, screenshots wait on them).
+    await send("Page.bringToFront")
+    await send("Page.navigate", { url })
+    await sleep(500)
+    await waitFor("document.readyState === 'complete'")
+  }
+  await send("Page.enable")
+  await send("Runtime.enable")
+  await send("Network.enable")
+  await send("DOM.enable")
+  return { send, evaluate, waitFor, goto, close: () => ws.close() }
+}
+
+async function newPage(url) {
+  const res = await fetch(`http://localhost:${PORT + 1}/json/new?about:blank`, { method: "PUT" })
+  const target = await res.json()
+  const page = await connect(target.webSocketDebuggerUrl)
+  await page.goto(url)
+  return page
+}
+
+
+const SHOTS = process.env.SHOTS
+async function shot(page, name) {
+  if (!SHOTS)
+    return
+  const s = await page.send("Page.captureScreenshot", { format: "png" })
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(s.data, "base64"))
+}
+async function key(page, k, code = k, vk = k.toUpperCase().charCodeAt(0)) {
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk, text: k.length === 1 ? k : undefined })
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk })
+  await sleep(400)
+}
+const right = page => key(page, "ArrowRight", "ArrowRight", 39)
+function check(ok, msg) {
+  ok ? pass(msg) : fail(msg)
+}
+
+
+try {
+  for (let i = 0; i < 40 && !serverReady; i++) await sleep(250)
+  for (let i = 0; i < 40; i++) {
+    if (await fetch(`http://localhost:${PORT + 1}/json/version`).then(r => r.ok).catch(() => false))
+      break
+    await sleep(250)
+  }
+  const songs = await fetch(`${ORIGIN}/songs/manifest.json`).then(r => r.json())
+  const books = songs.songbooks ?? songs
+  const sb = books.find(s => s.id.includes("nogales")) ?? books[0]
+  const page = await newPage(`${ORIGIN}/`)
+  const size = (width, height, mobile) => page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile })
+  await size(1440, 900, false)
+  const screen = (id, title, sectionId) => ({ id, kind: "screen", layout: "title", eyebrow: "", title, body: "", reference: "", sectionId })
+  const hymn = (id, songId, sectionId) => ({ id, kind: "hymn", songbookId: sb.id, songId, sectionId })
+  const culto = {
+    id: "check",
+    title: "Culto de prueba",
+    date: today(),
+    updatedAt: Date.now(),
+    sections: [{ id: "him", title: "Himnos" }, { id: "ser", title: "Sermón", moment: "sermon" }],
+    items: [screen("a", "Bienvenida"), hymn("h1", 12, "him"), hymn("h2", 20, "him"), hymn("h3", 30, "him"), screen("b", "Oración"), screen("s1", "Tema", "ser"), screen("s2", "Cierre", "ser")],
+  }
+  const seed = () => page.evaluate(`localStorage.setItem('songbookId', ${JSON.stringify(sb.id)}); localStorage.setItem('cultos', ${JSON.stringify(JSON.stringify([culto]))}); localStorage.setItem('cultoId', 'check')`)
+  const order = () => page.evaluate("JSON.parse(localStorage.getItem('cultos'))[0].items.map(i => i.id + (['him', 'ser'].includes(i.sectionId) ? '/' + i.sectionId : '')).join(' ')")
+  const open = async () => {
+    await seed()
+    await page.goto(`${ORIGIN}/culto`)
+    await page.waitFor("document.querySelectorAll('.c-order [data-item-id]').length === 7 && !document.querySelector('[aria-label=Preparando]')", 30000)
+    await sleep(1200)
+  }
+  const chosen = () => page.evaluate("[...document.querySelectorAll('.c-order [aria-current=true]')].map(e => e.closest('[data-item-id]')?.dataset.itemId ?? e.innerText.trim()).join()")
+  const box = q => page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 } })()`)
+  const row = id => `.c-order [data-item-id="${id}"] > .order-row`
+  const mouse = (type, x, y, more = {}) => page.send("Input.dispatchMouseEvent", { type, x, y, ...more })
+  const click = async (x, y) => {
+    await mouse("mouseMoved", x, y)
+    await mouse("mousePressed", x, y, { button: "left", buttons: 1, clickCount: 1 })
+    await mouse("mouseReleased", x, y, { button: "left", clickCount: 1 })
+    await sleep(300)
+  }
+  const section = "[...document.querySelectorAll('.c-order .section-box > .order-row > button')].find(b => b.innerText.trim() === 'Himnos')"
+
+  // ------------------------------------------------------------ a computer
+  await open()
+  if (process.env.DEBUG)
+    console.log(await page.evaluate("['(hover: hover)', '(pointer: fine)', '(any-pointer: coarse)'].map(q => q + matchMedia(q).matches).join(' ')"))
+  const without = []
+  for (const id of ["a", "h1", "h2", "h3", "b", "s1", "s2"]) {
+    const r = await box(row(id))
+    await mouse("mouseMoved", r.cx, r.cy)
+    await sleep(250)
+    const seen = await page.evaluate(`(() => { const lines = [...document.querySelectorAll('.c-order .insert-line')].filter(l => getComputedStyle(l).opacity > 0.9); const b = lines[0]?.querySelector('button').getBoundingClientRect(); return { n: lines.length, mine: lines[0]?.parentElement.dataset.itemId, top: !!b && !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('.insert-line') } })()`)
+    if (seen.n !== 1 || seen.mine !== id || !seen.top)
+      without.push(`${id} ${JSON.stringify(seen)}`)
+  }
+  check(!without.length, `al pasar por cada elemento sale su «+», también en el último de cada sección ${without.join(", ")}`)
+  const last = await box(row("h3"))
+  await mouse("mouseMoved", last.cx, last.cy)
+  await sleep(250)
+  await shot(page, "orden-ultimo")
+  const plus = await box(".c-order [data-item-id=h3] > .insert-line button")
+  await click(plus.cx, plus.cy)
+  await page.waitFor("[...document.querySelectorAll('[role=dialog], [role=menu]')].some(d => d.dataset.state === 'open')", 5000)
+  await page.evaluate("[...document.querySelectorAll('[role=dialog] button, [role=menu] [role=menuitem], [role=menuitem]')].find(b => /^Bienvenida/.test(b.innerText.trim()))?.click()")
+  await page.waitFor("JSON.parse(localStorage.getItem('cultos'))[0].items.length === 8", 5000)
+  check(/h3\/him \S+\/him b /.test(await order()), `y añade ahí, dentro de la sección (${await order()})`)
+
+  await open()
+  const gap = await page.evaluate("(() => { const r = document.querySelector('.c-order [data-item-id=h3]').closest('.order-li--section').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.bottom - 3 } })()")
+  await mouse("mouseMoved", gap.x, gap.y)
+  await sleep(250)
+  check(await page.evaluate("getComputedStyle(document.querySelector('.c-order [data-item-id=h3]').closest('.order-li--section').querySelector(':scope > .insert-line')).opacity === '1' && getComputedStyle(document.querySelector('.c-order [data-item-id=h3] > .insert-line')).opacity === '0'"), "bajo la sección hay otro, para añadir fuera de ella")
+
+  for (const how of ["toque", "flecha"]) {
+    await page.evaluate(`${section}.click()`)
+    await sleep(300)
+    const before = await chosen()
+    if (how === "toque") {
+      const r = await box(`${row("h1")} [data-order-choose]`)
+      await click(r.cx, r.cy)
+    }
+    else {
+      await page.evaluate("document.activeElement?.blur()")
+      await key(page, "ArrowDown", "ArrowDown", 40)
+    }
+    check(before === "Himnos" && await chosen() === "h1", `de la sección a su primer himno, con ${how} (${before} → ${await chosen()})`)
+  }
+
+  // ------------------------------------------------------------ a finger
+  await size(390, 844, true)
+  await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
+  const touch = (type, x, y) => page.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] })
+  const swipe = async (from, to, hold, step = 25) => {
+    await touch("touchStart", from.x, from.y)
+    await sleep(hold)
+    for (let i = 1; i <= 16; i++) {
+      await touch("touchMove", from.x + (to.x - from.x) * i / 16, from.y + (to.y - from.y) * i / 16)
+      await sleep(step)
+    }
+    await sleep(200)
+    await touch("touchEnd")
+    await sleep(700)
+  }
+  const place = async (q) => {
+    await page.evaluate(`document.querySelector(${JSON.stringify(q)}).scrollIntoView({ block: 'center', behavior: 'instant' })`)
+    await sleep(250)
+  }
+  for (const hover of ["none", "hover"]) {
+    // Some phones say they have hover.
+    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "hover", value: hover }] })
+    await open()
+    const grips = await page.evaluate("[...document.querySelectorAll('.c-order .order-row__grip')].map(g => ({ o: getComputedStyle(g).opacity, w: g.offsetWidth, h: g.offsetHeight }))")
+    check(grips.length >= 9 && grips.every(g => g.o === "1" && g.w >= 40 && g.h >= 24), `en el teléfono (hover: ${hover}), las ${grips.length} asas se ven y caben en un dedo (${grips[1].w}×${grips[1].h})`)
+  }
+  await shot(page, "orden-telefono")
+
+  await place(row("h2"))
+  let from = await box(`${row("h3")} .order-row__grip`), to = await box(row("h1"))
+  await swipe({ x: from.cx, y: from.cy }, { x: from.cx, y: to.y + 6 }, 30)
+  check((await order()).startsWith("a h3/him h1/him h2/him b"), `por el asa se arrastra en seguida (${await order()})`)
+
+  await open()
+  await place(row("h2"))
+  from = await box(`${row("h3")} [data-row-title]`)
+  to = await box(row("h1"))
+  await touch("touchStart", from.x + 20, from.cy)
+  await sleep(420)
+  check(await page.evaluate("document.querySelector('.drag-chosen')?.dataset.itemId === 'h3'"), "al mantener el dedo en la fila, queda agarrada")
+  for (let i = 1; i <= 16; i++) {
+    await touch("touchMove", from.x + 20, from.cy + (to.y + 6 - from.cy) * i / 16)
+    await sleep(25)
+  }
+  await sleep(150)
+  await shot(page, "orden-arrastrando")
+  await touch("touchEnd")
+  await sleep(700)
+  check((await order()).startsWith("a h3/him h1/him h2/him b"), `y se arrastra desde ahí (${await order()})`)
+  check(!(await page.evaluate("location.hash")), "sin abrir el editor al soltar")
+
+  await open()
+  const still = await order()
+  await place(row("h2"))
+  for (const q of [`${row("h2")} [data-row-title]`, `${row("h2")} .order-thumb`, `${row("h2")} .order-row__grip`]) {
+    const r = await box(q)
+    await touch("touchStart", r.cx, r.cy)
+    await sleep(1100)
+    await touch("touchEnd")
+    await sleep(300)
+    await page.evaluate("history.replaceState(history.state, '', location.pathname)")
+  }
+  check(await order() === still, "mantener el dedo sin mover no cambia el orden")
+  // The phone asks the page before opening its menu; injected touches never get that far.
+  const ask = type => page.evaluate(`[...document.querySelectorAll('.c-order .order-row')].map(r => { const e = new PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType: '${type}' }); (r.querySelector('img, button') ?? r).dispatchEvent(e); return e.defaultPrevented })`)
+  check((await ask("touch")).every(Boolean) && !(await ask("mouse")).some(Boolean), "ni abre el menú del navegador (con el ratón, el clic derecho sigue igual)")
+
+  await open()
+  from = await box(`${row("h2")} [data-row-title]`)
+  await swipe({ x: from.x + 20, y: from.cy }, { x: from.x + 20, y: from.cy - 220 }, 10, 12)
+  const moved = from.y - (await box(`${row("h2")} [data-row-title]`)).y
+  check(moved > 60 && await order() === still, `un gesto rápido sobre las filas desplaza la página, sin mover nada (${Math.round(moved)} px)`)
+
+  // From one section to out of it.
+  await place(row("h3"))
+  from = await box(`${row("h3")} .order-row__grip`)
+  to = await box(row("b"))
+  await swipe({ x: from.cx, y: from.cy }, { x: from.cx, y: to.y + to.h - 6 }, 30)
+  check(/h2\/him b h3 s1/.test(await order()), `y con el dedo sale de su sección (${await order()})`)
+}
+catch (e) {
+  fail(e.stack ?? String(e))
+}
+finally {
+  chrome.kill()
+  server.close()
+  process.exit()
+}

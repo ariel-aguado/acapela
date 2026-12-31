@@ -3,6 +3,7 @@ import type { ItemScreens } from "~/composables/use-culto-screens";
 
 import { kindLabel, plainCase, rowTitle, spokenLabel } from "~/utils/culto/moment";
 import { pendingOf } from "~/utils/culto/pending";
+import { quietHold } from "~/utils/culto/touch-drag";
 
 // One element in the order of a service: its first slide, title and kind (as
 // in the live console), and,
@@ -13,7 +14,7 @@ const props = defineProps<{
   selected: boolean;
   canUp: boolean;
   canDown: boolean;
-  /** Class of the drag handle: the order's or a section's list. */
+  /** Class that says which list drags it: the order's or a section's (see touch-drag.ts). */
   handle: string;
   /** Just added: lit for a moment. */
   flash?: boolean;
@@ -43,16 +44,16 @@ const spoken = computed(() => pending.value
 <template>
   <div
     class="order-row flex items-center rounded-item border transition-colors"
-    :class="[selected ? 'border-transparent bg-primary/12' : pending ? 'border-dashed border-warning hover:bg-elevated' : 'border-transparent hover:bg-elevated', { 'row-flash': flash }]"
+    :class="[handle, selected ? 'border-transparent bg-primary/12' : pending ? 'border-dashed border-warning hover:bg-elevated' : 'border-transparent hover:bg-elevated', { 'row-flash': flash }]"
     :data-pending="pending ?? undefined"
+    @contextmenu="quietHold"
   >
     <span
-      class="order-row__grip flex cursor-grab touch-none items-center self-stretch text-muted"
-      :class="handle"
+      class="order-row__grip flex cursor-grab touch-none items-center justify-center self-stretch text-muted"
       aria-hidden="true"
       title="Arrastrar para mover"
     >
-      <UIcon name="i-tabler-grip-vertical" class="size-4" />
+      <UIcon name="i-tabler-grip-vertical" class="order-row__dots size-4" />
     </span>
     <button
       type="button"
@@ -115,8 +116,31 @@ const spoken = computed(() => pending.value
 </template>
 
 <style>
-/* The handle: in sight with the mouse over its row, always on touch. */
-@media (hover: hover) {
+/* Held to be dragged: nothing in it is selected, nor its picture offered. */
+.order-row {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+/* The handle: always in sight and the size of a finger, except on a computer
+   without a touch screen, where it shows with the mouse over its row (some
+   phones say they have hover: it is not enough to hide it). */
+.order-row__grip {
+  width: 2.5rem;
+}
+.order-row__dots {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  .order-row__grip {
+    width: 1rem;
+  }
+  .order-row__dots {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   .order-row__grip {
     opacity: 0;
     transition: opacity 120ms ease;

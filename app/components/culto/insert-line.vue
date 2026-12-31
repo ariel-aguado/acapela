@@ -22,7 +22,7 @@ defineProps<{
         size="xs"
         square
         icon="i-tabler-plus"
-        class="pointer-events-auto rounded-full"
+        class="rounded-full"
         :tabindex="on ? 0 : -1"
         :aria-label="label"
         :title="label"
@@ -37,6 +37,14 @@ defineProps<{
    its menu is open; never on touch screens, where it would only get in the
    way: there the chosen element's «+» is the way. */
 .insert-line {
+  pointer-events: auto;
+}
+/* While it is not seen, the button takes no clicks: it is wider than the gap,
+   and would take its neighbours'. */
+.insert-line :deep(button) {
+  pointer-events: none;
+}
+.insert-line:is(:hover, .insert-line--on, :has([data-state="open"])) :deep(button) {
   pointer-events: auto;
 }
 .insert-line:hover,

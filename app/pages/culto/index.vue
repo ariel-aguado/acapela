@@ -20,6 +20,7 @@ import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { pendingOf } from "~/utils/culto/pending";
 import { blocksOf } from "~/utils/culto/sections";
 import { EDITOR_KEYS, kbdsOf, kbdText } from "~/utils/culto/shortcuts";
+import { ORDER_DRAG, quietHold } from "~/utils/culto/touch-drag";
 import { canShareFiles, downloadFile, exportCulto, importCulto, shareFile } from "~/utils/culto/transfer";
 import { SCREEN_MOMENT_LABELS } from "~~/lib/culto";
 
@@ -671,6 +672,7 @@ function place(item: CultoItem, target: Target) {
 
 /** After adding: chosen, lit for a moment, announced, with «Deshacer». */
 function done(id: string, target: Target) {
+  selectedSectionId.value = null;
   selectedId.value = id;
   flashId.value = id;
   setTimeout(() => {
@@ -806,6 +808,7 @@ function placeSermonTalk(title: string, markdown: string, sermon: string, target
   if (same?.kind === "markdown") {
     const before = { title: same.title, markdown: same.markdown };
     culto.updateItem(same.id, { title, markdown } as Partial<CultoItem>);
+    selectedSectionId.value = null;
     selectedId.value = same.id;
     toast(`Se reemplazaron las diapositivas de «${title}» con las que llegaron.`, {
       label: "Deshacer",
@@ -1264,6 +1267,9 @@ function choose(id: string) {
     openEditor("settings");
     return;
   }
+  // Choosing a section already points to its first element: touching that
+  // one changes nothing in `selectedId`, and the section has to be let go.
+  selectedSectionId.value = null;
   selectedId.value = id;
 }
 
@@ -1447,7 +1453,13 @@ function arrow(delta: -1 | 1, run: () => void) {
   });
 }
 arrow(-1, () => prevEntry.value && (selectedId.value = prevEntry.value.item.id));
-arrow(1, () => nextEntry.value && (selectedId.value = nextEntry.value.item.id));
+arrow(1, () => {
+  // From a section, down to its first element (the one it points to).
+  if (selectedSectionId.value)
+    selectedSectionId.value = null;
+  else if (nextEntry.value)
+    selectedId.value = nextEntry.value.item.id;
+});
 function moveChosen(delta: -1 | 1) {
   if (selectedSectionId.value)
     stepSection(selectedSectionId.value, delta);
@@ -1874,24 +1886,22 @@ const shortcutGroups = computed(() => [
             v-model="dragBlocks"
             tag="ol"
             class="flex flex-col gap-1"
+            v-bind="ORDER_DRAG"
             handle=".block-handle"
             :group="ORDER_GROUP"
-            :animation="150"
-            :force-fallback="true"
-            ghost-class="drag-ghost"
-            chosen-class="drag-chosen"
             @end="commitDrag"
           >
             <li
               v-for="(block, bi) in dragBlocks"
               :key="block.key"
               class="order-li relative scroll-mt-28 scroll-mb-6"
-              :class="{ 'order-li--loose': block.kind === 'item' && dragBlocks[bi - 1]?.kind === 'section' }"
+              :class="{ 'order-li--section': block.kind === 'section', 'order-li--loose': block.kind === 'item' && dragBlocks[bi - 1]?.kind === 'section' }"
               :data-item-id="block.kind === 'item' ? block.entry.item.id : undefined"
             >
-              <!-- «+» under it: inserts right after this block. -->
+              <!-- «+» under it: inserts right after this block (after a section,
+                out of it: in the gap below, apart from its last element's). -->
               <CultoInsertLine
-                v-if="(bi < dragBlocks.length - 1 || (block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection))"
+                v-if="block.kind === 'item' || block.items.length"
                 :on="!isLarge && block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection"
                 :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.entry.item.id, loose: true })"
                 :label="`Insertar después de «${block.kind === 'item' ? spokenLabel(block.entry) : block.section.title}»`"
@@ -1915,9 +1925,9 @@ const shortcutGroups = computed(() => [
                 :class="{ 'section-box--on': selectedSectionId === block.section.id }"
                 :aria-label="`Sección ${block.section.title}`"
               >
-                <div class="order-row flex items-center pe-1">
-                  <span class="block-handle order-row__grip flex cursor-grab touch-none items-center self-stretch text-muted" aria-hidden="true" title="Arrastrar la sección">
-                    <UIcon name="i-tabler-grip-vertical" class="size-4" />
+                <div class="block-handle order-row flex items-center pe-1" @contextmenu="quietHold">
+                  <span class="order-row__grip flex cursor-grab touch-none items-center justify-center self-stretch text-muted" aria-hidden="true" title="Arrastrar la sección">
+                    <UIcon name="i-tabler-grip-vertical" class="order-row__dots size-4" />
                   </span>
                   <button
                     type="button"
@@ -1959,23 +1969,19 @@ const shortcutGroups = computed(() => [
                   v-model="block.items"
                   tag="ol"
                   class="flex min-h-2 flex-col gap-1"
+                  v-bind="ORDER_DRAG"
                   handle=".item-handle"
                   :group="SECTION_GROUP"
                   :empty-insert-threshold="24"
-                  :animation="150"
-                  :force-fallback="true"
-                  ghost-class="drag-ghost"
-                  chosen-class="drag-chosen"
                   @end="commitDrag"
                 >
                   <li
-                    v-for="({ entry }, ei) in block.items"
+                    v-for="{ entry } in block.items"
                     :key="entry.item.id"
                     class="order-li relative scroll-mt-28 scroll-mb-6"
                     :data-item-id="entry.item.id"
                   >
                     <CultoInsertLine
-                      v-if="(ei < block.items.length - 1 || (entry.item.id === selectedId && !selectedSection))"
                       :on="!isLarge && entry.item.id === selectedId && !selectedSection"
                       :items="addMenu({ after: entry.item.id })"
                       :label="`Insertar en ${block.section.title} después de «${spokenLabel(entry)}»`"
@@ -2344,10 +2350,19 @@ const shortcutGroups = computed(() => [
 </template>
 
 <style>
-/* The «+» under a row shows while the mouse is anywhere over the row. */
+/* The «+» under a row shows while the mouse is anywhere over the row; a
+   section's, over the gap below it, where what is inserted is out of it. */
+.order-li--section {
+  padding-bottom: 1rem;
+}
 @media (hover: hover) {
-  .order-li:hover > .insert-line {
+  .order-li:not(.order-li--section):hover > .insert-line,
+  .order-li--section:hover:not(:has(> .section-box:hover)) > .insert-line {
     opacity: 1;
+  }
+  .order-li:not(.order-li--section):hover > .insert-line button,
+  .order-li--section:hover:not(:has(> .section-box:hover)) > .insert-line button {
+    pointer-events: auto;
   }
 }
 /* The service's name, edited in place. Its pencil is always there, quiet, so
@@ -2400,7 +2415,6 @@ const shortcutGroups = computed(() => [
   box-shadow: 0 0 0 1.5px var(--ui-primary);
 }
 .order-li--loose {
-  margin-top: 0.5rem;
   border-top: 1px solid var(--ui-border);
   padding-top: 0.5rem;
 }
