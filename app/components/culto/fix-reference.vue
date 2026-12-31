@@ -141,7 +141,7 @@ function apply(show: "now" | "later" | "none") {
     side="right"
     :overlay="pageScrolls"
     :title="title"
-    :ui="{ content: 'max-w-lg' }"
+    :ui="{ content: 'max-w-lg', body: 'max-lg:[scrollbar-width:none]' }"
   >
     <template #body>
       <AppDialogAbout v-if="entry">

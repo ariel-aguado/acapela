@@ -32,7 +32,7 @@ export const LIVE_KEYS = {
   hideMessage: "x",
   saveQuick: "s",
   closePassage: "shift+v",
-  edit: "shift+e",
+  leave: "shift+e",
   resetTime: "shift+h",
 } as const;
 

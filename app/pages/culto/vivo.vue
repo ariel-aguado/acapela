@@ -1548,10 +1548,8 @@ serviceKey(LIVE_KEYS.tv, () => {
 serviceKey(LIVE_KEYS.share, () => (showShare.value = true));
 serviceKey(LIVE_KEYS.remote, () => openRemote());
 serviceKey(LIVE_KEYS.atril, () => atril.openAtril());
-// Out of here: to the editor or, from the free projection, where it came from.
-keys([LIVE_KEYS.edit], () => (quick.value
-  ? leave()
-  : navigateTo("/culto")));
+// Out of the free projection, where it came from.
+keys([LIVE_KEYS.leave], () => quick.value && leave());
 keys([LIVE_KEYS.saveQuick], () => {
   if (quick.value && items.value.length)
     saveAsService();
@@ -1863,10 +1861,6 @@ const serviceShortcuts = computed<ShortcutGroup[]>(() => [
               keys: kbdsOf(LIVE_KEYS.atril),
               label: "Conectar con SúperBiblia",
             },
-            {
-              keys: kbdsOf(LIVE_KEYS.edit),
-              label: "Editar el culto",
-            },
           ]),
       {
         keys: kbdsOf(LIVE_KEYS.resetTime),
@@ -1906,7 +1900,7 @@ const shortcutGroups = computed<ShortcutGroup[]>(() => (quick.value
             label: "Guardar como culto",
           },
           {
-            keys: kbdsOf(LIVE_KEYS.edit),
+            keys: kbdsOf(LIVE_KEYS.leave),
             label: "Volver a donde estabas",
           },
           {
@@ -2097,6 +2091,7 @@ function saveAsService() {
                 v-for="m in orderMessages.byItem[entry.item.id]"
                 :key="m.id"
                 :message="m"
+                :swipe="!beside"
                 :note="messageNote(m)"
                 :on-air="onAirMessage?.id === m.id"
                 :action="onAirMessage?.id === m.id ? 'Quitar de la pantalla' : 'Mostrar ahora'"
@@ -2120,6 +2115,7 @@ function saveAsService() {
             v-for="m in orderMessages.loose"
             :key="m.id"
             :message="m"
+            :swipe="!beside"
             :note="messageNote(m)"
             :on-air="onAirMessage?.id === m.id"
             :action="onAirMessage?.id === m.id ? 'Quitar de la pantalla' : 'Mostrar ahora'"
@@ -2172,9 +2168,9 @@ function saveAsService() {
     <!-- The header, in one line on a computer (NN/g: visibility of system
       status next to the control it belongs to): that it is live, what, the
       time; what is connected, each with its state on its button; and the
-      actions. The way back goes first. On a phone the time takes the name's place, and the actions
+      actions. In the free projection, the way back goes first. On a phone the time takes the name's place, and the actions
       are icons. -->
-    <header class="z-40 flex shrink-0 flex-wrap items-center gap-2 border-b border-default bg-default px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] max-sm:gap-x-1.5 max-[24rem]:px-2 lg:flex-nowrap lg:gap-2">
+    <header class="z-40 flex shrink-0 flex-wrap items-center gap-2 border-b border-default bg-default px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] max-sm:gap-x-1.5 lg:flex-nowrap lg:gap-2">
       <div class="flex min-w-0 items-center gap-2" :class="quick ? 'max-lg:w-full lg:flex-1' : 'flex-1'">
         <UButton
           v-if="quick"
@@ -2187,24 +2183,7 @@ function saveAsService() {
           @click="leave"
         >
           <span class="max-sm:hidden">Volver</span>
-          <CultoKeys :combo="LIVE_KEYS.edit" class="max-xl:hidden" />
-        </UButton>
-        <!-- Leaving to edit is not ending: it goes first, always in sight, and
-          away from «Terminar» (NN/g, a clearly marked exit). -->
-        <UButton
-          v-else
-          to="/culto"
-          color="neutral"
-          variant="outline"
-          size="lg"
-          icon="i-tabler-arrow-left"
-          aria-label="Editar el culto"
-          title="Editar el culto. Lo proyectado se queda en pantalla"
-          class="shrink-0 max-lg:h-10 max-lg:w-10 max-lg:justify-center max-lg:p-0 max-[24rem]:w-8"
-          data-edit-service
-        >
-          <span class="max-lg:hidden">Editar</span>
-          <CultoKeys :combo="LIVE_KEYS.edit" class="max-xl:hidden" />
+          <CultoKeys :combo="LIVE_KEYS.leave" class="max-xl:hidden" />
         </UButton>
         <div class="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 max-md:flex-col max-md:items-start">
           <!-- Red is «on air» here; green is left to what is connected. -->
@@ -2750,9 +2729,6 @@ function saveAsService() {
       </template>
       <template #body>
         <Order />
-        <p v-if="entries.length > 1" class="px-2.5 pt-3 text-xs text-muted">
-          Desliza un elemento hacia la izquierda para quitarlo.
-        </p>
       </template>
     </UDrawer>
     <UModal

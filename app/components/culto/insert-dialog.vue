@@ -365,7 +365,7 @@ const whereItems: { label: string; description: string; value: InsertWhere }[] =
   <UModal
     v-model:open="open"
     :title="dialogTitle"
-    :ui="{ content: draft ? 'sm:max-w-3xl' : 'sm:max-w-2xl' }"
+    :ui="{ content: draft ? 'sm:max-w-3xl' : 'sm:max-w-2xl', body: 'max-lg:[scrollbar-width:none]' }"
   >
     <template #body>
       <AppDialogAbout>

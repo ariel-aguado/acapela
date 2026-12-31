@@ -1897,6 +1897,7 @@ const shortcutGroups = computed(() => [
                 v-if="block.kind === 'item' || block.items.length"
                 :on="!isLarge && block.kind === 'item' && block.entry.item.id === selectedId && !selectedSection"
                 :items="addMenu(block.kind === 'item' ? { after: block.entry.item.id } : { after: block.items.at(-1)!.entry.item.id, loose: true })"
+                :drawer="!isLarge"
                 :label="`Insertar después de «${block.kind === 'item' ? spokenLabel(block.entry) : block.section.title}»`"
               />
               <CultoOrderRow
@@ -1906,6 +1907,7 @@ const shortcutGroups = computed(() => [
                 handle="block-handle"
                 :flash="flashId === block.entry.item.id"
                 :removable="isLarge"
+                :swipe="!isLarge"
                 @choose="choose(block.entry.item.id)"
                 @remove="removeItem(block.entry.item.id)"
               />
@@ -1914,6 +1916,7 @@ const shortcutGroups = computed(() => [
                   v-for="m in orderMessages.byItem[block.entry.item.id]"
                   :key="m.id"
                   :message="m"
+                  :swipe="!isLarge"
                   :note="messageWhen(m)"
                   action="Editar el mensaje"
                   @choose="editMessage(m)"
@@ -1960,6 +1963,7 @@ const shortcutGroups = computed(() => [
                     <CultoInsertLine
                       :on="!isLarge && entry.item.id === selectedId && !selectedSection"
                       :items="addMenu({ after: entry.item.id })"
+                      :drawer="!isLarge"
                       :label="`Insertar en ${block.section.title} después de «${spokenLabel(entry)}»`"
                     />
                     <CultoOrderRow
@@ -1968,6 +1972,7 @@ const shortcutGroups = computed(() => [
                       handle="item-handle"
                       :flash="flashId === entry.item.id"
                       :removable="isLarge"
+                      :swipe="!isLarge"
                       @choose="choose(entry.item.id)"
                       @remove="removeItem(entry.item.id)"
                     />
@@ -1975,6 +1980,7 @@ const shortcutGroups = computed(() => [
                       v-for="m in orderMessages.byItem[entry.item.id]"
                       :key="m.id"
                       :message="m"
+                      :swipe="!isLarge"
                       :note="messageWhen(m)"
                       action="Editar el mensaje"
                       @choose="editMessage(m)"
@@ -1999,6 +2005,7 @@ const shortcutGroups = computed(() => [
               v-for="m in orderMessages.loose"
               :key="m.id"
               :message="m"
+              :swipe="!isLarge"
               note="a mano"
               action="Editar el mensaje"
               @choose="editMessage(m)"
@@ -2283,7 +2290,7 @@ const shortcutGroups = computed(() => [
           data-culto-start
         >
           <div class="glass mx-auto grid max-w-md grid-cols-[2fr_3fr] gap-2 rounded-[1.75rem] p-2.5">
-            <CultoAddGrid :items="addMenu(null)" label="Añadir al final del culto" :content="{ side: 'top', align: 'start' }">
+            <CultoAddGrid :items="addMenu(null)" label="Añadir al final del culto" drawer>
               <UButton
                 color="neutral"
                 variant="outline"

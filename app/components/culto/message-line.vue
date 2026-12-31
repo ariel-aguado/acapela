@@ -14,6 +14,8 @@ defineProps<{
   /** What pressing it does: «Editar», «Mostrar ahora»… */
   action: string;
   onAir?: boolean;
+  /** On a phone: a finger slides it to the left to take it out, as the elements. */
+  swipe?: boolean;
 }>();
 const emit = defineEmits<{
   choose: [];
@@ -22,46 +24,55 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div
-    class="order-message relative flex items-center rounded-item transition-colors"
-    :class="onAir ? 'bg-error/10' : 'hover:bg-elevated'"
-    :data-order-message="message.id"
-    :data-on-air="onAir ? '' : undefined"
+  <CultoSwipeRow
+    :label="messageLabel(message)"
+    action="Eliminar el mensaje"
+    thin
+    :disabled="!swipe"
+    @remove="emit('remove')"
   >
-    <button
-      type="button"
-      class="flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1 ps-5 pe-2 text-start text-xs lg:min-h-8"
-      :title="`${action}: ${messageLabel(message)}`"
-      :aria-label="`${action}: ${MESSAGE_KIND_LABELS[message.kind]}, ${messageLabel(message)}${note ? `, ${note}` : ''}`"
-      @click="emit('choose')"
+    <div
+      class="order-message relative flex items-center rounded-item transition-colors"
+      :class="onAir ? 'bg-error/10' : 'hover:bg-elevated'"
+      :data-order-message="message.id"
+      :data-on-air="onAir ? '' : undefined"
     >
-      <UIcon
-        :name="MESSAGE_ICONS[message.kind]"
-        class="size-4 shrink-0"
-        :class="onAir ? 'text-error' : 'text-primary'"
-        aria-hidden="true"
+      <button
+        type="button"
+        class="flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1 ps-5 pe-2 text-start text-xs lg:min-h-8"
+        :title="`${action}: ${messageLabel(message)}`"
+        :aria-label="`${action}: ${MESSAGE_KIND_LABELS[message.kind]}, ${messageLabel(message)}${note ? `, ${note}` : ''}`"
+        @click="emit('choose')"
+      >
+        <UIcon
+          :name="MESSAGE_ICONS[message.kind]"
+          class="size-4 shrink-0"
+          :class="onAir ? 'text-error' : 'text-primary'"
+          aria-hidden="true"
+        />
+        <span class="min-w-0 truncate font-medium text-highlighted">{{ messageLabel(message) }}</span>
+        <span
+          v-if="note"
+          class="ms-auto shrink-0 tabular-nums"
+          :class="onAir ? 'font-bold text-error' : 'text-muted'"
+          data-message-note
+        >{{ note }}</span>
+      </button>
+      <UButton
+        v-if="!swipe"
+        color="neutral"
+        variant="outline"
+        size="xs"
+        square
+        icon="i-tabler-trash"
+        class="order-message__remove shrink-0"
+        :aria-label="`Eliminar el mensaje: ${messageLabel(message)}`"
+        title="Eliminar el mensaje"
+        data-message-trash
+        @click="emit('remove')"
       />
-      <span class="min-w-0 truncate font-medium text-highlighted">{{ messageLabel(message) }}</span>
-      <span
-        v-if="note"
-        class="ms-auto shrink-0 tabular-nums"
-        :class="onAir ? 'font-bold text-error' : 'text-muted'"
-        data-message-note
-      >{{ note }}</span>
-    </button>
-    <UButton
-      color="neutral"
-      variant="outline"
-      size="xs"
-      square
-      icon="i-tabler-trash"
-      class="order-message__remove shrink-0"
-      :aria-label="`Eliminar el mensaje: ${messageLabel(message)}`"
-      title="Eliminar el mensaje"
-      data-message-trash
-      @click="emit('remove')"
-    />
-  </div>
+    </div>
+  </CultoSwipeRow>
 </template>
 
 <style scoped>

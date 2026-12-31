@@ -190,7 +190,7 @@ try {
   }
   const chosen = () => page.evaluate("[...document.querySelectorAll('.c-order [aria-current=true]')].map(e => e.closest('[data-item-id]')?.dataset.itemId ?? e.innerText.trim()).join()")
   const box = q => page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 } })()`)
-  const row = id => `.c-order [data-item-id="${id}"] > .order-row`
+  const row = id => `.c-order [data-item-id="${id}"] .order-row`
   const mouse = (type, x, y, more = {}) => page.send("Input.dispatchMouseEvent", { type, x, y, ...more })
   const click = async (x, y) => {
     await mouse("mouseMoved", x, y)
@@ -498,6 +498,44 @@ try {
   const moved = from.y - (await box(`${row("h2")} [data-row-title]`)).y
   check(moved > 60 && await order() === still, `un gesto rápido sobre las filas desplaza la página, sin mover nada (${Math.round(moved)} px)`)
 
+  // A slide to the left takes one out, as in the live order; not by its handle, nor once held.
+  const strip = q => page.evaluate(`document.querySelector(${JSON.stringify(q)}).closest('.order-swipe').querySelector('[data-order-remove]').parentElement.offsetWidth`)
+  const left = async (q, by, hold = 10) => {
+    const r = await box(q)
+    const x = q.includes("grip") ? r.cx : r.x + r.w * 0.6
+    await swipe({ x, y: r.cy }, { x: x - by, y: r.cy }, hold, 8)
+  }
+  const undoIt = async () => {
+    await page.evaluate("[...document.querySelectorAll('[data-undo-toast] button')].findLast(b => b.innerText.trim() === 'Deshacer').click()")
+    await sleep(500)
+  }
+  for (const id of ["h2", "b"]) {
+    const r = row(id)
+    await open()
+    await place(r)
+    await left(`${r} [data-row-title]`, 70)
+    const half = await strip(r)
+    if (id === "h2")
+      await shot(page, "edicion-deslizar")
+    check(half === 88 && await order() === still && !await page.evaluate("!!document.querySelector('[data-culto-bar]')"), `deslizar ${id} un poco deja a la vista «Quitar», sin elegirlo (${half})`)
+    await page.evaluate(`document.querySelector(${JSON.stringify(r)}).closest('.order-swipe').querySelector('[data-order-remove]').click()`)
+    await sleep(400)
+    const tapped = await order()
+    await undoIt()
+    check(tapped !== still && !new RegExp(`\\b${id}\\b`).test(tapped) && await order() === still, `al tocarlo se quita, y se deshace (${tapped})`)
+    await place(r)
+    await left(`${r} [data-row-title]`, 240)
+    const slid = await order()
+    await undoIt()
+    check(slid === tapped && await order() === still, "deslizarlo del todo lo quita de una vez, y se deshace")
+  }
+  await open()
+  await place(row("h2"))
+  await left(`${row("h2")} [data-row-title]`, 200, 420)
+  const held = await order()
+  await left(`${row("h2")} .order-row__grip`, 60)
+  check(held === still && await order() === still && await strip(row("h2")) === 0, `con el dedo mantenido, o por el asa, no se quita: se arrastra (${held})`)
+
   // «Quitar» in the bar of the chosen one.
   for (const width of [390, 360]) {
     await size(width, 780, true)
@@ -529,6 +567,36 @@ try {
   to = await box(row("b"))
   await swipe({ x: from.cx, y: from.cy }, { x: from.cx, y: to.y + to.h - 6 }, 30)
   check(/h2\/him b h3 s1/.test(await order()), `y con el dedo sale de su sección (${await order()})`)
+
+  // What can be added comes up from the bottom, from «Añadir» and from the «+» of the chosen one.
+  await open()
+  for (const [name, button] of [["Añadir", "[data-add-all]"], ["«+»", `[data-item-id="h2"] > .insert-line--on button`]]) {
+    if (name !== "Añadir")
+      await page.evaluate(`document.querySelector(${JSON.stringify(`${row("h2")} [data-order-choose]`)}).click()`)
+    await sleep(500)
+    await page.evaluate(`document.querySelector(${JSON.stringify(button)}).click()`)
+    await page.waitFor("document.querySelector('[role=dialog] [data-add-grid]')", 5000)
+    await sleep(800)
+    await shot(page, `anadir-${name === "Añadir" ? "boton" : "mas"}`)
+    const d = await page.evaluate("(() => { const p = document.querySelector('[role=dialog]'), r = p.getBoundingClientRect(), t = [...p.querySelectorAll('[data-add-tile]')].map(e => e.getBoundingClientRect()); return { bottom: Math.abs(r.bottom - innerHeight) <= 1, wide: r.width === innerWidth, tiles: t.length, inside: t.every(b => b.left >= 0 && b.right <= innerWidth) } })()")
+    check(d.bottom && d.wide && d.tiles >= 5 && d.inside, `en el teléfono, ${name} sube desde abajo (${JSON.stringify(d)})`)
+    await page.evaluate("[...document.querySelectorAll('[role=dialog] [data-add-tile]')].find(t => t.innerText.trim() === 'En blanco').click()")
+    await sleep(1200)
+    const now = (await order()).split(" ").map(o => o.split("/")[0])
+    const at = now.findIndex(id => !["a", "h1", "h2", "h3", "b", "s1", "s2"].includes(id))
+    check(now.length === 8 && (name === "Añadir" ? at === 7 : now[at - 1] === "h2") && !await page.evaluate("!!document.querySelector('[data-add-grid]')") && await page.evaluate("getComputedStyle(document.body).pointerEvents") !== "none", `y al elegir se cierra y lo añade ${name === "Añadir" ? "al final" : "después del elegido"}`)
+    await open()
+  }
+
+  // Editing from the live page: no grey bar beside the tabs.
+  await page.goto(`${ORIGIN}/culto/vivo`)
+  await page.waitFor("document.querySelector('[data-air-edit]')", 20000)
+  await sleep(800)
+  await page.evaluate("document.querySelector('[data-air-edit]').click()")
+  await page.waitFor("document.querySelector('.editor-tabs')", 5000)
+  await sleep(900)
+  await shot(page, "editar-vivo-telefono")
+  check(await page.evaluate("(() => { let e = document.querySelector('.editor-tabs'); while (e && !['auto', 'scroll'].includes(getComputedStyle(e).overflowY)) e = e.parentElement; return e.scrollHeight > e.clientHeight && getComputedStyle(e).scrollbarWidth === 'none' })()"), "al editar desde el vivo, sin barra gris junto a las pestañas")
 }
 catch (e) {
   fail(e.stack ?? String(e))

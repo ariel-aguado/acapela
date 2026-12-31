@@ -12,12 +12,15 @@ const props = withDefaults(defineProps<{
   content?: PopoverProps["content"];
   /** The grid's name, for a screen reader («Añadir al final del culto»). */
   label?: string;
+  /** From the bottom of the screen, as a drawer (on a phone), instead of floating by its button. */
+  drawer?: boolean;
 }>(), {
   content: () => ({ align: "center", side: "bottom" }),
   label: "Añadir",
 });
 
 const open = ref(false);
+const [DefineGrid, Grid] = createReusableTemplate();
 
 type Tile = { key: string; label: string; icon?: string; tint?: string; title?: string; item: DropdownMenuItem };
 const groups = computed(() => props.items.map((group, g) => {
@@ -37,7 +40,7 @@ const groups = computed(() => props.items.map((group, g) => {
 
 function choose(tile: Tile) {
   open.value = false;
-  // After the popover lets go of the focus, so a dialog it opens keeps it.
+  // After the panel lets go of the focus, so a dialog it opens keeps it.
   nextTick(() => tile.item.onSelect?.(new Event("select")));
 }
 
@@ -81,40 +84,64 @@ function move(event: KeyboardEvent) {
 </script>
 
 <template>
+  <DefineGrid>
+    <div
+      class="flex flex-col p-0.5"
+      :class="drawer ? 'mx-auto w-full max-w-lg gap-4' : 'max-h-[min(36rem,calc(var(--reka-popover-content-available-height,36rem)-1rem))] max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto overscroll-contain'"
+      role="group"
+      :aria-label="label"
+      data-add-grid
+      @keydown="move"
+    >
+      <section v-for="group in groups" :key="group.tiles[0]!.key" class="flex flex-col gap-1.5">
+        <h3 v-if="group.heading" class="px-1 text-xs font-bold uppercase tracking-wide text-muted">
+          {{ group.heading }}
+        </h3>
+        <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <li v-for="tile in group.tiles" :key="tile.key">
+            <button
+              type="button"
+              class="add-tile group flex h-full w-full flex-col items-center gap-2 rounded-item bg-default px-1.5 pt-3 pb-2.5 text-center ring-1 ring-default"
+              :class="{ 'sm:w-28': !drawer }"
+              :title="tile.title ?? tile.label"
+              data-add-tile
+              @click="choose(tile)"
+            >
+              <CultoAddIcon :icon="tile.icon" :tint="tile.tint" />
+              <span class="text-[0.8125rem] leading-tight font-semibold text-highlighted">{{ tile.label }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </DefineGrid>
+  <UDrawer
+    v-if="drawer"
+    v-model:open="open"
+    :title="label"
+    :ui="{
+      content: 'max-h-[85dvh]',
+      container: 'min-h-0 gap-3 overflow-hidden',
+      body: '-mx-2 min-h-0 overflow-y-auto overscroll-contain px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] [scrollbar-width:none]',
+    }"
+    close
+  >
+    <slot :open="open" />
+    <template #body>
+      <div v-scroll-fade.parent>
+        <Grid />
+      </div>
+    </template>
+  </UDrawer>
   <UPopover
+    v-else
     v-model:open="open"
     :content="content"
     :ui="{ content: 'add-grid-panel rounded-panel bg-default/95 p-3 shadow-[var(--shadow-float)] ring-1 ring-default backdrop-blur-md' }"
   >
     <slot :open="open" />
     <template #content>
-      <div
-        class="flex max-h-[min(36rem,calc(var(--reka-popover-content-available-height,36rem)-1rem))] max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto overscroll-contain p-0.5"
-        role="group"
-        :aria-label="label"
-        data-add-grid
-        @keydown="move"
-      >
-        <section v-for="group in groups" :key="group.tiles[0]!.key" class="flex flex-col gap-1.5">
-          <h3 v-if="group.heading" class="px-1 text-xs font-bold uppercase tracking-wide text-muted">
-            {{ group.heading }}
-          </h3>
-          <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            <li v-for="tile in group.tiles" :key="tile.key">
-              <button
-                type="button"
-                class="add-tile group flex h-full w-full flex-col items-center gap-2 rounded-item bg-default px-1.5 pt-3 pb-2.5 text-center ring-1 ring-default sm:w-28"
-                :title="tile.title ?? tile.label"
-                data-add-tile
-                @click="choose(tile)"
-              >
-                <CultoAddIcon :icon="tile.icon" :tint="tile.tint" />
-                <span class="text-[0.8125rem] leading-tight font-semibold text-highlighted">{{ tile.label }}</span>
-              </button>
-            </li>
-          </ul>
-        </section>
-      </div>
+      <Grid />
     </template>
   </UPopover>
 </template>

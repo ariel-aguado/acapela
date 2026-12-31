@@ -3,7 +3,7 @@
 // with their own lists: a quick movement is still the page scrolling, and a
 // tap still chooses the row. With the mouse, only the handle drags.
 
-const HOLD_MS = 280;
+export const HOLD_MS = 280;
 export const GRIP = "order-row__grip";
 
 type StartEvent = Event & { pointerType?: string };

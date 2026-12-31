@@ -349,13 +349,14 @@ try {
     await key(page, "Delete", shift)
   await page.waitFor("location.pathname !== '/culto/vivo'", 10000)
   pass("y la segunda vez lo termina")
-  // From the console, ⇧E goes back to the editor.
+  // Editing the service is not offered live: its elements are edited there.
   await page.goto(`${ORIGIN}/culto/vivo`)
   await page.waitFor("document.querySelector('#v-live')", 20000)
   await sleep(500)
   await key(page, "e", shift)
-  await page.waitFor("location.pathname === '/culto'", 10000)
-  pass("⇧E vuelve a editar el culto")
+  await sleep(500)
+  check(await page.evaluate("location.pathname") === "/culto/vivo", "⇧E ya no saca del vivo")
+  await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-start-keys]')", 10000)
   await page.waitFor("!document.querySelector('[aria-label=Preparando]') && document.querySelectorAll('.c-order li').length > 0", 20000)
   await sleep(400)
