@@ -42,6 +42,11 @@ onKeyStroke("Escape", () => {
   menuOpen.value = false;
   menuButton.value?.focus();
 });
+const { shareApp } = useShareApp();
+function shareFromMenu() {
+  menuOpen.value = false;
+  shareApp();
+}
 function goToSection(id: string) {
   menuOpen.value = false;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -138,6 +143,9 @@ const HIMNARIO = [
           </NuxtLink>
           <button type="button" @click="openHymnal">
             Abrir el himnario
+          </button>
+          <button type="button" data-home-share @click="shareFromMenu">
+            Compartir Acapela
           </button>
           <NuxtLink to="/culto" class="hero__link--primary">
             Preparar el culto
