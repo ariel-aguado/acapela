@@ -240,7 +240,7 @@ export const SCREEN_MOMENT_LABELS: Record<ScreenMoment, string> = {
   offering: "Ofrenda",
   notices: "Anuncios",
   farewell: "Despedida",
-  other: "Otra pantalla",
+  other: "Otra diapositiva",
 };
 
 /**
@@ -606,8 +606,8 @@ export const SCREEN_LAYOUT_LABELS: Record<ScreenLayout, string> = {
 
 export const ITEM_KIND_LABELS: Record<CultoItemKind, string> = {
   hymn: "Himno",
-  screen: "Pantalla",
+  screen: "Diapositiva",
   reading: "Lectura",
-  slides: "Diapositivas",
-  markdown: "Diapositivas en Markdown",
+  slides: "Presentación",
+  markdown: "Presentación en Markdown",
 };

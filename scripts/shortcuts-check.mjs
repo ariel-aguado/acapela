@@ -251,9 +251,9 @@ try {
   await key(page, "l")
   await page.evaluate("document.activeElement?.blur()")
   const added = await items()
-  check(added.length === 3 && added[1].kind === "reading", "L añade una lectura después de lo elegido")
+  check(added.length === 3 && added.at(-1).kind === "reading", "L añade una lectura al final, aunque el elegido sea otro")
   await key(page, "z", { ctrl: true })
-  for (const [k, q] of [["p", "momentos del culto"], ["d", "plantillas"], ["m", "mensaje sobre la pantalla"]]) {
+  for (const [k, q] of [["d", "momentos del culto"], ["p", "plantillas"], ["m", "mensaje sobre la pantalla"]]) {
     await key(page, k)
     const heads = await page.evaluate("document.querySelector('[data-add-grid] h3')?.innerText.trim().toLowerCase() ?? ''")
     check(heads === q, `${k.toUpperCase()} abre su grilla (${heads})`)

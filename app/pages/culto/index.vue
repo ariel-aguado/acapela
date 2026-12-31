@@ -10,10 +10,11 @@ import type { CultoTemplate, TemplateColors } from "~/utils/culto/templates";
 import type { Background, Culto, CultoItem, CultoSection, MessageKind, NoticeKind, ScreenItem, ScreenMessage, SectionMoment, TextField } from "~~/lib/culto";
 
 import { cultoWhen, formatCultoDate, partOfDay, SCREEN_TEMPLATES } from "~/stores/culto";
+import { sceneFor } from "~/utils/culto/backgrounds";
 import { importSlides, talksFromFiles, titleFromFiles } from "~/utils/culto/import-slides";
 import { deckTitle, parseDeck } from "~/utils/culto/markdown";
 import { MESSAGE_ICONS, MESSAGE_KINDS, MESSAGE_TINTS, messagesInOrder, messageWhen } from "~/utils/culto/message-look";
-import { itemLook, MOMENT_TINTS, screenMomentOf, spokenLabel } from "~/utils/culto/moment";
+import { itemLook, MOMENT_TINTS, PRESENTATION_HINT, SLIDE_HINT, spokenLabel } from "~/utils/culto/moment";
 import { NOTICE_TEMPLATES, noticeTemplate } from "~/utils/culto/notices";
 import { pendingOf } from "~/utils/culto/pending";
 import { blocksOf } from "~/utils/culto/sections";
@@ -285,7 +286,8 @@ const isBlank = computed(() => {
   const sections = c?.sections ?? [];
   const onlyWelcome = !sections.length || (sections.length === 1 && sections[0]!.moment === "welcome" && only?.sectionId === sections[0]!.id);
   return !!c && sorted.value.length === 1 && c.title === "Culto del domingo" && !c.time && onlyWelcome
-    && only?.kind === "screen" && only.title === welcome.title && only.eyebrow === welcome.eyebrow && !only.body && !only.background && !only.notes;
+    && only?.kind === "screen" && only.title === welcome.title && only.eyebrow === welcome.eyebrow && !only.body && !only.notes
+    && (!only.background || JSON.stringify(only.background) === JSON.stringify(sceneFor(welcome)));
 });
 
 const showTheme = ref(false);
@@ -628,9 +630,8 @@ const cultoMenu = computed(() => [
 
 // ------------------------------------------------------------ adding
 // One place for it: the bar under the slide (on a phone, «Añadir» at the
-// bottom), right after what is chosen, as in the slide editors people know.
-// The mouse also finds a «+» between two rows. Inside a section it stays in
-// it. What is added is chosen, announced with «Deshacer», and lit for a
+// bottom), always last in the service, whatever is chosen. To put something in
+// between, the «+» between two rows; inside a section it stays in it. What is added is chosen, announced with «Deshacer», and lit for a
 // moment.
 
 /** Where something new goes: last, right after an element, or last in a section. */
@@ -639,12 +640,17 @@ type Target = { after: string; loose?: boolean } | { section: string } | null;
 const { sections } = storeToRefs(culto);
 const selectedSectionId = ref<string | null>(null);
 const selectedSection = computed(() => sections.value.find(s => s.id === selectedSectionId.value) ?? null);
-/** After what is chosen; into the chosen section; else, last. */
-const addTarget = computed<Target>(() => selectedSectionId.value
-  ? { section: selectedSectionId.value }
-  : selectedId.value
-    ? { after: selectedId.value }
-    : null);
+/** The bar's: the end of the service, out of the last section. */
+const addTarget = computed<Target>(() => {
+  const last = items.value.at(-1);
+  return last
+    ? { after: last.id, loose: true }
+    : null;
+});
+/** A message is not in the order: it is hung on what is chosen. */
+const messageTarget = computed<Target>(() => selectedId.value && !selectedSectionId.value
+  ? { after: selectedId.value }
+  : null);
 const pickHymn = ref(false);
 /** Where the hymn being picked, or the slides being read, will go. */
 const pendingTarget = ref<Target>(null);
@@ -886,7 +892,7 @@ function onSlideWizard(result: { markdown: string; background?: Background; titl
     : {}), target);
 }
 
-// «Diapositivas»: the templates themselves (each one opens the wizard in
+// «Presentación»: the templates themselves (each one opens the wizard in
 // it), and the other ways: blank, or from a file.
 const { all: slideTemplates } = useSlideTemplates();
 const SLIDE_KIND_TINTS: Record<string, string> = {
@@ -918,22 +924,28 @@ const slidesMenu = computed(() => [
   ],
   [
     { label: "Otras formas", type: "label" as const },
+    ...slidesFromScratch(addTarget.value),
+  ],
+]);
+/** A presentation without a template: written from blank, or from a file. */
+function slidesFromScratch(target: Target) {
+  return [
     {
       label: "En blanco",
       icon: "i-tabler-file",
       tint: "gray",
-      description: "Escribirlas desde cero, en Markdown",
-      onSelect: () => place(culto.newMarkdown("", ""), addTarget.value),
+      description: "Escribirla desde cero, en Markdown",
+      onSelect: () => place(culto.newMarkdown("", ""), target),
     },
     {
       label: "Subir archivo",
       icon: "i-tabler-file-upload",
       tint: "orange",
       description: "Desde un archivo: PDF, imágenes, .md, .html o .zip",
-      onSelect: () => pickSlidesFor(addTarget.value),
+      onSelect: () => pickSlidesFor(target),
     },
-  ],
-]);
+  ];
+}
 
 function templateItems(target: Target) {
   const screens: { label: string; icon: string; tint: string; description?: string; onSelect: () => void }[] = SCREEN_TEMPLATES.map(t => ({
@@ -942,7 +954,7 @@ function templateItems(target: Target) {
     tint: MOMENT_TINTS[t.item.moment ?? "other"] ?? "gray",
     // The central moments come as a section, ready for their passages.
     onSelect: () => SECTION_MOMENTS.has(t.item.moment ?? "other")
-      ? placeSection(t.label, t.item, target)
+      ? placeSection(SCREEN_MOMENT_LABELS[t.item.moment ?? "other"], t.item, target)
       : place(culto.newScreen(t.item), target),
   }));
   // «Himnos» after the welcome, as a service goes: hymns sung together.
@@ -957,7 +969,7 @@ function templateItems(target: Target) {
   return screens;
 }
 
-/** Hymn, passage and slides: what a service has most. */
+/** Hymn, passage and message: one tap each. */
 function basicTiles(target: Target) {
   return [
     {
@@ -967,24 +979,10 @@ function basicTiles(target: Target) {
       onSelect: () => pickHymnFor(target),
     },
     {
-      label: "Cita bíblica",
+      label: "Lectura",
       icon: "i-tabler-book",
       tint: "aqua",
       onSelect: () => place(culto.newReading("", bible.currentId), target),
-    },
-    {
-      label: "Diapositivas",
-      icon: "i-tabler-presentation-analytics",
-      tint: "indigo",
-      description: "Desde una plantilla ya diseñada, para rellenar, o en blanco",
-      onSelect: () => writeSlidesFor(target),
-    },
-    {
-      label: "Subir diapositivas",
-      icon: "i-tabler-file-upload",
-      tint: "orange",
-      description: "Diapositivas desde un archivo: PDF, imágenes, .md, .html o .zip",
-      onSelect: () => pickSlidesFor(target),
     },
     {
       label: "Mensaje",
@@ -1004,13 +1002,24 @@ function addMenu(target: Target) {
       ...basicTiles(target),
     ],
     [
-      { label: "Pantalla", type: "label" as const },
+      { label: "Presentación", type: "label" as const, description: PRESENTATION_HINT },
+      {
+        label: "Desde plantilla",
+        icon: "i-tabler-presentation-analytics",
+        tint: "indigo",
+        description: "Ya diseñada, para rellenar",
+        onSelect: () => writeSlidesFor(target),
+      },
+      ...slidesFromScratch(target),
+    ],
+    [
+      { label: "Diapositiva", type: "label" as const, description: SLIDE_HINT },
       ...templateItems(target),
       {
         label: "En blanco",
         icon: "i-tabler-file",
         tint: "gray",
-        description: "Una pantalla en blanco",
+        description: "Una diapositiva en blanco",
         onSelect: () => place(culto.newScreen(), target),
       },
     ],
@@ -1081,7 +1090,7 @@ const messageMenu = computed(() => [
       icon: MESSAGE_ICONS[kind],
       tint: MESSAGE_TINTS[kind],
       description: MESSAGE_TEMPLATES[kind].hint,
-      onSelect: () => writeMessageFor(addTarget.value, kind),
+      onSelect: () => writeMessageFor(messageTarget.value, kind),
     })),
   ],
 ]);
@@ -1090,43 +1099,25 @@ function addReading() {
   place(culto.newReading("", bible.currentId), addTarget.value);
 }
 
-/** «Pantalla»: in a section, first what goes with its moment. */
+/** «Diapositiva»: the moments of a service, and its announcements. */
 const screenMenu = computed(() => {
   const target = addTarget.value;
-  const section = selectedSection.value;
   const notices = [
     { label: "Anuncio", type: "label" as const },
     ...noticeItems(target),
   ];
   const ready = [
     { label: "Momentos del culto", type: "label" as const },
-    ...(section
-      ? [
-          {
-            label: section.title,
-            icon: "i-tabler-presentation",
-            tint: MOMENT_TINTS[screenMomentOf(section.moment)] ?? "gray",
-            description: `Una pantalla para «${section.title}»`,
-            onSelect: () => place(culto.newScreen(undefined, {
-              moment: screenMomentOf(section.moment),
-              layout: "title",
-              eyebrow: section.title,
-            }), target),
-          },
-        ]
-      : []),
     ...templateItems(target),
     {
       label: "En blanco",
       icon: "i-tabler-file",
       tint: "gray",
-      description: "Una pantalla en blanco",
+      description: "Una diapositiva en blanco",
       onSelect: () => place(culto.newScreen(), target),
     },
   ];
-  return section?.moment === "notices"
-    ? [notices, ready]
-    : [ready, notices];
+  return [ready, notices];
 });
 
 function removeItem(id: string) {
@@ -1470,7 +1461,7 @@ bind([EDITOR_KEYS.remove], () => {
 
 const shortcutGroups = computed(() => [
   {
-    title: "Añadir",
+    title: "Añadir al final",
     items: [
       {
         keys: kbdsOf(EDITOR_KEYS.hymn),
@@ -1482,11 +1473,11 @@ const shortcutGroups = computed(() => [
       },
       {
         keys: kbdsOf(EDITOR_KEYS.screen),
-        label: "Pantalla o anuncio",
+        label: "Diapositiva o anuncio",
       },
       {
         keys: kbdsOf(EDITOR_KEYS.slides),
-        label: "Diapositivas",
+        label: "Presentación",
       },
       {
         keys: kbdsOf(EDITOR_KEYS.message),
@@ -1584,9 +1575,9 @@ const shortcutGroups = computed(() => [
     @drop="onDrop"
   >
     <DefineAddBar>
-      <!-- Adding, always in the same place: right after what is chosen. -->
+      <!-- Adding, always in the same place: at the end of the service. -->
       <div class="flex shrink-0 flex-col items-center gap-1.5" data-guia="culto-agregar">
-        <div class="add-bar flex max-w-full flex-wrap items-center justify-center rounded-panel bg-default px-2.5 py-1.5 shadow-[var(--shadow-float)] ring-1 ring-default" role="group" :aria-label="selectedSection ? `Añadir a ${selectedSection.title}` : selected ? `Añadir después de «${spokenLabel(selected)}»` : 'Añadir'">
+        <div class="add-bar flex max-w-full flex-wrap items-center justify-center rounded-panel bg-default px-2.5 py-1.5 shadow-[var(--shadow-float)] ring-1 ring-default" role="group" aria-label="Añadir al final del culto">
           <span class="flex items-center gap-1.5 ps-1.5 pe-2.5 text-sm font-bold text-primary @max-[34rem]:hidden" aria-hidden="true"><UIcon name="i-tabler-plus" class="size-4.5" />Añadir</span>
           <button
             type="button"
@@ -1606,22 +1597,32 @@ const shortcutGroups = computed(() => [
           >
             <CultoAddIcon icon="i-tabler-book" tint="aqua" size="md" />Lectura
           </button>
-          <CultoAddGrid :items="screenMenu" label="Añadir una pantalla" :content="{ side: 'top' }">
+          <CultoAddGrid
+            :items="screenMenu"
+            label="Añadir una diapositiva"
+            :hint="SLIDE_HINT"
+            :content="{ side: 'top' }"
+          >
             <button
               type="button"
               class="add-bar__button"
-              :title="`Añadir una pantalla (${kbdText(EDITOR_KEYS.screen)})`"
+              :title="`Añadir una diapositiva (${kbdText(EDITOR_KEYS.screen)})`"
               data-add-screen
             >
-              <CultoAddIcon icon="i-tabler-presentation" tint="blue" size="md" />Pantalla
+              <CultoAddIcon icon="i-tabler-artboard" tint="amber" size="md" />Diapositiva
             </button>
           </CultoAddGrid>
-          <CultoAddGrid :items="slidesMenu" label="Añadir diapositivas" :content="{ side: 'top' }">
+          <CultoAddGrid
+            :items="slidesMenu"
+            label="Añadir una presentación"
+            :hint="PRESENTATION_HINT"
+            :content="{ side: 'top' }"
+          >
             <button
               type="button"
               class="add-bar__button"
               :disabled="!!importing"
-              :title="`Añadir diapositivas (${kbdText(EDITOR_KEYS.slides)})`"
+              :title="`Añadir una presentación (${kbdText(EDITOR_KEYS.slides)})`"
               data-add-slides
             >
               <CultoAddIcon
@@ -1629,7 +1630,7 @@ const shortcutGroups = computed(() => [
                 tint="indigo"
                 size="md"
                 :spin="!!importing"
-              />Diapositivas
+              />Presentación
             </button>
           </CultoAddGrid>
           <CultoAddGrid :items="messageMenu" label="Añadir un mensaje sobre la pantalla" :content="{ side: 'top' }">
@@ -1868,7 +1869,7 @@ const shortcutGroups = computed(() => [
             <span data-slides-total>{{ totalScreens === 1 ? '1 diapositiva' : `${totalScreens} diapositivas` }}</span>
           </template>
           <p v-if="!items.length" class="text-sm opacity-70">
-            Todavía no hay nada. Empieza por un himno o una pantalla de bienvenida, con «Añadir».
+            Todavía no hay nada. Empieza por un himno o una diapositiva de bienvenida, con «Añadir».
           </p>
           <!-- What the template left to fill in, each one a step away. -->
           <CultoPendingList :items="items" @choose="choosePending" />
@@ -2196,7 +2197,7 @@ const shortcutGroups = computed(() => [
         <!-- A service with nothing yet: only the way to begin. -->
         <div v-if="isLarge && !selected" class="@container flex min-h-0 flex-col items-center justify-center gap-6 text-center">
           <p class="max-w-md text-lg font-semibold text-highlighted">
-            Añade lo primero del culto: un himno, una lectura o una pantalla de bienvenida.
+            Añade lo primero del culto: un himno, una lectura o una diapositiva de bienvenida.
           </p>
           <AddBar />
         </div>

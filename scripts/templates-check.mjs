@@ -202,14 +202,14 @@ try {
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
 
-  // On a computer, the bar under the slide adds right after what is chosen.
+  // On a computer, the bar under the slide adds at the end, whatever is chosen.
   await page.evaluate("document.querySelector('[data-item-id=a] [data-order-choose]').click()")
   await sleep(300)
   await page.evaluate("document.querySelector('[data-add-reading]').click()")
   await sleep(400)
   const placed = (await current()).items
-  check(placed[1]?.kind === "reading" && placed.length === 3, `la barra «Añadir» pone la lectura justo después de lo elegido (${placed.map(i => i.kind).join(" · ")})`)
-  await page.evaluate(`(() => { const c = JSON.parse(localStorage.getItem('cultos')); c.find(x => x.id === 'antes').items.splice(1, 1); localStorage.setItem('cultos', JSON.stringify(c)) })()`)
+  check(placed.at(-1)?.kind === "reading" && placed.length === 3, `la barra «Añadir» pone la lectura al final, con el primero elegido (${placed.map(i => i.kind).join(" · ")})`)
+  await page.evaluate(`(() => { const c = JSON.parse(localStorage.getItem('cultos')); c.find(x => x.id === 'antes').items.pop(); localStorage.setItem('cultos', JSON.stringify(c)) })()`)
 
   // On a phone, «Añadir»: a floating grid of big tiles, not a list.
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
@@ -224,21 +224,62 @@ try {
     const rows = new Set(tiles.slice(0, 4).map(t => Math.round(t.getBoundingClientRect().top)))
     return { names: tiles.map(t => t.innerText.trim()), heads, rows: rows.size, icons: tiles.filter(t => t.querySelector('.bg-linear-to-br .iconify, .bg-linear-to-br svg, .bg-linear-to-br span')).length, menu: !!document.querySelector('[role=menuitem]') }
   })()`)
-  check(addGrid.names.includes("Himno") && addGrid.names.includes("Cita bíblica") && addGrid.names.includes("Bienvenida") && addGrid.names.includes("En blanco") && addGrid.rows <= 2 && !addGrid.menu, `«Añadir» abre una grilla de tarjetas, no un menú (${addGrid.names.length}: ${addGrid.names.slice(0, 5).join(" · ")}…)`)
-  check(addGrid.heads.includes("pantalla") && addGrid.heads.includes("anuncio") && addGrid.icons === addGrid.names.length, `con sus grupos y un ícono de color en cada tarjeta (${addGrid.heads.join(" · ")})`)
+  check(addGrid.names.includes("Himno") && addGrid.names.includes("Lectura") && addGrid.names.includes("Bienvenida") && addGrid.names.includes("En blanco") && addGrid.rows <= 2 && !addGrid.menu, `«Añadir» abre una grilla de tarjetas, no un menú (${addGrid.names.length}: ${addGrid.names.slice(0, 5).join(" · ")}…)`)
+  check(addGrid.heads.includes("diapositiva") && addGrid.heads.includes("presentación") && addGrid.heads.includes("anuncio") && addGrid.icons === addGrid.names.length, `con sus grupos y un ícono de color en cada tarjeta (${addGrid.heads.join(" · ")})`)
   // The arrows move between the tiles; Enter chooses.
   await page.evaluate("document.querySelector('[data-add-grid] [data-add-tile]').focus()")
   await key(page, "ArrowRight", "ArrowRight", 39)
   const focused = await page.evaluate("document.activeElement?.innerText.trim()")
-  check(focused === "Cita bíblica", `las flechas van de una tarjeta a otra (${focused})`)
+  check(focused === "Lectura", `las flechas van de una tarjeta a otra (${focused})`)
   const count = (await current()).items.length
   await page.evaluate("document.activeElement.click()")
   await page.waitFor(`!document.querySelector('[data-add-grid]')`, 5000)
   await sleep(300)
   const added = (await current()).items
-  check(added.length === count + 1 && added.at(-1).kind === "reading", `elegir «Cita bíblica» la agrega al final y cierra la grilla (${added.at(-1)?.kind})`)
+  check(added.length === count + 1 && added.at(-1).kind === "reading", `elegir «Lectura» la agrega al final y cierra la grilla (${added.at(-1)?.kind})`)
   await page.evaluate(`(() => { const c = JSON.parse(localStorage.getItem('cultos')); c.find(x => x.id === 'antes').items.pop(); localStorage.setItem('cultos', JSON.stringify(c)) })()`)
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+
+  // Each ready-made slide comes with its scene; a church's own background is kept.
+  {
+    const kept = await page.evaluate("({ cultos: localStorage.getItem('cultos'), theme: localStorage.getItem('cultoTheme') })")
+    const add = async (names) => {
+      await page.goto(`${ORIGIN}/culto`)
+      const found = []
+      for (const name of names) {
+        await page.waitFor("document.querySelector('[data-add-screen]')", 20000)
+        await page.evaluate("document.querySelector('[data-add-screen]').click()")
+        await page.waitFor("document.querySelector('[data-add-grid] [data-add-tile]')", 5000)
+        await page.evaluate(`[...document.querySelectorAll('[data-add-grid] [data-add-tile]')].find(t => t.innerText.trim() === ${JSON.stringify(name)}).click()`)
+        await page.waitFor("!document.querySelector('[data-add-grid]')", 5000)
+        await sleep(300)
+        found.push((await current()).items.at(-1).background?.id ?? "")
+      }
+      return found
+    }
+    const scenes = {
+      "Bienvenida": "bienvenida-montes",
+      "Oración": "oracion-lago",
+      "Santa Cena": "cena-mesa",
+      "Ofrenda": "ofrenda-trigal",
+      "Portada del sermón": "palabra-biblia",
+      "Anuncios": "anuncios-ondas",
+      "Despedida": "despedida-mar",
+      "Logo (antes de empezar)": "general-hilos",
+      "Evento o actividad": "anuncios-luces",
+      "Pedidos de oración": "oracion-velas",
+      "Cumpleaños y aniversarios": "anuncios-confeti",
+      "En blanco": "",
+    }
+    const got = await add(Object.keys(scenes))
+    check(got.join() === Object.values(scenes).join(), `cada diapositiva llega con su fondo, y la que está en blanco, sin él (${got.join(" · ")})`)
+    const files = await page.evaluate(`Promise.all(${JSON.stringify(Object.values(scenes).filter(Boolean))}.flatMap(id => ['/img/culto/fondos/' + id + '.webp', '/img/culto/fondos/mini/' + id + '.webp']).map(u => fetch(u).then(r => r.ok))).then(r => r.every(Boolean))`)
+    check(files, "y todos sus archivos existen")
+    await page.evaluate("localStorage.setItem('cultoTheme', JSON.stringify({ ...JSON.parse(localStorage.getItem('cultoTheme') ?? '{}'), background: { kind: 'color', color: '#123456' } }))")
+    const own = await add(["Bienvenida"])
+    check(own[0] === "", "si la iglesia eligió su fondo, se respeta")
+    await page.evaluate(`(k => { localStorage.setItem('cultos', k.cultos); k.theme ? localStorage.setItem('cultoTheme', k.theme) : localStorage.removeItem('cultoTheme') })(${JSON.stringify(kept)})`)
+  }
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-guia=culto-menu]')", 30000)
 
@@ -682,14 +723,14 @@ try {
   await shot(page, "9e-diagrama")
   check(diagramField.startsWith("flowchart LR") && diagramMarked === "solid" && await page.evaluate(`/\`\`\`mermaid\\nflowchart LR\\n {2}A\\[Oír\\] --> B\\[Creer\\]\\n {2}B --> C\\[Vivir\\]\\n\`\`\`/.test(${area}.value)`), `tocar un diagrama en la vista lo elige: su código se cambia en «Ajustes» y se dibuja al momento (${diagramMarked})`)
 
-  // «Diapositivas» in the bar: a grid with the templates themselves.
+  // «Presentación» in the bar: a grid with the templates themselves.
   await page.goto(`${ORIGIN}/culto`)
   await page.waitFor("document.querySelector('[data-add-slides]')", 30000)
   await page.evaluate("document.querySelector('[data-add-slides]').click()")
   await page.waitFor("document.querySelector('[data-add-grid] [data-add-tile]')", 5000)
   await shot(page, "10-diapositivas-grilla")
   const slideTiles = await page.evaluate("[...document.querySelectorAll('[data-add-grid] [data-add-tile]')].map(t => t.innerText.trim())")
-  check(["Predicación", "Estudio bíblico", "Santa Cena", "Mi predicación", "Ver todas", "En blanco", "Subir archivo"].every(x => slideTiles.includes(x)) && !(await page.evaluate("!!document.querySelector('[role=menuitem]')")), `«Diapositivas» abre una grilla con las plantillas, la propia y las otras formas (${slideTiles.length})`)
+  check(["Predicación", "Estudio bíblico", "Santa Cena", "Mi predicación", "Ver todas", "En blanco", "Subir archivo"].every(x => slideTiles.includes(x)) && !(await page.evaluate("!!document.querySelector('[role=menuitem]')")), `«Presentación» abre una grilla con las plantillas, la propia y las otras formas (${slideTiles.length})`)
   await page.evaluate("[...document.querySelectorAll('[data-add-grid] [data-add-tile]')].find(t => t.innerText.trim() === 'Estudio bíblico').click()")
   await page.waitFor("document.querySelector('[data-wizard-detail]')", 5000)
   const startedIn = await page.evaluate("document.querySelector('[role=dialog] h2')?.innerText.trim()")

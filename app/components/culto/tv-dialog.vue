@@ -77,7 +77,7 @@ const phonesLink = computed(() => props.code
           />
         </div>
         <p class="rounded-item bg-elevated px-4 py-3 text-sm text-muted">
-          Llegan los himnos, las lecturas, las pantallas, los mensajes y el QR. Las diapositivas (PDF o imágenes) y las imágenes propias no viajan: para ellas, conecta el televisor por cable o duplica la pantalla de este dispositivo. Los teléfonos de la congregación siguen el culto en {{ phonesLink || "el enlace de la sala" }}.
+          Llegan los himnos, las lecturas, las diapositivas sueltas, los mensajes y el QR. Las presentaciones en PDF o imágenes y las imágenes propias no viajan: para ellas, conecta el televisor por cable o duplica la pantalla de este dispositivo. Los teléfonos de la congregación siguen el culto en {{ phonesLink || "el enlace de la sala" }}.
         </p>
       </div>
     </template>

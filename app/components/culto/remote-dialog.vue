@@ -28,7 +28,7 @@ const svg = computed(() => props.url
   >
     <template #body>
       <AppDialogAbout>
-        Pasa las pantallas, pon negro o el logo y lee tus notas desde el teléfono de quien dirige.
+        Pasa las diapositivas, pon negro o el logo y lee tus notas desde el teléfono de quien dirige.
       </AppDialogAbout>
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div
@@ -59,7 +59,7 @@ const svg = computed(() => props.url
             {{ connected ? "Teléfono conectado" : failed ? "Sin conexión con el servidor de salas" : "Esperando el teléfono…" }}
           </p>
           <p class="rounded-tile bg-warning/10 px-3 py-2 text-xs">
-            Quien tenga este código puede pasar las pantallas: no lo muestres en el proyector.
+            Quien tenga este código puede pasar las diapositivas: no lo muestres en el proyector.
           </p>
         </div>
       </div>

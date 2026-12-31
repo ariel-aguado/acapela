@@ -549,7 +549,7 @@ function save() {
       ? backgroundValue(props.inherited)
       : undefined;
     saveTemplate(text.value, bg, saveName.value);
-    note.value = `Plantilla «${saveName.value || "Mi plantilla"}» guardada: está en «Diapositivas», «Mías».`;
+    note.value = `Plantilla «${saveName.value || "Mi plantilla"}» guardada: está en «Presentación», «Ver todas», «Mías».`;
   }
   undo.value = null;
   saveOpen.value = null;
@@ -1718,7 +1718,7 @@ function doneWriting() {
     >
       <template #body>
         <AppDialogAbout>
-          {{ saveOpen === 'model' ? 'Esta diapositiva queda en «Nueva diapositiva», en «Mis modelos», con su diseño y su texto, para cualquier presentación.' : 'Toda la presentación, con su fondo y sus letras, queda en «Diapositivas», en «Mías», para empezar otras desde ella.' }}
+          {{ saveOpen === 'model' ? 'Esta diapositiva queda en «Nueva diapositiva», en «Mis modelos», con su diseño y su texto, para cualquier presentación.' : 'Toda la presentación, con su fondo y sus letras, queda en «Presentación», «Ver todas», en «Mías», para empezar otras desde ella.' }}
         </AppDialogAbout>
         <form class="flex flex-col gap-4" data-markdown-save @submit.prevent="save">
           <UFormField label="Nombre">

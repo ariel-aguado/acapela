@@ -337,7 +337,7 @@ try {
 
   // A reading with the editor's passage picker, at the end.
   await openInsert()
-  check(await page.evaluate("!!document.querySelector('[data-insert-kind=reading]')"), "«Insertar» ofrece himno, lectura, pantalla y diapositivas")
+  check(await page.evaluate("!!document.querySelector('[data-insert-kind=reading]')"), "«Insertar» ofrece himno, lectura, diapositiva y presentación")
   await page.evaluate("document.querySelector('[data-insert-kind=reading]').click()")
   await page.waitFor("document.querySelector('[data-insert-editor]')", 5000)
   check(await page.evaluate("document.querySelector('[role=dialog]').innerText.includes('Cómo repartir') && document.querySelector('[role=dialog]').innerText.includes('Versión')"), "la lectura se prepara con las herramientas del editor: cita, versión y cómo repartir")
@@ -387,7 +387,7 @@ try {
   await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('Oración'))", 5000)
   await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.includes('Oración')).click()")
   await page.waitFor("document.querySelector('[data-insert-editor]') && document.querySelector('[role=dialog]').innerText.includes('Diseño')", 5000)
-  pass("una pantalla preparada se abre con su diseño, textos y fondo")
+  pass("una diapositiva preparada se abre con su diseño, textos y fondo")
   await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length > 0", 10000)
   await pickWhere("Después de este elemento")
   await insertNow()
@@ -496,6 +496,23 @@ try {
     check(await page.evaluate("!!document.querySelector('[data-air-edit]') && ![...document.querySelectorAll('.live-stage__head button')].some(b => /quitar/i.test(b.ariaLabel + b.title + b.innerText) && !/resaltad|mensaje/i.test(b.ariaLabel + b.title))"), `a ${width}×${height}, «Al aire» y «Siguiente» no llevan papelera`)
     await shot(page, `sin-papelera-${width}`)
   }
+  // On a phone, what each kind opens stays inside the screen.
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true })
+    await sleep(500)
+    await openInsert()
+    for (const kind of ["screen", "slides", "message"]) {
+      await page.evaluate(`document.querySelector('[data-insert-kind=${kind}]').click()`)
+      await page.waitFor("document.querySelector('.add-grid-panel [data-add-tile]')", 5000)
+      await sleep(400)
+      const box = await page.evaluate("(() => { const r = document.querySelector('.add-grid-panel').getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].map(Math.round) })()")
+      check(box.every(n => n >= 0), `a ${width}×${height}, lo que abre «${kind}» cabe en la pantalla (márgenes ${box.join(", ")})`)
+      await page.evaluate(`document.querySelector('[data-insert-kind=${kind}]').click()`)
+      await page.waitFor("!document.querySelector('.add-grid-panel')", 5000)
+    }
+    await page.evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+    await page.waitFor("!document.querySelector('[role=dialog]')", 5000)
+  }
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await sleep(500)
 
@@ -506,6 +523,32 @@ try {
   await page.evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === 'Volver').click()")
   await page.waitFor("!document.querySelector('[data-insert-editor]') && document.querySelector('[role=dialog] textarea')", 5000)
   pass("«Volver» regresa a escribir rápido")
+
+  // A presentation from scratch: nothing of an example that could be shown by
+  // mistake, and only what is written goes in.
+  const before = (await items()).length
+  await page.evaluate("document.querySelector('[data-insert-kind=slides]').click()")
+  await page.waitFor("[...document.querySelectorAll('[data-add-tile]')].some(m => m.innerText.includes('En blanco'))", 5000)
+  await page.evaluate("[...document.querySelectorAll('[data-add-tile]')].find(m => m.innerText.includes('En blanco')).click()")
+  await page.waitFor("document.querySelector('[data-insert-editor] [data-markdown-open]')", 10000)
+  await sleep(500)
+  check(await page.evaluate("document.querySelector('[data-markdown-summary]').innerText.includes('Sin diapositivas todavía') && !document.querySelector('[data-cta]:not([disabled])')"), "«Presentación › En blanco» empieza vacía y así no se puede insertar")
+  await shot(page, "insertar-presentacion-blanco")
+  await page.evaluate("document.querySelector('[data-markdown-open]').click()")
+  const WRITING = "document.querySelector('textarea[data-markdown-text], [data-markdown-text] textarea')"
+  await page.waitFor(WRITING, 10000)
+  check(await page.evaluate(`${WRITING}.value.trim() === ''`), "su editor también abre sin texto de ejemplo")
+  await page.evaluate(`${WRITING}.focus()`)
+  await type("# La gracia\n\n---\n\n# La fe")
+  await sleep(500)
+  await page.evaluate("document.querySelector('[data-markdown-editor]').closest('[role=dialog]').querySelector('button[aria-label=Cerrar], button[aria-label=Close]').click()")
+  await page.waitFor("!document.querySelector('[data-markdown-editor]')", 10000)
+  await page.waitFor("document.querySelectorAll('[data-insert-preview] li').length === 2", 10000)
+  await pickWhere("Al final")
+  await insertNow()
+  await page.waitFor(`JSON.parse(localStorage.getItem('cultos'))[0].items.length === ${before + 1}`, 5000)
+  const written = (await items()).at(-1)
+  check(written.kind === "markdown" && /La gracia[\s\S]*La fe/.test(JSON.stringify(written)), "y entra al final con lo que se escribió, en dos diapositivas")
 }
 catch (err) {
   fail(err.stack)

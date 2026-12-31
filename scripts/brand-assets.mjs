@@ -15,6 +15,7 @@
 //   node scripts/brand-assets.mjs            → everything
 //   node scripts/brand-assets.mjs --icons    → icons only (no build needed)
 //   node scripts/brand-assets.mjs --home     → the home page's images only
+//   node scripts/brand-assets.mjs --android  → /android's images and its link preview
 
 import { spawn } from "node:child_process"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -31,6 +32,7 @@ const NIGHT = "#100d20"
 const ICONS_V = "v2"
 const ICONS_ONLY = process.argv.includes("--icons")
 const HOME_ONLY = process.argv.includes("--home")
+const ANDROID_ONLY = process.argv.includes("--android")
 const PORT = 4000
 const APP = `http://localhost:${PORT}`
 const PROFILE = "/tmp/acapela-brand-assets"
@@ -325,30 +327,61 @@ async function linkPreview(cdp) {
   </div>`
   writeFileSync("public/og-image.jpg", await render(cdp, og, 1200, 630, { jpeg: 86 }))
   console.log("✓ og-image.jpg")
+}
 
-  const phone = `data:image/webp;base64,${readFileSync("public/img/android/templo.webp").toString("base64")}`
-  const android = `<div style="width:1200px;height:630px;display:grid;grid-template-columns:1fr 660px;color:#fff;overflow:hidden;background:${NIGHT}">
-    <div style="padding:0 12px 0 64px;display:flex;flex-direction:column;justify-content:center;gap:28px">
-      <div style="display:flex;align-items:center;gap:18px">
-        <div style="width:72px;height:72px;border-radius:17px;background:${BRAND};display:grid;place-items:center">${mark(50)}</div>
-        <div style="font:700 44px/1 Literata,Georgia,serif;letter-spacing:-.01em">Acapela</div>
-      </div>
-      <div style="font:700 58px/1.06 Literata,Georgia,serif;letter-spacing:-.02em">El culto en tu mano, la Palabra en la pantalla.</div>
-      <div style="font:600 28px/1 Inter,sans-serif;color:#cfc9e4">Acapela para Android</div>
+// The phone that leads and what the TV shows (pages/android.vue), with the
+// backgrounds each slide brings, and the page's link preview.
+async function androidImages(cdp) {
+  mkdirSync("public/img/android", { recursive: true })
+  const scene = { b: "oracion-lago", d: "palabra-biblia" }
+  const service = { ...SERVICE, items: SERVICE.items.map(i => (scene[i.id] ? { ...i, ...bg(scene[i.id]) } : i)) }
+  const setup = `${WITH_SERVICE}; localStorage.setItem("cultos", ${JSON.stringify(JSON.stringify([service]))}); localStorage.setItem("nuxt-color-mode", "dark")`
+  const image = { format: "webp", quality: 84 }
+  const LIVE = { width: 390, height: 800, scale: 2, setup, image, ready: `document.querySelector("[data-guia=vivo-siguiente]")`, after: NEXT_SCREEN }
+  const save = (name, data) => {
+    writeFileSync(`public/img/android/${name}.webp`, Buffer.from(data, "base64"))
+    console.log(`✓ img/android/${name}.webp`)
+  }
+  save("vivo", (await capture(cdp, "/culto/vivo", { ...LIVE, settle: 4000 })).split(",")[1])
+  await cdp.ev(`document.querySelector("[data-guia=vivo-insertar]").click()`)
+  await waitUntil(cdp, `document.querySelector("[data-insert-kind=screen]")`, "insert dialog")
+  await sleep(500)
+  await cdp.ev(`document.querySelector("[data-insert-kind=screen]").click()`)
+  await sleep(800)
+  save("insertar", (await cdp.send("Page.captureScreenshot", image)).result.data)
+  // The slides, alone, from the editor.
+  await capture(cdp, "/culto", { width: 1440, height: 900, scale: 1, mobile: false, setup, image, ready: `document.querySelectorAll(".culto-screen").length > 5` })
+  for (const [id, name] of [["b", "tv-himno"], ["d", "tv-sermon"]]) {
+    await cdp.ev(`document.querySelector("[data-item-id=${id}] [data-order-choose]").click()`)
+    await sleep(1200)
+    const [x, y, width, height] = await cdp.ev(`(() => { const r = document.querySelector(".edit-slide .culto-screen").getBoundingClientRect(); return [r.x, r.y, r.width, r.height] })()`)
+    save(name, (await cdp.send("Page.captureScreenshot", { ...image, clip: { x, y, width, height, scale: 1600 / width } })).result.data)
+  }
+
+  // As linkPreview: the words and the phone fall inside the centred square.
+  const file = name => `data:image/webp;base64,${readFileSync(`public/img/android/${name}.webp`).toString("base64")}`
+  const og = `<div style="position:relative;width:1200px;height:630px;color:#fff;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;background:radial-gradient(520px 420px at 8% 36%,rgb(110 86 226/.42),transparent 70%),radial-gradient(520px 360px at 94% 0%,rgb(244 183 64/.26),transparent 70%),radial-gradient(760px 340px at 50% 70%,rgb(110 86 226/.34),transparent 70%),${NIGHT}">
+    <div style="display:flex;align-items:center;gap:14px;margin-top:34px">
+      <div style="width:50px;height:50px;border-radius:12px;background:${BRAND};display:grid;place-items:center">${mark(35)}</div>
+      <div style="font:700 30px/1 Literata,Georgia,serif;letter-spacing:-.005em">Acapela para Android</div>
     </div>
-    <img src="${phone}" style="width:660px;height:630px;object-fit:cover;object-position:78% 50%">
+    <div style="margin-top:22px;font:700 54px/1.05 Literata,Georgia,serif;letter-spacing:-.02em">El culto en tu mano,<br>la Palabra en la pantalla.</div>
+    <div style="position:absolute;top:246px;left:96px;padding:9px;border:1px solid #4a4270;border-radius:20px;background:#0b0917"><img src="${file("tv-himno")}" style="display:block;width:760px;border-radius:12px"></div>
+    <div style="position:absolute;top:282px;left:752px">${phone(file("vivo"), 200)}</div>
   </div>`
-  writeFileSync("public/img/android-og.jpg", await render(cdp, android, 1200, 630, { jpeg: 86 }))
+  writeFileSync("public/img/android-og.jpg", await render(cdp, og, 1200, 630, { jpeg: 86 }))
   console.log("✓ img/android-og.jpg")
 }
 
 try {
   const cdp = await connect()
-  if (!HOME_ONLY)
+  if (!HOME_ONLY && !ANDROID_ONLY)
     await icons(cdp)
-  if (!ICONS_ONLY)
+  if (!ICONS_ONLY && !ANDROID_ONLY)
     await homeImages(cdp)
-  if (!ICONS_ONLY && !HOME_ONLY) {
+  if (!ICONS_ONLY && !HOME_ONLY)
+    await androidImages(cdp)
+  if (!ICONS_ONLY && !HOME_ONLY && !ANDROID_ONLY) {
     // After the home's images: it shows one of them.
     await linkPreview(cdp)
     await screenshots(cdp)

@@ -5,7 +5,7 @@ import type { Background, CultoItem } from "~~/lib/culto";
 import { galleryByName, galleryThumb } from "~/utils/culto/backgrounds";
 import { buildDeck, joinSlides, placeholderCount, SLIDE_TEMPLATE_KIND_LABELS, templateSlides } from "~/utils/culto/slide-templates";
 
-// «Diapositivas»: the wizard of templates (Canva's templates for a
+// «Presentación»: the wizard of templates (Canva's templates for a
 // presentation). First the gallery, each template with its cover drawn as
 // in the projector; then one of them, as Canva shows it: big, with its
 // slides in a strip (each one can be left out) and its looks; and a short
@@ -208,7 +208,7 @@ function useBlank() {
 <template>
   <UModal
     v-model:open="open"
-    :title="chosen ? chosen.label : 'Diapositivas desde una plantilla'"
+    :title="chosen ? chosen.label : 'Presentación desde una plantilla'"
     :ui="{ content: 'sm:max-w-6xl' }"
   >
     <template #body>

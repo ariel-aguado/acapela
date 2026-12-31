@@ -124,7 +124,7 @@ function play() {
         </button>
       </div>
       <p class="text-xs text-muted">
-        {{ BACKGROUND_MOTION_HINTS[model.background] }} Si dos pantallas seguidas tienen el mismo fondo, se queda y solo cambian los textos; si es otro, entra con un fundido.
+        {{ BACKGROUND_MOTION_HINTS[model.background] }} Si dos diapositivas seguidas tienen el mismo fondo, se queda y solo cambian los textos; si es otro, entra con un fundido.
       </p>
     </div>
 

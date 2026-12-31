@@ -4,7 +4,8 @@ import type { DropdownMenuItem, PopoverProps } from "@nuxt/ui";
 // What can be added, as a floating grid of big tiles (Canva's «+» on its
 // pages): each kind its coloured icon and its name under it, so the choice is
 // seen at a glance instead of read down a list. The same items as a menu
-// (`DropdownMenuItem[][]`): a group's first `label` entry is its heading; an
+// (`DropdownMenuItem[][]`): a group's first `label` entry is its heading (its
+// `description`, a line under it saying what they are); an
 // item's `tint` (see add-icon.vue) gives its icon's colour. A tile chooses and closes.
 const props = withDefaults(defineProps<{
   items: DropdownMenuItem[][];
@@ -12,6 +13,8 @@ const props = withDefaults(defineProps<{
   content?: PopoverProps["content"];
   /** The grid's name, for a screen reader («Añadir al final del culto»). */
   label?: string;
+  /** What these are, in a line over them: in sight, since a phone has no tooltips. */
+  hint?: string;
   /** From the bottom of the screen, as a drawer (on a phone), instead of floating by its button. */
   drawer?: boolean;
 }>(), {
@@ -24,7 +27,9 @@ const [DefineGrid, Grid] = createReusableTemplate();
 
 type Tile = { key: string; label: string; icon?: string; tint?: string; title?: string; item: DropdownMenuItem };
 const groups = computed(() => props.items.map((group, g) => {
-  const heading = group.find(i => i.type === "label")?.label;
+  const title = group.find(i => i.type === "label");
+  const heading = title?.label;
+  const about = title?.description as string | undefined;
   const tiles: Tile[] = group
     .filter(i => i.type !== "label" && i.type !== "separator")
     .map((item, n) => ({
@@ -35,7 +40,7 @@ const groups = computed(() => props.items.map((group, g) => {
       title: (item.description as string | undefined) ?? undefined,
       item,
     }));
-  return { heading, tiles };
+  return { heading, about, tiles };
 }).filter(g => g.tiles.length));
 
 function choose(tile: Tile) {
@@ -85,18 +90,26 @@ function move(event: KeyboardEvent) {
 
 <template>
   <DefineGrid>
+    <!-- Floating, its limits leave room for the panel's padding (1.5rem) and
+      the gap to the screen's edges (1rem): on a phone it stays inside. -->
     <div
       class="flex flex-col p-0.5"
-      :class="drawer ? 'mx-auto w-full max-w-lg gap-4' : 'max-h-[min(36rem,calc(var(--reka-popover-content-available-height,36rem)-1rem))] max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto overscroll-contain'"
+      :class="drawer ? 'mx-auto w-full max-w-lg gap-4' : 'max-h-[min(36rem,calc(var(--reka-popover-content-available-height,36rem)-1.5rem))] max-w-[calc(100vw-2.5rem)] gap-3 overflow-y-auto overscroll-contain'"
       role="group"
       :aria-label="label"
       data-add-grid
       @keydown="move"
     >
+      <p v-if="hint" class="px-1 text-sm text-muted" data-add-hint>
+        {{ hint }}
+      </p>
       <section v-for="group in groups" :key="group.tiles[0]!.key" class="flex flex-col gap-1.5">
         <h3 v-if="group.heading" class="px-1 text-xs font-bold uppercase tracking-wide text-muted">
           {{ group.heading }}
         </h3>
+        <p v-if="group.about" class="-mt-1 px-1 text-sm text-muted" data-add-hint>
+          {{ group.about }}
+        </p>
         <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
           <li v-for="tile in group.tiles" :key="tile.key">
             <button

@@ -119,7 +119,7 @@ function previewOf(item: CultoItem, withColors = colors.value): Screen {
   }
   return {
     ...page,
-    eyebrow: "Diapositivas",
+    eyebrow: "Presentación",
     title: item.title,
   };
 }
@@ -181,7 +181,7 @@ function removeOwn(t: CultoTemplate) {
   >
     <template #body>
       <AppDialogAbout>
-        {{ chosen ? chosen.description : 'Empieza en blanco, repite el último o parte de una plantilla con las pantallas de siempre.' }}
+        {{ chosen ? chosen.description : 'Empieza en blanco, repite el último o parte de una plantilla con lo de siempre.' }}
       </AppDialogAbout>
       <!-- The gallery -->
       <div v-if="!chosen" class="flex flex-col gap-4" data-new-gallery>
@@ -250,7 +250,7 @@ function removeOwn(t: CultoTemplate) {
           <div class="overflow-hidden rounded-item ring-1 ring-default">
             <CultoScreen :screen="previewOf(chosen.items[at]!)" />
           </div>
-          <ol class="flex gap-2 overflow-x-auto pb-2 snap-x" aria-label="Sus pantallas">
+          <ol class="flex gap-2 overflow-x-auto pb-2 snap-x" aria-label="Sus diapositivas">
             <li v-for="(item, i) in chosen.items" :key="item.id" class="w-28 shrink-0 snap-start">
               <button
                 type="button"

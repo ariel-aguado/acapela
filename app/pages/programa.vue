@@ -609,7 +609,7 @@ onMounted(() => useGuide().autoStart("programa"));
               data-guia="programa-vista"
             >
               <button
-                v-for="v in [{ id: 'text', label: 'Texto', icon: 'i-tabler-align-left' }, { id: 'screens', label: 'Pantallas', icon: 'i-tabler-presentation' }]"
+                v-for="v in [{ id: 'text', label: 'Texto', icon: 'i-tabler-align-left' }, { id: 'screens', label: 'Diapositivas', icon: 'i-tabler-presentation' }]"
                 :key="v.id"
                 type="button"
                 role="tab"
@@ -629,7 +629,7 @@ onMounted(() => useGuide().autoStart("programa"));
               square
               class="rounded-full"
               icon="i-tabler-arrows-maximize"
-              aria-label="Ver las pantallas a pantalla completa"
+              aria-label="Ver las diapositivas a pantalla completa"
               title="Pantalla completa"
               :disabled="!allScreens.length"
               data-guia="programa-presentar"
@@ -749,7 +749,7 @@ onMounted(() => useGuide().autoStart("programa"));
                     class="relative block w-full overflow-hidden rounded-item text-start"
                     :class="{ 'program-screen--live': isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) }"
                     :data-on-air-screen="isScreenOnAir(item.id, byId.get(item.id)!.keys[i]) || undefined"
-                    :aria-label="`Ver a pantalla completa: ${byId.get(item.id)!.label}, pantalla ${i + 1}`"
+                    :aria-label="`Ver a pantalla completa: ${byId.get(item.id)!.label}, diapositiva ${i + 1}`"
                     @click="present(item.id, i)"
                   >
                     <CultoScreen :screen="screen" />
@@ -909,7 +909,7 @@ onMounted(() => useGuide().autoStart("programa"));
         class="program-present fixed inset-0 z-[70] flex items-center justify-center bg-black text-white outline-none select-none"
         role="dialog"
         aria-modal="true"
-        aria-label="Pantallas del culto a pantalla completa"
+        aria-label="Diapositivas del culto a pantalla completa"
         tabindex="-1"
         data-program-presenting
         @pointerdown="onPresenterDown"
@@ -970,7 +970,7 @@ onMounted(() => useGuide().autoStart("programa"));
                 square
                 size="xl"
                 icon="i-tabler-chevron-left"
-                aria-label="Pantalla anterior"
+                aria-label="Diapositiva anterior"
                 :disabled="at === 0"
                 @click="step(-1)"
               />
@@ -991,7 +991,7 @@ onMounted(() => useGuide().autoStart("programa"));
                 square
                 size="xl"
                 icon="i-tabler-chevron-right"
-                aria-label="Pantalla siguiente"
+                aria-label="Diapositiva siguiente"
                 :disabled="at >= allScreens.length - 1"
                 @click="step(1)"
               />

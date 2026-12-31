@@ -177,7 +177,7 @@ function onDay(id: string, value: string) {
         />
       </UFormField>
     </div>
-    <UFormField label="Detalles" help="Qué traer, a quién está dirigido… Si no cabe, sigue en otra pantalla.">
+    <UFormField label="Detalles" help="Qué traer, a quién está dirigido… Si no cabe, sigue en otra diapositiva.">
       <UTextarea
         size="lg"
         class="w-full"
@@ -195,7 +195,7 @@ function onDay(id: string, value: string) {
   <!-- People to pray for -->
   <div v-else-if="prayer" class="flex flex-col gap-3">
     <p class="text-sm text-muted">
-      Un motivo por grupo y sus nombres, uno por línea o separados por comas. Si no caben, siguen en otra pantalla.
+      Un motivo por grupo y sus nombres, uno por línea o separados por comas. Si no caben, siguen en otra diapositiva.
     </p>
     <div
       v-for="g in prayer.groups"

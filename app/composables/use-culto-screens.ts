@@ -672,7 +672,7 @@ export function useCultoScreens(items: MaybeRefOrGetter<CultoItem[]>, options: {
     if (item.kind === "reading")
       return item.reference;
     if (item.kind === "slides" || item.kind === "markdown")
-      return item.title.trim() || "Diapositivas";
+      return item.title.trim() || "Presentación";
     return item.songId
       ? `Himno ${item.songId}`
       : "Himno por elegir";

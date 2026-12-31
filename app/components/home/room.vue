@@ -5,7 +5,7 @@ const SCREENS = [
   {
     icon: "i-tabler-device-mobile",
     title: "El teléfono como control",
-    text: "Escanea un código y pasa las pantallas desde cualquier lugar del templo, con tus notas a la vista.",
+    text: "Escanea un código y pasa las diapositivas desde cualquier lugar del templo, con tus notas a la vista.",
   },
   {
     icon: "i-tabler-users",

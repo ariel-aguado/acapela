@@ -809,9 +809,9 @@ function needsFix(entry: ItemScreens) {
 const FIX_LABELS: Record<CultoItem["kind"], string> = {
   reading: "Corregir la cita",
   hymn: "Editar el himno",
-  slides: "Editar las diapositivas",
-  markdown: "Editar las diapositivas",
-  screen: "Editar la pantalla",
+  slides: "Editar la presentación",
+  markdown: "Editar la presentación",
+  screen: "Editar la diapositiva",
 };
 /** What its pencil does: a passage is corrected, the rest edited. */
 function fixLabel(item: CultoItem | undefined) {
@@ -834,9 +834,9 @@ function applyFix(changes: Partial<CultoItem>, show: "now" | "later" | "none") {
   const done = ({
     reading: "Se corrigió la cita",
     hymn: "Se cambió el himno",
-    slides: "Se cambiaron las diapositivas",
-    markdown: "Se cambiaron las diapositivas",
-    screen: "Se actualizó la pantalla",
+    slides: "Se cambió la presentación",
+    markdown: "Se cambió la presentación",
+    screen: "Se actualizó la diapositiva",
   } as const)[item.kind];
   toast(show === "later"
     ? `${done}: se verá al pasar.`
@@ -1754,7 +1754,7 @@ const serviceShortcuts = computed<ShortcutGroup[]>(() => [
       },
       {
         keys: ["C"],
-        label: "Editar lo que está en el proyector (la cita, el himno, la pantalla…)",
+        label: "Editar lo que está en el proyector (la cita, el himno, la diapositiva…)",
       },
       ...(listening.supported
         ? [
@@ -2313,7 +2313,7 @@ function saveAsService() {
           label="Mando"
           class="text-highlighted"
           :ui="{ leadingIcon: 'text-success' }"
-          title="Mando conectado: el teléfono de quien dirige pasa las pantallas"
+          title="Mando conectado: el teléfono de quien dirige pasa las diapositivas"
           data-remote-on
           @click="openRemote()"
         />
@@ -2410,7 +2410,7 @@ function saveAsService() {
         </template>
         <template v-else>
           <p class="font-semibold">
-            Este culto todavía no tiene pantallas.
+            Este culto todavía no tiene diapositivas.
           </p>
           <UButton to="/culto" label="Prepararlo" />
         </template>
